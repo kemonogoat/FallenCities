@@ -1,0 +1,1 @@
+{"required":false,"minVersion":"0.8","package":"com.fallencities.mixin.load","compatibilityLevel":"JAVA_21","mixins":["CreateMixin","CreateDecoMixin"],"injectors":{"defaultRequire":0}}

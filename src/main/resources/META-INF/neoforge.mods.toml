@@ -16,10 +16,13 @@ Ciudades abandonadas, enormes y graduales: afueras con casas, barrios, rascaciel
 [[mixins]]
 config="fallencities.mixins.json"
 
+[[mixins]]
+config="fallencities.load.mixins.json"
+
 [[dependencies.fallencities]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.172,)"
+versionRange="[21.1.209,)"
 ordering="NONE"
 side="BOTH"
 
@@ -33,7 +36,7 @@ side="BOTH"
 [[dependencies.fallencities]]
 modId="create"
 type="required"
-versionRange="[6.0.6,)"
+versionRange="[6.0.7,6.1.0)"
 ordering="AFTER"
 side="BOTH"
 

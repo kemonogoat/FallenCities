@@ -2,7 +2,7 @@
 
 Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Ciudades grandes que empiezan en granjas y casas sueltas, siguen con barrios y tiendas y acaban en rascacielos en ruinas, unidas por carreteras largas que a veces se vuelven caminos de tierra o se cortan.
 
-![Centro de una ciudad](docs/centro.png)
+![Centro de una ciudad](docs/centro.jpg)
 
 ## Qué genera
 
@@ -16,7 +16,13 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Ciudades gra
 - **Loot en barriles** con 31 tablas distintas según el lugar, y spawners de zombies.
 - Dentro de las ciudades no aparecen aldeas ni otras estructuras.
 
-![Barrio de las afueras](docs/barrio.png)
+![Barrio de las afueras](docs/barrio.jpg)
+
+| Interior del tren que funciona | Mirador del teleférico |
+| --- | --- |
+| ![Tren](docs/tren.jpg) | ![Teleférico](docs/teleferico.jpg) |
+
+Las dos primeras imágenes son del visor de `src/dev`; las otras, del juego.
 
 ## Requisitos
 
@@ -43,9 +49,17 @@ Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 La ciudad pregunta la altura al generador del mundo, elige el sitio más llano y seco de cada zona y sigue sus pendientes. Las manzanas que caen sobre una montaña o un lago se dejan naturales, y las avenidas las cruzan con túneles o puentes.
 
-@@TERRENO@@
+Probado con el terreno vanilla, Terralith, Tectonic, Epic Terrain y ReTerraForged. Con ReTerraForged la ciudad se planea sobre el terreno sin erosionar, porque simular la erosión solo para decidir dónde va cada calle bloquearía el servidor; la diferencia es de unos 2 bloques de media y se corrige con taludes.
+
+### Rendimiento
+
+En un equipo de 4 hilos, construir la ciudad añade de 9 a 22 ms por chunk en el centro y de 1 a 4 en las afueras. La generación completa, con el terreno, tardó de 40 a 290 ms por chunk según el mod de terreno. Planear una ciudad entera cuesta alrededor de 0,1 s y se hace una sola vez.
 
 Solo afecta a los chunks nuevos.
+
+### Arranque con Create Deco
+
+Create Deco 2.1.3 no pide cargarse después de Create y a veces el juego se cierra al arrancar con `Found unused register callbacks`, con o sin este mod. Fallen Cities lo evita haciendo que Create Deco espere a Create.
 
 ## Órdenes
 
