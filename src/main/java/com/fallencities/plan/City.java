@@ -58,6 +58,7 @@ public final class City {
         streets(r.fork(4));
         byBlock = new Lot[xs.length - 1][zs.length - 1][];
         blocks(r.fork(5));
+        prune();
         transit(r.fork(6));
         furnish(r.fork(7));
     }
@@ -185,6 +186,24 @@ public final class City {
             if (i > 0 && h[i - 1][j] != 0 && !ok[i - 1][j]) { ok[i - 1][j] = true; q.add(new int[]{i - 1, j}); }
         }
         for (int i = 0; i < xs.length; i++) for (int j = 0; j < zs.length; j++) if (!ok[i][j]) { if (j < v[i].length) v[i][j] = 0; if (i < h.length) h[i][j] = 0; }
+    }
+
+    /** Quita puentes y calles que no llevan a ninguna parcela. Las dos avenidas centrales se quedan: ahí enganchan las carreteras. */
+    private void prune() {
+        int ci = nearest(xs, xw, cx), cj = nearest(zs, zw, cz);
+        for (boolean again = true, first = true; again; first = false) {
+            again = false;
+            for (int i = 0; i < xs.length; i++) for (int j = 0; j < zs.length; j++) {
+                if (j < v[i].length && v[i][j] != 0 && i != ci && !built(i - 1, j) && !built(i, j) && (first && v[i][j] != ROAD || degree(i, j) < 2 || degree(i, j + 1) < 2)) { v[i][j] = 0; again = true; }
+                if (i < h.length && h[i][j] != 0 && j != cj && !built(i, j - 1) && !built(i, j) && (first && h[i][j] != ROAD || degree(i, j) < 2 || degree(i + 1, j) < 2)) { h[i][j] = 0; again = true; }
+            }
+        }
+    }
+
+    private boolean built(int i, int j) { return i >= 0 && j >= 0 && i < byBlock.length && j < byBlock[0].length && byBlock[i][j].length > 0; }
+
+    private int degree(int i, int j) {
+        return (j < v[i].length && v[i][j] != 0 ? 1 : 0) + (j > 0 && v[i][j - 1] != 0 ? 1 : 0) + (i < h.length && h[i][j] != 0 ? 1 : 0) + (i > 0 && h[i - 1][j] != 0 ? 1 : 0);
     }
 
     private boolean live(int i, int j) {

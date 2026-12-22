@@ -17,6 +17,7 @@ final class CableGen {
             if (p[0] + 6 < w.x0 || p[0] - 6 > w.x0 + 15 || p[1] + 6 < w.z0 || p[1] - 6 > w.z0 + 15) continue;
             boolean end = i == 0 || i == c.p.length - 1;
             int x = p[0], z = p[1], g = p[2], top = p[3];
+            if (end) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.NATURE | CityGen.WATER);
             if (end) pad(w, c, x, z, g, i == 0);
             for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {
                 boolean core = a == 0 && b == 0, leg = !end && Math.abs(a) + Math.abs(b) == 1;

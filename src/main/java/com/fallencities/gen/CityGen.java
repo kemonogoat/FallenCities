@@ -26,6 +26,9 @@ public final class CityGen {
     public static final ThreadLocal<Integer> SKIP = ThreadLocal.withInitial(() -> 0);
     public static final int WATER = 1, NATURE = 2;
 
+    /** Tiempo acumulado, para /fallencities info. */
+    public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), CHUNKS = new java.util.concurrent.atomic.LongAdder();
+
     private final W w;
     private final WorldPlan plan;
     private final Cols c;
@@ -33,6 +36,8 @@ public final class CityGen {
     private final int[] top = new int[256];
     private final long seed;
     private Theme theme;
+    /** El suelo natural del chunk es arena o terracota. */
+    private boolean sandy;
     private City city;
 
     private CityGen(WorldGenLevel l, ChunkAccess ch, WorldPlan p, Cols cols) { w = new W(l, ch); plan = p; c = cols; x0 = w.x0; z0 = w.z0; seed = p.seed; }
@@ -41,6 +46,7 @@ public final class CityGen {
         SKIP.set(0);
         WorldPlan p = WorldPlan.of(g);
         if (p == null) return;
+        long t0 = System.nanoTime();
         int cx = ch.getPos().x, cz = ch.getPos().z;
         Cols cols = p.cols(cx, cz);
         CityGen q = new CityGen(l, ch, p, cols);
@@ -49,6 +55,7 @@ public final class CityGen {
         if (q.city != null) q.under();
         Cable cable = p.cableNear(q.x0 + 8, q.z0 + 8);
         if (cable != null) CableGen.run(q.w, cable, p.t);
+        if (cols.any) { NANOS.add(System.nanoTime() - t0); CHUNKS.increment(); }
     }
 
     private int i(int x, int z) { return c.i(x, z); }
@@ -70,6 +77,9 @@ public final class CityGen {
             if (k != Cols.NONE) { own++; if (k != Cols.ROAD && k != Cols.TUNNEL && k != Cols.BRIDGE) near++; }
         }
         theme = themeAt(x0 + 8, top[136], z0 + 8);
+        int dune = 0;
+        for (int k = 0; k < 256; k += 5) { BlockState b = w.get(x0 + k % 16, top[k], z0 + k / 16); if (b.is(net.minecraft.tags.BlockTags.SAND) || b.is(net.minecraft.tags.BlockTags.TERRACOTTA)) dune++; }
+        sandy = dune > 18;
         SKIP.set((own > 0 ? WATER : 0) | (near > 70 ? NATURE : 0));
         apron();
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) column(x, z);
@@ -121,7 +131,7 @@ public final class CityGen {
     /** Piel natural: conserva arena, terracota, etc. de la zona; la roca pelada recibe hierba. */
     private BlockState soil(BlockState s) {
         if (s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.tags.BlockTags.TERRACOTTA) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.MUD)) return s;
-        return theme == Theme.DRY ? B.s("sand") : B.s("grass_block");
+        return sandy ? B.s("sand") : B.s("grass_block");
     }
 
     private void clear(int x, int z, int a, int b) {
@@ -152,16 +162,19 @@ public final class CityGen {
         switch (kind) {
             case Cols.LOT -> {
                 level(x, z, y);
+                int low = y;
+                for (int d = 0; d < 4; d++) { int q = i(x + (d == 0 ? 1 : d == 1 ? -1 : 0), z + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (c.kind[q] != Cols.LOT || c.h2[q] < h2 - 2) if (c.kind[q] != Cols.NONE) low = Math.min(low, c.h2[q] / 2); }
+                for (int q = low; q < y; q++) w.set(x, q, z, B.mix("stone_bricks*4,cracked_stone_bricks,mossy_stone_bricks*2,cobblestone").at(seed, x, q, z));
                 w.set(x, y, z, soil(w.get(x, Math.min(y, top[(z - z0) * 16 + x - x0]), z)));
                 weeds(x, y + 1, z, .3);
             }
-            case Cols.GREEN -> { level(x, z, y); w.set(x, y, z, fine < .12 ? B.s("coarse_dirt") : theme == Theme.DRY ? B.s("sand") : B.s("grass_block")); weeds(x, y + 1, z, .55); }
+            case Cols.GREEN -> { level(x, z, y); w.set(x, y, z, fine < .12 ? B.s("coarse_dirt") : sandy ? B.s("sand") : B.s("grass_block")); weeds(x, y + 1, z, .55); }
             case Cols.WALK -> {
                 level(x, z, y);
                 boolean gone = wear > .74;
                 if (half) w.set(x, y, z, "stone");
                 else w.set(x, y, z, "smooth_stone");
-                if (gone) { w.set(x, y, z, theme == Theme.DRY ? B.s("sand") : B.s(fine < .6 ? "grass_block" : "rooted_dirt")); if (half) w.set(x, y + 1, z, fine < .5 ? "cobblestone_slab" : "andesite_slab"); else weeds(x, y + 1, z, .7); }
+                if (gone) { w.set(x, y, z, sandy ? B.s("sand") : B.s(fine < .6 ? "grass_block" : "rooted_dirt")); if (half) w.set(x, y + 1, z, fine < .5 ? "cobblestone_slab" : "andesite_slab"); else weeds(x, y + 1, z, .7); }
                 else w.set(x, y + 1, z, half ? B.mix(PAVE).at(seed, x, y, z) : B.mix(PAVE_SLAB).at(seed, x, y, z));
             }
             case Cols.LANE, Cols.MEDIAN -> { level(x, z, y); lane(x, z, y, half, kind == Cols.MEDIAN, off, hw, c.along[k], wear, fine, aux < 0); }
@@ -174,8 +187,8 @@ public final class CityGen {
 
     private void weeds(int x, int y, int z, double p) {
         double n = Noise.fbm(seed ^ 0xC7, x * .09, z * .09), k = Rand.at(seed ^ 0xD8, x, z);
-        if (theme == Theme.DRY) { if (k < .02 * p) w.set(x, y, z, "dead_bush"); return; }
-        p *= theme.green * FCConfig.GREEN.get();
+        if (sandy) { if (k < .02 * p) w.set(x, y, z, "dead_bush"); return; }
+        p *= Math.max(.5, theme.green) * FCConfig.GREEN.get();
         if (k > p * (n + .35)) return;
         k = Rand.at(seed ^ 0xE9, x, z);
         if (k < .62) w.set(x, y, z, "short_grass");
@@ -210,7 +223,7 @@ public final class CityGen {
         w.set(x, y, z, s);
         if (half) w.set(x, y + 1, z, q == 2 && fine < .3 ? "cobblestone_slab" : "cobbled_deepslate_slab");
         else if (q == 2 && fine < .3) weeds(x, y + 1, z, 1.2);
-        else if (theme == Theme.DRY && wear > .6 && fine < .5) w.set(x, y, z, "sand");
+        else if (sandy && wear > .6 && fine < .5) w.set(x, y, z, "sand");
     }
 
     private void road(int x, int z, int y, boolean half, int off, int q, int along, double wear, double fine) {
@@ -223,13 +236,13 @@ public final class CityGen {
         if (q >= 2) {
             if (o == 5 || o == 4 && fine < .5) { w.set(x, y, z, soil(w.get(x, y - 1, z))); weeds(x, y + 1, z, .5); return; }
             w.set(x, y, z, B.mix(ASPHALT[q]).at(seed, x, y, z));
-            if (q == 3 && theme == Theme.DRY && fine < .4) w.set(x, y, z, "sand");
+            if (q == 3 && sandy && fine < .4) w.set(x, y, z, "sand");
             return;
         }
         if (o == 5) { w.set(x, y, z, fine < .5 ? B.s("gravel") : soil(w.get(x, y - 1, z))); if (fine > .6) weeds(x, y + 1, z, .6); return; }
         BlockState s = B.mix(ASPHALT[q]).at(seed, x, y, z);
         boolean broken = q == 1 && wear > .56;
-        if (broken && fine < .5) s = theme == Theme.DRY ? B.s("sand") : B.s(fine < .25 ? "grass_block" : "coarse_dirt");
+        if (broken && fine < .5) s = sandy ? B.s("sand") : B.s(fine < .25 ? "grass_block" : "coarse_dirt");
         else if (o == 0 && along % 9 < 5 && fine > .2) s = B.s("yellow_terracotta");
         w.set(x, y, z, s);
         if (half) w.set(x, y + 1, z, o == 0 && along % 9 < 5 ? "cut_sandstone_slab" : "cobbled_deepslate_slab");

@@ -35,11 +35,18 @@ final class W {
         p.set(x, y, z);
         BlockState old = chunk.setBlockState(p, s, false);
         if (old != null && old.hasBlockEntity()) chunk.removeBlockEntity(p);
-        if (!s.hasBlockEntity()) return;
+        if (!s.hasBlockEntity() || t == null && !needs(s, p)) return;
         CompoundTag n = t == null ? new CompoundTag() : t.copy();
         if (t == null || !n.contains("id")) n.putString("id", "DUMMY");
         n.putInt("x", x); n.putInt("y", y); n.putInt("z", z);
         chunk.setBlockEntityNbt(n);
+    }
+
+    /** Algunos bloques (vías rectas) solo llevan datos en ciertos estados. */
+    private static final java.util.concurrent.ConcurrentHashMap<BlockState, Boolean> NEEDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean needs(BlockState s, BlockPos p) {
+        return NEEDS.computeIfAbsent(s, k -> k.getBlock() instanceof net.minecraft.world.level.block.EntityBlock e && e.newBlockEntity(p.immutable(), k) != null);
     }
 
     void fill(int x, int y0, int y1, int z, BlockState s) { for (int y = y0; y <= y1; y++) set(x, y, z, s); }

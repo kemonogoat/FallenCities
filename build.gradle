@@ -46,6 +46,8 @@ def createLibs = tasks.register('createLibs', Copy) {
 dependencies {
     createJar 'maven.modrinth:create:6.0.10+mc1.21.1'
     compileOnly fileTree(layout.buildDirectory.dir('createlibs')) { builtBy createLibs; include '*.jar' }
+    devCompileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
+    devCompileOnly fileTree(layout.buildDirectory.dir('createlibs')) { builtBy createLibs; include '*.jar' }
     // Solo la API de Create se usa al compilar; el resto de mods se resuelve por id de bloque.
     compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
 }

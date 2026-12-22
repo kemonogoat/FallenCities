@@ -82,10 +82,14 @@ final class World {
             case "gen" -> { // gen x z radio(chunks)
                 int cx = co(a[1], city.cx) >> 4, cz = co(a[2], city.cz) >> 4, r = Integer.parseInt(a[3]), n = 0;
                 long t = System.nanoTime();
-                List<java.util.concurrent.CompletableFuture<?>> f = new ArrayList<>();
-                for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) f.add(l.getChunkSource().getChunkFuture(cx + x, cz + z, ChunkStatus.FULL, true));
+                l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.START, new net.minecraft.world.level.ChunkPos(cx, cz), r + 1, net.minecraft.util.Unit.INSTANCE);
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { C.put(com.fallencities.util.Memo.key(cx + x, cz + z), l.getChunk(cx + x, cz + z)); n++; }
                 long d = (System.nanoTime() - t) / 1000000;
+                long q = Math.max(1, com.fallencities.gen.CityGen.CHUNKS.sumThenReset());
+                System.out.println("DEV propio: " + q + " chunks, " + com.fallencities.gen.CityGen.NANOS.sumThenReset() / 1000000.0 / q + " ms cada uno");
+                Map<String, Integer> st = new TreeMap<>();
+                for (LevelChunk c : C.values()) for (var e : c.getAllStarts().entrySet()) if (e.getValue().isValid()) st.merge(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(e.getKey()) + (p.reserved(c.getPos().x, c.getPos().z) ? " EN CIUDAD" : ""), 1, Integer::sum);
+                System.out.println("DEV estructuras " + st);
                 System.out.println("DEV " + n + " chunks en " + d + " ms = " + d / n + " ms/chunk; memoria " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576 + " MB");
             }
             case "shot" -> { // shot salida x y z yaw pitch fov  (y con ~ = sobre el suelo)
@@ -103,6 +107,65 @@ final class World {
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
             }
             case "sewer" -> { int x = city.centerX(city.ix(city.cx)), z = city.centerZ(city.iz(city.cz)); run(s, new String[]{"gen", "" + x, "" + z, "2"}); shotAt(l, a[1], x + 2, city.nodeY(city.ix(x), city.iz(z)) - 10 + 2.7, z - 24, 5, 5, 85, p); }
+            case "force" -> { int x = co(a[1], city.cx) >> 4, z = co(a[2], city.cz) >> 4, r = Integer.parseInt(a[3]); for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) l.setChunkForced(x + i, z + j, true); }
+            case "fmetro" -> { Metro m = city.metro.get(Integer.parseInt(a[1])); int u = m.stations.get(0).u(); run(s, new String[]{"force", "" + (m.alongX ? u : m.line), "" + (m.alongX ? m.line : u), "3"}); }
+            case "train" -> {
+                Metro m = city.metro.get(Integer.parseInt(a[1])); int u = m.stations.get(0).u() - 14;
+                BlockPos at = m.alongX ? new BlockPos(u, m.y + 3, m.line + 7) : new BlockPos(m.line + 7, m.y + 3, u);
+                System.out.println("DEV tren: " + com.fallencities.DevHook.train(l, m, at) + " be=" + l.getBlockEntity(at) + " trenes=" + com.simibubi.create.Create.RAILWAYS.trains.size());
+                for (var t : com.simibubi.create.Create.RAILWAYS.trains.values()) System.out.println("DEV   vagones " + t.carriages.size() + " adelante/atras " + t.doubleEnded + " estacion " + (t.getCurrentStation() == null ? "-" : t.getCurrentStation().name) + " descarrilado " + t.derailed);
+                if (l.getBlockEntity(at) instanceof com.simibubi.create.content.trains.station.StationBlockEntity b) { var f = com.simibubi.create.content.trains.station.StationBlockEntity.class.getDeclaredField("lastException"); f.setAccessible(true); var x = (com.simibubi.create.content.contraptions.AssemblyException) f.get(b); System.out.println("DEV   via " + b.edgePoint.hasValidTrack() + " estacion " + b.getStation() + " error " + (x == null ? null : x.component.getString())); }
+                if (com.simibubi.create.Create.RAILWAYS.trains.isEmpty()) com.fallencities.DevHook.why(l, at);
+                System.out.println("DEV   pegamento " + l.getEntitiesOfClass(com.simibubi.create.content.contraptions.glue.SuperGlueEntity.class, new net.minecraft.world.phys.AABB(at).inflate(40)).size());
+            }
+            case "loot" -> { // tira cada tabla 200 veces
+                var keys = l.getServer().reloadableRegistries().getKeys(net.minecraft.core.registries.Registries.LOOT_TABLE).stream().filter(k -> k.getNamespace().equals("fallencities")).sorted().toList();
+                for (var k : keys) {
+                    var t = l.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, k));
+                    Map<String, Integer> n = new TreeMap<>(); int tot = 0;
+                    if (k.getPath().startsWith("blocks")) continue;
+                    for (int i = 0; i < 200; i++) for (var st : t.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(l).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST), i)) { tot++; String o = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString(); if (!o.startsWith("minecraft")) n.merge(o, 1, Integer::sum); }
+                    System.out.println("DEV " + k.getPath() + " media " + tot / 200.0 + " " + n);
+                }
+            }
+            case "road" -> { // road salida que(bridge|tunnel|dirt|asphalt|lost|<tipo de parcela>) : primer tramo así cerca de la ciudad
+                for (int gx = -2; gx <= 2; gx++) for (int gz = -2; gz <= 2; gz++) for (Road r : p.roadsNear((int) (gx * p.spacing + p.spacing / 2), (int) (gz * p.spacing + p.spacing / 2), 200)) {
+                    int at = -1; float ox = 0, oz = 0;
+                    for (Lot o : r.lots) if (o.type.equals(a[2])) { at = 0; ox = (o.x0 + o.x1) / 2f; oz = (o.z0 + o.z1) / 2f; }
+                    for (int i = 40, run = 0; i < r.n - 40 && at < 0; i++) {
+                        boolean ok = switch (a[2]) { case "bridge" -> r.mode[i] == City.BRIDGE && r.quality[i] < 5; case "tunnel" -> r.mode[i] == City.TUNNEL; case "dirt" -> r.mode[i] == City.ROAD && r.quality[i] == 3; case "asphalt" -> r.mode[i] == City.ROAD && r.quality[i] < 2; case "lost" -> r.quality[i] == 5; default -> false; };
+                        run = ok ? run + 1 : 0;
+                        if (run == 26) { at = i - 13; ox = r.x[at]; oz = r.z[at]; }
+                    }
+                    if (at < 0) continue;
+                    int y = (int) p.t.at(ox, oz); if (at > 0) y = r.h2[at] / 2;
+                    run(s, new String[]{"gen", "" + (int) ox, "" + (int) oz, "4"});
+                    double yw = at > 0 ? Math.toDegrees(Math.atan2(-(r.x[at + 8] - r.x[at - 8]), r.z[at + 8] - r.z[at - 8])) + 35 : 45;
+                    double q = Math.toRadians(yw);
+                    shotAt(l, a[1], ox + Math.sin(q) * 38, y + 22, oz - Math.cos(q) * 38, yw, 28, 70, p);
+                    if (a[2].equals("tunnel")) shotAt(l, a[1].replace(".png", "_in.png"), ox, y + 2.7, oz, yw - 35, 0, 80, p);
+                    return;
+                }
+                System.out.println("DEV sin tramo " + a[2]);
+            }
+            case "cable" -> { Cable c = p.cableNear(city.cx, city.cz); if (c == null) return; int k = a.length > 2 ? Integer.parseInt(a[2]) : 0; int[] o = c.p[k < 0 ? c.p.length - 1 : k]; run(s, new String[]{"gen", "" + o[0], "" + o[1], "4"}); shotAt(l, a[1], o[0] - 18, o[2] + 14, o[1] - 18, -45, 22, 70, p); }
+            case "cmp" -> { // error de la altura rápida frente a la del generador
+                var gen = l.getChunkSource().getGenerator(); var rs = l.getChunkSource().randomState();
+                double e = 0; int mxe = 0; long tf = 0, tv = 0; StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < 150; i++) {
+                    int gx = (i * 37) % 400 - 200, gz = (i * 61) % 400 - 200;
+                    long t0 = System.nanoTime(); int h = p.t.node(gx, gz); long t1 = System.nanoTime();
+                    int v = gen.getBaseHeight(gx * 16, gz * 16, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, l, rs) - 1; long t2 = System.nanoTime();
+                    tf += t1 - t0; tv += t2 - t1; e += Math.abs(h - v); mxe = Math.max(mxe, Math.abs(h - v)); if (Math.abs(h - v) > 4) sb.append(h).append('/').append(v).append(' ');
+                }
+                System.out.println("DEV altura: error medio " + e / 150 + " max " + mxe + "; rapida " + tf / 150000 + " us, vanilla " + tv / 150000 + " us; " + sb);
+            }
+            case "rtfpack" -> { // rtfpack salida.zip [makeDefault]: exporta un preset de ReTerraForged como datapack
+                String q = "raccoonman.reterraforged.data.worldgen.";
+                Class<?> pr = Class.forName(q + "preset.settings.Preset");
+                Object o = Class.forName(q + "preset.settings.Presets").getMethod(a.length > 2 ? a[2] : "makeDefault").invoke(null);
+                Class.forName(q + "PresetExport").getMethod("toZip", pr, String.class, net.minecraft.core.RegistryAccess.class, java.nio.file.Path.class).invoke(null, o, "rtf", l.registryAccess(), java.nio.file.Path.of(a[1]));
+            }
             case "at" -> System.out.println("DEV bloque " + l.getBlockState(new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]))));
             default -> System.out.println("DEV orden desconocida " + a[0]);
         }

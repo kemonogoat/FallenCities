@@ -206,7 +206,7 @@ public final class MetroGen {
             }
         } else {
             Rand r = new Rand(Rand.hash(seed, s.u(), 77));
-            int cars = r.i(1, 3), side = r.pick(-1, 1);
+            int cars = r.i(1, 3), side = m.intact(s.u()) ? -1 : r.pick(-1, 1); // nunca en la vía del tren que funciona
             for (int c = 0; c < cars; c++) car(head + c * PITCH, 3 * side, side, false, c == 0, false);
         }
     }

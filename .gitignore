@@ -8,3 +8,4 @@ runs/
 out/
 .vscode/
 __pycache__/
+run_*/

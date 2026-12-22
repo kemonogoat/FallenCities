@@ -13,22 +13,28 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 /** Guion de pruebas: -Dfc.dev=archivo con una orden por línea. Solo existe en desarrollo. */
 @EventBusSubscriber(modid = "fallencities")
 public class Dev {
+    static java.util.List<String> q;
+    static int wait;
+
     @SubscribeEvent
-    static void started(ServerStartedEvent e) {
+    static void started(ServerStartedEvent e) throws Exception {
         String f = System.getProperty("fc.dev");
         if (f == null) return;
-        MinecraftServer s = e.getServer();
-        try {
-            Tex.init(System.getProperty("fc.jars"));
-            for (String l : Files.readAllLines(Path.of(f))) {
-                if (l.isBlank() || l.startsWith("#")) continue;
-                long t = System.currentTimeMillis();
-                try { run(s, l.trim().split("\\s+")); } catch (Throwable x) { System.out.println("DEV FALLO " + l); x.printStackTrace(System.out); }
-                System.out.println("DEV " + (System.currentTimeMillis() - t) + " ms: " + l);
-            }
-        } catch (Throwable x) { x.printStackTrace(System.out); }
-        System.out.println("DEV FIN");
-        Runtime.getRuntime().halt(0);
+        Tex.init(System.getProperty("fc.jars"));
+        q = new java.util.ArrayList<>(Files.readAllLines(Path.of(f)));
+    }
+
+    /** Una orden por tick; "wait n" deja pasar n ticks. */
+    @SubscribeEvent
+    static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        if (q == null || --wait > 0) return;
+        if (q.isEmpty()) { System.out.println("DEV FIN"); Runtime.getRuntime().halt(0); }
+        String l = q.remove(0).trim();
+        if (l.isEmpty() || l.startsWith("#")) return;
+        if (l.startsWith("wait")) { wait = Integer.parseInt(l.substring(5).trim()); return; }
+        long t = System.currentTimeMillis();
+        try { run(e.getServer(), l.split("\\s+")); } catch (Throwable x) { System.out.println("DEV FALLO " + l); x.printStackTrace(System.out); }
+        System.out.println("DEV " + (System.currentTimeMillis() - t) + " ms: " + l);
     }
 
     static void run(MinecraftServer s, String[] a) throws Exception {

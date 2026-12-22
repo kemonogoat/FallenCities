@@ -63,20 +63,23 @@ public final class Terrain {
 
         private static double at(DensityFunction f, int x, int y, int z) { return f.compute(new DensityFunction.SinglePointContext(x, y, z)); }
 
+        private static final int[] ABOVE = {2, 3, 5, 7, 10, 14};
+
         int height(int x, int z, Integer hint) {
             DensityFunction f = fn.get();
             int y = Math.floorDiv((hint == null ? 80 : hint) + cell, cell) * cell;
-            double d = at(f, x, y, z), up;
-            if (d > 0) {
-                do { up = d; y += cell; d = at(f, x, y, z); } while (d > 0 && y < max - cell);
-                y -= cell; double t = d; d = up; up = t;
-            } else {
-                // un par de comprobaciones más arriba por si la pista venía de un valle
-                int hi = y;
-                double hd = d;
-                for (int k = 2; k <= 6; k += 2) { double q = at(f, x, y + k * cell, z); if (q > 0) { hi = y + k * cell; hd = q; } }
-                if (hi != y) { y = hi; d = hd; do { up = d; y += cell; d = at(f, x, y, z); } while (d > 0 && y < max - cell); y -= cell; double t = d; d = up; up = t; }
-                else do { up = d; y -= cell; d = at(f, x, y, z); } while (d <= 0 && y > min + cell);
+            double d = at(f, x, y, z), up = d;
+            // baja hasta encontrar suelo si se empezó en el aire
+            if (d <= 0) while (d <= 0 && y > min + cell) { up = d; y -= cell; d = at(f, x, y, z); }
+            else { do { y += cell; up = d; d = at(f, x, y, z); } while (d > 0 && y < max - cell); double t = d; d = up; up = t; y -= cell; }
+            // si por encima vuelve a haber roca, lo encontrado era una cueva: se sigue subiendo
+            for (int k = 0; k < ABOVE.length; k++) {
+                int q = y + ABOVE[k] * cell;
+                if (q >= max - cell) break;
+                double e = at(f, x, q, z);
+                if (e <= 0) continue;
+                do { d = e; q += cell; e = at(f, x, q, z); } while (e > 0 && q < max - cell);
+                y = q - cell; up = e; k = -1;
             }
             if (d <= 0) return y;
             // y macizo, y + celda vacío: el cruce por cero es la superficie

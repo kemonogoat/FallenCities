@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Genera las tablas de loot. Uso: python3 tools/loot.py
+Los objetos de mods opcionales van en etiquetas con required=false: si falta el mod, simplemente no salen."""
+import json, os, shutil
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'data')
+OUT = D + '/fallencities/loot_table/chests'
+TAG = D + '/fallencities/tags/item/loot'
+for p in (OUT, TAG, D + '/fallencities/loot_modifiers', D + '/fallencities/loot_table/tacz', D + '/neoforge/loot_modifiers'):
+    shutil.rmtree(p, ignore_errors=True); os.makedirs(p)
+L, F, I, S, T, CR = 'legendarysurvivaloverhaul:', 'farmersdelight:', 'immersiveengineering:', 'sophisticatedbackpacks:', 'tacz:', 'create:'
+
+def dump(p, o):
+    with open(p, 'w') as f: json.dump(o, f, ensure_ascii=False, separators=(',', ':'))
+
+# ---- etiquetas de mods opcionales
+TAGS = {
+    'bandages': [L+'bandage', L+'plaster', L+'bandage', L+'healing_herbs'],
+    'meds': [L+'medkit', L+'morphine', L+'tonic', L+'first_aid_supplies', L+'bandage', L+'plaster'],
+    'medkit': [L+'medkit', L+'morphine', L+'first_aid_supplies'],
+    'herbs': [L+'healing_herbs', L+'sun_fern_leaf', L+'ice_fern_leaf', L+'sun_fern_seeds', L+'ice_fern_seeds', L+'water_plant_seeds', L+'water_plant_bag'],
+    'drinks': [L+'purified_water_bottle', L+'apple_juice', L+'melon_juice', L+'carrot_juice', L+'sweet_berries_juice', F+'apple_cider', F+'milk_bottle', F+'hot_cocoa'],
+    'canteen': [L+'canteen', L+'canteen_purified', L+'large_canteen', L+'thermometer'],
+    'thermal': [L+'heating_coat_1', L+'cooling_coat_1', L+'thermal_coat_1', L+'heating_coat_2', L+'cooling_coat_2', L+'warm_string', L+'cold_string'],
+    'relics': [L+'heart_fragment', L+'heat_resistance_ring', L+'cold_resistance_ring', L+'thermal_resistance_ring'],
+    'meals': [F+'chicken_sandwich', F+'hamburger', F+'egg_sandwich', F+'bacon_sandwich', F+'cooked_rice', F+'dumplings', F+'beef_stew', F+'fruit_salad', F+'honey_cookie', F+'chocolate_pie_slice', F+'dog_food'],
+    'crops': [F+'cabbage', F+'tomato', F+'onion', F+'rice', F+'cabbage_seeds', F+'tomato_seeds', F+'straw', F+'canvas'],
+    'knives': [F+'iron_knife', F+'flint_knife', F+'golden_knife'],
+    'pots': [F+'cooking_pot', F+'skillet', F+'cutting_board'],
+    'packs': [S+'backpack', S+'copper_backpack', S+'iron_backpack'],
+    'packs_good': [S+'iron_backpack', S+'gold_backpack', S+'pickup_upgrade', S+'stack_upgrade_tier_1', S+'feeding_upgrade', S+'upgrade_base'],
+    'ie_parts': [I+'component_iron', I+'component_steel', I+'wirecoil_copper', I+'wirecoil_electrum', I+'stick_steel', I+'ingot_steel', I+'plate_steel', I+'coal_coke', I+'treated_wood_horizontal', I+'component_electronic'],
+    'ie_tools': [I+'hammer', I+'wirecutter', I+'screwdriver', I+'jerrycan', I+'axe_steel', I+'pickaxe_steel', I+'sword_steel', I+'toolbox'],
+    'spore': ['spore:compound', 'spore:circuit_board', 'spore:documents', 'spore:gas_mask', 'spore:ice_canister', 'spore:cdu'],
+    'grenades': [T+'m67'],
+}
+for k, v in TAGS.items():
+    dump(f'{TAG}/{k}.json', {'values': [{'id': i, 'required': False} for i in dict.fromkeys(v)]})
+
+# ---- lenguaje corto: 'item*peso:min-max', '#etiqueta*peso', '-*peso' = nada, '!ench', '?daño'
+def entry(s):
+    ench = s.endswith('!'); s = s.rstrip('!')
+    n = (1, 1)
+    if '@' in s: s, r = s.split('@'); a = r.split('-'); n = (int(a[0]), int(a[-1]))
+    w = 1
+    if '*' in s: s, w = s.split('*'); w = int(w)
+    if s == '-': return {'type': 'minecraft:empty', 'weight': w}
+    fn = []
+    if n != (1, 1): fn.append({'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': n[0], 'max': n[1]}})
+    if s[0] == '#': e = {'type': 'minecraft:tag', 'name': 'fallencities:loot/' + s[1:], 'expand': True, 'weight': w}
+    else:
+        e = {'type': 'minecraft:item', 'name': s if ':' in s else 'minecraft:' + s, 'weight': w}
+        if any(s.endswith(x) for x in ('_sword', '_pickaxe', '_axe', '_shovel', '_hoe', '_helmet', '_chestplate', '_leggings', '_boots', 'bow', 'shield', 'fishing_rod', 'shears', 'flint_and_steel')):
+            fn.append({'function': 'minecraft:set_damage', 'damage': {'type': 'minecraft:uniform', 'min': .15, 'max': .85}})
+    if ench: fn.append({'function': 'minecraft:enchant_with_levels', 'levels': {'type': 'minecraft:uniform', 'min': 8, 'max': 24}})
+    if fn: e['functions'] = fn
+    return e
+
+def pool(a, b, s):
+    return {'rolls': {'type': 'minecraft:uniform', 'min': a, 'max': b} if a != b else a, 'entries': [entry(x) for x in s.split()]}
+
+def table(name, *pools, folder=OUT): dump(f'{folder}/{name}.json', {'type': 'minecraft:chest', 'pools': [pool(*p) for p in pools]})
+
+JUNK = 'paper*6@1-4 string*6@1-3 glass_bottle*6 bone*4@1-2 rotten_flesh*6@1-3 stick*4@1-4 leather*3 bowl*3 '
+CANNED = 'bread*8@1-3 baked_potato*6@1-4 dried_kelp*6@2-6 apple*7@1-3 cookie*5@2-6 beetroot_soup*2 mushroom_stew*2 honey_bottle*3 carrot*4@1-3 pumpkin_pie*2 '
+SCRAP = 'iron_nugget*8@3-10 iron_ingot*5@1-3 copper_ingot*5@1-4 create:zinc_ingot*3@1-3 create:andesite_alloy*5@1-4 create:iron_sheet*4@1-3 create:copper_sheet*3@1-3 redstone*4@1-4 '
+
+table('home', (2, 4, JUNK + 'candle*4@1-2 book*4 white_wool*3@1-2 clock*1 painting*2 flower_pot*2 create:experience_nugget*2@1-3'), (1, 2, CANNED + '#drinks*2 -*4'), (1, 1, '#bandages*3 torch*8@2-6 leather_boots*3 iron_sword*1 #packs*1 name_tag*1 emerald*2@1-2 -*8'))
+table('kitchen', (3, 5, CANNED + '#meals*2 #crops*1 sugar*3@1-3 egg*2@1-3 cooked_beef*2 cooked_chicken*3 create:bar_of_chocolate*2 create:builders_tea*2'), (1, 2, '#drinks*3 potion*2 glass_bottle*4@1-2 bowl*4 #knives*1 #pots*1 bucket*2 coal*4@1-3 -*3'))
+table('medicine', (2, 4, '#bandages*5@1-3 #meds*3 paper*4@1-3 glass_bottle*5@1-2 honey_bottle*4 string*4@1-3 white_wool*2'), (1, 2, '#medkit*1 #herbs*2 golden_carrot*3 glistering_melon_slice*3 sugar*4@1-3 milk_bucket*2 -*5'), (0, 1, 'golden_apple*2 experience_bottle*3@1-3 ghast_tear*1 -*6'))
+table('hospital', (3, 5, '#bandages*5@1-4 #meds*4 #drinks*2 paper*3@1-3 glass_bottle*4@1-3 string*3@1-3 honey_bottle*3'), (1, 2, '#medkit*3 golden_apple*2 glistering_melon_slice*3@1-2 golden_carrot*3@1-2 -*3'), (0, 1, '#relics*1 experience_bottle*4@1-4 -*5'))
+table('lab', (2, 4, '#spore*2 #meds*2 glass_bottle*5@1-4 redstone*4@2-6 glowstone_dust*4@1-4 gunpowder*3@1-3 blaze_powder*2 fermented_spider_eye*2 slime_ball*3@1-3 create:electron_tube*4@1-2'), (1, 2, 'experience_bottle*4@1-4 brewing_stand*1 ender_pearl*3@1-2 amethyst_shard*4@1-4 diamond*1 #relics*1 create:precision_mechanism*1 -*3'))
+table('office', (2, 4, 'paper*10@2-8 book*5@1-2 ink_sac*4 feather*3 create:clipboard*3 clock*2 compass*2 map*3 create:cardboard*4@1-3 cookie*3@1-3'), (1, 1, 'gold_nugget*5@2-6 createdeco:brass_coin*4@1-6 createdeco:copper_coin*5@1-8 emerald*2 ender_pearl*1 #bandages*2 #drinks*2 -*6'))
+table('electronics', (3, 5, 'redstone*7@2-8 repeater*4@1-2 comparator*3 create:electron_tube*5@1-3 create:brass_ingot*4@1-3 copper_ingot*5@1-4 quartz*4@1-4 redstone_lamp*2 daylight_detector*2 #ie_parts*1 lightning_rod*1'), (1, 1, 'create:linked_controller*1 create:redstone_link*3@1-2 create:display_link*2 create:precision_mechanism*2 observer*3 jukebox*1 #spore*1 -*4'))
+table('school', (2, 4, 'paper*8@1-6 book*6@1-3 ink_sac*3 red_dye*2 blue_dye*2 yellow_dye*2 apple*5@1-2 cookie*4@1-4 writable_book*2 create:clipboard*2 clay_ball*3@1-4'), (0, 1, '#packs*3 leather_helmet*2 spyglass*1 experience_bottle*2 #bandages*2 -*4'))
+table('library', (3, 5, 'book*10@1-3 paper*7@1-6 writable_book*2 map*3 candle*3 ink_sac*3'), (1, 1, 'enchanted_book*2! experience_bottle*4@1-4 create:crafting_blueprint*1 -*4'))
+table('police', (2, 4, 'arrow*8@3-10 leather_chestplate*3 chainmail_chestplate*3 iron_helmet*2 shield*3 iron_sword*3 crossbow*3 bow*3 handcuffs*0'.replace(' handcuffs*0', '') + ' torch*4@2-6 lead*2'), (1, 2, 'gunpowder*5@1-4 iron_ingot*4@1-3 #bandages*4 #medkit*1 #packs*1 spyglass*1 #grenades*1 -*3'))
+table('guns', (3, 5, 'arrow*8@6-16 spectral_arrow*2@2-6 crossbow*3! bow*3! gunpowder*6@2-6 iron_ingot*4@1-4 flint*3@1-4 firework_rocket*3@2-6 tnt*1'), (1, 2, 'iron_chestplate*2 iron_sword*2! shield*3 #grenades*2 #packs_good*1 #canteen*2 -*3'))
+table('storage', (2, 5, SCRAP + 'create:cardboard*5@1-4 string*4@1-4 leather*3@1-2 coal*4@1-4 oak_planks*4@4-12 glass*3@2-6 dried_kelp_block*2'), (1, 1, '#packs*1 #ie_parts*2 #drinks*2 name_tag*1 saddle*1 iron_block*1 create:super_glue*1 -*5'))
+table('workshop', (3, 5, SCRAP + 'create:cogwheel*6@1-4 create:large_cogwheel*4@1-2 create:shaft*6@2-6 create:belt_connector*3@1-2 create:gearbox*2 create:fluid_pipe*3@1-4 create:andesite_casing*4@1-3 #ie_parts*1'), (1, 2, 'create:wrench*4 create:goggles*3 create:super_glue*3 create:hand_crank*3 create:mechanical_press*1 create:mechanical_mixer*1 create:mechanical_drill*2 create:mechanical_saw*2 create:brass_casing*2 create:deployer*1 #ie_tools*1 -*2'))
+table('industrial', (3, 5, SCRAP + 'iron_block*1 copper_block*1 create:brass_ingot*4@1-4 create:brass_sheet*3@1-3 create:shaft*4@2-6 create:cogwheel*4@1-4 coal*5@2-8 lava_bucket*1 #ie_parts*2'), (1, 1, 'create:steam_engine*1 create:fluid_tank*3@1-3 create:mechanical_pump*2 create:encased_fan*2 create:blaze_burner*1 create:rotation_speed_controller*1 create:precision_mechanism*2 create:propeller*3 create:electron_tube*4@1-3 -*3'))
+table('food', (3, 6, CANNED + '#meals*3 #crops*2 cooked_porkchop*3 melon_slice*4@2-5 sweet_berries*3@2-5 create:sweet_roll*2 create:honeyed_apple*1'), (1, 2, '#drinks*4 honey_bottle*3 milk_bucket*2 golden_carrot*1 cake*1 -*3'))
+table('clothes', (2, 4, 'leather_helmet*4 leather_chestplate*4 leather_leggings*4 leather_boots*4 white_wool*3@1-3 string*5@1-4 leather*4@1-3 red_dye*2 blue_dye*2 create:cardboard_chestplate*1'), (1, 1, '#thermal*2 #packs*2 chainmail_leggings*1 leather_boots*2! turtle_helmet*1 -*4'))
+table('tools', (2, 4, 'iron_pickaxe*4 iron_axe*4 iron_shovel*4 iron_hoe*2 shears*3 flint_and_steel*3 bucket*3 torch*6@3-10 iron_nugget*5@3-9 chain*3@1-4 ladder*4@2-8 lead*2 stick*4@2-6'), (1, 1, 'create:wrench*4 create:super_glue*3 #ie_tools*3 lantern*4 fishing_rod*3 iron_pickaxe*1! diamond_pickaxe*1 spyglass*1 compass*2 -*3'))
+table('bank', (3, 5, 'gold_nugget*7@4-12 gold_ingot*5@1-4 emerald*6@1-5 createdeco:gold_coin*6@1-8 createdeco:brass_coin*6@2-10 createdeco:gold_coinstack*2 paper*4@1-5 diamond*2@1-2 lapis_lazuli*3@2-6'), (1, 1, 'gold_block*1 diamond*3@1-3 emerald_block*1 enchanted_book*2! netherite_scrap*1 #relics*1 -*4'))
+table('garage', (2, 4, SCRAP + 'black_wool*4@1-3 bucket*3 create:shaft*3@1-3 create:fluid_pipe*2@1-3 coal*3@1-4 flint_and_steel*2 create:propeller*2 rail*2@2-8'), (1, 1, 'create:wrench*3 lava_bucket*1 minecart*2 #ie_tools*2 lantern*3 iron_axe*2 iron_pickaxe*2 #bandages*2 -*4'))
+table('vehicle', (1, 3, JUNK + 'iron_nugget*5@2-6 bread*3 cookie*3@1-3 black_wool*3 redstone*2@1-3 map*2'), (1, 1, '#bandages*3 #drinks*3 #medkit*1 #packs*1 torch*4@1-4 compass*2 iron_axe*1 flint_and_steel*2 bucket*2 #canteen*1 -*6'))
+table('camp', (2, 4, CANNED + 'torch*7@2-8 coal*5@1-5 #bandages*4 #drinks*3 #meals*2 arrow*4@2-8 string*3@1-4'), (1, 2, '#medkit*2 #packs*2 #canteen*2 #herbs*3 #thermal*1 iron_sword*2 bow*2 white_bed*1 campfire*2 map*2 lantern*2 -*2'))
+table('church', (2, 4, 'candle*6@1-4 book*4 bread*5@1-3 paper*4@1-3 honey_bottle*3 gold_nugget*4@2-6 bone*4@1-3 glass_bottle*3'), (1, 1, 'golden_apple*2 bell*1 totem_of_undying*1 enchanted_book*2! experience_bottle*4@1-4 #herbs*3 -*8'))
+table('farm', (3, 5, 'wheat*7@2-8 wheat_seeds*6@2-8 carrot*5@1-5 potato*5@1-5 beetroot_seeds*4@1-5 pumpkin_seeds*3@1-3 melon_seeds*3@1-3 bone_meal*5@2-6 hay_block*3@1-2 egg*3@1-4 #crops*4@1-3'), (1, 1, '#herbs*3 iron_hoe*3 lead*3 saddle*2 shears*3 bucket*3 name_tag*1 create:tree_fertilizer*2@1-3 leather_boots*2 -*2'))
+table('military', (2, 4, 'arrow*6@6-16 gunpowder*5@2-6 iron_ingot*4@2-5 bread*4@2-4 baked_potato*4@2-5 torch*4@4-12 #bandages*5@1-3 iron_helmet*2 iron_chestplate*2 iron_leggings*2 iron_boots*2'), (1, 2, '#medkit*3 #canteen*2 #packs_good*2 #grenades*2 crossbow*2! shield*2 spyglass*2 tnt*2@1-2 diamond_sword*1 golden_apple*1 -*2'))
+table('plane', (2, 4, JUNK + CANNED + 'map*3 compass*2 leather_chestplate*2 white_wool*2@1-3 string*4@2-5'), (1, 2, '#packs*2 #medkit*2 phantom_membrane*3@1-2 firework_rocket*4@2-6 elytra*1 create:copper_backtank*1 iron_ingot*5@2-5 emerald*3@1-4 -*8'))
+table('shop_mix', (2, 5, JUNK + CANNED + 'candle*3@1-3 create:cardboard*4@1-3 leather_boots*2 book*3 torch*4@2-6 bucket*2'), (1, 1, '#drinks*4 #bandages*3 #packs*1 #meals*2 clock*2 name_tag*2 createdeco:copper_coin*3@2-8 -*4'))
+table('trash', (1, 3, JUNK + 'rotten_flesh*6@1-3 poisonous_potato*4 iron_nugget*4@1-4 brown_mushroom*3 create:cardboard*3 leather_boots*1 bread*2'), (0, 1, '#bandages*2 createdeco:copper_coin*3@1-4 emerald*1 #drinks*1 -*8'))
+table('metro', (2, 4, JUNK + CANNED + 'map*2 createdeco:copper_coin*4@1-6 torch*5@2-6 coal*3@1-3 rail*2@2-6'), (1, 1, 'create:track*4@4-16 create:schedule*2 create:goggles*2 #bandages*4 #packs*1 #canteen*2 lantern*3 create:conductor*0'.replace(' create:conductor*0', '') + ' -*4'))
+table('sewer', (1, 3, 'rotten_flesh*6@1-4 bone*5@1-4 slime_ball*4@1-3 string*4@1-3 brown_mushroom*3@1-3 iron_nugget*4@1-5 gold_nugget*3@1-4 leather*2 lily_pad*2@1-2'), (0, 1, 'emerald*2@1-2 fishing_rod*3 iron_sword*1! #herbs*2 #bandages*2 diamond*1 heart_of_the_sea*1 nautilus_shell*2 -*6'))
+table('cable', (1, 1, 'create:wrench'), (1, 3, 'chain*5@2-6 torch*5@2-6 create:shaft*3@1-4 create:chain_conveyor*1 bread*4@1-3 map*2 paper*3@1-3'), (0, 1, '#thermal*2 #canteen*2 #bandages*3 -*2'))
+table('lookout', (2, 4, 'spyglass*4 firework_rocket*4@3-8 bread*4@1-4 torch*4@4-10 map*3 arrow*4@4-12 coal*3@1-4'), (1, 2, 'elytra*1 golden_apple*3 diamond*3@1-3 #relics*2 #packs_good*2 #thermal*3 enchanted_book*3! experience_bottle*4@2-6 iron_boots*2!'))
+
+# ---- TaCZ: los objetos llevan datos, así que van aparte y se suman solo si está el mod
+def gun(i, w, mode='SEMI', ammo=6): return {'type': 'minecraft:item', 'name': 'tacz:modern_kinetic_gun', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'GunId': 'tacz:' + i, 'GunFireMode': mode, 'GunCurrentAmmoCount': ammo}}}]}
+def ammo(i, w, a, b): return {'type': 'minecraft:item', 'name': 'tacz:ammo', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'AmmoId': 'tacz:' + i}}}, {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': a, 'max': b}}]}
+PIS = [gun('glock_17', 6), gun('cz75', 5), gun('p320', 4), gun('m1911', 5), gun('taurus943', 3), gun('db_short', 3, ammo=2)]
+LON = [gun('m870', 5), gun('kar98', 4), gun('hk_mp5a5', 4, 'AUTO', 12), gun('ump45', 4, 'AUTO', 10), gun('ak47', 3, 'AUTO', 10), gun('m16a1', 3, 'AUTO', 10), gun('m4a1', 2, 'AUTO', 10)]
+MIL = [gun('m4a1', 4, 'AUTO', 20), gun('ak47', 4, 'AUTO', 20), gun('scar_l', 2, 'AUTO', 15), gun('hk416d', 2, 'AUTO', 15), gun('m700', 2, ammo=3), gun('m249', 1, 'AUTO', 30), gun('svd', 1, ammo=5)]
+AMM = [ammo('9mm', 8, 8, 24), ammo('45acp', 5, 6, 18), ammo('12g', 5, 4, 12), ammo('556x45', 4, 8, 24), ammo('762x39', 4, 8, 24), ammo('792x57', 2, 4, 10)]
+E = lambda w: {'type': 'minecraft:empty', 'weight': w}
+def tac(n, *p): dump(f'{D}/fallencities/loot_table/tacz/{n}.json', {'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': 'tacz'}], 'type': 'minecraft:chest', 'pools': [{'rolls': r, 'entries': e} for r, e in p]})
+tac('low', (1, AMM + [E(110)]), (1, PIS + [E(420)]))
+tac('police', (1, AMM + [E(20)]), (1, PIS + [E(60)]), (1, LON + [E(220)]))
+tac('guns', (2, AMM + [E(6)]), (1, PIS + [E(26)]), (1, LON + [E(60)]))
+tac('military', (2, AMM + [E(10)]), (1, MIL + [E(55)]))
+WHERE = {'low': ['home', 'vehicle', 'camp', 'garage', 'shop_mix', 'metro', 'lookout'], 'police': ['police'], 'guns': ['guns'], 'military': ['military']}
+names = []
+for k, v in WHERE.items():
+    for t in v:
+        names.append(f'fallencities:tacz_{t}')
+        dump(f'{D}/fallencities/loot_modifiers/tacz_{t}.json', {'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': 'tacz'}], 'type': 'neoforge:add_table', 'conditions': [{'condition': 'neoforge:loot_table_id', 'loot_table_id': f'fallencities:chests/{t}'}], 'table': f'fallencities:tacz/{k}'})
+dump(f'{D}/neoforge/loot_modifiers/global_loot_modifiers.json', {'replace': False, 'entries': names})
+print(len(os.listdir(OUT)), 'tablas,', len(TAGS), 'etiquetas')
