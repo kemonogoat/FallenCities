@@ -41,6 +41,8 @@ Las ciudades de las imágenes solo usan los edificios incluidos en el mod. Todas
 
 Va instalado en el servidor y en los clientes.
 
+La lista completa, con versiones y qué va en el servidor, está en [MODS.md](MODS.md).
+
 ### Mods opcionales
 
 Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
