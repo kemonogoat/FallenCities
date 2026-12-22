@@ -38,10 +38,10 @@ public final class City {
     public final List<Metro> metro = new ArrayList<>();
     public Viaduct viaduct;
 
-    public City(long seed, int cx, int cz, int R, Terrain t) {
+    public City(String name, long seed, int cx, int cz, int R, Terrain t) {
         this.seed = seed; this.cx = cx; this.cz = cz; this.R = R; this.t = t;
         Rand r = new Rand(seed);
-        name = Names.city(r.fork(1));
+        this.name = name;
         population = (int) (R * R * (.35 + r.d() * .4));
         half = R + 48; bx = cx - half; bz = cz - half; size = 2 * half + 1;
         theme = Terrain.theme(t.biome(cx, t.near(cx, cz), cz));

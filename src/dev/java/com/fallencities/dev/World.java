@@ -152,19 +152,32 @@ final class World {
             case "cmp" -> { // error de la altura rápida frente a la del generador
                 var gen = l.getChunkSource().getGenerator(); var rs = l.getChunkSource().randomState();
                 double e = 0; int mxe = 0; long tf = 0, tv = 0; StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < 150; i++) {
+                for (int i = 0; i < 40; i++) {
                     int gx = (i * 37) % 400 - 200, gz = (i * 61) % 400 - 200;
                     long t0 = System.nanoTime(); int h = p.t.node(gx, gz); long t1 = System.nanoTime();
                     int v = gen.getBaseHeight(gx * 16, gz * 16, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, l, rs) - 1; long t2 = System.nanoTime();
                     tf += t1 - t0; tv += t2 - t1; e += Math.abs(h - v); mxe = Math.max(mxe, Math.abs(h - v)); if (Math.abs(h - v) > 4) sb.append(h).append('/').append(v).append(' ');
                 }
-                System.out.println("DEV altura: error medio " + e / 150 + " max " + mxe + "; rapida " + tf / 150000 + " us, vanilla " + tv / 150000 + " us; " + sb);
+                System.out.println("DEV altura: error medio " + e / 40.0 + " max " + mxe + "; rapida " + tf / 40000 + " us, vanilla " + tv / 40000 + " us; " + sb);
             }
             case "rtfpack" -> { // rtfpack salida.zip [makeDefault]: exporta un preset de ReTerraForged como datapack
                 String q = "raccoonman.reterraforged.data.worldgen.";
                 Class<?> pr = Class.forName(q + "preset.settings.Preset");
                 Object o = Class.forName(q + "preset.settings.Presets").getMethod(a.length > 2 ? a[2] : "makeDefault").invoke(null);
                 Class.forName(q + "PresetExport").getMethod("toZip", pr, String.class, net.minecraft.core.RegistryAccess.class, java.nio.file.Path.class).invoke(null, o, "rtf", l.registryAccess(), java.nio.file.Path.of(a[1]));
+            }
+            case "mobs" -> { // crea uno de cada mob configurado y dice cuáles faltan
+                for (var list : List.of(com.fallencities.FCConfig.WALKERS, com.fallencities.FCConfig.SPECIALS, com.fallencities.FCConfig.SEWER, com.fallencities.FCConfig.LAB)) {
+                    StringBuilder sb = new StringBuilder();
+                    for (String m : list.get()) {
+                        var id = net.minecraft.resources.ResourceLocation.parse(m.split("\\*")[0]);
+                        var ty = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+                        if (!ty.containsKey(id)) { sb.append(" FALTA:").append(id); continue; }
+                        var e = ty.get(id).create(l);
+                        sb.append(' ').append(id.getPath()).append(e instanceof net.minecraft.world.entity.Mob ? "" : "(NO ES MOB)");
+                    }
+                    System.out.println("DEV mobs" + sb);
+                }
             }
             case "at" -> System.out.println("DEV bloque " + l.getBlockState(new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]))));
             default -> System.out.println("DEV orden desconocida " + a[0]);
@@ -186,6 +199,6 @@ final class World {
                     BlockState b = c.getSection(c.getSectionIndex(by)).getBlockState(bx & 15, by & 15, bz & 15);
                     return b.isAir() ? null : b;
                 };
-                Shot.render(g, mn, mx, new double[]{x, y, z}, yaw, pitch, fov, 900, 560, new File(out));
+                Shot.render(g, mn, mx, new double[]{x, y, z}, yaw, pitch, fov, Integer.getInteger("fc.w", 900), Integer.getInteger("fc.h", 560), new File(out));
     }
 }

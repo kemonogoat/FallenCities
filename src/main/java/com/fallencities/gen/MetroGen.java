@@ -87,7 +87,7 @@ public final class MetroGen {
         set(u, o, y + 7, rib ? B.s("polished_deepslate") : mix(BRICK, u, o, y + 7));
         if (a == 6) { set(u, o, y, "stone_brick_slab"); if (rib) set(u, o, y + 6, "polished_deepslate"); }
         rail(u, o);
-        if (a == 6 && Math.floorMod(u, 20) == 5) set(u, o, y + 4, ok && k < .7 ? "createdeco:yellow_iron_lamp|lantern" : "cobweb");
+        if (a == 6 && Math.floorMod(u, 20) == 5) set(u, o, y + 4, ok && k < .7 ? "createdeco:yellow_iron_lamp[facing=down,lit=true]|lantern[hanging=true]" : "cobweb");
         if (!ok) {
             if (n > .8) { int h = (int) ((n - .78) * 26); for (int q = 0; q < Math.min(6, h); q++) if (a != 3 || q > 0) set(u, o, y + q, k < .4 ? "gravel" : k < .7 ? "cobblestone" : "cobbled_deepslate"); }
             else if (k > .985) SewerGen.barrel(w, x(u, o), y + (a == 3 ? 1 : a == 6 ? 1 : 0), z(u, o), "metro", seed);
@@ -123,7 +123,8 @@ public final class MetroGen {
             else if (!stair && !works && n > .85) set(u, o, y + 3, k < .5 ? "cobblestone_slab" : "gravel");
             else if (!stair && k > .97) set(u, o, y + 3, k > .985 ? "moss_carpet" : "brown_mushroom");
         }
-        if (a == 10 && Math.floorMod(r, 7) == 3) set(u, o, y + 8, works || k < .25 ? "createdeco:yellow_iron_lamp[facing=down]|lantern[hanging=true]" : "redstone_lamp");
+        if (works && a == 3 && Math.floorMod(r, 8) == 4 && k < .8) set(u, o, y + 8, "createdeco:yellow_iron_lamp[facing=down,lit=true]|lantern[hanging=true]");
+        if (a == 10 && Math.floorMod(r, 7) == 3) set(u, o, y + 8, k < (works ? .85 : .3) ? "createdeco:yellow_iron_lamp[facing=down,lit=true]|lantern[hanging=true]" : "redstone_lamp");
         if (a == 4 && !works && k < .08) set(u, o, y + 8, "cobweb");
         // refugio de supervivientes en la que funciona
         if (works && o >= 10 && Math.abs(r) <= 4) {

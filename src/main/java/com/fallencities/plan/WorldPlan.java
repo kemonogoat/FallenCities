@@ -95,7 +95,7 @@ public final class WorldPlan {
         Site s = sites.get(k);
         if (s == null) return null;
         long a = System.nanoTime();
-        City c = new City(s.seed(), s.cx(), s.cz(), s.R(), t);
+        City c = new City(Names.city(seed, s.gx(), s.gz()), s.seed(), s.cx(), s.cz(), s.R(), t);
         FallenCities.LOG.info("[FallenCities] {} planeada en {} {} (radio {}, {} parcelas) en {} ms", c.name, c.cx, c.cz, c.R, c.lots.size(), (System.nanoTime() - a) / 1_000_000);
         return c;
     }

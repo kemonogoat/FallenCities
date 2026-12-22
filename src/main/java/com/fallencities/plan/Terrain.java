@@ -51,8 +51,9 @@ public final class Terrain {
             min = n.minY(); max = n.minY() + n.height(); cell = n.getCellHeight();
             fn = ThreadLocal.withInitial(() -> rs.router().finalDensity().mapAll(new DensityFunction.Visitor() {
                 private final Map<DensityFunction, DensityFunction> seen = new HashMap<>();
+                private final RawCells cells = new RawCells();
                 @Override public DensityFunction apply(DensityFunction f) {
-                    if (!(f instanceof DensityFunctions.MarkerOrMarked m)) return f;
+                    if (!(f instanceof DensityFunctions.MarkerOrMarked m)) return cells.wrap(f);
                     return switch (m.type()) {
                         case FlatCache, Cache2D -> seen.computeIfAbsent(f, k -> new Column(m.wrapped()));
                         default -> m.wrapped();
