@@ -26,7 +26,7 @@ public final class CityGen {
     public static final ThreadLocal<Integer> SKIP = ThreadLocal.withInitial(() -> 0);
     public static final int WATER = 1, NATURE = 2, UNDER = 4;
 
-    /** Tiempo acumulado, para /fallencities info. */
+    /** Tiempo acumulado; lo leen las pruebas de src/dev. */
     public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), CHUNKS = new java.util.concurrent.atomic.LongAdder();
 
     private final W w;

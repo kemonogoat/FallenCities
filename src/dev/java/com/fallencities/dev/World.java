@@ -173,6 +173,16 @@ final class World {
                     System.out.println("DEV " + k.getPath() + " media " + tot / 200.0 + " " + n);
                 }
             }
+            case "busca" -> { // busca x z TOWN|METROPOLIS : tiempo de la búsqueda, si la llegada es suelo libre y cuántos vehículos hay
+                long t = System.nanoTime(); int x = Integer.parseInt(a[1]), z = Integer.parseInt(a[2]);
+                Site q = java.util.concurrent.CompletableFuture.supplyAsync(() -> p.nearest(x, z, 7, WorldPlan.Kind.valueOf(a[3])), net.minecraft.Util.backgroundExecutor()).get();
+                long ms = (System.nanoTime() - t) / 1_000_000;
+                if (q == null) { System.out.println("DEV busca nada en " + ms + " ms"); return; }
+                City c = p.cityAt(q); var to = c.arrival(); l.getChunk(to);
+                List<Prop> cars = c.props.stream().filter(o -> o.type().startsWith(com.fallencities.Vehicles.PREFIX)).toList();
+                long most = cars.stream().mapToLong(o -> cars.stream().filter(k -> Math.abs(k.x() - o.x()) <= 80 && Math.abs(k.z() - o.z()) <= 80).count()).max().orElse(0), wreck = c.props.stream().filter(o -> o.type().matches("car|burnt|police|ambulance|bus|truck")).count();
+                System.out.println("DEV busca " + a[3] + " " + c.name + " mega " + q.mega() + " a " + (int) Math.hypot(x - q.cx(), z - q.cz()) + " en " + ms + " ms; llegada " + to.toShortString() + " suelo " + l.getBlockState(to.below()) + " pies " + l.getBlockState(to) + " cabeza " + l.getBlockState(to.above()) + "; utilizables " + cars.size() + " (max juntos " + most + "), de adorno " + wreck);
+            }
             case "puerta" -> { // puerta salida k : salida k de la ciudad vista desde dentro, y la cuesta más fuerte de sus carreteras
                 int[] g = city.gates().get(Integer.parseInt(a[2]));
                 for (Road r : p.roadsNear(city.cx, city.cz, 64)) { int m = 0, tot = 0; for (int i = 10; i < r.n; i++) { int q = Math.abs(r.h2[i] - r.h2[i - 10]); m = Math.max(m, q); tot += q; } System.out.println("DEV carretera " + r.n + " bloques, cuesta max en 10: " + m / 2.0 + " media " + tot / 2.0 / r.n); }

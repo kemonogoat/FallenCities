@@ -1,0 +1,360 @@
+# Desarrollo
+
+Compilar, probar, ampliar y publicar. Conviene leer antes las [reglas de la arquitectura](arquitectura.md#reglas-que-no-se-pueden-romper).
+
+## Preparar el equipo
+
+- **JDK 17** para lanzar Gradle. El 21 con el que se compila lo descarga Gradle solo.
+- **Python 3** para las tablas de loot y los paquetes. No usan bibliotecas externas.
+- Los scripts de `tools/` son para Linux. `tools/build.sh` espera el JDK 17 en `/usr/lib/jvm/java-17-openjdk`; si está en otro sitio, cambia esa línea en tu copia.
+- `run.sh` y `client.sh` usan el Java 21 que descarga Gradle, en `~/.gradle/jdks/eclipse_adoptium-21*`. Si ya tenías otro JDK 21, Gradle puede no descargarlo y los scripts no lo encontrarán.
+
+El servidor y el juego de desarrollo no incluyen los mods obligatorios. Hay que preparar dos carpetas:
+
+| Carpeta | Qué lleva |
+| --- | --- |
+| `run/mods/` | Los jars de Create, Create Deco y Another Furniture. El mod se carga desde las clases compiladas, sin copiar su jar |
+| `../devmods/` (junto al repositorio) | Jars de los que el visor saca las texturas. Puede estar vacía; `tools/run.sh` la crea si falta |
+
+## Compilar
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew build --no-daemon
+```
+
+El jar queda en `build/libs/FallenCities-1.21.1-<versión>.jar`.
+
+`tools/build.sh` es distinto: compila las clases del mod y de `src/dev` y prepara los argumentos de arranque, pero **no crea el jar**. Hay que ejecutarlo antes de `run.sh` o `client.sh` cada vez que cambie el código.
+
+Gradle, el servidor y el juego gastan mucha memoria. Con poca RAM, un solo proceso Java grande a la vez.
+
+## Servidor de desarrollo
+
+```bash
+tools/build.sh
+tools/run.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
+```
+
+El guion es un texto con una orden por línea. Se ejecuta una por tick y, al acabar, el servidor se cierra. Las líneas con `#` se ignoran y `wait n` deja pasar `n` ticks.
+
+- **La ruta del guion debe ser absoluta**, porque el script entra antes en la carpeta de ejecución. Las imágenes con ruta relativa se guardan en esa carpeta.
+- Sin carpeta se usa `run/`. La memoria normal es `1800m`.
+- El proceso se corta a los 110 segundos. Para pruebas largas: `T=600 tools/run.sh …`.
+- `JOPT` añade opciones de Java, por ejemplo `JOPT="-Dfc.w=1600 -Dfc.h=900"`.
+- Los resultados salen por consola con el prefijo `DEV`. Un `DEV FALLO` no detiene el guion.
+
+Ejemplo: elegir la mayor ciudad de los alrededores, dibujar su plano y ver dos distritos.
+
+```
+big
+map plano.png c c 1800 2
+zone centro CORE 0
+zone barrio HOME 3
+```
+
+| Propiedad | Normal | Qué hace |
+| --- | --- | --- |
+| `fc.w`, `fc.h` | 900, 560 | Tamaño de las vistas del mundo |
+| `fc.decay` | 0.4 | Desgaste de los edificios de `cat` |
+
+### Edificios sueltos
+
+No necesitan generar mundo.
+
+| Orden | Qué hace |
+| --- | --- |
+| `b salida tipo ancho fondo plantas semilla desgaste clima yaw pitch [corteY]` | Dibuja un edificio. `corteY` lo corta a esa altura sobre el suelo para ver el interior. Climas: `TEMPERATE`, `LUSH`, `DRY`, `COLD` |
+| `cat salida columnas yaw pitch tipo/ancho/fondo/plantas …` | Lámina con varios. Un nombre sin medidas se busca en los paquetes |
+| `walk tipo ancho fondo plantas semillas` | Comprueba si se llega andando a cada planta, con tantas semillas como se pida |
+| `capa tipo ancho fondo plantas semilla y…` | Plano en texto de cada altura, con lo accesible y lo que no |
+| `packs salida.txt` | Lista los edificios de los paquetes instalados |
+
+### Ciudades y mundo
+
+Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+100` o `c-100`, relativas a su centro.
+
+| Orden | Qué hace |
+| --- | --- |
+| `city x z` | Elige la más cercana y muestra sus datos |
+| `big [clima]`, `town k` | Elige la mayor de las celdas cercanas, o el pueblo número `k` |
+| `busca x z TOWN\|METROPOLIS` | Prueba la búsqueda de `/locate`: tiempo, punto de llegada y vehículos de esa ciudad |
+| `sitios [n] [max]` | Cuenta metrópolis, pueblos y celdas vacías, y cuánto se llena cada metrópolis |
+| `todo [segundos] [propios]` | Construye todos los edificios de las ciudades y carreteras cercanas y cuenta los fallos |
+| `map salida x z lado paso` | Plano de calles y parcelas |
+| `wmap salida lado` | Relieve, ciudades y carreteras de una zona grande |
+| `gen x z radio` | Genera chunks reales. Da tiempos, memoria y estructuras coladas en la ciudad |
+| `shot salida x y z yaw pitch [fov]` | Vista de lo generado. `~N` en `y` cuenta desde la calle |
+| `zone salida distrito k [altura]` | Genera y dibuja una manzana: `CORE`, `CITY`, `SHOP`, `HOME`, `IND`, o `EDGE` para las más alejadas |
+| `lot salida tipo` | Genera y dibuja la primera parcela de ese tipo |
+| `metro salida línea estación` | Tres vistas de una estación |
+| `sewer salida` | Alcantarilla del centro |
+| `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
+| `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
+| `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
+| `cmp` | Compara la altura rápida con la del generador: error y tiempo |
+| `at x y z` | Bloque en esa posición |
+
+### Contenido
+
+| Orden | Qué hace |
+| --- | --- |
+| `loot` | Tira cada tabla 200 veces: media de objetos y los que no son vanilla |
+| `mobs` | Crea uno de cada mob configurado y dice cuáles faltan |
+| `fmetro línea`, `train línea` | Mantiene cargada la primera estación; monta su tren y explica el fallo si lo hay. Entre ambas hace falta un `wait` |
+| `force x z radio` | Mantiene chunks cargados |
+| `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
+| `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
+| `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
+| `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
+
+### Paquetes y mapas
+
+| Orden | Qué hace |
+| --- | --- |
+| `mapa abre carpeta` | Abre la carpeta de regiones (`.mca`) de un mapa de Java, de cualquier versión, sin modificarlo |
+| `mapa plano salida x0 z0 x1 z1 paso [píxeles] [yMáx]` | Plano del mapa con coordenadas |
+| `mapa vista salida x0 y0 z0 x1 y1 z1 yaw pitch` | Vista de una zona |
+| `mapa laminas salida lista` | Láminas con todos los recortes de una lista |
+| `mapa saca salida.zip origen lista` | Crea el paquete |
+| `arregla entrada.zip salida.zip [nombre1,nombre2…]` | Quita lo que flota y abre paso a las plantas aisladas. Con nombres, el zip de salida lleva solo esos edificios |
+| `rtfpack salida.zip [preset]` | Exporta un preset de ReTerraForged como datapack |
+
+## Juego de desarrollo
+
+`tools/client.sh` abre el juego real sin ventana, crea un mundo creativo con semilla fija y sigue otro guion. Las órdenes son distintas y están en `src/dev/java/com/fallencities/dev/Client.java`.
+
+```bash
+SHIM=/ruta/shim.so tools/client.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
+```
+
+- `SHIM` es una biblioteca que permite dibujar sin pantalla. **No está en este repositorio**: se compila de `handoff/probe/shim.c`, del proyecto QoL & Skills.
+- `RD` es la distancia de dibujado (9) y `T` el límite de tiempo (200 segundos).
+- Borra `saves/prueba` de la carpeta de ejecución cada vez.
+
+| Orden | Qué hace |
+| --- | --- |
+| `wait n`, `hud 0\|1`, `redraw` | Espera; oculta o muestra la interfaz; redibuja todo |
+| `shot salida` | Captura, con FPS y posición |
+| `cmd orden` | Ejecuta una orden de Minecraft |
+| `city x z` | Cambia de ciudad |
+| `at x y z yaw pitch` | Mueve al jugador. Admite `c+N` y `~N` |
+| `lot tipo dx dy dz yaw pitch` | Va a una parcela de ese tipo |
+| `prop prefijo k dx dy dz yaw pitch` | Va a un objeto. Con `aero:`, a un vehículo |
+| `tostation línea estación`, `drive ticks` | Va a una estación; conduce el tren |
+| `tocable base\|top`, `spin` | Va al teleférico; velocidad de sus transportadores |
+| `info`, `chunks`, `holes` | Mobs, tick y memoria; chunks que faltan; diferencias entre servidor y cliente |
+
+Tras un salto puede dejar secciones sin dibujar, también donde no hay ciudades. Es del arnés, no del mod: usa `redraw`.
+
+También existen las tareas `runClient` y `runServer` de Gradle, declaradas en `build.gradle`.
+
+## Probar con otros mods
+
+Cada combinación va en su carpeta `run_<nombre>/`, que git ignora:
+
+```bash
+mkdir -p run_terralith/mods      # los tres obligatorios y los que se prueban
+tools/run.sh /ruta/guion.txt "$PWD/run_terralith" 2500m
+```
+
+Antes de publicar conviene cubrir:
+
+| Combinación | Por qué |
+| --- | --- |
+| Solo los obligatorios | Comprueba las alternativas vanilla |
+| Terralith, Tectonic, Epic Terrain | Relieve muy distinto |
+| ReTerraForged | Altura propia. En un servidor no actúa sin su datapack: expórtalo con `rtfpack` y ponlo en `world/datapacks` de un mundo nuevo |
+| C2ME | Compila el cálculo del terreno. La 1.0.0 se quedaba en 0 % al crear el mundo |
+| Aeronautics, Sable y los mods de los vehículos | Se usan por reflexión: compilar no garantiza nada |
+| Legendary Survival Overhaul, Undead Revamped, Spore y TaCZ | Loot y mobs opcionales |
+
+Guion mínimo para el terreno:
+
+```
+cmp
+sitios 4 10
+city 0 0
+gen c c 6
+todo 60
+```
+
+Hay que mirar el error medio de `cmp`, que `todo` diga `fallos {}`, que ninguna estructura salga con `EN CIUDAD` y que el log no tenga avisos de `[FallenCities]`.
+
+Con un pack grande hace falta además un servidor NeoForge real. Los mods solo de cliente, como Sodium o Figura, tumban un servidor dedicado.
+
+## Cómo añadir cosas
+
+### Un edificio
+
+Ejemplo: un `museum` de 32 × 32.
+
+1. **Dibújalo** en `build/Civic.java` (o `Urban`, `Homes`, `Wrecks`) con un método `static Vox museum(Rand r, int w, int d, double decay)`. El frente va al norte (`z = 0`) y la capa `v.g` es el suelo. `Arch` y `Rooms` tienen fachadas, escaleras y muebles; `Civic.library` es un ejemplo corto.
+2. **Regístralo en `build/Buildings.java`:**
+   - `ALL`, la lista de tipos.
+   - El `switch` de `make`. Si se olvida, sale un solar en ruinas **sin ningún aviso**.
+   - `OPEN`, solo si no tiene techos que sostener.
+   - `min`, si puede salir en carreteras.
+3. **Dale un sitio en `plan/Pool.java`.** Las medidas, en múltiplos de 16:
+   - Corriente: una entrada `own(tipo, ancho, fondo, peso, plantasMín, plantasMáx)` en los distritos que toquen.
+   - Uno o pocos por ciudad: una fila en la tabla final, `{"museum", 32, 32, .1, .5, 1.}`. Son tipo, ancho, fondo, distancia mínima y máxima al centro (0 es el centro y 1 el borde) y cuántos en una metrópolis de radio 700.
+4. **Pruébalo:**
+
+   ```
+   b museo.png museum 32 32 1 7 0.4 TEMPERATE -30 25
+   b planta.png museum 32 32 1 7 0.4 TEMPERATE -30 60 4
+   walk museum 32 32 1 20
+   big
+   lot colocado.png museum
+   ```
+
+Añadir un tipo cambia el reparto en los mundos nuevos y corta las ciudades a medio generar de los antiguos.
+
+### Un tipo de lugar
+
+- **Junto a la carretera** (gasolinera, campamento…): registra el edificio como arriba, con sus medidas en `Buildings.min`, y dale un tramo de probabilidad en `Road.dress`. Compruébalo con `road salida.png <tipo>`.
+- **Sala interior**: añade un `case` en `Rooms.furnish` y usa el nombre en las listas de `Urban` (`OFFICE`, `FLAT`, `HOTEL`, `HOSPITAL`) o donde se llame a `furnish`. Un nombre desconocido deja la sala casi vacía, sin avisar.
+- **Tienda**: una sala nueva y una entrada en `Urban.SHOPS` con sala, rótulo y color.
+- **Distrito**: valor nuevo **al final** de `Pool.Zone`, y después:
+  - su lista en el constructor de `Pool`;
+  - su posición en `share`, que va por orden;
+  - su fila en la tabla de distancias de los edificios enormes;
+  - `City.zone`, que decide dónde aparece. Sin esto no sale nunca;
+  - `City.fill` (proporción de huecos) y `City.inside` (patio verde o plaza), si no valen los valores normales.
+
+  En los paquetes, el uso se llama igual que el distrito, en minúsculas.
+- **Objeto de calle**: un `case` en `PropArt.make`, su margen en `PropArt.pad` si sobresale y la colocación en `City.segment` o `Road.dress`.
+
+### Una tabla de loot
+
+**No edites los JSON a mano.** `tools/loot.py` borra y vuelve a crear `chests`, `tacz`, las etiquetas y los modificadores.
+
+1. Añade una línea en `tools/loot.py`. Cada grupo es `(tiradas mínimas, máximas, 'objetos')`:
+
+   ```python
+   table('museum', (2, 4, 'paper*6@1-3 gold_nugget*4@2-6 clock*2'), (1, 1, '#relics*1 book*2! -*6'))
+   ```
+
+   | Forma | Significado |
+   | --- | --- |
+   | `objeto*peso@min-max` | Cantidad entre mínimo y máximo. Sin espacio de nombres es de Minecraft |
+   | `#etiqueta*peso` | Uno al azar de la etiqueta |
+   | `potion~healing*3` | Poción de ese tipo |
+   | `objeto*peso!` | Encantado |
+   | `-*peso` | Nada |
+
+2. Los objetos de un mod opcional van en `TAGS`, nunca sueltos: un objeto inexistente invalida la tabla entera.
+3. Para sumar armas de TaCZ, añade el nombre a `WHERE`.
+4. Ejecuta `python3 tools/loot.py`.
+5. Úsala: `rooms.loot(x, y, z, "museum")` en un edificio o `SewerGen.barrel` en el subsuelo. En los paquetes, el nombre va en la columna `botin` de las listas o en `LOOT` de `bake_dc.py`.
+6. Compruébala con `loot`. Un nombre mal escrito deja el barril vacío.
+
+### Un mob
+
+- **En una lista existente**: añade `"mod:mob*peso"` a su valor normal en `FCConfig`. No hace falta comprobar si el mod está. Los archivos de configuración ya creados conservan la lista antigua.
+- **Una lista nueva**: opción en `FCConfig`, valor en `Mobs.Kind`, su línea en `Mobs.table`, y después `rooms.spawner(x, y, z, Mobs.Kind.X)`.
+
+Compruébalo con `mobs`. Los errantes salen de `caminantes` y, uno de cada diez, de `especiales`. El casco contra el sol solo se da a los que empiezan por `minecraft:zombie`.
+
+### Un vehículo
+
+No requiere código si sus mods están instalados.
+
+1. Guarda el esquema `.nbt` **sin ensamblar** en `config/fallencities/vehicles/` de la carpeta de ejecución. No se gira: aparece con la orientación guardada, y su lado largo decide en qué calles cabe.
+2. Ajústalo si hace falta en `vehicles.json` (peso, sentido de la marcha, altura). `tools/pack/vehicles.json` es la copia de referencia.
+3. Arranca y busca en el log `vehículos ensamblables`. Si pone `descartado: falta …`, instala ese mod o añade un sustituto en `SUB`, en `Vehicles.java`. Con `"-"` la pieza se quita. Solo para piezas decorativas.
+4. Pruébalo:
+
+   ```
+   aero pista
+   aero pon
+   wait 60
+   aero monta
+   wait 40
+   aero info
+   ```
+
+   `sueltos` debe salir vacío, y `aero info` no debe mostrarlo volcado.
+5. Condúcelo en el juego. Si va al revés, pon `"invertir": true`.
+
+Añadir o quitar vehículos cambia el plano, así que conviene hacerlo antes de crear el mundo.
+
+### Un paquete de edificios
+
+| Origen | Herramienta |
+| --- | --- |
+| DeceasedCraft (DCTweaks extraído) | `python3 tools/pack/bake_dc.py <carpeta> <salida.zip>` |
+| Mapa de Bedrock | `python3 -I tools/pack/bake_bedrock.py <mapa/db> <lista.txt> <salida.zip>` |
+| Mapa de Java | `mapa abre` y `mapa saca` |
+
+1. **Lista**, con un edificio por línea: `nombre x0 z0 x1 z1 frente usos botin`.
+   - `frente` es el lado de la entrada: `N`, `S`, `E` u `W`.
+   - `usos` son distritos con peso, por ejemplo `shop:7,wild:3`. Valen `core`, `city`, `shop`, `home`, `ind`, `army`, `park` y `wild` (carretera).
+   - `botin` es una tabla de loot.
+   - En Java se puede añadir una zona que borrar: `x0,z0,x1,z1,y`. En Bedrock hace falta `suelo=Y` y son opcionales `techo=Y` y `mella=lado`.
+   - Ejemplos: `tools/pack/mcza.txt`, `phobos.txt` y `bedrock.txt`.
+2. **Repaso** con `mapa laminas` antes de recortar y con `arregla` después.
+3. **Prueba**: copia el zip en `config/fallencities/packs/` de la carpeta de ejecución y usa `packs`, `cat` y `walk pack:<nombre> 16 16 1 3`.
+
+Los que miden más de 48 bloques de lado solo salen en metrópolis. Entre los demás, el uso `park` solo cuenta en piezas de 16 × 16. El relleno de los pueblos descarta los de más de 24 bloques de alto.
+
+Los bloques de otros mods se escriben con alternativas (`mod:bloque|minecraft:bloque`), que se eligen al cargar. Para DeceasedCraft las pone `tools/pack/subst.py`.
+
+## Trampas conocidas
+
+**Código**
+
+- `B.s` devuelve aire si no existe ninguna alternativa. Solo avisa en el log: termina siempre con un bloque vanilla.
+- Las lámparas de Create Deco nacen apagadas: hay que poner `lit=true`.
+- Las alturas de calles y carreteras van en medios bloques. Dividir con `/` falla en alturas negativas: usa `Math.floorDiv`.
+- Los carteles, barriles y spawners se guardan como datos (`v.tag`). Un `v.set` posterior en la misma celda los borra.
+- Los paquetes, los vehículos y las listas de mobs se leen una vez por arranque.
+
+**Configuración**
+
+- Un archivo ya creado conserva sus valores aunque cambie el valor normal en el código. Al probar un cambio, borra la opción o el archivo.
+- `[ciudades]`, los paquetes y los vehículos forman parte del plano. Cambiarlos en un mundo empezado corta lo que esté a medio generar.
+
+**Otros mods**
+
+- Sable 2.0.7 exige Sodium 0.8.14-beta.3 o posterior. Con Sodium 0.8.15 hacen falta TaCZ 1.2.0-hotfix2 y Flerovium 1.2.1.
+- El error `Found unused register callbacks` al arrancar viene de Create Deco. Si reaparece, sus clases han cambiado y `mixin/load` ya no se aplica.
+
+**Repositorio**
+
+- El código de la etiqueta `v1.0.0` **no compila**: el `.gitignore` de entonces dejó fuera el paquete `build` de Java. Por eso la regla actual es `/build/`, con la barra inicial.
+
+## Publicar una versión
+
+1. Cambia la versión en **los dos sitios**: `version` en `build.gradle` y `version` en `src/main/resources/META-INF/neoforge.mods.toml`.
+2. Actualiza `CHANGELOG.md`, y si hace falta `README.md` y `MODS.md` (opciones, órdenes, requisitos). Di si hay que empezar un mundo nuevo.
+3. Si tocaste `tools/loot.py`, ejecútalo y revisa los JSON.
+4. Pasa las pruebas de [otros mods](#probar-con-otros-mods).
+5. Compila y revisa el jar. Este filtro no debe mostrar nada:
+
+   ```bash
+   unzip -l build/libs/FallenCities-1.21.1-<versión>.jar | grep -E '\.(nbt|zip)|fallencities/dev/'
+   ```
+
+6. Revisa `git status`: que no entre nada de la sección siguiente ni falte ningún archivo.
+7. Haz el commit y la etiqueta, y crea la release con el jar y las notas:
+
+   ```bash
+   git tag v<versión>
+   git push && git push origin v<versión>
+   gh release create v<versión> build/libs/FallenCities-1.21.1-<versión>.jar --title "Fallen Cities <versión>" --notes-file <notas.md>
+   ```
+
+8. Instálala en el servidor y en todos los clientes. Los paquetes y los esquemas solo van en el servidor.
+
+## Qué no se puede subir
+
+Ni al repositorio, ni al jar, ni a una release, **aunque el repositorio sea privado**:
+
+- **Paquetes de edificios** (`.zip` de `config/fallencities/packs/`). DCTweaks es «All rights reserved», y los mapas pertenecen a sus autores.
+- **Esquemas de vehículos** (`.nbt`).
+- **Mapas y modpacks de origen**, enteros o en parte.
+- **Jars de otros mods.**
+
+Sí pueden estar las herramientas, las listas de coordenadas de `tools/pack/*.txt` y `vehicles.json`, porque no contienen obra ajena.
+
+`.gitignore` excluye `run/`, `run_*/`, `.nbt`, `.zip`, `.schem` y `.litematic`. Aun así, guarda esos archivos fuera del repositorio.

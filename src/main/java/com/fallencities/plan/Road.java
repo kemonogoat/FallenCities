@@ -165,7 +165,7 @@ public final class Road {
             int len = switch (ty) { case "truck" -> 12; case "bus" -> 11; case "tank" -> 9; case "car", "burnt", "police" -> 6; case "barricade" -> 2; default -> 1; }, wd = switch (ty) { case "tank" -> 5; case "barricade" -> 7; case "debris", "roadsign" -> 1; default -> 3; };
             Rand qr = r.fork(i); // azar aparte: cambiar los vehículos instalados no mueve nada más
             long own = r.next();
-            com.fallencities.Vehicles.Spec sp = len == 6 && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get() * 2) ? com.fallencities.Vehicles.pick(qr, ns, ns ? 7 : 20, ns ? 20 : 7) : null;
+            com.fallencities.Vehicles.Spec sp = len == 6 && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, ns, ns ? 7 : 20, ns ? 20 : 7) : null;
             if (sp != null) { ty = sp.type(); len = ns ? sp.d() : sp.w(); wd = ns ? sp.w() : sp.d(); }
             if (ty.equals("barricade")) d = ns ? Direction.NORTH : Direction.EAST;
             double nx = -tz / Math.hypot(tx, tz), nz = tx / Math.hypot(tx, tz), off = ty.equals("roadsign") ? 5.5 * r.pick(-1, 1) : ty.equals("barricade") ? 0 : r.d(-2.5, 2.5);

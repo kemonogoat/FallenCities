@@ -66,6 +66,7 @@ final class SewerGen {
     }
 
     static void barrel(W w, int x, int y, int z, String table, long seed) {
+        if (Rand.at(seed ^ 9, x, z) >= com.fallencities.FCConfig.LOOT.get()) return;
         CompoundTag t = new CompoundTag();
         t.putString("id", "minecraft:barrel");
         t.putString("LootTable", "fallencities:chests/" + table);

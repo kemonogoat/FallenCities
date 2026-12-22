@@ -13,7 +13,7 @@ public final class Metro {
     public final long seed;
     public final List<Station> stations = new ArrayList<>();
 
-    /** Estación centrada en u; entrance = lado y sentido de la escalera a la calle. */
+    /** Estación centrada en u; works = conserva luz y tren. */
     public record Station(int u, String name, boolean works) {}
 
     Metro(City c, boolean alongX, int line, int u0, int u1, int y, long seed) { city = c; this.alongX = alongX; this.line = line; this.u0 = u0; this.u1 = u1; this.y = y; this.seed = seed; }
@@ -26,8 +26,9 @@ public final class Metro {
     }
 
     /** Entre las dos primeras estaciones la vía está intacta: por ahí circula el tren que funciona. */
-    public boolean intact(int u) {
-        int b = stations.size() > 1 ? stations.get(1).u + HALF : stations.get(0).u + HALF;
-        return u >= stations.get(0).u - HALF - 6 && u <= b + 6;
-    }
+    public boolean intact(int u) { return u >= first() && u <= last(); }
+
+    public int first() { return stations.get(0).u - HALF - 6; }
+
+    public int last() { return stations.get(stations.size() > 1 ? 1 : 0).u + HALF + 6; }
 }

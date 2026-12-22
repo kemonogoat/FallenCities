@@ -70,10 +70,9 @@ public final class MetroGen {
         int a = Math.abs(o), y = m.y;
         if (a != 3) return;
         boolean ok = m.intact(u);
-        if (!ok && (Noise.n2(seed ^ o, u / 7.0, 2) > .7 || Rand.at(seed ^ 3, u, o) < .06)) { if (Rand.at(seed ^ 4, u, o) < .4) set(u, o, y, "gravel"); return; }
-        BlockState t = B.s("create:track[shape=" + (m.alongX ? "xo" : "zo") + "]|rail");
-        set(u, o, y, t);
-        if (ok) { BlockPos p = new BlockPos(x(u, o), y, z(u, o)); if (w.in(p.getX(), p.getZ())) w.level.scheduleTick(p, t.getBlock(), 2); }
+        // el tramo del tren queda cortado del resto: Create recorre toda la vía unida, y así solo mira esos chunks (Trains.rails)
+        if (!ok && (u >= m.first() - 2 && u <= m.last() + 2 || Noise.n2(seed ^ o, u / 7.0, 2) > .7 || Rand.at(seed ^ 3, u, o) < .06)) { if (Rand.at(seed ^ 4, u, o) < .4) set(u, o, y, "gravel"); return; }
+        set(u, o, y, B.s("create:track[shape=" + (m.alongX ? "xo" : "zo") + "]|rail"));
     }
 
     private void tunnel(int u, int o) {

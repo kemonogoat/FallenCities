@@ -80,10 +80,10 @@ En `fallencities-common.toml` cambian de nombre la separación y los radios. Las
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
 | **`[contenido]`** | | | |
-| `loot` | 1.0 | 0 – 3 | Multiplicador de barriles con loot |
-| `spawners` | 1.0 | 0 – 3 | Multiplicador de spawners de zombies |
+| `loot` | 1.0 | 0 – 3 | Cantidad de barriles con loot. Por encima de 1 solo hay más en los edificios importados |
+| `spawners` | 1.0 | 0 – 3 | Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia |
 | `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
-| `vehiculos_proporcion` | 0.03 | 0 – 1 | Parte de los coches de la calle que son utilizables |
+| `vehiculos_proporcion` | 0.8 | 0 – 1 | Parte de los coches de la calle que son utilizables |
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `vagabundos` | 7 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
 
@@ -95,14 +95,16 @@ Los cambios solo afectan a chunks nuevos. La sección `[ciudades]` conviene fija
 
 ## Órdenes
 
-Requieren permisos de operador.
+Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados u operador).
 
 | Orden | Qué hace |
 | --- | --- |
-| `/fallencities locate` | Busca la ciudad más cercana. Al pulsar el mensaje se prepara el viaje a su centro |
-| `/fallencities tp` | Genera la entrada de esa ciudad y lleva allí; puede tardar unos segundos |
-| `/fallencities locate metropolis`, `/fallencities tp metropolis` | Lo mismo, pero solo con metrópolis |
-| `/fallencities info` | Datos de la ciudad actual: radio, edificios, estaciones de metro y tiempo de generación |
+| `/locate fallencities:towns` | Busca el pueblo más cercano |
+| `/locate fallencities:metropolis` | Busca la metrópolis más cercana |
+
+La respuesta dice el nombre, las coordenadas y a cuántos bloques está. Al pulsar las coordenadas verdes se escribe el `/tp` en el chat, y tú decides si viajas. Se llega al primer cruce de la avenida principal.
+
+La búsqueda va en segundo plano y no para el servidor. En terreno sin explorar puede tardar unos segundos.
 
 ## Paquetes de edificios
 
@@ -127,7 +129,9 @@ La primera convierte los edificios de DeceasedCraft; la segunda recorta los de u
 
 ## Vehículos
 
-Una pequeña parte de los coches abandonados son vehículos de Create Aeronautics listos para usar. Se montan una sola vez, cuando un jugador se acerca, con pintura variada, poco combustible y loot en sus barriles.
+Unos 8 de cada 10 coches de la calle son vehículos de Create Aeronautics listos para usar (`vehiculos_proporcion`), con pintura variada, poco combustible y loot en sus barriles. Donde no cabe ninguno queda un coche de adorno.
+
+Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 
 Salen de los esquemas `.nbt` de `config/fallencities/vehicles/`. Esa carpeta empieza vacía, porque el mod no incluye ninguno, y solo hace falta en el servidor. Los mods de los vehículos sí van en el servidor y en los clientes:
 
@@ -163,7 +167,7 @@ Los cambios se leen al reiniciar el juego o el servidor. Un vehículo solo apare
 
 La ciudad pregunta la altura al generador del mundo y elige el sitio más llano y seco de cada zona. Las manzanas que caen sobre una montaña o un lago se dejan naturales, y las avenidas las cruzan con túneles o puentes.
 
-Funciona con el terreno vanilla, Terralith, Tectonic, Epic Terrain y ReTerraForged. En terrenos muy montañosos algunas ciudades tienen pocas manzanas construidas.
+Funciona con los mundos normal, plano, de biomas grandes y amplificado, y con Terralith, Tectonic, Epic Terrain y ReTerraForged. En un mundo amplificado las ciudades quedan muy lejos unas de otras, porque casi todo es montaña. En terrenos muy montañosos algunas ciudades tienen pocas manzanas construidas.
 
 Con ReTerraForged la ciudad se planea sobre el terreno sin erosionar, porque simular la erosión solo para decidir dónde va cada calle bloquearía el servidor. La diferencia es de unos 2 bloques de media y se corrige con taludes.
 

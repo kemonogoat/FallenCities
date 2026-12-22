@@ -9,3 +9,8 @@
 .vscode/
 __pycache__/
 run_*/
+# edificios y vehículos de otros autores: nunca en el repo
+*.nbt
+*.zip
+*.schem
+*.litematic

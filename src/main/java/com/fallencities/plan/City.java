@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /** Plano completo de una ciudad: superficie, calles, manzanas, parcelas y metro. Función pura de la semilla y del terreno. */
@@ -601,13 +602,16 @@ public final class City {
             boolean alongZ = vert ^ cross;
             int cw = alongZ ? 3 : cl, cd = alongZ ? cl : 3;
             Rand qr = r.fork(k + 77); // azar aparte: cambiar los vehículos instalados no mueve nada más
-            com.fallencities.Vehicles.Spec sp = !cross && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, vert, vert ? 2 * lanes + 1 : 60, vert ? 60 : 2 * lanes + 1) : null;
-            int len = sp == null ? 0 : vert ? sp.d() : sp.w(), wid = sp == null ? 0 : vert ? sp.w() : sp.d();
-            if (sp != null && b - a > len + 6) { // utilizable: se monta al acercarse un jugador
-                prop(qr, sp.type(), vert, c + (wid > lanes ? -wid / 2 : side > 0 ? 1 : -wid), qr.i(a + 3, b - len - 3), sp.w(), sp.d(), N);
-                r.next();
-                continue;
+            // utilizable: se monta al acercarse un jugador. Se prueban varios modelos y huecos; si ninguno cabe, queda el de adorno
+            boolean live = false;
+            if (qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get())) for (int g = 0; g < 8 && !live; g++) {
+                int room = b - a - 7;
+                com.fallencities.Vehicles.Spec sp = com.fallencities.Vehicles.pick(qr, vert, vert ? 2 * lanes + 1 : room, vert ? room : 2 * lanes + 1);
+                if (sp == null) break;
+                int len = vert ? sp.d() : sp.w(), wid = vert ? sp.w() : sp.d(), way = g % 2 == 0 ? side : -side;
+                live = prop(qr, sp.type(), vert, c + (wid > lanes ? -wid / 2 : way > 0 ? 1 : -wid), qr.i(a + 3, b - len - 3), sp.w(), sp.d(), N);
             }
+            if (live) { r.next(); continue; }
             prop(r, ty, vert, vert ? c + o - cw / 2 : c + o - cd / 2, u, cw, cd, dir);
         }
         // paradas con su banco y su papelera, bocas de incendio y algo de escombro junto a los edificios
@@ -740,6 +744,9 @@ public final class City {
         g.add(new int[]{mx(ci), zs[b[1]] + zw[b[1]], node[ci][b[1]], 0, 1});
         return g;
     }
+
+    /** Donde se llega al viajar: el primer cruce de la avenida principal. Ahí siempre hay calzada y nunca coches. */
+    public BlockPos arrival() { int[] g = gates().get(0); return new BlockPos(g[0] + 4, g[2] + 1, g[1]); }
 
     /** Para pruebas: {x0, z0, x1, z1, y} de la manzana k del distrito, de dentro hacia fuera ("EDGE" = las más alejadas). */
     public int[] spot(String zone, int k) {

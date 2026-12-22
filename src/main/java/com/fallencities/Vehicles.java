@@ -207,6 +207,12 @@ public final class Vehicles {
     /* ---------- aparición ---------- */
 
     private static final String MARK = "fc_vehicle", PLACED = "fc_placed";
+    /** Bloques hasta el costado del vehículo a los que se ensambla. */
+    private static final int NEAR = 24;
+    /** Tick en que se colocó, o se volvió a cargar, cada uno de los que esperan. */
+    private static final Map<UUID, Long> PLACED_AT = new HashMap<>();
+
+    static void clear() { PLACED_AT.clear(); }
 
     /** Marcador que se guarda con el chunk en el sitio del vehículo: aparece una sola vez y no depende de volver a planear la ciudad. */
     public static CompoundTag marker(Prop q) {
@@ -219,14 +225,19 @@ public final class Vehicles {
     }
 
     static void tick(ServerLevel l) {
-        if (all().isEmpty()) return;
-        Set<Entity> near = new LinkedHashSet<>();
-        for (ServerPlayer p : l.players()) near.addAll(l.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, p.getBoundingBox().inflate(80, 80, 80), e -> e.getTags().contains(MARK)));
-        for (Entity e : near) wake(l, e);
+        if (l.players().isEmpty() || all().isEmpty()) return;
+        Map<Entity, Double> near = new HashMap<>();
+        for (ServerPlayer p : l.players()) for (Entity e : l.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, p.getBoundingBox().inflate(80, 80, 80), e -> e.getTags().contains(MARK))) near.merge(e, e.distanceToSqr(p), Math::min);
+        // uno por pasada, del más cercano al más lejano: montar varios en el mismo tick pararía el servidor
+        near.entrySet().stream().sorted(Map.Entry.comparingByValue()).anyMatch(e -> wake(l, e.getKey()));
     }
 
-    /** Primero coloca el esquema y, en la pasada siguiente, lo ensambla: Create necesita unos ticks para enlazar sus piezas. */
-    private static void wake(ServerLevel l, Entity e) {
+    /**
+     * Primero coloca el esquema, que de lejos son bloques quietos y no cuestan nada. Lo ensambla cuando alguien se acerca de
+     * verdad: la física de cada vehículo se paga en todos los ticks. Create necesita además unos ticks para enlazar sus piezas.
+     * Devuelve si ha hecho algo.
+     */
+    private static boolean wake(ServerLevel l, Entity e) {
         String name = "";
         long seed = 0;
         for (String k : e.getTags()) {
@@ -234,18 +245,21 @@ public final class Vehicles {
             if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
         }
         Spec s = all().get(name);
-        if (s == null) return; // falta su mod o su archivo: se queda esperando
+        if (s == null) return false; // falta su mod o su archivo: se queda esperando
         BlockPos at = e.blockPosition().above(s.lift - 1);
-        for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return;
+        for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return false;
         if (!e.getTags().contains(PLACED)) {
             boolean ok = false;
             try { ok = place(l, s, at, seed); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] no se pudo colocar {} en {}", name, at.toShortString(), x); }
             if (ok) e.addTag(PLACED); else { e.discard(); FallenCities.LOG.info("[FallenCities] vehículo {} en {}: sin sitio", name, at.toShortString()); }
-            return;
+            PLACED_AT.put(e.getUUID(), l.getGameTime());
+            return true;
         }
-        if (e.tickCount < 40) return; // recién cargado: las piezas de Create aún no se han enlazado
+        if (l.getGameTime() - PLACED_AT.computeIfAbsent(e.getUUID(), k -> l.getGameTime()) < 40 || l.getNearestPlayer(at.getX() + s.w / 2.0, at.getY(), at.getZ() + s.d / 2.0, NEAR + Math.max(s.w, s.d) / 2.0, false) == null) return false; // recién cargado: las piezas de Create aún no se han enlazado
+        PLACED_AT.remove(e.getUUID());
         e.discard(); // pase lo que pase no se repite
         FallenCities.LOG.info("[FallenCities] vehículo {} en {}: {}", name, at.toShortString(), assemble(l, s, at) != null ? "ensamblado" : "sin ensamblar");
+        return true;
     }
 
     /** Coloca el esquema si el hueco está libre de construcciones. */

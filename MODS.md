@@ -68,4 +68,4 @@ Opcionales. **No van en el servidor:** con Sodium no arranca.
 
 - `config/fallencities/packs/` (edificios importados) y `config/fallencities/vehicles/` (vehículos): solo en el servidor y **antes de crear el mundo**.
 - No son nuestros: no se pueden publicar ni repartir sin permiso de sus autores.
-- `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide cuántos coches de la calle son utilizables (0.03 de serie).
+- `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide cuántos coches de la calle son utilizables (0.8 de serie).

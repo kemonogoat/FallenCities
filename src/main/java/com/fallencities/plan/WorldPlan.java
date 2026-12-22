@@ -169,24 +169,31 @@ public final class WorldPlan {
         return false;
     }
 
-    public Site nearest(int x, int z, int rings) { return nearest(x, z, rings, false); }
+    public enum Kind { ANY, TOWN, METROPOLIS }
 
-    /** mega: solo metrópolis. */
-    public Site nearest(int x, int z, int rings, boolean mega) {
-        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+    public Site nearest(int x, int z, int rings) { return nearest(x, z, rings, Kind.ANY); }
+
+    /** La más cercana, por anillos de celdas. Puntúa el terreno de cada celda nueva y puede tardar segundos: fuera del hilo del servidor. */
+    public Site nearest(int x, int z, int rings, Kind kind) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing), ox = x - gx * spacing, oz = z - gz * spacing;
+        int edge = Math.min(Math.min(ox, spacing - ox), Math.min(oz, spacing - oz));
+        java.util.Comparator<Site> near = java.util.Comparator.comparingDouble(s -> Math.hypot(x - s.cx(), z - s.cz()));
         Site best = null;
-        double bd = 1e18;
         for (int q = 0; q <= rings; q++) {
-            for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) {
-                if (Math.max(Math.abs(i), Math.abs(j)) != q) continue;
-                Site s = siteAt(gx + i, gz + j);
-                if (s == null || mega && !s.mega()) continue;
-                double d = Math.hypot(x - s.cx(), z - s.cz());
-                if (d < bd) { bd = d; best = s; }
-            }
-            if (best != null && q > 0) break;
+            List<Long> ring = new ArrayList<>();
+            for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q && (kind != Kind.METROPOLIS || mayBeMega(gx + i, gz + j))) ring.add(Memo.key(gx + i, gz + j));
+            Site s = ring.parallelStream().map(sites::get).filter(o -> o != null && (kind == Kind.ANY || o.mega() == (kind == Kind.METROPOLIS))).min(near).orElse(null);
+            if (s != null && (best == null || near.compare(s, best) < 0)) best = s;
+            // lo que quede en el anillo siguiente está al menos a esta distancia
+            if (best != null && Math.hypot(x - best.cx(), z - best.cz()) <= (double) q * spacing + edge) break;
         }
         return best;
+    }
+
+    /** Los dos primeros sorteos de site(): descarta celdas sin mirar el terreno. */
+    private boolean mayBeMega(int gx, int gz) {
+        Rand r = new Rand(Rand.hash(seed, gx, gz));
+        return r.chance(FCConfig.CHANCE.get()) && r.chance(FCConfig.MEGA.get());
     }
 
     /* ---------- carreteras ---------- */

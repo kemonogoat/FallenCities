@@ -39,10 +39,10 @@ public final class FCConfig {
         RUIN = B.comment("Cuánta destrucción (0 = casi intacta, 1 = normal, 2 = arrasada).").defineInRange("destruccion", 1.0, 0, 2);
         GREEN = B.comment("Cuánta vegetación invade la ciudad.").defineInRange("vegetacion", 1.0, 0, 2);
         B.pop().comment("Contenido").push("contenido");
-        LOOT = B.comment("Multiplicador de barriles con loot.").defineInRange("loot", 1.0, 0, 3);
-        SPAWNERS = B.comment("Multiplicador de spawners de zombies.").defineInRange("spawners", 1.0, 0, 3);
+        LOOT = B.comment("Cantidad de barriles con loot. Por encima de 1 solo hay mas en los edificios importados.").defineInRange("loot", 1.0, 0, 3);
+        SPAWNERS = B.comment("Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia.").defineInRange("spawners", 1.0, 0, 3);
         VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
-        VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables.").defineInRange("vehiculos_proporcion", .03, 0, 1);
+        VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables.").defineInRange("vehiculos_proporcion", .8, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", 7, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");

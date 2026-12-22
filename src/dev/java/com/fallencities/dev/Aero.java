@@ -39,6 +39,14 @@ final class Aero {
                     System.out.printf("AERO info %s %-34s pos %.1f %.2f %.1f giro %.0f incl %.0f/%.0f%n", a.length > 2 ? a[2] : "", k >= 0 && k < all.size() ? all.get(k).name() : "?", p.x() - k * 24, p.y(), p.z(), Math.toDegrees(e.y), Math.toDegrees(e.x), Math.toDegrees(e.z));
                 }
             }
+            case "tiempos" -> { // cuánto cuesta colocar y ensamblar cada uno, [z]
+                for (var s : all) {
+                    BlockPos at = AT.get(s.name()).offset(0, 0, a.length > 2 ? Integer.parseInt(a[2]) : 0); long t0 = System.nanoTime(); boolean ok = Vehicles.place(l, s, at, 3); long t1 = System.nanoTime();
+                    BlockPos o = Vehicles.assemble(l, s, at); long t2 = System.nanoTime();
+                    System.out.printf("AERO tiempos %-34s colocar %d ms %s, ensamblar %d ms %s%n", s.name(), (t1 - t0) / 1000000, ok, (t2 - t1) / 1000000, o != null);
+                }
+            }
+            case "mspt" -> System.out.printf("AERO mspt %.1f%n", l.getServer().getAverageTickTimeNanos() / 1e6);
             case "pulsa" -> { // canal valor
                 for (var s : all) {
                     BlockPos o = OFF.get(s.name()); if (o == null) continue; BlockPos at = AT.get(s.name()).offset(o);

@@ -1,0 +1,260 @@
+# Arquitectura
+
+Cómo funciona Fallen Cities por dentro. Para compilar, probar y ampliar, ver [desarrollo.md](desarrollo.md). Lo que falta está en [pendientes.md](pendientes.md).
+
+## Idea general
+
+El mod no guarda en disco el plano de las ciudades. Lo calcula a partir de la semilla, el terreno y la configuración, y cada chunk copia del plano la parte que le toca. Generar los chunks en otro orden, o reiniciar a mitad, da el mismo resultado.
+
+```
+semilla del mundo + altura del terreno + configuración
+        │
+        ▼
+WorldPlan   divide el mundo en celdas de `separacion` bloques
+        ├─ Site    dónde va la ciudad de la celda y con qué radio (o ninguna)
+        ├─ City    plano completo: calles, manzanas, parcelas, metro, mobiliario
+        ├─ Road    carretera hacia la ciudad vecina del este o del sur
+        └─ Cable   teleférico hasta una montaña cercana
+        │
+        ▼
+Cols        qué hay planeado en cada columna alrededor de un chunk
+        │
+        ▼
+CityGen     escribe los bloques de ese chunk, antes que la decoración natural
+        │
+        ▼
+chunk guardado   bloques, barriles, spawners y marcadores de vehículo
+        │
+        ▼
+Events      con jugadores cerca: cartel, errantes, trenes y vehículos
+```
+
+Solo hay ciudades en el Overworld: `WorldPlan.of` devuelve `null` para el generador de cualquier otra dimensión.
+
+## Reglas que no se pueden romper
+
+1. **Cada chunk escribe solo dentro de sí mismo.** Todo pasa por `gen/W`, que ignora lo que cae fuera y devuelve aire al leer fuera. Si algo ocupa varios chunks, cada uno dibuja su trozo a partir del mismo plano.
+2. **El plano es una función pura** de la semilla, el terreno, la configuración, los paquetes de edificios y los vehículos instalados. No puede depender de los bloques ya generados, del orden de los chunks, de la hora ni de `level.random`.
+3. **El azar va separado.** `util/Rand` es determinista. Cada fase usa su propia rama con `r.fork(n)`, que no hace avanzar a `r`: una fase nueva con un número libre no mueve las demás. En cambio, añadir una tirada directa de `r` cambia todo lo que venga detrás.
+4. **Sin bloqueos en el hilo del servidor.** Planear una ciudad puede costar más de un segundo. En ese hilo se usan `cityReady` y `known`, que nunca calculan nada, y no `cityNear`, `cityAt`, `cols` ni `roadsNear`.
+5. **Un mod opcional ausente nunca rompe la generación.** Los bloques se piden por texto con alternativas (`"createdeco:…|iron_bars"`) y los objetos de loot van en etiquetas con `required: false`.
+6. **Nada de terceros en el repositorio ni en el jar.** Ver [qué no se puede subir](desarrollo.md#qué-no-se-puede-subir).
+
+Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de los mundos existentes. Si no hay otro remedio, hay que avisar en el `CHANGELOG.md`.
+
+## Hilos
+
+| Hilo | Qué corre ahí |
+| --- | --- |
+| Generación de chunks (varios a la vez) | `ChunkGeneratorMixin`, `CityGen` y casi toda la planificación: el primer chunk que necesita una ciudad la calcula |
+| Servidor | `Events`: cartel, errantes, trenes y vehículos |
+| Segundo plano (`Util.backgroundExecutor`) | Ciudades que pide el hilo del servidor y aún no están planeadas, y la búsqueda de `/locate` |
+| Carga de mods | `LoadOrder` |
+
+`util/Memo` permite compartir el plano: cada valor se calcula una vez, y quien pide ese mismo valor mientras tanto espera, sin frenar a quien pide otro. `Rand` y las funciones de densidad con caché no se comparten: `Terrain` guarda una copia por hilo. `CityGen.SKIP` es un `ThreadLocal` porque la decoración del chunk sigue en el mismo hilo que lo construyó.
+
+`Memo` no descarta nada: sitios, ciudades, carreteras y teleféricos quedan en memoria hasta parar el servidor. Los edificios ya montados sí se sueltan, porque `Lot` solo retiene los 160 últimos y con referencias blandas.
+
+## Paquetes y clases
+
+### `com.fallencities`
+
+| Clase | Papel |
+| --- | --- |
+| `FallenCities` | Entrada del mod: registra el motor viejo y la configuración |
+| `FCConfig` | `config/fallencities-common.toml` |
+| `Events` | Cartel al entrar en una ciudad, errantes, avisos a `Trains` y `Vehicles`, y órdenes |
+| `Trains` | Monta una sola vez el tren de la primera estación de cada línea |
+| `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
+| `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
+| `LoadOrder` | Hace que Create Deco espere a Create al arrancar |
+
+### `plan`: qué hay y dónde
+
+| Clase | Papel |
+| --- | --- |
+| `WorldPlan` | Puerta de entrada al plano. Una instancia por mundo |
+| `Terrain` | Altura natural, en una rejilla de 16 bloques, y clima |
+| `RawCells` | Vía rápida para ReTerraForged |
+| `Site` | Celda, centro, radio, metrópolis o pueblo, y semilla propia |
+| `City` | Superficie, calles, manzanas, parcelas, metro, viaducto y mobiliario |
+| `Pool` | Qué se puede construir en cada distrito y con qué peso |
+| `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
+| `Prop` | Objeto suelto: coche, farola, barricada… |
+| `Metro`, `Viaduct` | Línea de metro y autopista elevada |
+| `Road` | Carretera entre dos ciudades, con sus lugares y restos |
+| `Cable` | Teleférico |
+| `Cols` | Ventana de 44 × 44 columnas alrededor de un chunk (16 y un margen de 14 por lado) |
+| `Names` | Nombres de ciudades y estaciones |
+
+### `gen`: del plano a los bloques
+
+| Clase | Papel |
+| --- | --- |
+| `CityGen` | Construye un chunk: terreno, calles, edificios, objetos, viaducto y subsuelo |
+| `W` | Única vía de escritura. Bloques, datos de bloque, entidades y copia de volúmenes |
+| `SewerGen`, `MetroGen`, `CableGen` | Alcantarillas, metro y teleférico |
+| `PropArt` | Dibuja cada `Prop` |
+
+### `build`: edificios
+
+| Clase | Papel |
+| --- | --- |
+| `Buildings` | Entrada única: `make(tipo, ancho, fondo, plantas, semilla, desgaste, clima)` |
+| `Urban`, `Civic`, `Homes`, `Wrecks` | Torres y tiendas; edificios públicos e industria; viviendas y árboles; vehículos y aeronaves siniestrados |
+| `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
+| `Rooms` | Muebles, barriles y spawners por tipo de sala |
+| `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
+| `Pack` | Edificios de los paquetes locales |
+| `Vox` | Volumen de bloques |
+| `B` | Bloques por texto, con alternativas y mezclas con pesos |
+| `Mobs` | Contenido de los spawners y elección de mobs |
+| `Theme` | Clima de la zona: templado, frondoso, seco o frío |
+
+### `util` y `mixin`
+
+`Rand` (azar), `Noise` (ruido suave) y `Memo` (caché entre hilos). Los mixins se explican [más abajo](#mixins).
+
+## Cómo se planea
+
+### Sitio
+
+Cada celda sortea primero si tiene ciudad (`probabilidad`) y si intenta ser metrópolis (`metropolis`). Después prueba 28 puntos y se queda con el más llano y seco. Si una metrópolis no encuentra sitio, repite con radios menores y acaba probando como pueblo. Si nada sirve, la celda queda vacía.
+
+El centro se aleja del borde de la celda según el radio, para que dos ciudades vecinas no se toquen. Ese margen tiene un tope: con radios muy grandes y una `separacion` pequeña ya no alcanza ([pendientes.md](pendientes.md)).
+
+### Ciudad
+
+El constructor de `City` sigue este orden, y cada paso usa el resultado de los anteriores:
+
+1. **Superficie.** Recorta los montes y barrancos del entorno, aplica mediana y medias móviles y limita la pendiente.
+2. **Calles.** Líneas en X y en Z. Las manzanas miden múltiplos de 16 para que los edificios encajen.
+3. **Cruces.** La altura se redondea en escalones de 3 bloques en metrópolis y de 2 en pueblos, así que casi todas las calles quedan llanas.
+4. **Manzanas** (`blocks`). Descarta las que caen en montaña o agua y conserva solo las conectadas con el centro. Asigna un distrito a cada una.
+5. **Unión con el entorno** (`blending`). Cuánto sube o baja el terreno natural hasta 112 bloques fuera de la ciudad.
+6. **Edificios enormes** (`big`), solo en metrópolis. Pueden unir varias manzanas.
+7. **Trazado** (`streets`). Hay calle donde bordea una manzana viva. Las dos avenidas centrales cruzan además los huecos, con túneles o puentes.
+8. **Parcelas** (`build`). Primero los edificios singulares y luego el relleno de los cuatro frentes de cada manzana.
+9. **Metro y autopista** (`transit`), solo en metrópolis.
+10. **Mobiliario** (`furnish`). Farolas, árboles, coches, paradas, escombros y barricadas.
+
+Los distritos son los de `Pool.Zone`: centro, oficinas y pisos, comercio, viviendas e industria. `ARMY` existe, pero `City` no la asigna a ninguna manzana.
+
+### Carretera
+
+Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho una celda vacía. Busca el camino más suave con A* sobre una rejilla de 32 bloques, lo convierte en curva y calcula el perfil. Cada bloque del recorrido lleva modo (calzada, puente o túnel) y calidad, de 0 a 4, peor cuanto más lejos de las ciudades. La calidad 5 marca el centro caído de los puentes largos.
+
+### Unidades de `Cols`
+
+- `h2` va en **medios bloques**: un valor impar significa una losa encima.
+- `aux` y `along` cambian de sentido según el tipo de columna. En una calle, `aux` guarda la distancia al eje más 64 y el medio ancho, y `along` la distancia al cruce y si es zona exterior. En una carretera, `aux` añade la calidad y `along` es el punto del recorrido. En un cruce, `aux` vale -1.
+- `ref` apunta a lo que ocupa la columna: `Lot`, `Road` o `City`.
+
+## Cómo se construye un chunk
+
+`CityGen.run` se ejecuta al principio de `applyBiomeDecoration`. Así los árboles respetan el asfalto y la nieve cubre los tejados.
+
+1. Pide las columnas (`cols`) y la ciudad más cercana. Sin nada planeado ni terreno que ajustar, solo quedan por comprobar el subsuelo y el teleférico.
+2. Mide el suelo real y decide qué decoración natural se omite (`SKIP`).
+3. `apron`: une lo planeado con el campo mediante taludes.
+4. `column`: suelo, calzada, acera, puente o túnel.
+5. `lots`: copia el trozo de cada edificio.
+6. `details` y `props`: árboles y objetos sueltos.
+7. `viaduct`: autopista elevada.
+8. `under`: alcantarillas y metro.
+9. `CableGen`: pilares y andenes del teleférico.
+
+### Edificios
+
+Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el suelo de la planta baja y lo que hay debajo es sótano. Una celda `null` no toca el mundo y `B.AIR` la vacía. `Lot` gira el volumen hacia su calle.
+
+`Buildings.make` construye el edificio y aplica las pasadas de `Finish`. Los tipos `pack:<nombre>` van a `Pack.make`, que tiene sus propias pasadas. Un tipo desconocido no falla: sale un solar en ruinas. Si un edificio lanza una `RuntimeException`, `Lot` la registra y deja el solar vacío para no dejar el chunk a medias.
+
+### Paquetes de edificios
+
+`Pack` lee los `.zip` de `config/fallencities/packs/` cuando se planea la primera ciudad. `Pool` los mezcla con los propios y reserva a estos una parte fija de cada distrito. Los que miden más de 48 bloques de lado se tratan como edificios enormes. El formato está descrito en `tools/pack/packfile.py`.
+
+## Terreno
+
+Planear exige miles de alturas, y `getBaseHeight` monta un `NoiseChunk` entero en cada consulta: varios milisegundos. `Terrain` evalúa solo la columna con la función de densidad del generador, unas 70 veces más rápido. Así funciona con cualquier mod que use el generador de ruido estándar, como Terralith, Tectonic o Epic Terrain.
+
+| Vía | Cuándo | Efecto |
+| --- | --- | --- |
+| Rápida | Normal | Cachés propias por columna y por hilo |
+| Directa | Falla la rápida | Usa la función final tal cual, algo más lenta. Avisa en el log |
+| Lenta | Falla la directa, o el generador no es de ruido | `getBaseHeight`. Avisa en el log si es por un fallo |
+
+La vía se elige una vez, al crear el plano, porque mezclarlas daría ciudades distintas tras un reinicio. Hay una excepción: si la elegida falla más tarde, pasa a la lenta y avisa.
+
+- **C2ME** compila las fórmulas del terreno y no admite cachés ajenas. `Terrain` pide por reflexión el cálculo original que C2ME guarda aparte (`c2me$getOriginalNoiseRouter`).
+- **ReTerraForged** simula la erosión de una losa entera por consulta, lo que colgaba el servidor. `RawCells` pide por reflexión la altura sin erosionar. El error medio es de unos 2 bloques y lo absorben los taludes. Si una versión nueva cambia sus clases, avisa y usa la vía normal.
+
+El plano usa esa altura estimada. Al construir, `CityGen` mide la real del chunk.
+
+## Mixins
+
+| Mixin | Qué hace | Por qué |
+| --- | --- | --- |
+| `ChunkGeneratorMixin`, inicio de `applyBiomeDecoration` | Llama a `CityGen.run` | La ciudad debe existir antes que la vegetación |
+| `ChunkGeneratorMixin`, cada `PlacedFeature` | Omite lagos y fuentes en lo construido, vegetación en la ciudad, y menas y estalactitas junto al metro y los túneles | Evita árboles en las calles y menas asomando en los andenes |
+| `ChunkGeneratorMixin`, inicio de `tryGenerateStructure` | Impide estructuras ajenas en ciudades y carreteras | Sin aldeas dentro. Las excepciones están en `estructuras_permitidas` |
+| `load/CreateMixin`, `load/CreateDecoMixin` | Create Deco espera a que Create termine de construirse | Create Deco 2.1.3 no declara ese orden y el arranque fallaba a ratos con `Found unused register callbacks` |
+
+El primero es obligatorio (`fallencities.mixins.json`). Los de carga están en `fallencities.load.mixins.json` como opcionales: si Create o Create Deco cambian esos métodos, no se aplican y el juego arranca igual, pero sin la protección.
+
+`accesstransformer.cfg` abre `DensityFunctions.Marker` y sus tipos, que `Terrain` necesita para sustituir las cachés.
+
+## Trenes
+
+`MetroGen` coloca vías de Create, el bloque de estación, los bogies, los mandos y una entidad de pegamento que une cada vagón. Entre las dos primeras estaciones de la línea la vía está intacta, y solo ahí circula el tren que funciona. Los demás convoyes son decorado.
+
+`Trains` actúa cuando un jugador se acerca a esa primera estación. Pide en segundo plano los chunks del tramo intacto y, cuando están todos, apunta sus vías en la red de Create. **Las vías no deben programar un tick al generarse:** Create recorre toda la vía unida y genera en el acto los chunks que falten, lo que paraba el servidor hasta un minuto. Por eso el tramo está cortado del resto por un hueco de 2 bloques en cada extremo. Después deja pasar unos intentos para que la estación encuentre su vía, monta el tren y guarda el resultado en `fallencities_trains`, dentro de los datos del mundo. No se repite, haya salido bien o mal. Se desactiva con `trenes`.
+
+## Vehículos
+
+Los esquemas `.nbt` se leen de `config/fallencities/vehicles/`, y solo si están Sable y Simulated.
+
+1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.8 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno.
+2. Al generar el chunk solo se guarda un marcador invisible (`minecraft:marker`) con el nombre y la semilla.
+3. Cuando se acerca un jugador, se coloca el esquema con pintura variada, poco combustible y loot. De lejos son bloques quietos; al acercarse más se ensambla y empieza a tener física. Se montan **de uno en uno** para no parar el servidor.
+
+El marcador desaparece al terminar, así que no se repite. Si falta el esquema o su mod, se queda esperando.
+
+Sable, Simulated y Drive By Wire se usan por reflexión: el mod compila y arranca sin ellos, pero una versión nueva puede romper el ensamblado sin que falle la compilación.
+
+## Loot
+
+Los barriles guardan `LootTable` y una semilla; el contenido se decide al abrirlos. Hay 31 tablas en `loot_table/chests`, generadas por `tools/loot.py`.
+
+- Los objetos de mods opcionales van en etiquetas (`tags/item/loot`) con `required: false`.
+- Las armas de TaCZ llevan datos propios, así que están en tablas aparte (`loot_table/tacz`). Se suman con modificadores globales que solo se cargan si TaCZ está instalado.
+
+La opción `loot` no actúa igual en todas partes: en los paquetes multiplica la probabilidad, en los edificios propios, el metro, las alcantarillas y el teleférico solo reduce (por encima de 1 no hace nada).
+
+## Mobs
+
+- **Spawners.** `Mobs.spawner` prepara cuatro candidatos de una de las listas de `[mobs]`: `caminantes`, `especiales`, `alcantarillas` o `laboratorios`. Aparecen con cualquier luz. La opción `spawners` reduce su número; por encima de 1 apenas se nota.
+- **Errantes.** `Events` mantiene unos pocos por las calles cerca de cada jugador, también de día: uno de cada diez es especial. Respeta la dificultad pacífica y `doMobSpawning`. Los zombies vanilla reciben un casco para no arder.
+
+Los mobs de mods ausentes se ignoran. Si una lista queda vacía, se usa el zombie normal.
+
+## Órdenes
+
+Se suman al `/locate` de Minecraft, con el mismo permiso (nivel 2):
+
+- `/locate fallencities:towns`: el pueblo más cercano.
+- `/locate fallencities:metropolis`: la metrópolis más cercana.
+
+La respuesta dice a cuántos bloques está. Al pulsar las coordenadas verdes se prepara el `/tp` en el chat, sin ejecutarlo. La búsqueda va en segundo plano para no parar el servidor.
+
+## Qué se guarda y qué no
+
+| Dato | Dónde |
+| --- | --- |
+| Bloques, barriles, spawners y marcadores | En los chunks |
+| Trenes ya montados | `fallencities_trains`, en los datos del mundo |
+| Última ciudad visitada, para el cartel | Datos persistentes del jugador |
+| Plano de ciudades y carreteras | No se guarda: se recalcula |
+| Configuración con la que se creó el mundo | No se guarda. Cambiar `[ciudades]` a mitad de partida mueve las ciudades |
+
+Los paquetes, los vehículos y las listas de mobs se leen una vez por arranque: para cambiarlos hay que reiniciar el juego o el servidor.

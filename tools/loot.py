@@ -35,7 +35,7 @@ TAGS = {
 for k, v in TAGS.items():
     dump(f'{TAG}/{k}.json', {'values': [{'id': i, 'required': False} for i in dict.fromkeys(v)]})
 
-# ---- lenguaje corto: 'item*peso:min-max', '#etiqueta*peso', '-*peso' = nada, '!ench', '?daño'
+# ---- lenguaje corto: 'item*peso@min-max', '#etiqueta*peso', '-*peso' = nada, '!ench', '?daño'
 def entry(s):
     ench = s.endswith('!'); s = s.rstrip('!')
     n = (1, 1)
