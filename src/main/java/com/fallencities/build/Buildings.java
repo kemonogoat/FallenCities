@@ -1,0 +1,99 @@
+package com.fallencities.build;
+
+import com.fallencities.FCConfig;
+import com.fallencities.util.Rand;
+import java.util.List;
+
+/** Punto único de entrada: construye un edificio por tipo, ya desgastado y con vegetación. */
+public final class Buildings {
+    private Buildings() {}
+
+    /** Tipos disponibles, para el catálogo y los comandos. */
+    public static final List<String> ALL = List.of("office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
+            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "crater", "ruin", "mill", "cinema", "plane", "heli");
+
+    /** height: plantas deseadas. El frente queda al norte (z=0). */
+    public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
+        Rand r = new Rand(seed);
+        decay *= FCConfig.RUIN.get();
+        Vox v = switch (type) {
+            case "office" -> Urban.tower(r, w, d, height, "office", 0, decay);
+            case "flats" -> Urban.tower(r, w, d, height, "flat", 0, decay);
+            case "hotel" -> Urban.tower(r, w, d, height, "hotel", 0, decay);
+            case "office_hurt" -> Urban.tower(r, w, d, height, r.pick("office", "flat", "hotel"), 1, decay);
+            case "office_cut" -> Urban.tower(r, w, d, height, r.pick("office", "flat"), 2, decay);
+            case "skeleton" -> Urban.tower(r, w, d, height, "office", 3, decay);
+            case "leaning" -> Urban.tower(r, w, d, height, r.pick("office", "flat"), 4, decay);
+            case "fallen" -> Urban.fallen(r, w, d, decay);
+            case "shop" -> Urban.shop(r, w, d, height, decay, r.pick(Urban.SHOPS));
+            case "house" -> Homes.house(r, w, d, r.i(3), decay, th);
+            case "cabin" -> Homes.house(r, w, d, 3, decay, th);
+            case "farm" -> Homes.farm(r, w, d, decay, th);
+            case "trailers" -> Homes.trailers(r, w, d, th);
+            case "hospital" -> Civic.hospital(r, w, d, decay);
+            case "school" -> Civic.school(r, w, d, decay, th);
+            case "police" -> Civic.police(r, w, d, decay);
+            case "fire" -> Civic.fire(r, w, d, decay);
+            case "church" -> Civic.church(r, w, d, decay);
+            case "cemetery" -> Civic.cemetery(r, w, d, th);
+            case "gas" -> Civic.gas(r, w, d, decay);
+            case "factory" -> Civic.factory(r, w, d, decay);
+            case "power" -> Civic.power(r, w, d, decay);
+            case "warehouse" -> Civic.warehouse(r, w, d, decay);
+            case "containers" -> Civic.containers(r, w, d);
+            case "camp" -> Civic.camp(r, w, d, th);
+            case "checkpoint" -> Civic.checkpoint(r, w, d);
+            case "park" -> Civic.park(r, w, d, th);
+            case "parking" -> Civic.parking(r, w, d, Math.max(2, Math.min(5, height)), decay);
+            case "mall" -> Civic.mall(r, w, d, decay);
+            case "library" -> Civic.library(r, w, d, decay);
+            case "motel" -> Civic.motel(r, w, d, decay);
+            case "water_tower" -> Civic.waterTower(r, w, d, th);
+            case "radio" -> Civic.radio(r, w, d);
+            case "crater" -> Civic.crater(r, w, d);
+            case "mill" -> Civic.mill(r, w, d, decay);
+            case "cinema" -> Civic.cinema(r, w, d, decay);
+            case "plane" -> Wrecks.plane(r, w, d);
+            case "heli" -> Wrecks.heli(r, w, d);
+            default -> Civic.ruin(r, w, d, th);
+        };
+        Finish.weather(v, r, .45 + decay * .7);
+        Finish.overgrow(v, r, (.55 + decay * .8) * FCConfig.GREEN.get(), th);
+        Finish.connect(v);
+        return v;
+    }
+
+    /** Medidas mínimas (ancho, fondo) de cada tipo. */
+    public static int[] min(String type) {
+        return switch (type) {
+            case "hospital" -> new int[]{30, 34};
+            case "school" -> new int[]{30, 30};
+            case "police" -> new int[]{22, 26};
+            case "fire" -> new int[]{22, 22};
+            case "church" -> new int[]{18, 30};
+            case "cemetery" -> new int[]{22, 24};
+            case "gas" -> new int[]{22, 22};
+            case "factory" -> new int[]{28, 28};
+            case "power" -> new int[]{38, 30};
+            case "warehouse" -> new int[]{22, 24};
+            case "containers", "camp", "checkpoint" -> new int[]{22, 22};
+            case "mall" -> new int[]{38, 34};
+            case "parking" -> new int[]{24, 26};
+            case "library" -> new int[]{24, 28};
+            case "motel" -> new int[]{25, 24};
+            case "plane" -> new int[]{28, 40};
+            case "heli" -> new int[]{20, 20};
+            case "cinema" -> new int[]{20, 28};
+            case "farm" -> new int[]{28, 26};
+            case "trailers" -> new int[]{28, 20};
+            case "mill" -> new int[]{19, 18};
+            case "fallen" -> new int[]{17, 32};
+            case "office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning" -> new int[]{19, 21};
+            case "park" -> new int[]{20, 20};
+            case "house", "cabin" -> new int[]{15, 21};
+            case "water_tower", "radio" -> new int[]{15, 15};
+            case "crater" -> new int[]{16, 16};
+            default -> new int[]{9, 14};
+        };
+    }
+}

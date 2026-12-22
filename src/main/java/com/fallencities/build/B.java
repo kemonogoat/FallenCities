@@ -1,0 +1,93 @@
+package com.fallencities.build;
+
+import com.fallencities.util.Rand;
+import com.mojang.brigadier.StringReader;
+import com.mojang.logging.LogUtils;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Paleta. Los bloques se piden por texto ("mod:bloque[prop=valor]") y se admiten alternativas separadas por "|":
+ * se usa la primera que exista, así un mod opcional ausente nunca rompe la generación.
+ */
+public final class B {
+    private static final Map<String, BlockState> CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, Mix> MIXES = new ConcurrentHashMap<>();
+    public static final BlockState AIR = Blocks.AIR.defaultBlockState();
+
+    private B() {}
+
+    public static BlockState s(String spec) { return CACHE.computeIfAbsent(spec, B::parse); }
+
+    private static BlockState parse(String spec) {
+        for (String one : spec.split("\\|")) {
+            try {
+                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), new StringReader(one.indexOf(':') < 0 ? "minecraft:" + one : one), false).blockState();
+            } catch (Exception e) {
+                if (one.indexOf(':') < 0) LogUtils.getLogger().error("[FallenCities] bloque inválido: {}", one, e);
+            }
+        }
+        LogUtils.getLogger().warn("[FallenCities] sin bloque para {}", spec);
+        return AIR;
+    }
+
+    /** Bloque orientado: sustituye "facing". */
+    public static BlockState f(String spec, Direction d) {
+        BlockState st = s(spec);
+        for (var p : st.getProperties()) if (p.getName().equals("facing")) return set(st, "facing", d.getName());
+        return st;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static BlockState set(BlockState st, String prop, String val) {
+        for (net.minecraft.world.level.block.state.properties.Property p : st.getProperties())
+            if (p.getName().equals(prop)) {
+                var v = p.getValue(val);
+                return v.isPresent() ? st.setValue(p, (Comparable) v.get()) : st;
+            }
+        return st;
+    }
+
+    public static boolean exists(String id) {
+        return BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.parse(id));
+    }
+
+    /** Mezcla con pesos: "stone*5,cobblestone,andesite*2". */
+    public static Mix mix(String spec) { return MIXES.computeIfAbsent(spec, Mix::new); }
+
+    public static final class Mix {
+        private final BlockState[] t;
+
+        Mix(String spec) {
+            List<BlockState> l = new ArrayList<>();
+            int depth = 0, from = 0;
+            for (int i = 0; i <= spec.length(); i++) {
+                char c = i == spec.length() ? ',' : spec.charAt(i);
+                if (c == '[') depth++;
+                if (c == ']') depth--;
+                if (c == ',' && depth == 0) {
+                    String e = spec.substring(from, i).trim();
+                    from = i + 1;
+                    int n = 1, k = e.lastIndexOf('*');
+                    if (k > 0) { n = Integer.parseInt(e.substring(k + 1)); e = e.substring(0, k); }
+                    BlockState st = s(e);
+                    for (int j = 0; j < n; j++) l.add(st);
+                }
+            }
+            t = l.toArray(new BlockState[0]);
+        }
+
+        public BlockState get(Rand r) { return t[r.i(t.length)]; }
+
+        public BlockState at(long seed, int x, int y, int z) { return t[(int) (Rand.at(seed, x, y, z) * t.length)]; }
+
+        public BlockState first() { return t[0]; }
+    }
+}

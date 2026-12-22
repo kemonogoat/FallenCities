@@ -1,11 +1,11 @@
-build/
+/build/
 .gradle/
-run/
-runs/
+/run/
+/runs/
 *.log
 .idea/
 *.iml
-out/
+/out/
 .vscode/
 __pycache__/
 run_*/
