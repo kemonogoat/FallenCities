@@ -50,7 +50,7 @@ public final class WorldPlan {
 
     public static WorldPlan of(ServerLevel l) { return of(l.getChunkSource().getGenerator()); }
 
-    public static void clear() { cur = null; other = null; }
+    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); }
 
     /* ---------- ciudades ---------- */
 
@@ -59,28 +59,31 @@ public final class WorldPlan {
         int gx = Memo.a(k), gz = Memo.b(k);
         Rand r = new Rand(Rand.hash(seed, gx, gz));
         if (!r.chance(FCConfig.CHANCE.get())) return null;
-        int lo = FCConfig.MIN_RADIUS.get(), hi = Math.max(lo, Math.min(FCConfig.MAX_RADIUS.get(), spacing * 2 / 5));
-        int full = r.i(lo, hi);
-        // en terreno difícil se va probando con ciudades más pequeñas
-        for (int q = 0; q < 3; q++) {
-            int want = (int) (full * (1 - q * .22)), bx = 0, bz = 0;
-            double best = 1e9;
-            for (int c = 0; c < 16; c++) {
-                int x = (int) ((gx + r.d(.24, .76)) * spacing), z = (int) ((gz + r.d(.24, .76)) * spacing);
+        boolean mega = r.chance(FCConfig.MEGA.get());
+        // en terreno difícil se va probando con ciudades más pequeñas, hasta quedarse en pueblo
+        for (int q = 0; q < 5; q++) {
+            boolean big = mega && q < 3;
+            int lo = big ? FCConfig.MIN_RADIUS.get() : FCConfig.TOWN_MIN.get(), hi = Math.max(lo, big ? FCConfig.MAX_RADIUS.get() : FCConfig.TOWN_MAX.get());
+            int want = big ? (int) (r.i(lo, hi) * (1 - q * .12)) : r.i(lo, hi), bx = 0, bz = 0;
+            // las ciudades de celdas vecinas nunca se tocan
+            double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing), best = 1e9;
+            for (int c = 0; c < 20; c++) {
+                int x = (int) ((gx + r.d(edge, 1 - edge)) * spacing), z = (int) ((gz + r.d(edge, 1 - edge)) * spacing);
                 double s = score(x, z, want);
                 if (s < best) { best = s; bx = x; bz = z; }
             }
-            if (best < 11 + q * 2.5) return new Site(gx, gz, bx, bz, want, r.next());
+            if (best < (big ? 9 + q * 2 : 12)) return new Site(gx, gz, bx, bz, want, big, r.next());
+            if (!mega && q > 0) break;
         }
         return null;
     }
 
     /** Rugosidad media en bloques más castigo por agua. */
     private double score(int x, int z, int R) {
-        double[] h = new double[49];
+        double[] h = new double[81];
         int n = 0, wet = 0;
-        for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
-            if (i * i + j * j > 13) continue;
+        for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) {
+            if (i * i + j * j > 18) continue;
             int y = t.near(x + i * R / 4, z + j * R / 4);
             if (y < t.sea - 1) wet++;
             h[n++] = Math.max(y, t.sea);
@@ -95,7 +98,7 @@ public final class WorldPlan {
         Site s = sites.get(k);
         if (s == null) return null;
         long a = System.nanoTime();
-        City c = new City(Names.city(seed, s.gx(), s.gz()), s.seed(), s.cx(), s.cz(), s.R(), t);
+        City c = new City(Names.city(seed, s.gx(), s.gz()), s.seed(), s.cx(), s.cz(), s.R(), s.mega(), t);
         FallenCities.LOG.info("[FallenCities] {} planeada en {} {} (radio {}, {} parcelas) en {} ms", c.name, c.cx, c.cz, c.R, c.lots.size(), (System.nanoTime() - a) / 1_000_000);
         return c;
     }
@@ -109,9 +112,51 @@ public final class WorldPlan {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             Site s = siteAt(gx + i, gz + j);
-            if (s != null && Math.abs(x - s.cx()) <= s.R() + 48 + m && Math.abs(z - s.cz()) <= s.R() + 48 + m) return cityAt(s);
+            if (s != null && Math.abs(x - s.cx()) <= City.half(s.R()) + m && Math.abs(z - s.cz()) <= City.half(s.R()) + m) return cityAt(s);
         }
         return null;
+    }
+
+    private final java.util.Set<Long> asked = java.util.concurrent.ConcurrentHashMap.newKeySet(), askedSites = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Para el hilo del servidor: si la ciudad aún no está planeada (p. ej. tras reiniciar) la encarga en segundo plano y devuelve null. */
+    public City cityReady(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            long k = Memo.key(gx + i, gz + j);
+            if (!sites.ready(k)) { later(Memo.key(gx, gz), false); return null; }
+            Site s = sites.peek(k);
+            if (s == null || Math.abs(x - s.cx()) > City.half(s.R()) + m || Math.abs(z - s.cz()) > City.half(s.R()) + m) continue;
+            if (!cities.ready(k)) { later(k, true); return null; }
+            return cities.peek(k);
+        }
+        return null;
+    }
+
+    /** ¿Se sabe ya si aquí hay ciudad? Distingue "no hay" de "aún no está planeada". */
+    public boolean known(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            long k = Memo.key(gx + i, gz + j);
+            if (!sites.ready(k)) return false;
+            Site s = sites.peek(k);
+            if (s != null && Math.abs(x - s.cx()) <= City.half(s.R()) + m && Math.abs(z - s.cz()) <= City.half(s.R()) + m) return cities.ready(k);
+        }
+        return true;
+    }
+
+    /** Encarga una sola vez los sitios de alrededor de la celda o la ciudad entera; lo que falla no se vuelve a pedir. */
+    private void later(long k, boolean whole) {
+        java.util.Set<Long> set = whole ? asked : askedSites;
+        if (!set.add(k)) return;
+        net.minecraft.Util.backgroundExecutor().execute(() -> {
+            try {
+                int gx = Memo.a(k), gz = Memo.b(k);
+                if (whole) cities.get(k);
+                else for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) siteAt(gx + i, gz + j);
+                set.remove(k);
+            } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo planear una ciudad", e); }
+        });
     }
 
     /** ¿Está el punto dentro del contorno? Barato: no planea la ciudad. */
@@ -119,7 +164,7 @@ public final class WorldPlan {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             Site s = siteAt(gx + i, gz + j);
-            if (s != null && Math.hypot(x - s.cx(), z - s.cz()) <= s.R() * 1.08 + m) return true;
+            if (s != null && Math.hypot(x - s.cx(), z - s.cz()) <= s.R() * 1.12 + m) return true;
         }
         return false;
     }
@@ -143,19 +188,18 @@ public final class WorldPlan {
 
     /* ---------- carreteras ---------- */
 
-    /** Clave: celda y dirección (0 este, 1 sur, 2 diagonal). */
+    /** Clave: celda y dirección (0 este, 1 sur). */
     private Road road(long k) {
         int gz = Memo.b(k), a = Memo.a(k), dir = Math.floorMod(a, 3), gx = Math.floorDiv(a, 3);
         Site s = siteAt(gx, gz), o = target(gx, gz, dir);
         if (s == null || o == null) return null;
         long t0 = System.nanoTime();
-        Road r = Road.build(this, cityAt(s), cityAt(o), Rand.hash(seed ^ 0x0AD, a, gz));
+        Road r = Road.build(this, cityAt(s), cityAt(o), Rand.hash(seed ^ 0x0AD, a, gz), dir);
         FallenCities.LOG.info("[FallenCities] carretera {} - {}: {} en {} ms", cityAt(s).name, cityAt(o).name, r == null ? "sin paso" : r.n + " bloques", (System.nanoTime() - t0) / 1_000_000);
         return r;
     }
 
     private Site target(int gx, int gz, int dir) {
-        if (dir == 2) return Rand.at(seed ^ 0xD1A6, gx, gz) < .22 ? siteAt(gx + 1, gz + 1) : null;
         for (int q = 1; q <= 2; q++) { Site o = siteAt(gx + (dir == 0 ? q : 0), gz + (dir == 1 ? q : 0)); if (o != null) return o; }
         return null;
     }
@@ -164,7 +208,7 @@ public final class WorldPlan {
         if (!FCConfig.ROADS.get()) return List.of();
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         List<Road> l = null;
-        for (int j = -2; j <= 1; j++) for (int i = -2; i <= 1; i++) for (int d = 0; d < 3; d++) {
+        for (int j = -2; j <= 1; j++) for (int i = -2; i <= 1; i++) for (int d = 0; d < 2; d++) {
             Site s = siteAt(gx + i, gz + j);
             if (s == null) continue;
             Site o = target(gx + i, gz + j, d);

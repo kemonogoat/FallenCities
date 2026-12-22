@@ -13,19 +13,25 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue MAX_RADIUS;
     public static final ModConfigSpec.BooleanValue ROADS;
     public static final ModConfigSpec.DoubleValue RUIN;
+    public static final ModConfigSpec.DoubleValue MEGA;
+    public static final ModConfigSpec.IntValue TOWN_MIN, TOWN_MAX;
     public static final ModConfigSpec.DoubleValue GREEN;
     public static final ModConfigSpec.DoubleValue LOOT;
     public static final ModConfigSpec.DoubleValue SPAWNERS;
-    public static final ModConfigSpec.BooleanValue TRAINS;
+    public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES;
+    public static final ModConfigSpec.DoubleValue VEHICLE_RATE;
     public static final ModConfigSpec.IntValue ROAMERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
 
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
-        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("distancia", 1800, 900, 8000);
-        CHANCE = B.comment("Probabilidad de que haya ciudad en cada celda con terreno apto.").defineInRange("probabilidad", 0.85, 0, 1);
-        MIN_RADIUS = B.comment("Radio mínimo y máximo en bloques, con los suburbios.").defineInRange("radio_min", 260, 120, 600);
-        MAX_RADIUS = B.defineInRange("radio_max", 440, 150, 640);
+        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 2800, 1200, 12000);
+        CHANCE = B.comment("Probabilidad de que haya ciudad en cada celda con terreno apto.").defineInRange("probabilidad", 0.9, 0, 1);
+        MEGA = B.comment("De esas ciudades, cuántas son metrópolis; el resto son pueblos.").defineInRange("metropolis", 0.6, 0, 1);
+        MIN_RADIUS = B.comment("Radio en bloques de las metrópolis, con los suburbios.").defineInRange("metropolis_radio_min", 520, 300, 1000);
+        MAX_RADIUS = B.defineInRange("metropolis_radio_max", 800, 300, 1200);
+        TOWN_MIN = B.comment("Radio en bloques de los pueblos.").defineInRange("pueblo_radio_min", 120, 90, 300);
+        TOWN_MAX = B.defineInRange("pueblo_radio_max", 220, 90, 300);
         ROADS = B.comment("Carreteras largas entre ciudades.").define("carreteras", true);
         STRUCTURES = B.comment("Estructuras que sí pueden generarse bajo una ciudad.").defineListAllowEmpty("estructuras_permitidas",
                 List.of("minecraft:stronghold"), () -> "", o -> o instanceof String);
@@ -35,6 +41,8 @@ public final class FCConfig {
         B.pop().comment("Contenido").push("contenido");
         LOOT = B.comment("Multiplicador de barriles con loot.").defineInRange("loot", 1.0, 0, 3);
         SPAWNERS = B.comment("Multiplicador de spawners de zombies.").defineInRange("spawners", 1.0, 0, 3);
+        VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
+        VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables.").defineInRange("vehiculos_proporcion", .03, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", 7, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");

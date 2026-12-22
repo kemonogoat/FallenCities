@@ -30,17 +30,24 @@ final class Trains extends SavedData {
 
     static void tick(ServerLevel l, WorldPlan plan) {
         if (!FCConfig.TRAINS.get()) return;
+        Map<Metro, BlockPos> near = new java.util.LinkedHashMap<>(); // un intento por línea y pasada, haya los jugadores que haya
         for (ServerPlayer p : l.players()) {
-            City c = plan.cityNear(p.getBlockX(), p.getBlockZ(), 0);
-            if (c == null) continue;
-            for (Metro m : c.metro) wake(l, m, p.blockPosition(), 56);
+            City c = plan.cityReady(p.getBlockX(), p.getBlockZ(), 0);
+            if (c != null) for (Metro m : c.metro) if (stop(m).distManhattan(p.blockPosition()) <= 112) near.putIfAbsent(m, p.blockPosition());
         }
+        near.forEach((m, at) -> wake(l, m, at, 56));
+    }
+
+    static void clear() { TRIES.clear(); }
+
+    private static BlockPos stop(Metro m) {
+        int u = m.stations.get(0).u() + MetroGen.STOP;
+        return m.alongX ? new BlockPos(u, m.y + 3, m.line + 7) : new BlockPos(m.line + 7, m.y + 3, u);
     }
 
     /** Devuelve true si el tren quedó montado (ahora o antes). */
     static boolean wake(ServerLevel l, Metro m, BlockPos near, int dist) {
-        int u = m.stations.get(0).u() + MetroGen.STOP;
-        BlockPos at = m.alongX ? new BlockPos(u, m.y + 3, m.line + 7) : new BlockPos(m.line + 7, m.y + 3, u);
+        BlockPos at = stop(m);
         if (at.distManhattan(near) > dist * 2) return false;
         String key = at.getX() + "," + at.getZ();
         Trains data = get(l);
@@ -58,7 +65,7 @@ final class Trains extends SavedData {
                 s.exitAssemblyMode();
                 ok = s.getStation().getPresentTrain() != null;
             }
-        } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo montar el tren en {}", at, e); n = 99; }
+        } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo montar el tren en {}", at, e); n = 99; }
         if (!ok && n < 12) return false;
         data.done.putBoolean(key, ok);
         data.setDirty();

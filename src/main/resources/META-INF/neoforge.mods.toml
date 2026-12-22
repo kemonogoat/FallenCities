@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/kemonogoat/FallenCities/issues"
 
 [[mods]]
 modId="fallencities"
-version="1.0.1"
+version="2.0.0"
 displayName="Fallen Cities"
 logoFile="fallencities.png"
 authors="kemonogoat, Alined-henaid"

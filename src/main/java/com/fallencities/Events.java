@@ -47,7 +47,7 @@ public final class Events {
     private static long n;
 
     @SubscribeEvent
-    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); TRAVEL.clear(); }
+    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); TRAVEL.clear(); Trains.clear(); }
 
     /** Viaje pedido con /fallencities tp: primero se genera el destino, sin parar el servidor, y luego se salta. */
     private record Trip(net.minecraft.world.level.ChunkPos to, int x, int z, long until) {}
@@ -75,9 +75,11 @@ public final class Events {
         WorldPlan plan = WorldPlan.of(l);
         if (plan == null) return;
         if (n % 40 == 0) Trains.tick(l, plan);
+        if (n % 40 == 20) Vehicles.tick(l);
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
-            City c = plan.cityNear(p.getBlockX(), p.getBlockZ(), 0);
+            City c = plan.cityReady(p.getBlockX(), p.getBlockZ(), 0);
+            if (c == null && !plan.known(p.getBlockX(), p.getBlockZ(), 0)) continue; // aún planeándose: no es lo mismo que estar fuera
             double d = c == null ? 9 : c.dist(p.getX(), p.getZ());
             welcome(p, c, d);
             if (c != null && d < 1.05) roam(l, c, p, d);
@@ -142,7 +144,7 @@ public final class Events {
         ServerLevel l = s.getServer().overworld();
         WorldPlan p = WorldPlan.of(l);
         BlockPos at = BlockPos.containing(s.getPosition());
-        Site t = p == null ? null : p.nearest(at.getX(), at.getZ(), 6);
+        Site t = p == null ? null : p.nearest(at.getX(), at.getZ(), 4);
         if (t == null) { s.sendFailure(Component.translatable("fallencities.none")); return 0; }
         City k = p.cityAt(t);
         if (go && s.getEntity() instanceof ServerPlayer pl) {

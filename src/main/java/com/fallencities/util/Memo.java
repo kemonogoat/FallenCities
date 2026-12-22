@@ -20,6 +20,11 @@ public final class Memo<T> {
         }
     }
 
+    /** El valor solo si ya está calculado; null si no. Nunca espera. */
+    public T peek(long key) { Cell<T> c = map.get(key); return c != null && c.done ? c.v : null; }
+
+    public boolean ready(long key) { Cell<T> c = map.get(key); return c != null && c.done; }
+
     public void drop(long key) { map.remove(key); }
 
     public int size() { return map.size(); }

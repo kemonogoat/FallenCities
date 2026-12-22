@@ -1,0 +1,63 @@
+package com.fallencities.dev;
+
+import com.fallencities.Vehicles;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+
+/** Prueba de los vehículos: los monta sobre una pista llana y los conduce mandando señales al mando. */
+final class Aero {
+    static final Map<String, BlockPos> OFF = new HashMap<>(), AT = new HashMap<>();
+    static final int Y = 200;
+
+    static void run(ServerLevel l, String[] a) throws Exception {
+        List<Vehicles.Spec> all = List.copyOf(Vehicles.all().values());
+        switch (a[1]) {
+            case "pista" -> {
+                for (int x = -2; x < 14; x++) for (int z = -5; z < 6; z++) l.setChunkForced(x, z, true);
+                for (int x = 0; x < all.size() * 24; x++) for (int z = -64; z < 80; z++) l.setBlock(new BlockPos(x, Y - 1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+                System.out.println("AERO vehiculos " + Vehicles.all().keySet());
+            }
+            case "pon" -> { int k = 0; for (var s : all) { BlockPos at = new BlockPos(k++ * 24 + 6, Y - 1 + s.lift(), 0); AT.put(s.name(), at); System.out.println("AERO pon " + s.name() + " " + s.w() + "x" + s.d() + " " + Vehicles.place(l, s, at, a.length > 2 ? Long.parseLong(a[2]) : 7)); } }
+            case "monta" -> { for (var s : all) {
+                BlockPos o = Vehicles.assemble(l, s, AT.get(s.name())); OFF.put(s.name(), o);
+                Map<String, Integer> left = new TreeMap<>(); BlockPos at = AT.get(s.name());
+                for (BlockPos p : BlockPos.betweenClosed(at, at.offset(s.w() + 2, 20, s.d() + 2))) if (!l.getBlockState(p).isAir()) left.merge(BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString(), 1, Integer::sum);
+                System.out.println("AERO monta " + s.name() + " " + (o == null ? "FALLO" : "ok") + " sueltos " + left);
+            } }
+            case "info" -> {
+                var mh = java.lang.invoke.MethodHandles.publicLookup(); Class<?> K = Class.forName("dev.ryanhcode.sable.api.sublevel.SubLevelContainer"), SK = Class.forName("dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer"), L = Class.forName("dev.ryanhcode.sable.sublevel.SubLevel"), P = Class.forName("dev.ryanhcode.sable.companion.math.Pose3d");
+                List<?> subs; Object c; java.lang.invoke.MethodHandle lp;
+                try { c = mh.findStatic(K, "getContainer", java.lang.invoke.MethodType.methodType(SK, ServerLevel.class)).invoke(l); subs = (List<?>) mh.findVirtual(SK, "getAllSubLevels", java.lang.invoke.MethodType.methodType(List.class)).invoke(c); lp = mh.findVirtual(L, "logicalPose", java.lang.invoke.MethodType.methodType(P)); } catch (Throwable t) { throw new RuntimeException(t); }
+                for (Object s : subs) {
+                    Object pose; try { pose = lp.invoke(s); } catch (Throwable t) { throw new RuntimeException(t); }
+                    var p = (org.joml.Vector3dc) pose.getClass().getMethod("position").invoke(pose); var q = (org.joml.Quaterniondc) pose.getClass().getMethod("orientation").invoke(pose);
+                    var e = q.getEulerAnglesYXZ(new org.joml.Vector3d());
+                    int k = Math.floorDiv((int) p.x(), 24);
+                    System.out.printf("AERO info %s %-34s pos %.1f %.2f %.1f giro %.0f incl %.0f/%.0f%n", a.length > 2 ? a[2] : "", k >= 0 && k < all.size() ? all.get(k).name() : "?", p.x() - k * 24, p.y(), p.z(), Math.toDegrees(e.y), Math.toDegrees(e.x), Math.toDegrees(e.z));
+                }
+            }
+            case "pulsa" -> { // canal valor
+                for (var s : all) {
+                    BlockPos o = OFF.get(s.name()); if (o == null) continue; BlockPos at = AT.get(s.name()).offset(o);
+                    for (BlockPos p : BlockPos.betweenClosed(at, at.offset(s.w(), 20, s.d()))) if (BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString().equals("drivebywire:controller_hub")) {
+                        Class.forName("edn.stratodonut.drivebywire.wire.WireNetworkManager").getMethod("trySetSignalAt", net.minecraft.world.level.Level.class, BlockPos.class, String.class, int.class).invoke(null, l, p.immutable(), a[2], Integer.parseInt(a[3]));
+                    }
+                }
+            }
+            case "bloques" -> { // estado de la transmisión
+                for (var s : all) {
+                    BlockPos o = OFF.get(s.name()); if (o == null) continue; BlockPos at = AT.get(s.name()).offset(o); StringBuilder b = new StringBuilder();
+                    for (BlockPos p : BlockPos.betweenClosed(at, at.offset(s.w(), 20, s.d()))) {
+                        String id = BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).getPath(); var be = l.getBlockEntity(p);
+                        if (id.matches(".*(engine|wheel_mount|gearshift|transmission|motor|accumulator|tank|pump|pipe).*") && be != null) { var n = be.saveWithoutMetadata(l.registryAccess()); b.append(' ').append(id).append(':').append(n.getFloat("Speed")).append(n.contains("TankContent") ? "/" + n.get("TankContent") : n.contains("EnergyContent") ? "/" + n.get("EnergyContent") : n.contains("BurnTime") ? "/" + n.getInt("BurnTime") : "").append(n.contains("SteeringSignalStrength") ? "/dir" + n.getInt("SteeringSignalStrength") : ""); }
+                    }
+                    System.out.println("AERO bloques " + s.name() + b);
+                }
+            }
+            default -> throw new IllegalArgumentException(a[1]);
+        }
+    }
+}

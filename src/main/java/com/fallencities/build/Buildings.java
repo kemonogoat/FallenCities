@@ -12,10 +12,14 @@ public final class Buildings {
     public static final List<String> ALL = List.of("office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
             "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "crater", "ruin", "mill", "cinema", "plane", "heli");
 
+    /** Sin techos que sostener, o con su propia estructura. */
+    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "crater", "ruin", "plane", "heli", "church", "house", "cabin");
+
     /** height: plantas deseadas. El frente queda al norte (z=0). */
     public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
-        Rand r = new Rand(seed);
         decay *= FCConfig.RUIN.get();
+        if (type.startsWith("pack:")) return Pack.make(type.substring(5), seed, decay, th);
+        Rand r = new Rand(seed);
         Vox v = switch (type) {
             case "office" -> Urban.tower(r, w, d, height, "office", 0, decay);
             case "flats" -> Urban.tower(r, w, d, height, "flat", 0, decay);
@@ -57,6 +61,7 @@ public final class Buildings {
             case "heli" -> Wrecks.heli(r, w, d);
             default -> Civic.ruin(r, w, d, th);
         };
+        if (!OPEN.contains(type)) Finish.pillars(v, r);
         Finish.weather(v, r, .45 + decay * .7);
         Finish.overgrow(v, r, (.55 + decay * .8) * FCConfig.GREEN.get(), th);
         Finish.connect(v);

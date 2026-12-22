@@ -108,7 +108,7 @@ final class PropArt {
             case "trash" -> { if (r.chance(.45)) new Rooms(v, r).loot(0, 1, 0, "trash", Direction.UP); else v.set(0, 1, 0, r.pick("composter[level=6]", "cauldron", "create:item_vault|cauldron")); }
             case "hydrant" -> { v.set(0, 1, 0, "red_nether_brick_wall"); if (r.chance(.4)) v.set(0, 2, 0, "red_carpet"); }
             case "post" -> { v.set(0, 1, 0, "polished_deepslate_wall"); v.set(0, 2, 0, "polished_deepslate_wall"); v.set(0, 3, 0, r.pick("red_concrete", "yellow_concrete", "redstone_lamp", "blue_concrete")); }
-            default -> { String m = r.pick("cobblestone", "cobblestone_slab", "stone_brick_stairs", "gravel", "andesite_slab", "bricks", "bone_block[axis=x]", "skeleton_skull"); v.set(0, 1, 0, m); }
+            default -> { String m = r.pick("cobblestone", "cobblestone_slab", "stone_brick_stairs", "gravel", "andesite_slab", "bricks"); v.set(0, 1, 0, m); }
         }
         return v;
     }

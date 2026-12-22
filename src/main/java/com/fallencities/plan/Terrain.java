@@ -37,7 +37,20 @@ public final class Terrain {
     public Terrain(ChunkGenerator gen, RandomState rs, LevelHeightAccessor lh) {
         this.gen = gen; this.rs = rs; this.lh = lh;
         sea = gen.getSeaLevel();
-        shape = gen instanceof NoiseBasedChunkGenerator n ? new Shape(n.generatorSettings().value(), rs) : null;
+        shape = gen instanceof NoiseBasedChunkGenerator n ? choose(n.generatorSettings().value(), rs) : null;
+    }
+
+    /** Se decide una sola vez, antes de planear nada: mezclar vías daría ciudades distintas al reiniciar. */
+    private static Shape choose(NoiseGeneratorSettings s, RandomState rs) {
+        Throwable why = null;
+        for (boolean direct : new boolean[]{false, true}) try {
+            Shape q = new Shape(s, rs, direct);
+            for (int k = -2; k <= 2; k++) q.height(k * 4096, k * 1024);
+            if (direct) FallenCities.LOG.warn("[FallenCities] Otro mod cambia el cálculo del terreno; se usa la vía directa, algo más lenta", why);
+            return q;
+        } catch (RuntimeException | LinkageError e) { why = e; }
+        FallenCities.LOG.warn("[FallenCities] Otro mod cambia el cálculo del terreno; se usará la altura lenta y planear ciudades tardará mucho más", why);
+        return null;
     }
 
     /**
@@ -48,10 +61,11 @@ public final class Terrain {
         private final ThreadLocal<DensityFunction> fn;
         private final int min, max, cell;
 
-        Shape(NoiseGeneratorSettings s, RandomState rs) {
+        Shape(NoiseGeneratorSettings s, RandomState rs, boolean direct) {
             NoiseSettings n = s.noiseSettings();
             min = n.minY(); max = n.minY() + n.height(); cell = n.getCellHeight();
             NoiseRouter router = plain(rs.router());
+            if (direct) { DensityFunction f = rs.router().finalDensity(); fn = ThreadLocal.withInitial(() -> f); return; }
             fn = ThreadLocal.withInitial(() -> router.finalDensity().mapAll(new DensityFunction.Visitor() {
                 private final Map<DensityFunction, DensityFunction> seen = new HashMap<>();
                 private final RawCells cells = new RawCells();

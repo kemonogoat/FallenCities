@@ -111,6 +111,13 @@ public final class Client {
                     break;
                 }
             }
+            case "prop" -> { // prop prefijo k dx dy dz yaw pitch : junto al objeto k de ese tipo más cercano al centro
+                var ps = city.props.stream().filter(o -> o.type().startsWith(a[1])).sorted(java.util.Comparator.comparingDouble(o -> Math.hypot(o.x() - city.cx, o.z() - city.cz))).toList();
+                Map<String, Integer> n = new TreeMap<>(); for (var o : ps) n.merge(o.type(), 1, Integer::sum);
+                var o = ps.get(Integer.parseInt(a[2])); log("objetos " + ps.size() + " de " + city.props.size() + " " + n + "; voy a " + o);
+                p.getAbilities().flying = true; p.onUpdateAbilities();
+                p.teleportTo(l, o.x() + o.w() / 2.0 + Double.parseDouble(a[3]), o.y() + Double.parseDouble(a[4]), o.z() + o.d() / 2.0 + Double.parseDouble(a[5]), Float.parseFloat(a[6]), Float.parseFloat(a[7]));
+            }
             case "info" -> {
                 int mobs = l.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(64)).size();
                 long used = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20;

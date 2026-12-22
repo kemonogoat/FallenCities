@@ -18,7 +18,7 @@ final class Urban {
 
     /** Torre: oficinas, viviendas u hotel. ruin: 0 entera, 1 dañada, 2 partida, 3 esqueleto en obras, 4 inclinada. */
     static Vox tower(Rand r, int w, int d, int floors, String use, int ruin, double decay) {
-        int H = use.equals("office") ? 5 : 4, base = 5;
+        int H = use.equals("office") ? 5 : 4, base = H;
         int lean = ruin == 4 ? Math.min(6, floors * H / 9) : 0;
         int sx = w, sz = d;
         Vox v = new Vox(sx, base + floors * H + 16, sz, base);
@@ -45,7 +45,7 @@ final class Urban {
                 x0 += 2; x1 -= 2; z0 += 2; z1 -= 2;
             }
             a.slab(x0, z0, x1, z1, y);
-            if (ruin == 3 && f > floors / 2) { skeleton(v, a, x0, z0, x1, z1, y, H, f == floors - 1); top = y + H; core(a, kx0, kz0, kx1, kz1, cx, cz, y, H, f); continue; }
+            if (ruin == 3 && f > floors / 2) { skeleton(v, a, x0, z0, x1, z1, y, H, f == floors - 1); top = y + H; a.slab(kx0, kz0 - 2, kx1, kz0 - 1, y); core(a, kx0, kz0, kx1, kz1, cx, cz, y, H, f); continue; }
             a.air(x0 + 1, y + 1, z0 + 1, x1 - 1, y + H - 1, z1 - 1);
             if (f == 0) ground(a, x0, z0, x1, z1, y, H); else a.facade(x0, z0, x1, z1, y, H);
             boolean open = r.chance(.22) || f > 0 && f == floors - 1;
@@ -67,6 +67,7 @@ final class Urban {
         if (ruin != 3) {
             a.slab(x0, z0, x1, z1, top);
             a.parapet(x0, z0, x1, z1, top + 1);
+            a.stairs(cx, cz, top - H, H);
             a.stairHut(cx, cz, top, H);
             v.fill(cx, top + 1, cz - 1, cx, top + 2, cz - 1, B.AIR);
             a.roof(x0 + 1, z0 + 1, x1 - 1, z1 - 1, top + 1);
@@ -84,7 +85,7 @@ final class Urban {
             Finish.settle(v, r, .5);
             for (int k = 0; k < 4; k++) Finish.rubble(v, r, r.i(2, w - 3), r.i(1, d - 2), r.i(4, 7), r.i(3, 6), B.mix(a.p.wall() + ",cobblestone*2,gravel*2,stone,andesite,cobbled_deepslate"));
         }
-        if (ruin == 4) v = lean(v, r, lean, g);
+        if (ruin == 4) v = lean(v, r, lean, g, H, floors, a, cx, cz);
         return v;
     }
 
@@ -94,9 +95,11 @@ final class Urban {
         v.walls(kx0, y + 1, kz0, kx1, y + H - 1, kz1, B.mix("smooth_stone*3,stone,andesite"), a.seed);
         v.fill(cx + 2, y + 1, kz0, cx + 2, y + H - 1, kz1, B.mix("smooth_stone*3,stone"), a.seed);
         a.air(cx, y + 1, cz, cx + 1, y + H - 1, kz1 - 1);
+        if (f > 0) a.stairs(cx, cz, y - H, H); // el forjado de esta planta tapaba la escalera que sube
         a.air(cx + 3, y, cz, cx + 4, y + H - 1, kz1 - 1);
         a.stairs(cx, cz, y, H);
         a.innerDoor(cx, y + 1, kz0, N);
+        a.air(cx, y + 1, kz0 - 1, cx, y + 2, kz0 - 1);
         // puertas del ascensor
         if (Rand.at(a.seed, f, 3) < .55) v.fill(cx + 3, y + 1, kz0, cx + 4, y + 2, kz0, B.AIR);
         else for (int k = 0; k < 2; k++) v.door(cx + 3 + k, y + 1, kz0, "create:andesite_door|iron_door", N, false, k == 1);
@@ -115,6 +118,7 @@ final class Urban {
         a.stairs(cx, cz, 0, H);
         a.innerDoor(cx, 1, kz0, N);
         for (int k = 1; k < H; k++) v.set(cx + 3, k, kz1 - 1, "ladder[facing=north]");
+        v.fill(cx + 5, 1, kz1 - 1, cx + 5, 2, kz1 - 1, B.AIR); // salida del hueco de la escalera de mano
         // cabina caída del ascensor
         v.fill(cx + 3, 1, cz, cx + 4, 1, kz1 - 2, "create:andesite_casing|iron_block");
         v.set(cx + 4, 2, cz, "create:rope_pulley|chain");
@@ -195,20 +199,25 @@ final class Urban {
     }
 
     /** Desplaza cada capa hacia un lado: el edificio queda vencido. */
-    private static Vox lean(Vox v, Rand r, int max, int g) {
+    private static Vox lean(Vox v, Rand r, int max, int g, int H, int floors, Arch a, int cx, int cz) {
         Vox o = new Vox(v.sx, v.sy, v.sz, g);
-        int H = v.sy - 16 - g;
+        // cada planta se desplaza entera respecto a la de abajo, así se puede seguir subiendo
+        int[] off = new int[floors + 8];
+        for (int f = 1; f < off.length; f++) off[f] = Math.min(max, Math.min(off[f - 1] + 1, (int) Math.round(max * Math.pow(f / (double) floors, 1.25))));
         for (int y = 0; y < v.sy; y++) {
-            int off = y <= g ? 0 : Math.min(max, (int) Math.round(max * Math.pow((y - g) / (double) H, 1.25)));
+            int s = y <= g ? 0 : off[Math.min(off.length - 1, (y - g) / H)];
             for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
-                BlockState s = v.get(x, y, z);
-                if (s == null) continue;
-                o.set(x + off, y, z, s);
+                BlockState b = v.get(x, y, z);
+                if (b == null) continue;
+                o.set(x + s, y, z, b);
                 var t = v.tagAt(x, y, z);
-                if (t != null) o.tag(x + off, y, z, t);
+                if (t != null) o.tag(x + s, y, z, t);
             }
         }
-        for (int k = 0; k < 3; k++) Finish.rubble(o, r, r.i(2, v.sx - 3), r.i(0, 2), 4, 3, B.mix("cobblestone*3,gravel*2,stone,andesite,cobbled_deepslate"));
+        Arch q = new Arch(o, r);
+        q.style(a.p, a.f);
+        for (int f = 0; f < floors; f++) q.stairs(cx + off[f], cz, g + f * H, H);
+        for (int k = 0; k < 3; k++) Finish.rubble(o, r, r.i(2, v.sx - 3), r.i(0, 1), 3, 3, B.mix("cobblestone*3,gravel*2,stone,andesite,cobbled_deepslate"));
         return o;
     }
 
@@ -301,12 +310,13 @@ final class Urban {
             a.innerDoor(sx, g + 1, sz - 1, N);
         }
         int shopEnd = sz - 2 > z0 + 5 ? sz - 2 : z1 - 1;
-        a.rooms.furnish(shop[0], x0 + 1, z0 + 1, x1 - 1, shopEnd, g + 1, H0 - 1);
+        a.rooms.furnish(shop[0], x0 + 1, z0 + 1, floors > 0 && shopEnd >= sz - 1 ? sx - 2 : x1 - 1, shopEnd, g + 1, H0 - 1);
         if (shopEnd < z1 - 2) {
             v.fill(x0 + 1, g + 1, shopEnd + 1, sx - 2, g + H0 - 1, shopEnd + 1, a.inner, a.seed);
             a.innerDoor(x0 + 2, g + 1, shopEnd + 1, S);
             a.rooms.furnish("storage", x0 + 1, shopEnd + 2, sx - 2, z1 - 1, g + 1, H0 - 1);
         }
+        if (floors > 0) a.air(sx, g + 1, sz - 2, sx, g + 2, sz - 2);
         a.innerDoor(x0 + 3, g + 1, z1, S);
         if (base > 1) cellar(a, r, x0, z0, x1, z1, g);
         int y = g + H0;

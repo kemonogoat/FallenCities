@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 public class Dev {
     static java.util.List<String> q;
     static int wait;
+    static int[] size;
 
     @SubscribeEvent
     static void started(ServerStartedEvent e) throws Exception {
@@ -57,10 +58,74 @@ public class Dev {
                 double yaw = Double.parseDouble(a[9]), pitch = Double.parseDouble(a[10]), R = Math.max(Math.hypot(v.sx, v.sz) * .8, (top - v.g) * .95) * 1.55 + 4;
                 double cy = Math.cos(Math.toRadians(yaw)), sy = Math.sin(Math.toRadians(yaw)), cp = Math.cos(Math.toRadians(pitch)), sp = Math.sin(Math.toRadians(pitch));
                 double[] eye = {v.sx / 2.0 + sy * cp * R, v.g + (top - v.g) * .45 + sp * R, v.sz / 2.0 - cy * cp * R};
-                Shot.render(g, new int[]{-6, 0, -6}, new int[]{v.sx + 6, v.sy, v.sz + 6}, eye, yaw, pitch, 50, 520, 440, new File(a[1]));
+                Shot.render(g, new int[]{-6, 0, -6}, new int[]{v.sx + 6, v.sy, v.sz + 6}, eye, yaw, pitch, 50, size == null ? 520 : size[0], size == null ? 440 : size[1], new File(a[1]));
             }
+            // cat salida columnas yaw pitch tipo[/ancho/fondo/plantas] ... : lámina con varios edificios
+            case "cat" -> {
+                int cols = n(a[2]), N = a.length - 5, w = 380, h = 340;
+                var img = new java.awt.image.BufferedImage(w * cols, h * ((N + cols - 1) / cols), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                var g = img.createGraphics();
+                for (int k = 0; k < N; k++) {
+                    String[] p = a[k + 5].split("/");
+                    boolean own = p.length > 1;
+                    File f = new File(a[1] + ".tmp.png");
+                    size = new int[]{w, h};
+                    try { run(s, new String[]{"b", f.getPath(), own ? p[0] : "pack:" + p[0], own ? p[1] : "16", own ? p[2] : "16", own ? p[3] : "3", "" + (k * 7 + 5), System.getProperty("fc.decay", "0.4"), "TEMPERATE", a[3], a[4]}); g.drawImage(javax.imageio.ImageIO.read(f), k % cols * w, k / cols * h, null); } catch (Throwable x) { x.printStackTrace(System.out); }
+                    size = null;
+                    g.setColor(java.awt.Color.RED); g.setFont(new java.awt.Font("SansSerif", 1, 16)); g.drawString(p[0], k % cols * w + 6, k / cols * h + 18);
+                    f.delete();
+                }
+                javax.imageio.ImageIO.write(img, "png", new File(a[1]));
+            }
+            // walk tipo ancho fondo plantas semillas : ¿se llega andando a cada planta?
+            case "walk" -> { java.util.stream.IntStream.range(0, n(a[5])).parallel().forEach(k -> walk(a[1], n(a[2]), n(a[3]), n(a[4]), k * 31 + 3)); }
+            case "mapa" -> Mapa.run(a);
+            case "capa" -> { // capa tipo w d f semilla y...  (. alcanzado, o de pie sin alcanzar, H trepar, # macizo, S generador)
+                Vox v = Buildings.make(a[1], n(a[2]), n(a[3]), n(a[4]), n(a[5]), 0.05, Theme.DRY); boolean[] ok = Access.reach(v);
+                for (int k = 6; k < a.length; k++) { int y = n(a[k]) + v.g; System.out.println("CAPA " + a[1] + " y" + a[k]);
+                    for (int z = 0; z < v.sz; z++) { var b = new StringBuilder("CAPA "); for (int x = 0; x < v.sx; x++) { BlockState q = v.get(x, y, z); b.append(q != null && q.is(net.minecraft.world.level.block.Blocks.SPAWNER) ? 'S' : Access.ladder(v, x, y, z) ? ok[Access.at(v, x, y, z)] ? 'H' : 'h' : ok[Access.at(v, x, y, z)] ? '.' : Access.stand(v, x, y, z) ? 'o' : pass(v, x, y, z) ? ' ' : '#'); } System.out.println(b); } }
+            }
+            case "arregla" -> { Access.only = a.length > 3 ? java.util.Set.of(a[3].split(",")) : null; Access.zip(a[1], a[2]); }
+            case "aero" -> Aero.run(s.overworld(), a);
+            case "packs" -> Files.writeString(Path.of(a[1]), String.join("\n", Pack.items().keySet()));
             default -> World.run(s, a);
         }
+    }
+
+    static boolean pass(Vox v, int x, int y, int z) {
+        BlockState b = v.get(x, y, z);
+        if (b == null || b.isAir()) return true;
+        if (b.getBlock() instanceof net.minecraft.world.level.block.DoorBlock || b.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock || b.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock || b.is(net.minecraft.tags.BlockTags.CLIMBABLE) || !b.getFluidState().isEmpty()) return true;
+        var s = b.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
+        return s.isEmpty() || s.max(net.minecraft.core.Direction.Axis.Y) < .3;
+    }
+
+    static boolean ladder(Vox v, int x, int y, int z) { BlockState b = v.get(x, y, z); return b != null && b.is(net.minecraft.tags.BlockTags.CLIMBABLE); }
+
+    static void walk(String type, int w, int d, int f, long seed) {
+        Vox v = Buildings.make(type, w, d, f, seed, 0.05, Theme.DRY);
+        int W = v.sx + 2, D = v.sz + 2;
+        boolean[] ok = Access.reach(v);
+        // plantas: capas con suelo pisable bajo techo, medidas frente a la capa más amplia y no frente a la parcela
+        StringBuilder sb = new StringBuilder();
+        int floors = 0, bad = 0, all = 0, in = 0, most = 0;
+        int[] can = new int[v.sy], got = new int[v.sy];
+        for (int y = 1; y < v.sy - 2; y++) {
+            for (int x = 0; x < v.sx; x++) for (int z = 0; z < v.sz; z++) {
+                if (!pass(v, x, y, z) || !pass(v, x, y + 1, z) || !v.solid(x, y - 1, z)) continue;
+                boolean roof = false;
+                for (int k = 2; k < 26 && !roof; k++) roof = v.solid(x, y + k, z);
+                if (!roof) continue;
+                can[y]++; if (ok[(y * D + z + 1) * W + x + 1]) got[y]++;
+            }
+            all += can[y]; in += got[y]; most = Math.max(most, can[y]);
+        }
+        for (int y = 1; y < v.sy - 2; y++) {
+            if (can[y] < Math.max(12, most / 4)) continue;
+            floors++;
+            if (got[y] < can[y] * .4) { bad++; sb.append(" y").append(y - v.g).append(':').append(got[y]).append('/').append(can[y]); }
+        }
+        System.out.println("WALK " + (floors == 0 ? "SIN MEDIR " : bad == 0 ? "bien " : "MAL  ") + type + " " + v.sx + "x" + v.sz + " s" + seed + " plantas " + floors + " accesible " + (all == 0 ? 0 : 100 * in / all) + "%" + sb);
     }
 
     static int n(String s) { return Integer.parseInt(s); }

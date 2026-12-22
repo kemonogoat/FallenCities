@@ -26,9 +26,14 @@ final class W {
 
     BlockState get(int x, int y, int z) { return y < min || y >= max || !in(x, z) ? B.AIR : chunk.getBlockState(p.set(x, y, z)); }
 
-    void set(int x, int y, int z, BlockState s) { set(x, y, z, s, null); }
+    void set(int x, int y, int z, BlockState s) {
+        set(x, y, z, s, null);
+        if (joins(s) && y > min && y < max && in(x, z)) chunk.markPosForPostprocessing(new BlockPos(x, y, z)); // se une a sus vecinos al activarse el chunk
+    }
 
-    void set(int x, int y, int z, String s) { set(x, y, z, B.s(s), null); }
+    void set(int x, int y, int z, String s) { set(x, y, z, B.s(s)); }
+
+    private static boolean joins(BlockState s) { var b = s.getBlock(); return b instanceof net.minecraft.world.level.block.WallBlock || b instanceof net.minecraft.world.level.block.CrossCollisionBlock; }
 
     void set(int x, int y, int z, BlockState s, CompoundTag t) {
         if (y <= min || y >= max || !in(x, z)) return;

@@ -43,14 +43,13 @@ public final class Arch {
             new Pal("gray_concrete", "polished_deepslate", "light_blue_stained_glass", "light_gray_concrete", "white_concrete", "polished_deepslate_slab"),
             new Pal("black_concrete", "polished_blackstone", "gray_stained_glass", "gray_terracotta", "light_gray_concrete", "polished_blackstone_slab"),
             new Pal("white_concrete", "smooth_quartz", "cyan_stained_glass", "polished_andesite", "white_concrete", "smooth_quartz_slab"),
-            new Pal("waxed_oxidized_cut_copper", "waxed_weathered_cut_copper", "green_stained_glass", "dark_oak_planks", "white_concrete", "waxed_oxidized_cut_copper_slab"),
+            new Pal("waxed_oxidized_cut_copper", "waxed_weathered_cut_copper", "gray_stained_glass", "dark_oak_planks", "white_concrete", "waxed_oxidized_cut_copper_slab"),
             new Pal("light_gray_concrete", "createdeco:industrial_iron_sheet_metal|gray_concrete", "blue_stained_glass", "light_gray_terracotta", "white_concrete", "polished_andesite_slab")};
     public static final Pal[] DECO = {
             new Pal("smooth_sandstone", "cut_sandstone", "gray_stained_glass_pane", "dark_oak_planks", "white_terracotta", "smooth_sandstone_slab"),
             new Pal("smooth_quartz", "chiseled_quartz_block", "gray_stained_glass_pane", "polished_diorite", "white_concrete", "smooth_quartz_slab"),
             new Pal("stone_bricks", "chiseled_stone_bricks", "black_stained_glass_pane", "dark_oak_planks", "light_gray_terracotta", "stone_brick_slab"),
-            new Pal("createdeco:long_dusk_bricks|deepslate_tiles", "polished_blackstone", "brown_stained_glass_pane", "spruce_planks", "terracotta", "polished_blackstone_slab"),
-            new Pal("cut_red_sandstone", "smooth_red_sandstone", "glass_pane", "oak_planks", "white_terracotta", "smooth_red_sandstone_slab")};
+            new Pal("createdeco:long_dusk_bricks|deepslate_tiles", "polished_blackstone", "brown_stained_glass_pane", "spruce_planks", "terracotta", "polished_blackstone_slab")};
 
     public static final Facade[] F_BRICK = {
             new Facade(1, "TTTTT", "WSSSW", "WGGGW", "WGGGW"),

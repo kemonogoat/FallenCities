@@ -1,35 +1,41 @@
 # Fallen Cities
 
-Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Ciudades grandes que empiezan en granjas y casas sueltas, siguen con barrios y tiendas y acaban en rascacielos en ruinas, unidas por carreteras largas que a veces se vuelven caminos de tierra o se cortan.
+Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metrópolis en ruinas, con rascacielos, metro y barrios, y pueblos pequeños, unidos por carreteras largas que a veces se vuelven caminos de tierra o se cortan.
 
-![Centro de una ciudad](docs/centro.jpg)
+![Avenida del centro de una metrópolis](docs/centro.jpg)
 
 ## Qué genera
 
-- **Ciudades graduales.** Afueras, barrios, zona urbana y centro, con avenidas, calles, aceras, pasos de cebra, parques y solares. Cada una tiene nombre, tamaño y plano propios.
-- **Unos 40 tipos de edificio y lugar**, con interiores amueblados: oficinas, bloques de pisos, hoteles, tiendas, casas, hospital, comisaría, escuela, iglesia, biblioteca, cine, centro comercial, fábricas, almacenes, central eléctrica, gasolineras, moteles, granjas... Unos enteros, otros quemados, cortados, inclinados o caídos sobre la calle.
-- **Metro** con estaciones, andenes y vías de Create. La primera estación de cada línea conserva un **tren que funciona de verdad**; los demás son restos.
+- **Metrópolis.** De 520 a 800 bloques de radio: un centro de rascacielos, zona de oficinas y pisos, calles comerciales, barrios de casas, un sector industrial y una autopista elevada con tramos caídos.
+- **Pueblos.** De 120 a 220 bloques de radio, con casas, tiendas y edificios bajos. No tienen metro ni rascacielos.
+- **Calles llanas.** La ciudad sigue el relieve general, no cada loma, con pocas calles en rampa.
+- **Cerca de 40 tipos de edificio y lugar** propios, con interiores amueblados: oficinas, pisos, hoteles, tiendas, casas, hospital, comisaría, escuela, iglesia, biblioteca, cine, centro comercial, fábricas, gasolineras, moteles, granjas... Unos enteros, otros quemados, cortados, inclinados o caídos.
+- **Metro** en las metrópolis, con estaciones, andenes y vías de Create. La primera estación de cada línea conserva un **tren que funciona**; los demás son restos.
 - **Alcantarillas** bajo las calles, con bocas de acceso.
-- **Carreteras entre ciudades** con puentes y túneles solo donde hacen falta, coches abandonados, controles militares, gasolineras, moteles y aviones estrellados.
-- **Teleféricos de Create** desde la ciudad hasta la montaña más cercana. Se viaja colgándose del cable con una llave inglesa.
-- **Naturaleza** que invade calles, fachadas y azoteas según el bioma: selva, bosque, desierto o nieve.
+- **Carreteras entre ciudades** con puentes y túneles donde hacen falta, coches abandonados, controles militares, gasolineras, moteles y aviones estrellados.
+- **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
+- **Vehículos de Create Aeronautics** ya ensamblados, si están sus mods ([más abajo](#vehículos)).
+- **Naturaleza** que invade calles, fachadas y azoteas según el bioma.
 - **Loot en barriles** con 31 tablas distintas según el lugar, y spawners de zombies.
-- Dentro de las ciudades no aparecen aldeas ni otras estructuras.
+
+Dentro de las ciudades no aparecen aldeas ni otras estructuras.
 
 ![Barrio de las afueras](docs/barrio.jpg)
 
-| Interior del tren que funciona | Mirador del teleférico |
+| Rascacielos y calles | Puente entre ciudades |
 | --- | --- |
-| ![Tren](docs/tren.jpg) | ![Teleférico](docs/teleferico.jpg) |
+| ![Rascacielos](docs/rascacielos.jpg) | ![Puente](docs/puente.jpg) |
+| **Camino de tierra con un campamento** | **Interior del tren que funciona** |
+| ![Camino](docs/camino.jpg) | ![Tren](docs/tren.jpg) |
 
-Las dos primeras imágenes son del visor de `src/dev`; las otras, del juego.
+Las ciudades de las imágenes solo usan los edificios incluidos en el mod. Todas salen del visor de `src/dev`, salvo la del tren, que es del juego y de la versión 1.0. La del barrio también es de la 1.0.
 
 ## Requisitos
 
 | Mod | Versión |
 | --- | --- |
 | Minecraft / NeoForge | 1.21.1 / 21.1.209 o posterior |
-| [Create](https://modrinth.com/mod/create) | 6.0.7 o posterior |
+| [Create](https://modrinth.com/mod/create) | 6.0.7 o posterior (serie 6.0) |
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1 o posterior |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0 o posterior |
 
@@ -39,27 +45,51 @@ Va instalado en el servidor y en los clientes.
 
 Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
+- **Create Aeronautics** y sus complementos: vehículos utilizables.
 - **Legendary Survival Overhaul**: vendas, botiquines, morfina, cantimploras y plantas medicinales en el loot.
 - **Undead Revamped** y **Fungal Infection: Spore**: zombies especiales en spawners y calles.
 - **TaCZ**: armas y munición en comisarías, armerías y puestos militares.
 - **Farmer's Delight**, **Immersive Engineering**, **Sophisticated Backpacks**: comida, piezas y mochilas.
 - **EmbellishCraft**: decoración.
 
-## Terreno
+## Actualizar desde la 1.x
 
-La ciudad pregunta la altura al generador del mundo, elige el sitio más llano y seco de cada zona y sigue sus pendientes. Las manzanas que caen sobre una montaña o un lago se dejan naturales, y las avenidas las cruzan con túneles o puentes.
+**Empieza un mundo nuevo.** La 2.0 reparte y construye las ciudades de otra forma, así que en un mundo de la 1.x las que estén a medio generar quedarían cortadas.
 
-Probado con el terreno vanilla, Terralith, Tectonic, Epic Terrain y ReTerraForged. Con ReTerraForged la ciudad se planea sobre el terreno sin erosionar, porque simular la erosión solo para decidir dónde va cada calle bloquearía el servidor; la diferencia es de unos 2 bloques de media y se corrige con taludes.
+En `fallencities-common.toml` cambian de nombre la separación y los radios. Las opciones nuevas se añaden solas con su valor normal, y las que conservan el nombre mantienen el valor que tuvieras.
 
-### Rendimiento
+## Configuración
 
-En un equipo de 4 hilos, construir la ciudad añade de 9 a 22 ms por chunk en el centro y de 1 a 4 en las afueras. La generación completa, con el terreno, tardó de 40 a 290 ms por chunk según el mod de terreno. Planear una ciudad entera cuesta alrededor de 0,1 s y se hace una sola vez.
+`config/fallencities-common.toml`. En multijugador cuenta la del servidor.
 
-Solo afecta a los chunks nuevos.
+| Opción | Normal | Rango | Qué hace |
+| --- | --- | --- | --- |
+| **`[ciudades]`** | | | |
+| `separacion` | 2800 | 1200 – 12000 | Bloques entre ciudades vecinas, de media |
+| `probabilidad` | 0.9 | 0 – 1 | Probabilidad de ciudad en cada zona con terreno apto |
+| `metropolis` | 0.6 | 0 – 1 | Qué parte de las ciudades intenta ser metrópolis; el resto son pueblos |
+| `metropolis_radio_min` | 520 | 300 – 1000 | Radio mínimo de las metrópolis, con los suburbios |
+| `metropolis_radio_max` | 800 | 300 – 1200 | Radio máximo de las metrópolis |
+| `pueblo_radio_min` | 120 | 90 – 300 | Radio mínimo de los pueblos |
+| `pueblo_radio_max` | 220 | 90 – 300 | Radio máximo de los pueblos |
+| `carreteras` | true | | Carreteras largas entre ciudades |
+| `estructuras_permitidas` | `minecraft:stronghold` | | Estructuras que sí pueden generarse bajo una ciudad |
+| **`[aspecto]`** | | | |
+| `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
+| `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
+| **`[contenido]`** | | | |
+| `loot` | 1.0 | 0 – 3 | Multiplicador de barriles con loot |
+| `spawners` | 1.0 | 0 – 3 | Multiplicador de spawners de zombies |
+| `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
+| `vehiculos_proporcion` | 0.03 | 0 – 1 | Parte de los coches de la calle que son utilizables |
+| `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
+| `vagabundos` | 7 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
 
-### Arranque con Create Deco
+En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `alcantarillas` y `laboratorios`), con el formato `"mod:mob*peso"`. Los mobs de mods ausentes se ignoran.
 
-Create Deco 2.1.3 no pide cargarse después de Create y a veces el juego se cierra al arrancar con `Found unused register callbacks`, con o sin este mod. Fallen Cities lo evita haciendo que Create Deco espere a Create.
+Si el terreno es difícil, una metrópolis puede salir más pequeña que el mínimo o quedarse en pueblo. Si todo es montaña o mar, no hay ciudad.
+
+Los cambios solo afectan a chunks nuevos. La sección `[ciudades]` conviene fijarla antes de crear el mundo: cambiarla después mueve las ciudades y corta las que estén a medio generar.
 
 ## Órdenes
 
@@ -67,15 +97,82 @@ Requieren permisos de operador.
 
 | Orden | Qué hace |
 | --- | --- |
-| `/fallencities locate` | Busca la ciudad más cercana |
-| `/fallencities tp` | Lleva a la entrada de esa ciudad |
-| `/fallencities info` | Datos de la ciudad actual: edificios, estaciones de metro y tiempo de generación |
+| `/fallencities locate` | Busca la ciudad más cercana. Al pulsar el mensaje se prepara el viaje a su centro |
+| `/fallencities tp` | Genera la entrada de esa ciudad y lleva allí; puede tardar unos segundos |
+| `/fallencities info` | Datos de la ciudad actual: radio, edificios, estaciones de metro y tiempo de generación |
 
-## Configuración
+## Paquetes de edificios
 
-`config/fallencities-common.toml`: distancia entre ciudades, tamaño, carreteras, destrucción, vegetación, cantidad de loot y de spawners, trenes, zombies que deambulan y qué mobs aparecen en cada sitio.
+El mod puede mezclar sus edificios con otros importados, que se leen de los `.zip` de `config/fallencities/packs/`.
 
-La distancia y el tamaño deciden dónde cae cada ciudad: conviene fijarlos antes de crear el mundo.
+- Son **opcionales**: sin ellos, la ciudad usa solo los edificios propios.
+- **No se distribuyen con el mod.** Proceden de mapas y modpacks de otros autores, cuyas licencias pueden no permitirlo. Cada persona los genera en su equipo a partir de sus propias descargas y no debe publicarlos ni compartirlos sin permiso.
+- **Solo hacen falta en el servidor**, o en tu juego si juegas solo. Los clientes no los necesitan.
+- Si un edificio usa bloques de un mod ausente, se cambian por alternativas.
+- Hay que ponerlos **antes de crear el mundo**. Añadir o quitar uno cambia qué se construye en cada parcela y deja cortados los edificios a medio generar.
+
+Al generar la primera ciudad, el log dice cuántos se han cargado: `edificios de paquetes locales`.
+
+Las herramientas para crearlos están en `tools/pack`:
+
+```bash
+python3 tools/pack/bake_dc.py <carpeta de DCTweaks extraído> <salida.zip>
+python3 -I tools/pack/bake_bedrock.py <mapa/db> <lista.txt> <salida.zip>
+```
+
+La primera convierte los edificios de DeceasedCraft; la segunda recorta los de un mapa de Bedrock según una lista de coordenadas.
+
+## Vehículos
+
+Una pequeña parte de los coches abandonados son vehículos de Create Aeronautics listos para usar. Se montan una sola vez, cuando un jugador se acerca, con pintura variada, poco combustible y loot en sus barriles.
+
+Salen de los esquemas `.nbt` de `config/fallencities/vehicles/`. Esa carpeta empieza vacía, porque el mod no incluye ninguno, y solo hace falta en el servidor. Los mods de los vehículos sí van en el servidor y en los clientes:
+
+- **Create Aeronautics** (incluye Simulated y Offroad) y **Sable**. Con las versiones probadas (1.3.3 y 2.0.7) hacen falta NeoForge 21.1.247 y Create 6.0.10, o posteriores.
+- Los que use cada esquema, por ejemplo Create: Copycats+, Create: Connected o Drive By Wire.
+
+Sable 2.0.7 no admite versiones de **Sodium** anteriores a la 0.8.14-beta.3: con una más antigua el juego no arranca. Si además usas **TaCZ**, con Sodium 0.8.15 hace falta la versión 1.2.0-hotfix2 o posterior.
+
+Los mods solo de cliente, como Sodium, no van en un servidor dedicado: con Sodium no arranca.
+
+Si a un esquema le falta un bloque decorativo conocido, se quita o se cambia por otro. Si le falta uno imprescindible, ese vehículo se descarta y el log dice cuál es.
+
+### `vehicles.json`
+
+Opcional, en la misma carpeta. Ajusta cada vehículo por el nombre de su archivo, **en minúsculas** y sin `.nbt`:
+
+```json
+{
+  "mi_coche": {"peso": 10},
+  "mi_camion": {"peso": 2, "invertir": true, "altura": 1}
+}
+```
+
+| Clave | Normal | Qué hace |
+| --- | --- | --- |
+| `peso` | 10, o 2 si ocupa más de 90 bloques de planta | Frecuencia respecto a los demás |
+| `invertir` | false | Intercambia marcha adelante y marcha atrás |
+| `altura` | 1 | Altura a la que se coloca; 1 es sobre la calzada |
+
+Los cambios se leen al reiniciar el juego o el servidor. Un vehículo solo aparece en calles donde cabe.
+
+## Terreno
+
+La ciudad pregunta la altura al generador del mundo y elige el sitio más llano y seco de cada zona. Las manzanas que caen sobre una montaña o un lago se dejan naturales, y las avenidas las cruzan con túneles o puentes.
+
+Funciona con el terreno vanilla, Terralith, Tectonic, Epic Terrain y ReTerraForged. En terrenos muy montañosos algunas ciudades tienen pocas manzanas construidas.
+
+Con ReTerraForged la ciudad se planea sobre el terreno sin erosionar, porque simular la erosión solo para decidir dónde va cada calle bloquearía el servidor. La diferencia es de unos 2 bloques de media y se corrige con taludes.
+
+### Rendimiento
+
+Medido con la 1.0 en un equipo de 4 hilos: construir la ciudad añade de 9 a 22 ms por chunk en el centro y de 1 a 4 en las afueras. La generación completa, con el terreno, tardó de 40 a 290 ms por chunk según el mod de terreno.
+
+En la 2.0, planear una ciudad cuesta entre 0,1 y 1,2 s según su tamaño y el terreno, y se hace una vez por sesión.
+
+### Arranque con Create Deco
+
+Create Deco 2.1.3 no pide cargarse después de Create y a veces el juego se cierra al arrancar con `Found unused register callbacks`, con o sin este mod. Fallen Cities lo evita haciendo que Create Deco espere a Create.
 
 ## Compilar
 
@@ -89,6 +186,6 @@ En `src/dev` hay un visor que dibuja edificios y ciudades a PNG sin abrir el jue
 
 ## Créditos
 
-De kemonogoat y Alined-henaid. Inspirado en The Lost Cities y en el modpack DeceasedCraft; los edificios son originales.
+De kemonogoat y Alined-henaid. Inspirado en The Lost Cities y en el modpack DeceasedCraft. Los edificios incluidos en el mod son originales.
 
-Licencia Apache 2.0.
+Licencia Apache 2.0. No cubre los paquetes de edificios ni los esquemas de vehículos, que pertenecen a sus autores.

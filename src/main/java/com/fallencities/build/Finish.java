@@ -116,6 +116,33 @@ public final class Finish {
             }
     }
 
+    /** Pilares donde un techo quedaría sin apoyo: rejilla fija, solo en espacios sin muros cerca. */
+    public static void pillars(Vox v, Rand r) {
+        String shaft = r.pick("quartz_pillar", "polished_andesite", "stripped_spruce_log", "light_gray_concrete", "stone_bricks", "create:andesite_pillar|andesite"), cap = shaft.equals("quartz_pillar") ? "chiseled_quartz_block" : shaft.startsWith("stripped") ? "spruce_planks" : "smooth_stone";
+        int ox = (v.sx % 6) / 2 + 2, oz = (v.sz % 6) / 2 + 2;
+        for (int x = ox; x < v.sx - 2; x += 6) for (int z = oz; z < v.sz - 2; z += 6)
+            for (int y = 1; y < v.sy - 3; y++) {
+                if (!v.solid(x, y - 1, z) || !v.empty(x, y, z)) continue;
+                int t = y;
+                while (t < v.sy && t - y < 10 && v.empty(x, t, z)) t++;
+                if (t - y < 3 || t - y > 9 || !v.solid(x, t, z)) continue;
+                // ¿hay ya un muro o pilar de suelo a techo a menos de 4 bloques? ¿y techo de verdad alrededor?
+                boolean near = false;
+                int roof = 0, clear = 0;
+                for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) {
+                    if (Math.abs(a) <= 2 && Math.abs(b) <= 2 && v.solid(x + a, t, z + b)) roof++;
+                    if (Math.abs(a) <= 1 && Math.abs(b) <= 1 && v.empty(x + a, y, z + b)) clear++;
+                    if (near || a == 0 && b == 0) continue;
+                    boolean wall = true;
+                    for (int k = y; k < t && wall; k++) wall = v.solid(x + a, k, z + b);
+                    near = wall;
+                }
+                if (near || roof < 23 || clear < 8) continue;
+                for (int k = y; k < t; k++) v.set(x, k, z, k == y || k == t - 1 ? cap : shaft);
+                y = t;
+            }
+    }
+
     /* ---------- desgaste ---------- */
 
     private static BlockState[] worn(BlockState s) {
@@ -132,7 +159,7 @@ public final class Finish {
                 case "gray_concrete" -> new String[]{"cobbled_deepslate", "tuff", "cyan_terracotta"};
                 case "smooth_stone" -> new String[]{"stone", "andesite", "cobblestone"};
                 case "polished_andesite" -> new String[]{"andesite", "stone"};
-                case "smooth_quartz", "quartz_block", "quartz_bricks" -> new String[]{"calcite", "diorite"};
+                case "smooth_quartz", "quartz_block", "quartz_bricks" -> new String[]{"calcite", "quartz_bricks", "calcite", "diorite"};
                 case "bricks" -> new String[]{"granite", "terracotta", "createdeco:cracked_red_bricks|bricks"};
                 case "cobblestone" -> new String[]{"mossy_cobblestone"};
                 case "smooth_sandstone", "cut_sandstone" -> new String[]{"sandstone"};

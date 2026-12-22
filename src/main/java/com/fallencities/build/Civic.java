@@ -120,7 +120,7 @@ final class Civic {
         a.air(x0 + 1, 1, z0 + 1, x1 - 1, g - 1, z1 - 1);
         for (int k = 1; k <= g; k++) { v.set(x1 - 1, k, z1 - 1, "ladder[facing=north]"); }
         a.rooms.keepOpen(x1 - 1, z1 - 1);
-        v.set(x1 - 1, g + 1, z1 - 1, "iron_trapdoor[half=bottom,open=true,facing=north]");
+        a.air(x1 - 2, g + 1, z1 - 2, x1 - 1, g + 2, z1 - 1);
         for (int x = x0 + 1; x + 3 < x1; x += 5) for (int side = 0; side < 2; side++) {
             int za = side == 0 ? z0 + 1 : z1 - 4, zb = za + 3, zf = side == 0 ? zb : za;
             if (side == 1 && x + 5 >= x1) continue;
@@ -177,45 +177,73 @@ final class Civic {
         return v;
     }
 
+    /** Iglesia: gran portada con doble puerta y arco, rosetón, torre campanario, nave con columnas y ábside. */
     static Vox church(Rand r, int w, int d, double decay) {
-        Vox v = new Vox(w, 38, d, 1);
+        Vox v = new Vox(w, 46, d, 1);
         Arch a = new Arch(v, r);
-        String m = r.pick("stone_bricks*4,cracked_stone_bricks,mossy_stone_bricks", "createdeco:pearl_bricks|stone_bricks", "smooth_sandstone*3,sandstone", "bricks*4,granite");
-        a.style(new Arch.Pal(m, "polished_andesite", "purple_stained_glass_pane", "dark_oak_planks", "white_terracotta", "dark_oak_slab"), Arch.F_DECO[2]);
-        int g = 1, nw = Math.min(15, w - 4) | 1, x0 = (w - nw) / 2, x1 = x0 + nw - 1, z0 = 5, z1 = d - 5, c = (x0 + x1) / 2, h = 8;
+        String m = r.pick("stone_bricks*6,cracked_stone_bricks,mossy_stone_bricks", "createdeco:pearl_bricks|stone_bricks", "smooth_sandstone*4,sandstone", "bricks*6,granite"), roof = r.pick("dark_oak", "spruce");
+        String tr = m.startsWith("bricks") ? "smooth_stone" : m.startsWith("smooth_sand") ? "cut_sandstone" : "polished_andesite";
+        a.style(new Arch.Pal(m, tr, "purple_stained_glass_pane", "polished_andesite", "white_terracotta", roof + "_slab"), Arch.F_DECO[2]);
+        int g = 1, nw = Math.min(19, w - 8) | 1, x0 = (w - nw) / 2, x1 = x0 + nw - 1, z0 = 6, z1 = d - 4, c = (x0 + x1) / 2, h = 10;
+        v.fill(c - 4, g, 0, c + 4, g, z0, B.mix("polished_andesite*4,andesite,stone_bricks*2"), a.seed);
         a.slab(x0, z0, x1, z1, g);
         v.walls(x0, g, z0, x1, g + h, z1, a.wall, a.seed);
         a.air(x0 + 1, g + 1, z0 + 1, x1 - 1, g + h, z1 - 1);
         String[] gl = {"red", "blue", "yellow", "purple", "lime", "orange"};
-        for (int z = z0 + 3; z < z1 - 2; z += 4) for (int x : new int[]{x0, x1}) {
-            for (int k = 2; k < 7; k++) for (int q = 0; q < 2; q++) v.set(x, g + k, z + q, r.chance(.35) ? "air" : r.pick(gl) + "_stained_glass_pane");
-            v.fill(x + (x == x0 ? -1 : 1), g + 1, z - 1, x + (x == x0 ? -1 : 1), g + 5, z - 1, a.wall, a.seed);
+        // contrafuertes y ventanales apuntados
+        for (int z = z0 + 4; z < z1 - 3; z += 5) for (int x : new int[]{x0, x1}) {
+            int o = x == x0 ? -1 : 1;
+            for (int k = 3; k < 9; k++) for (int q = 0; q < 2; q++) v.set(x, g + k, z + q, r.chance(.3) ? "air" : r.pick(gl) + "_stained_glass_pane");
+            v.fill(x + o, g, z - 2, x + o, g + 7, z - 2, a.wall, a.seed);
+            v.fill(x + 2 * o, g, z - 2, x + 2 * o, g + 3, z - 2, a.wall, a.seed);
+            v.set(x + 2 * o, g + 4, z - 2, B.f(Arch.stairId(m.startsWith("bricks") ? "brick_slab" : "stone_brick_slab"), o < 0 ? E : W));
         }
-        Homes.gable(a, r, x0, z0, x1, z1, g + h, "dark_oak", false);
+        Homes.gable(a, r, x0, z0, x1, z1, g + h, roof, false);
         a.air(x0 + 1, g + h, z0 + 1, x1 - 1, g + h, z1 - 1);
-        for (int z = z0 + 5; z < z1 - 5; z += 2) for (int x = x0 + 2; x < x1 - 1; x++) if (Math.abs(x - c) > 1 && r.chance(.85)) v.set(x, g + 1, z, B.f("dark_oak_stairs", S));
-        for (int z = z0 + 1; z < z1 - 3; z++) if (r.chance(.8)) v.set(c, g + 1, z, "red_carpet");
-        v.fill(c - 3, g + 1, z1 - 3, c + 3, g + 1, z1 - 1, "polished_andesite");
-        v.set(c, g + 2, z1 - 2, "lectern[facing=north]");
-        for (int k = 2; k < 7; k++) v.set(c, g + k, z1 - 1, "dark_oak_log"); v.set(c - 1, g + 5, z1 - 1, "dark_oak_log[axis=x]"); v.set(c + 1, g + 5, z1 - 1, "dark_oak_log[axis=x]");
-        for (int k = -3; k <= 3; k += 2) if (v.empty(c + k, g + 2, z1 - 3)) v.set(c + k, g + 2, z1 - 3, "white_candle[candles=3,lit=" + r.chance(.4) + "]");
-        a.rooms.loot(c - 3, g + 2, z1 - 1, "church"); a.rooms.loot(c + 3, g + 2, z1 - 1, "church");
-        // campanario
-        int tx0 = c - 2, tx1 = c + 2, tz0 = z0 - 3, tz1 = z0 + 1, th = 20;
+        // columnas de la nave con arcos de madera
+        for (int z = z0 + 5; z < z1 - 5; z += 5) for (int x : new int[]{x0 + 4, x1 - 4}) {
+            v.set(x, g + 1, z, tr); v.fill(x, g + 2, z, x, g + h, z, "quartz_pillar|smooth_quartz"); v.set(x, g + h + 1, z, tr);
+            v.fill(x == x0 + 4 ? x0 + 1 : x1 - 3, g + h, z, x == x0 + 4 ? x0 + 3 : x1 - 1, g + h, z, "stripped_" + roof + "_log[axis=x]");
+        }
+        for (int z = z0 + 6; z < z1 - 7; z += 2) for (int x = x0 + 2; x < x1 - 1; x++) if (Math.abs(x - c) > 1 && v.empty(x, g + 1, z) && r.chance(.88)) v.set(x, g + 1, z, B.f(roof + "_stairs", S));
+        for (int z = z0 + 1; z < z1 - 4; z++) if (r.chance(.85)) v.set(c, g + 1, z, "red_carpet");
+        // presbiterio
+        v.fill(x0 + 2, g + 1, z1 - 4, x1 - 2, g + 1, z1 - 1, "polished_andesite");
+        v.fill(c - 1, g + 2, z1 - 3, c + 1, g + 2, z1 - 3, "smooth_quartz");
+        v.set(c, g + 3, z1 - 3, "white_candle[candles=4,lit=" + r.chance(.4) + "]");
+        v.set(c - 4, g + 2, z1 - 4, "lectern[facing=north]");
+        for (int k = 3; k < 9; k++) v.set(c, g + k, z1 - 1, roof + "_log");
+        for (int k = -2; k <= 2; k++) v.set(c + k, g + 7, z1 - 1, roof + "_log[axis=x]");
+        for (int x = c - 3; x <= c + 3; x++) for (int k = 4; k < 10; k++) if (Math.abs(x - c) > 1 && Math.abs(x - c) < 4) v.set(x, g + k, z1, r.chance(.3) ? "air" : r.pick(gl) + "_stained_glass_pane");
+        a.rooms.loot(x0 + 2, g + 2, z1 - 1, "church"); a.rooms.loot(x1 - 2, g + 2, z1 - 1, "church"); a.rooms.loot(c + 4, g + 2, z1 - 1, "church");
+        // portada: arco de 5 x 6 con doble puerta y rosetón encima
+        v.fill(c - 4, g + 1, z0 - 1, c + 4, g + 8, z0 - 1, a.wall, a.seed);
+        v.fill(c - 3, g + 1, z0 - 1, c + 3, g + 6, z0 - 1, a.trim, a.seed);
+        for (int k = 1; k <= 6; k++) for (int x = -2; x <= 2; x++) if (k < 5 || k == 5 && Math.abs(x) < 2 || k == 6 && x == 0) { v.set(c + x, g + k, z0 - 1, B.AIR); v.set(c + x, g + k, z0, k <= 3 && Math.abs(x) < 2 ? B.AIR : B.s(tr)); }
+        v.set(c, g + 4, z0, r.pick(gl) + "_stained_glass_pane");
+        v.door(c - 1, g + 1, z0, roof + "_door", N, true, false); v.door(c + 1, g + 1, z0, roof + "_door", N, r.chance(.7), true);
+        v.fill(c - 4, g + 9, z0 - 1, c + 4, g + 9, z0 - 1, roof + "_slab");
+        for (int x = -2; x <= 2; x++) for (int k = -2; k <= 2; k++) if (x * x + k * k < 6) v.set(c + x, g + 13 + k, z0, x == 0 && k == 0 ? B.s(tr) : B.s(r.pick(gl) + "_stained_glass"));
+        // campanario a un lado, con escalera de mano hasta las campanas
+        int side = r.pick(-1, 1), tx0 = side < 0 ? Math.max(0, x0 - 3) : Math.min(w - 7, x1 - 3), tx1 = tx0 + 6, tz0 = z0 - 3, tz1 = tz0 + 6, th = 24, mx = tx0 + 3, mz = tz0 + 3;
         v.walls(tx0, g, tz0, tx1, g + th, tz1, a.wall, a.seed);
         a.air(tx0 + 1, g + 1, tz0 + 1, tx1 - 1, g + th, tz1 - 1);
-        v.fill(tx0 + 1, g, tz0 + 1, tx1 - 1, g, tz1 - 1, "polished_andesite");
-        for (int k = 1; k < th - 4; k++) v.set(tx1 - 1, g + k, tz1 - 1, "ladder[facing=north]");
-        for (int k = th - 4; k < th; k++) { v.fill(c - 1, g + k, tz0, c + 1, g + k, tz0, B.AIR); v.fill(c - 1, g + k, tz1, c + 1, g + k, tz1, B.AIR); v.fill(tx0, g + k, tz0 + 1, tx0, g + k, tz1 - 1, B.AIR); v.fill(tx1, g + k, tz0 + 1, tx1, g + k, tz1 - 1, B.AIR); }
-        v.fill(tx0 + 1, g + th - 5, tz0 + 1, tx1 - 2, g + th - 5, tz1 - 1, "dark_oak_planks");
-        v.set(c, g + th - 1, tz0 + 2, "bell[attachment=ceiling]");
-        for (int k = 0; k < 4; k++) for (int x = tx0 - 1 + k; x <= tx1 + 1 - k; x++) for (int z = tz0 - 1 + k; z <= tz1 + 1 - k; z++) v.set(x, g + th + 1 + k * 2, z, "dark_oak_planks");
-        for (int k = 0; k < 3; k++) for (int x = tx0 + k; x <= tx1 - k; x++) for (int z = tz0 + k; z <= tz1 - k; z++) v.set(x, g + th + 2 + k * 2, z, "dark_oak_planks");
-        v.fill(c, g + th + 8, tz0 + 2, c, g + th + 11, tz0 + 2, "iron_bars");
-        v.fill(c, g + 1, tz0, c, g + 2, tz0, B.AIR); v.fill(c, g + 1, tz1, c, g + 3, tz1, B.AIR); v.fill(c, g + 1, z0, c, g + 3, z0, B.AIR);
-        v.door(c, g + 1, tz0, "dark_oak_door", N, true, false);
-        for (int k = 0; k < 6; k++) { int x = r.chance(.5) ? r.i(0, x0 - 2) : r.i(x1 + 2, w - 1), z = r.i(4, d - 2); grave(v, r, x, z); }
-        damage(v, r, decay, x0, z0, x1, z1, g + 14, "stone_bricks");
+        v.fill(tx0, g, tz0, tx1, g, tz1, "polished_andesite");
+        for (int x : new int[]{tx0, tx1}) for (int z : new int[]{tz0, tz1}) v.fill(x, g + 1, z, x, g + th + 1, z, a.trim, a.seed);
+        for (int y = 6; y < th - 5; y += 6) { v.fill(tx0, g + y, tz0, tx1, g + y, tz0, a.trim, a.seed); v.fill(tx0, g + y, tz1, tx1, g + y, tz1, a.trim, a.seed); v.fill(tx0, g + y, tz0, tx0, g + y, tz1, a.trim, a.seed); v.fill(tx1, g + y, tz0, tx1, g + y, tz1, a.trim, a.seed); v.fill(tx0 + 1, g + y, tz0 + 1, tx1 - 1, g + y, tz1 - 1, roof + "_planks"); v.set(mx, g + y + 2, tz0, "iron_bars"); v.set(mx, g + y + 3, tz0, "iron_bars"); }
+        for (int k = th - 5; k < th; k++) { v.fill(mx - 1, g + k, tz0, mx + 1, g + k, tz0, B.AIR); v.fill(mx - 1, g + k, tz1, mx + 1, g + k, tz1, B.AIR); v.fill(tx0, g + k, mz - 1, tx0, g + k, mz + 1, B.AIR); v.fill(tx1, g + k, mz - 1, tx1, g + k, mz + 1, B.AIR); }
+        v.fill(tx0 + 1, g + th - 6, tz0 + 1, tx1 - 1, g + th - 6, tz1 - 1, roof + "_planks");
+        v.fill(tx0 + 1, g + th, tz0 + 1, tx1 - 1, g + th, tz1 - 1, roof + "_planks");
+        v.set(mx, g + th - 1, mz, "bell[attachment=ceiling]");
+        for (int k = 0; k <= 4; k++) { v.fill(tx0 - 1 + k, g + th + 1 + k * 2, tz0 - 1 + k, tx1 + 1 - k, g + th + 1 + k * 2, tz1 + 1 - k, roof + "_planks"); if (k < 4) v.fill(tx0 + k, g + th + 2 + k * 2, tz0 + k, tx1 - k, g + th + 2 + k * 2, tz1 - k, roof + "_planks"); }
+        v.fill(mx, g + th + 10, mz, mx, g + th + 14, mz, "createdeco:industrial_iron_bars|iron_bars");
+        // paso de la torre a la nave
+        int px = side < 0 ? tx1 : tx0;
+        for (int z = z0 + 1; z < tz1; z++) v.fill(Math.min(px, side < 0 ? x0 : x1), g + 1, z0 + 1, Math.max(px, side < 0 ? x0 : x1), g + 3, z0 + 1, B.AIR);
+        for (int k = 1; k < th - 5; k++) v.set(tx1 - 1, g + k, tz1 - 2, "ladder[facing=west]");
+        v.set(tx1 - 1, g, tz0 + 1, "polished_andesite");
+        for (int k = 0; k < 7; k++) { int x = r.chance(.5) ? r.i(0, Math.max(0, x0 - 4)) : r.i(Math.min(w - 1, x1 + 4), w - 1), z = r.i(z0 + 6, d - 2); grave(v, r, x, z); }
+        damage(v, r, decay * .7, x0, z0 + 6, x1, z1, g + 16, "stone_bricks");
         return v;
     }
 
@@ -713,7 +741,7 @@ final class Civic {
             else for (int p = -q; p <= q; p++) for (int t = -q; t <= q; t++) if (Math.abs(p) == q && Math.abs(t) == q) v.set(cx + p, g + k, cz + t, m); else if ((Math.abs(p) == q || Math.abs(t) == q) && k % 4 == 0) v.set(cx + p, g + k, cz + t, "iron_bars");
             if (q > 0) { v.set(cx, g + k, cz, "createdeco:industrial_iron_sheet_metal|iron_block"); v.set(cx, g + k, cz - 1, "ladder[facing=north]"); }
         }
-        v.set(cx, g + h, cz, "redstone_lamp");
+        v.set(cx, g + h, cz, "lightning_rod");
         v.walls(1, g, 1, 7, g + 4, 6, a.wall, a.seed); a.air(2, g + 1, 2, 6, g + 3, 5); v.fill(1, g, 1, 7, g, 6, "smooth_stone"); a.innerDoor(3, g + 1, 1, N);
         a.rooms.furnish("server", 2, 2, 6, 5, g + 1, 3); a.rooms.loot(6, g + 1, 5, "electronics");
         return v;
@@ -786,7 +814,7 @@ final class Civic {
     static Vox cinema(Rand r, int w, int d, double decay) {
         Vox v = new Vox(w, 22, d, 1);
         Arch a = new Arch(v, r);
-        a.style(r.pick(Arch.DECO[3], Arch.DECO[4], Arch.BRICK[2]), Arch.F_DECO[2]);
+        a.style(r.pick(Arch.DECO[3], Arch.DECO[0], Arch.BRICK[2]), Arch.F_DECO[2]);
         int g = 1, x0 = 1, x1 = w - 2, z0 = 3, z1 = d - 2, h = 12, hall = z0 + 7;
         v.fill(0, g, 0, w - 1, g, z0 - 1, B.mix(PAVE), a.seed);
         v.fill(x0, g, z0, x1, g, z1, "red_terracotta");

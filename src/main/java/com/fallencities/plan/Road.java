@@ -28,24 +28,17 @@ public final class Road {
 
     private Road(long s) { seed = s; }
 
-    static Road build(WorldPlan w, City a, City b, long seed) {
-        double dx = b.cx - a.cx, dz = b.cz - a.cz, L = Math.hypot(dx, dz);
-        int[] ga = gate(a, dx / L, dz / L), gb = gate(b, -dx / L, -dz / L);
+    static Road build(WorldPlan w, City a, City b, long seed, int dir) {
+        // cada dirección tiene su puerta: dos carreteras nunca salen por la misma avenida
+        int[] ga = a.gates().get(dir == 0 ? 1 : 3), gb = b.gates().get(dir == 0 ? 0 : 2);
         List<double[]> p = route(w.t, a, b, ga, gb);
         if (p == null) return null;
         Road r = new Road(seed);
         r.spline(p);
-        r.profile(w.t, ga[2], gb[2]);
+        r.profile(w.t, a, b, ga[2], gb[2]);
         r.dress(w, a, b);
         r.index();
         return r;
-    }
-
-    private static int[] gate(City c, double dx, double dz) {
-        int[] best = null;
-        double bs = -9;
-        for (int[] g : c.gates()) { double s = g[3] * dx + g[4] * dz; if (s > bs) { bs = s; best = g; } }
-        return best;
     }
 
     private static List<double[]> route(Terrain t, City a, City b, int[] ga, int[] gb) {
@@ -81,7 +74,7 @@ public final class Road {
         p.add(new double[]{gb[0], gb[1]});
         p.add(new double[]{gb[0] + gb[3] * 18, gb[1] + gb[4] * 18});
         int c = 0;
-        for (int i = e; i >= 0; i = from[i], c++) if (c % 2 == 0 && i != s && i != e || i == e) p.add(new double[]{(i % w + x0) * G + jit(i, 1), (i / w + z0) * G + jit(i, 2)});
+        for (int i = e; i >= 0; i = from[i], c++) if (c % 2 == 0 && i != s && i != e) p.add(new double[]{(i % w + x0) * G + jit(i, 1), (i / w + z0) * G + jit(i, 2)});
         p.add(new double[]{ga[0] + ga[3] * 18, ga[1] + ga[4] * 18});
         p.add(new double[]{ga[0], ga[1]});
         java.util.Collections.reverse(p);
@@ -109,15 +102,15 @@ public final class Road {
         for (int i = 0; i < n; i++) { x[i] = out.get(i)[0]; z[i] = out.get(i)[1]; }
     }
 
-    private void profile(Terrain t, int ya, int yb) {
+    private void profile(Terrain t, City a, City b, int ya, int yb) {
         double[] raw = new double[n], y = new double[n];
-        for (int i = 0; i < n; i++) { raw[i] = t.at(x[i], z[i]); y[i] = Math.max(raw[i], t.sea + 3); }
+        for (int i = 0; i < n; i++) { raw[i] = t.at(x[i], z[i]) + a.shift((int) x[i], (int) z[i]) + b.shift((int) x[i], (int) z[i]); y[i] = Math.max(raw[i], t.sea + 3); }
         for (int k = 0; k < 2; k++) {
             double[] s = new double[n + 1];
             for (int i = 0; i < n; i++) s[i + 1] = s[i] + y[i];
-            for (int i = 0; i < n; i++) { int a = Math.max(0, i - 22), b = Math.min(n - 1, i + 22); y[i] = (s[b + 1] - s[a]) / (b - a + 1); }
+            for (int i = 0; i < n; i++) { int p = Math.max(0, i - 22), q = Math.min(n - 1, i + 22); y[i] = (s[q + 1] - s[p]) / (q - p + 1); }
         }
-        double g = .22, da = ya - y[0], db = yb - y[n - 1];
+        double g = .15, da = ya - y[0], db = yb - y[n - 1];
         for (int i = 0; i < n; i++) y[i] += da * Math.max(0, 1 - i / 90.0) + db * Math.max(0, 1 - (n - 1 - i) / 90.0);
         double[] up = y.clone(), dn = y.clone();
         for (int i = 1; i < n; i++) { up[i] = Math.max(up[i], up[i - 1] - g); dn[i] = Math.min(dn[i], dn[i - 1] + g); }
@@ -156,7 +149,9 @@ public final class Road {
             if (mode[i] != City.ROAD || a.dist(x[i], z[i]) < 1.25 || b.dist(x[i], z[i]) < 1.25) continue;
             double q = r.d();
             String ty = q < .15 ? "gas" : q < .25 ? "motel" : q < .38 ? "checkpoint" : q < .5 ? "camp" : q < .58 ? "plane" : q < .64 ? "heli" : q < .74 ? "cabin" : q < .8 ? "farm" : q < .86 ? "radio" : q < .91 ? "crater" : q < .96 ? "trailers" : "cemetery";
-            site(w.t, r, i, ty);
+            List<Pool.Choice> wild = Pool.get().wild;
+            if (!wild.isEmpty() && r.chance(.4)) { Pool.Choice c = r.pick(wild); site(w.t, r, i, c.type(), c.w(), c.d()); }
+            else { int[] m = Buildings.min(ty); site(w.t, r, i, ty, m[0] + r.i(0, 6), m[1] + r.i(0, 6)); }
         }
         for (int i = 14; i < n - 14; i += r.i(16, 70)) {
             if (quality[i] == 5) continue;
@@ -166,16 +161,22 @@ public final class Road {
             Direction d = ns ? r.pick(Direction.NORTH, Direction.SOUTH) : r.pick(Direction.EAST, Direction.WEST);
             String ty = q < .45 ? "car" : q < .55 ? "burnt" : q < .63 ? "truck" : q < .7 ? "bus" : q < .76 ? "police" : q < .8 ? "tank" : q < .86 ? "barricade" : q < .93 ? "debris" : "roadsign";
             int len = switch (ty) { case "truck" -> 12; case "bus" -> 11; case "tank" -> 9; case "car", "burnt", "police" -> 6; case "barricade" -> 2; default -> 1; }, wd = switch (ty) { case "tank" -> 5; case "barricade" -> 7; case "debris", "roadsign" -> 1; default -> 3; };
+            Rand qr = r.fork(i); // azar aparte: cambiar los vehículos instalados no mueve nada más
+            long own = r.next();
+            com.fallencities.Vehicles.Spec sp = len == 6 && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get() * 2) ? com.fallencities.Vehicles.pick(qr, ns, ns ? 7 : 20, ns ? 20 : 7) : null;
+            if (sp != null) { ty = sp.type(); len = ns ? sp.d() : sp.w(); wd = ns ? sp.w() : sp.d(); }
             if (ty.equals("barricade")) d = ns ? Direction.NORTH : Direction.EAST;
             double nx = -tz / Math.hypot(tx, tz), nz = tx / Math.hypot(tx, tz), off = ty.equals("roadsign") ? 5.5 * r.pick(-1, 1) : ty.equals("barricade") ? 0 : r.d(-2.5, 2.5);
+            if (sp != null) { double m = Math.max(0, (11 - wd) / 2.0 - .5); off = Math.max(-m, Math.min(m, off)); } // los anchos, centrados
             int pw = ns ? wd : len, pd = ns ? len : wd, px = (int) Math.round(x[i] + nx * off - pw / 2.0), pz = (int) Math.round(z[i] + nz * off - pd / 2.0);
-            props.add(new Prop(ty, px, pz, pw, pd, d, (h2[i] + 1) / 2, r.next()));
+            // solo donde la calzada es llana en todo el largo: nada flota
+            boolean flat = (h2[i] & 1) == 0 || len == 1;
+            for (int k = Math.max(0, i - len / 2 - 3); k <= Math.min(n - 1, i + len / 2 + 3) && flat && len > 1; k++) flat = h2[k] == h2[i] && mode[k] == mode[i];
+            if (flat) props.add(new Prop(ty, px, pz, pw, pd, d, (h2[i] + 1) / 2, own));
         }
     }
 
-    private void site(Terrain t, Rand r, int i, String ty) {
-        int[] m = Buildings.min(ty);
-        int w = m[0] + r.i(0, 6), d = m[1] + r.i(0, 6);
+    private void site(Terrain t, Rand r, int i, String ty, int w, int d) {
         float tx = x[i + 3] - x[i - 3], tz = z[i + 3] - z[i - 3];
         boolean ns = Math.abs(tz) > Math.abs(tx);
         int side = r.pick(-1, 1);

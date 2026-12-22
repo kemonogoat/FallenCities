@@ -126,6 +126,7 @@ final class Shot {
 
     private static boolean put(Tex.Box b, int face, double u, double v, double t, double sh, double[] hit) {
         Tex.Img im = b.t[face];
+        if (im == null) return false;
         int x = Math.floorMod((int) (u * im.w), im.w), y = Math.floorMod((int) (v * im.h), im.h), p = im.p[y * im.w + x], al = p >>> 24;
         if (al < 20) return false;
         int tn = b.tint[face];

@@ -1,0 +1,28 @@
+# nombre x0 z0 x1 z1 frente usos botin suelo=Y (cota de la calle: de ahí para abajo no se copia nada) [mella=lado cortado]
+bloque_roto 363 -432 403 -394 N core:3,city:2 office suelo=62
+casa_larga1 372 -379 391 -344 E city:3,home:2 home suelo=60
+#fuera casa_larga2 400 -387 419 -352 E city:6,home:3 home suelo=62
+#fuera casa_larga3 432 -392 451 -357 E city:6,home:3 home suelo=58
+ele_norte 400 -343 473 -310 N city:2,shop:2 shop_mix suelo=66
+torre_cuadrada 487 -367 526 -328 S core:4,city:2 office suelo=60
+torre_inclinada 500 -327 539 -266 N core:3 office suelo=62
+silo 362 -292 386 -269 E ind:2,city:2 storage suelo=64
+ruina_arco 406 -287 430 -257 S city:2,shop:2 shop_mix suelo=63
+biblioteca 436 -290 463 -246 S core:4,city:2 library suelo=65
+bloque_bajo 401 -234 436 -215 N city:3,shop:2 shop_mix suelo=63
+torre_alta 383 -188 422 -149 N core:4 office suelo=63
+#fuera ele_este 436 -200 468 -127 E city:5,home:3 home suelo=63
+torre_media 314 -137 353 -98 W core:4,city:2 home suelo=58
+torre_volcada 390 -117 444 -78 E core:4 office suelo=62
+#fuera ele_sur 276 -96 309 -23 W city:5,home:3 home suelo=63
+#fuera torre_mar 341 -49 404 48 E core:5 office suelo=62
+torre_balcones 231 -376 284 -281 E core:2 office suelo=62
+#fuera coloso 188 -257 299 -154 N core:4 office suelo=62
+#fuera torre_curva 492 -634 546 -510 W core:4 home suelo=65
+#fuera gigante 23 -466 106 -361 E core:4 home suelo=67
+torre_lago 127 -507 188 -468 W core:2,city:2 office suelo=62
+rascacielos 172 -696 243 -625 W core:2 office suelo=78
+#fuera torre_torcida 119 -642 171 -603 E core:5 office suelo=72
+#fuera torre_hueca 100 -27 163 12 N core:6,city:3 home suelo=66
+#fuera caido_costa 460 -489 555 -450 S core:3,city:3 office suelo=62 mella=E
+caido_plaza 317 -297 356 -201 W core:2,city:2 office suelo=62 mella=N

@@ -1,0 +1,10 @@
+{
+  "ats_hmwv2_armed": {"peso": 8},
+  "ats_lgt_survivalist1": {"peso": 10},
+  "ats_villefortcortez_v6000_overlordncpd": {"peso": 8, "invertir": true},
+  "hybrid_car_survival": {"peso": 10},
+  "coyote_ltv_4a": {"peso": 4},
+  "truck_1": {"peso": 5},
+  "crocodilus_apc_42": {"peso": 1.5},
+  "camelus_ewmtt905": {"peso": 0.5}
+}

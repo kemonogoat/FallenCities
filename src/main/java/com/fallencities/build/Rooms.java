@@ -389,18 +389,39 @@ public final class Rooms {
             }
     }
 
-    /** Pasillos de estanterías. */
+    /** Género de una estantería: siempre bloques enteros, así nada queda flotando. */
+    private String[] stock(String table) {
+        return switch (table) {
+            case "food" -> new String[]{"barrel", "barrel", "create:cardboard_block|composter", "hay_block", "melon", "dried_kelp_block"};
+            case "clothes" -> new String[]{"white_wool", "blue_wool", "gray_wool", "red_wool", "create:cardboard_block|composter", "light_gray_wool"};
+            case "tools" -> new String[]{"barrel", "create:andesite_casing|smooth_stone", "create:industrial_iron_block|iron_block", "stripped_spruce_log", "create:cardboard_block|composter"};
+            case "electronics" -> new String[]{"create:brass_casing|smooth_stone", "note_block", "black_concrete", "create:cardboard_block|composter", "redstone_lamp"};
+            default -> new String[]{"smooth_quartz", "white_concrete", "create:cardboard_block|composter", "barrel", "chiseled_bookshelf[facing=east]"};
+        };
+    }
+
+    /** Pasillos de estanterías: líneas seguidas de dos bloques de alto con pasos entre ellas. */
     private void gondolas(int x0, int z0, int x1, int z1, int y, String table) {
-        for (int x = x0 + 2; x <= x1 - 1; x += 3)
-            for (int z = z0 + 4; z <= z1 - 1; z++) {
-                if (!free(x, y, z) || nearDoor(x, y, z) || r.chance(.08)) continue;
-                double k = r.d();
-                if (k < .2) loot(x, y, z, table, r.pick(E, W)); else v.set(x, y, z, k < .5 ? "barrel[facing=" + r.pick("east", "west") + "]" : k < .8 ? "white_concrete" : "smooth_stone");
-                if (r.chance(.65)) v.set(x, y + 1, z, B.f(r.pick(w("shelf") + "|flower_pot", "spruce_trapdoor", w("shelf") + "|flower_pot"), r.pick(E, W)));
+        String[] st = stock(table);
+        String end = r.pick("smooth_stone", "stripped_" + wood + "_wood", "light_gray_concrete"), cap = r.pick("smooth_stone_slab", wood + "_slab");
+        int a = z0 + 4, b = z1 - 1, cut = b - a > 9 ? (a + b) / 2 : -9;
+        for (int x = x0 + 2; x <= x1 - 2; x += 3) {
+            boolean low = r.chance(.4);
+            for (int z = a; z <= b; z++) {
+                if (z == cut || z == cut + 1 || !free(x, y, z) || nearDoor(x, y, z)) continue;
+                boolean tip = z == a || z == b || z == cut - 1 || z == cut + 2;
+                String side = "[facing=" + r.pick("east", "west") + "]";
+                if (tip) v.set(x, y, z, end);
+                else if (r.chance(.16)) loot(x, y, z, table, r.pick(E, W));
+                else { String m = r.pick(st); v.set(x, y, z, m.equals("barrel") ? m + side : m); }
+                if (!v.empty(x, y + 1, z) || r.chance(.12)) continue;
+                if (low || tip) v.set(x, y + 1, z, cap);
+                else { String m = r.pick(st); v.set(x, y + 1, z, m.equals("barrel") ? m + side : m); }
             }
+        }
         along(x0, z0 + 3, x1, z1, y, true, (z1 - z0) / 2, (x, yy, z, f) -> {
             if (r.chance(.25)) loot(x, yy, z, table, f); else v.set(x, yy, z, "barrel[facing=" + f.getName() + "]");
-            v.set(x, yy + 1, z, B.f(w("shelf") + "|bookshelf", f));
+            v.set(x, yy + 1, z, r.chance(.5) ? cap : "barrel[facing=" + f.getName() + "]");
         });
     }
 

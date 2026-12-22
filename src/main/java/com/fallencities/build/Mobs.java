@@ -32,11 +32,15 @@ public final class Mobs {
             }) {
                 String[] p = e.split("\\*");
                 ResourceLocation id = ResourceLocation.tryParse(p[0].trim());
-                if (id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)) l.add(new W(id.toString(), p.length > 1 ? Integer.parseInt(p[1].trim()) : 1));
+                if (id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)) l.add(new W(id.toString(), weight(p)));
             }
             if (l.isEmpty()) l.add(new W("minecraft:zombie", 1));
             return l;
         });
+    }
+
+    private static int weight(String[] p) {
+        try { return p.length > 1 ? Math.max(1, (int) Math.round(Double.parseDouble(p[1].trim()))) : 1; } catch (NumberFormatException e) { return 1; }
     }
 
     public static String pick(Kind k, Rand r) {

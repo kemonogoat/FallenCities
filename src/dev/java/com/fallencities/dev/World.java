@@ -24,10 +24,31 @@ final class World {
         ServerLevel l = s.overworld();
         WorldPlan p = WorldPlan.of(l);
         switch (a[0]) {
+            case "town" -> { Site b = null; int k = Integer.parseInt(a[1]); for (int i = -3; i <= 3 && k >= 0; i++) for (int j = -3; j <= 3 && k >= 0; j++) { Site q = p.siteAt(i, j); if (q != null && !q.mega() && k-- == 0) b = q; } run(s, new String[]{"city", "" + b.cx(), "" + b.cz()}); }
             case "big" -> { // la mayor ciudad de las celdas cercanas (opcional: clima)
                 Site b = null;
                 for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { Site q = p.siteAt(i, j); if (q != null && (b == null || q.R() > b.R()) && (a.length < 2 || p.cityAt(q).theme.name().equals(a[1]))) b = q; }
                 run(s, new String[]{"city", "" + b.cx(), "" + b.cz()});
+            }
+            case "todo" -> { // todo [segundos] [propios]: construye todos los edificios de las ciudades cercanas y de sus carreteras
+                long fin = System.currentTimeMillis() + 1000L * (a.length > 1 ? Integer.parseInt(a[1]) : 60);
+                boolean own = a.length > 2;
+                var bad = new java.util.concurrent.ConcurrentHashMap<String, Integer>(); var done = new java.util.concurrent.ConcurrentHashMap<String, Integer>();
+                int cities = 0;
+                for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
+                    Site q = p.siteAt(i, j);
+                    if (q == null || System.currentTimeMillis() > fin) continue;
+                    cities++;
+                    City c = p.cityAt(q);
+                    List<Lot> all = new java.util.ArrayList<>(c.lots);
+                    for (var r : p.roadsNear(q.cx(), q.cz(), 64)) all.addAll(r.lots);
+                    all.parallelStream().filter(o -> !o.empty() && (!own || !o.type.startsWith("pack:"))).forEach(o -> {
+                        if (System.currentTimeMillis() > fin) return;
+                        var v = o.vox(); done.merge(o.type, 1, Integer::sum);
+                        if (v.sy <= 1) bad.merge(o.type, 1, Integer::sum);
+                    });
+                }
+                System.out.println("DEV todo: " + cities + " ciudades, " + done.values().stream().mapToInt(x -> x).sum() + " edificios de " + done.size() + " tipos; fallos " + bad + "; propios " + new TreeMap<>(done).headMap("pack:") );
             }
             case "city" -> { // city x z : elige la más cercana
                 long t = System.nanoTime();
@@ -96,6 +117,13 @@ final class World {
                 int x = co(a[2], city.cx), z = co(a[4], city.cz);
                 double y = a[3].startsWith("~") ? Double.parseDouble(a[3].substring(1)) + (city != null && city.near(x, z, 0) ? city.surf(x, z) : p.t.at(x, z)) : Double.parseDouble(a[3]);
                 shotAt(l, a[1], x + .5, y, z + .5, Double.parseDouble(a[5]), Double.parseDouble(a[6]), a.length > 7 ? Double.parseDouble(a[7]) : 70, p);
+            }
+            case "zone" -> { // zone salida distrito k : manzana en picado y calle a la altura de los ojos
+                int[] g = city.spot(a[2], Integer.parseInt(a[3]));
+                run(s, new String[]{"gen", "" + (g[0] + g[2]) / 2, "" + (g[1] + g[3]) / 2, "5"});
+                shotAt(l, a[1] + "_a.png", g[0] - 34, g[4] + (a.length > 4 ? Integer.parseInt(a[4]) : 44), g[1] - 34, -45, a.length > 4 ? 48 : 34, 75, p);
+                shotAt(l, a[1] + "_b.png", g[0] - 5, g[4] + 3.2, g[1] - 5, -20, 2, 85, p);
+                C.clear();
             }
             case "metro" -> { // metro salida linea estacion : tres vistas de la estación
                 Metro m = city.metro.get(Integer.parseInt(a[2])); Metro.Station st = m.stations.get(Integer.parseInt(a[3]));

@@ -74,6 +74,7 @@ public final class Homes {
             v.walls(x0, 0, z0, x1, g - 1, z1, B.mix("cobblestone*3,stone_bricks,mossy_cobblestone"), a.seed);
             a.air(x0 + 1, 1, z0 + 1, x1 - 1, g - 1, z1 - 1);
             int lx = x0 + 1, lz = z1 - 1;
+            a.air(lx, g + 1, lz - 1, lx + 1, g + 2, lz); // que ningún mueble tape la trampilla
             for (int q = 1; q <= g; q++) v.set(lx, q, lz, "ladder[facing=north]");
             v.set(lx, g + 1, lz, "spruce_trapdoor[half=bottom,facing=north]");
             a.rooms.keepOpen(lx, lz);
@@ -199,23 +200,26 @@ public final class Homes {
     /** Árbol suelto centrado en (5,5), con el tronco sobre la capa 0. */
     public static Vox streetTree(Rand r, Theme t) {
         Vox v = new Vox(11, 14, 11, 0);
-        tree(v, r, 5, 1, 5, t);
+        tree(v, r, 5, 1, 5, t, true);
         return v;
     }
 
     /** Árbol sencillo; muerto en clima seco. */
-    static void tree(Vox v, Rand r, int x, int y, int z, Theme t) {
+    static void tree(Vox v, Rand r, int x, int y, int z, Theme t) { tree(v, r, x, y, z, t, false); }
+
+    /** street: copa alta y estrecha, para pasar por debajo. */
+    private static void tree(Vox v, Rand r, int x, int y, int z, Theme t, boolean street) {
         if (!v.empty(x, y, z)) return;
         String wd = switch (t) { case LUSH -> "jungle"; case COLD -> "spruce"; case DRY -> "acacia"; default -> r.pick("oak", "birch", "oak", "dark_oak"); };
         boolean dead = t == Theme.DRY ? r.chance(.7) : r.chance(.18);
-        int h = r.i(4, 7);
+        int h = street ? r.i(6, 8) : r.i(4, 7);
         v.set(x, y - 1, z, "rooted_dirt");
         for (int k = 0; k < h; k++) v.set(x, y + k, z, wd + "_log");
         if (dead) { for (int k = 0; k < 3; k++) { Direction q = r.pick(N, S, E, W); if (v.empty(x + q.getStepX(), y + h - 1 - k, z + q.getStepZ())) v.set(x + q.getStepX(), y + h - 1 - k, z + q.getStepZ(), wd + "_log[axis=" + q.getAxis().getName() + "]"); } return; }
-        double R = t == Theme.COLD ? 2.2 : r.d(2.2, 3.3);
+        double R = street ? r.d(1.9, 2.6) : t == Theme.COLD ? 2.2 : r.d(2.2, 3.3);
         for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) for (int c = -4; c <= 4; c++) {
             double q = Math.sqrt(a * a + b * b * 1.6 + c * c);
-            if (q < R - .3 + r.d() * .8 && v.empty(x + a, y + h - 1 + b, z + c) && b > -3) v.set(x + a, y + h - 1 + b, z + c, wd + "_leaves[persistent=true]");
+            if (q < R - .3 + r.d() * .8 && v.empty(x + a, y + h - 1 + b, z + c) && b > (street ? -2 : -3)) v.set(x + a, y + h - 1 + b, z + c, wd + "_leaves[persistent=true]");
         }
     }
 

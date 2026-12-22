@@ -32,19 +32,40 @@ public final class Lot {
     public Vox vox() {
         SoftReference<Vox> r = vox;
         Vox v = r == null ? null : r.get();
-        if (v != null) return v;
+        if (v != null) { keep(this); return v; }
         synchronized (this) {
             r = vox;
             v = r == null ? null : r.get();
             if (v == null) {
                 int w = x1 - x0 + 1, d = z1 - z0 + 1;
                 boolean side = front.getAxis() == Direction.Axis.X;
-                v = Buildings.make(type, side ? d : w, side ? w : d, height, seed, decay, theme).facing(front);
+                try {
+                    v = Buildings.make(type, side ? d : w, side ? w : d, height, seed, decay, theme).facing(front);
+                } catch (RuntimeException e) { // un edificio que falla deja un solar, no un chunk a medias
+                    com.fallencities.FallenCities.LOG.error("[FallenCities] no se pudo construir {} en {} {}", type, x0, z0, e);
+                    v = new Vox(w, 1, d, 0);
+                }
                 vox = new SoftReference<>(v);
             }
-            return v;
         }
+        keep(this);
+        return v;
     }
+
+    private static final int MAX = 160;
+    private static final java.util.LinkedHashSet<Lot> RECENT = new java.util.LinkedHashSet<>();
+
+    /** Solo se guardan los últimos edificios construidos, para no llenar la memoria al explorar. */
+    private static void keep(Lot l) {
+        Lot old = null;
+        synchronized (RECENT) {
+            RECENT.remove(l); RECENT.add(l);
+            if (RECENT.size() > MAX) { var it = RECENT.iterator(); old = it.next(); it.remove(); }
+        }
+        if (old != null) old.forget();
+    }
+
+    public static void clear() { synchronized (RECENT) { RECENT.clear(); } }
 
     public void forget() { vox = null; }
 }
