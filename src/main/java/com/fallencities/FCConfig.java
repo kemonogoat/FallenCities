@@ -1,0 +1,58 @@
+package com.fallencities;
+
+import java.util.List;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** config/fallencities-common.toml */
+public final class FCConfig {
+    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+
+    public static final ModConfigSpec.IntValue SPACING;
+    public static final ModConfigSpec.DoubleValue CHANCE;
+    public static final ModConfigSpec.IntValue MIN_RADIUS;
+    public static final ModConfigSpec.IntValue MAX_RADIUS;
+    public static final ModConfigSpec.BooleanValue ROADS;
+    public static final ModConfigSpec.DoubleValue RUIN;
+    public static final ModConfigSpec.DoubleValue GREEN;
+    public static final ModConfigSpec.DoubleValue LOOT;
+    public static final ModConfigSpec.DoubleValue SPAWNERS;
+    public static final ModConfigSpec.BooleanValue TRAINS;
+    public static final ModConfigSpec.IntValue ROAMERS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
+
+    static {
+        B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
+        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("distancia", 1800, 900, 8000);
+        CHANCE = B.comment("Probabilidad de que haya ciudad en cada celda con terreno apto.").defineInRange("probabilidad", 0.85, 0, 1);
+        MIN_RADIUS = B.comment("Radio mínimo y máximo en bloques, con los suburbios.").defineInRange("radio_min", 260, 120, 600);
+        MAX_RADIUS = B.defineInRange("radio_max", 440, 150, 640);
+        ROADS = B.comment("Carreteras largas entre ciudades.").define("carreteras", true);
+        STRUCTURES = B.comment("Estructuras que sí pueden generarse bajo una ciudad.").defineListAllowEmpty("estructuras_permitidas",
+                List.of("minecraft:stronghold"), () -> "", o -> o instanceof String);
+        B.pop().comment("Aspecto").push("aspecto");
+        RUIN = B.comment("Cuánta destrucción (0 = casi intacta, 1 = normal, 2 = arrasada).").defineInRange("destruccion", 1.0, 0, 2);
+        GREEN = B.comment("Cuánta vegetación invade la ciudad.").defineInRange("vegetacion", 1.0, 0, 2);
+        B.pop().comment("Contenido").push("contenido");
+        LOOT = B.comment("Multiplicador de barriles con loot.").defineInRange("loot", 1.0, 0, 3);
+        SPAWNERS = B.comment("Multiplicador de spawners de zombies.").defineInRange("spawners", 1.0, 0, 3);
+        TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
+        ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", 7, 0, 40);
+        B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");
+        WALKERS = list("caminantes", "minecraft:zombie*10", "minecraft:zombie_villager*4", "minecraft:husk*2", "spore:inf_human*2", "spore:inf_villager*1");
+        SPECIALS = list("especiales", "minecraft:husk*2", "minecraft:zombie*2",
+                "undead_revamp2:theheavy*2", "undead_revamp2:bomber*2", "undead_revamp2:thespitter*3", "undead_revamp2:thesmoker*2", "undead_revamp2:thebidy*3",
+                "undead_revamp2:thehunter*2", "undead_revamp2:theswarmer*2", "undead_revamp2:clogger*1", "undead_revamp2:thelurker*1",
+                "spore:knight*2", "spore:leaper*2", "spore:slasher*2", "spore:spitter*2", "spore:howler*1", "spore:bloater*1");
+        SEWER = list("alcantarillas", "minecraft:zombie*5", "minecraft:drowned*3", "minecraft:cave_spider*1", "undead_revamp2:theskeeper*2", "undead_revamp2:sucker*2", "spore:inf_drowned*2", "spore:scamper*1");
+        LAB = list("laboratorios", "minecraft:zombie*2", "minecraft:zombie_villager*2", "spore:inf_hazmat*4", "spore:inf_human*2", "undead_revamp2:theimmortal*1", "undead_revamp2:thebidy*2");
+        B.pop();
+    }
+
+    private static ModConfigSpec.ConfigValue<List<? extends String>> list(String k, String... d) {
+        return B.defineListAllowEmpty(k, List.of(d), () -> "", o -> o instanceof String);
+    }
+
+    public static final ModConfigSpec SPEC = B.build();
+
+    private FCConfig() {}
+}

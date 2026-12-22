@@ -1,0 +1,66 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.115'
+}
+
+version = '1.0.0'
+group = 'com.fallencities'
+base { archivesName = 'FallenCities-1.21.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+sourceSets {
+    // Herramientas de prueba: no entran en el jar.
+    dev { compileClasspath += main.output; runtimeClasspath += main.output }
+}
+
+neoForge {
+    version = '21.1.232'
+    addModdingDependenciesTo(sourceSets.dev)
+    runs {
+        client { client() }
+        server { server() }
+    }
+    mods {
+        fallencities { sourceSet sourceSets.main; sourceSet sourceSets.dev }
+    }
+}
+
+// Create trae dentro sus bibliotecas (Registrate, Ponder, Flywheel): se sacan solo para compilar.
+configurations { createJar { transitive = false } }
+def createLibs = tasks.register('createLibs', Copy) {
+    from { zipTree(configurations.createJar.singleFile) }
+    include 'META-INF/jarjar/*.jar'
+    eachFile { path = name }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('createlibs')
+}
+
+dependencies {
+    createJar 'maven.modrinth:create:6.0.10+mc1.21.1'
+    compileOnly fileTree(layout.buildDirectory.dir('createlibs')) { builtBy createLibs; include '*.jar' }
+    // Solo la API de Create se usa al compilar; el resto de mods se resuelve por id de bloque.
+    compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Escribe el classpath y los argumentos para lanzar sin Gradle (tools/run.sh).
+tasks.register('launchInfo') {
+    dependsOn 'classes', 'devClasses', 'prepareServerRun', 'prepareClientRun'
+    doLast {
+        ['Server', 'Client'].each { k ->
+            def cp = [] as LinkedHashSet
+            cp.addAll(sourceSets.main.runtimeClasspath.files)
+            configurations.findAll { it.canBeResolved && it.name.toLowerCase().contains(k.toLowerCase()) }.each { c -> try { cp.addAll(c.files) } catch (ignored) {} }
+            file("build/${k.toLowerCase()}.cp").text = cp.findAll { !it.path.contains('/build/classes/') && !it.path.contains('/build/resources/') }.join(':')
+        }
+    }
+}
