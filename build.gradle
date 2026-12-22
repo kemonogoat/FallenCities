@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.115'
 }
 
-version = '1.0.0'
+version = '1.0.1'
 group = 'com.fallencities'
 base { archivesName = 'FallenCities-1.21.1' }
 

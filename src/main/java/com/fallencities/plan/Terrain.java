@@ -1,5 +1,6 @@
 package com.fallencities.plan;
 
+import com.fallencities.FallenCities;
 import com.fallencities.build.Theme;
 import com.fallencities.util.Memo;
 import java.util.HashMap;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.NoiseSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 
@@ -30,7 +32,7 @@ public final class Terrain {
     private final LevelHeightAccessor lh;
     private final ConcurrentHashMap<Long, Integer> cache = new ConcurrentHashMap<>();
     public final int sea;
-    private final Shape shape;
+    private volatile Shape shape;
 
     public Terrain(ChunkGenerator gen, RandomState rs, LevelHeightAccessor lh) {
         this.gen = gen; this.rs = rs; this.lh = lh;
@@ -49,7 +51,8 @@ public final class Terrain {
         Shape(NoiseGeneratorSettings s, RandomState rs) {
             NoiseSettings n = s.noiseSettings();
             min = n.minY(); max = n.minY() + n.height(); cell = n.getCellHeight();
-            fn = ThreadLocal.withInitial(() -> rs.router().finalDensity().mapAll(new DensityFunction.Visitor() {
+            NoiseRouter router = plain(rs.router());
+            fn = ThreadLocal.withInitial(() -> router.finalDensity().mapAll(new DensityFunction.Visitor() {
                 private final Map<DensityFunction, DensityFunction> seen = new HashMap<>();
                 private final RawCells cells = new RawCells();
                 @Override public DensityFunction apply(DensityFunction f) {
@@ -62,13 +65,23 @@ public final class Terrain {
             }));
         }
 
+        /** C2ME compila las fórmulas del terreno y ya no dejan cambiar sus cachés por otras; guarda aparte las originales. */
+        private static NoiseRouter plain(NoiseRouter r) {
+            try {
+                return r.getClass().getMethod("c2me$getOriginalNoiseRouter").invoke(r) instanceof NoiseRouter o ? o : r;
+            } catch (ReflectiveOperationException e) {
+                return r;
+            }
+        }
+
         private static double at(DensityFunction f, int x, int y, int z) { return f.compute(new DensityFunction.SinglePointContext(x, y, z)); }
 
         private static final int[] ABOVE = {2, 3, 5, 7, 10, 14};
 
-        int height(int x, int z, Integer hint) {
+        /** Empieza siempre a la misma altura: el resultado no puede depender de qué chunk se generó antes. */
+        int height(int x, int z) {
             DensityFunction f = fn.get();
-            int y = Math.floorDiv((hint == null ? 80 : hint) + cell, cell) * cell;
+            int y = Math.floorDiv(80, cell) * cell + cell;
             double d = at(f, x, y, z), up = d;
             // baja hasta encontrar suelo si se empezó en el aire
             if (d <= 0) while (d <= 0 && y > min + cell) { up = d; y -= cell; d = at(f, x, y, z); }
@@ -113,11 +126,22 @@ public final class Terrain {
         long k = Memo.key(gx, gz);
         Integer v = cache.get(k);
         if (v == null) {
-            v = shape == null ? gen.getBaseHeight(gx * STEP, gz * STEP, Heightmap.Types.OCEAN_FLOOR_WG, lh, rs) - 1 : shape.height(gx * STEP, gz * STEP, cache.get(Memo.key(gx - 1, gz)));
+            v = height(gx * STEP, gz * STEP);
             if (cache.size() > 400_000) cache.clear();
             cache.put(k, v);
         }
         return v;
+    }
+
+    private int height(int x, int z) {
+        Shape s = shape;
+        if (s != null) try {
+            return s.height(x, z);
+        } catch (RuntimeException | LinkageError e) {
+            shape = null;
+            FallenCities.LOG.warn("[FallenCities] Otro mod cambia el cálculo del terreno; se usará la altura lenta y planear ciudades tardará más", e);
+        }
+        return gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, lh, rs) - 1;
     }
 
     /** Nodo más cercano; barato y repetible. */
