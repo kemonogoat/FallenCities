@@ -173,6 +173,13 @@ final class World {
                     System.out.println("DEV " + k.getPath() + " media " + tot / 200.0 + " " + n);
                 }
             }
+            case "puerta" -> { // puerta salida k : salida k de la ciudad vista desde dentro, y la cuesta más fuerte de sus carreteras
+                int[] g = city.gates().get(Integer.parseInt(a[2]));
+                for (Road r : p.roadsNear(city.cx, city.cz, 64)) { int m = 0, tot = 0; for (int i = 10; i < r.n; i++) { int q = Math.abs(r.h2[i] - r.h2[i - 10]); m = Math.max(m, q); tot += q; } System.out.println("DEV carretera " + r.n + " bloques, cuesta max en 10: " + m / 2.0 + " media " + tot / 2.0 / r.n); }
+                run(s, new String[]{"gen", "" + (g[0] + g[3] * 30), "" + (g[1] + g[4] * 30), "5"});
+                double yw = Math.toDegrees(Math.atan2(-g[3], g[4]));
+                shotAt(l, a[1], g[0] - g[3] * 25 + .5, g[2] + 14, g[1] - g[4] * 25 + .5, yw, 14, 80, p);
+            }
             case "road" -> { // road salida que(bridge|tunnel|dirt|asphalt|lost|<tipo de parcela>) : primer tramo así cerca de la ciudad
                 for (int gx = -2; gx <= 2; gx++) for (int gz = -2; gz <= 2; gz++) for (Road r : p.roadsNear((int) (gx * p.spacing + p.spacing / 2), (int) (gz * p.spacing + p.spacing / 2), 200)) {
                     int at = -1; float ox = 0, oz = 0;

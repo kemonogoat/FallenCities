@@ -50,7 +50,7 @@ public final class Events {
     static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); TRAVEL.clear(); Trains.clear(); }
 
     /** Viaje pedido con /fallencities tp: primero se genera el destino, sin parar el servidor, y luego se salta. */
-    private record Trip(net.minecraft.world.level.ChunkPos to, int x, int z, long until) {}
+    private record Trip(net.minecraft.world.level.ChunkPos to, int x, int z, float yaw, long until) {}
 
     private static final java.util.Map<java.util.UUID, Trip> TRAVEL = new java.util.HashMap<>();
 
@@ -61,7 +61,7 @@ public final class Events {
             if (p == null || n > g.until) return true;
             l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, g.to, 3, new BlockPos(g.x, 0, g.z));
             for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) if (!l.hasChunk(g.to.x + i, g.to.z + j)) return false;
-            p.teleportTo(l, g.x + .5, l.getHeight(Heightmap.Types.MOTION_BLOCKING, g.x, g.z) + 1, g.z + .5, p.getYRot(), 0);
+            p.teleportTo(l, g.x + .5, l.getHeight(Heightmap.Types.MOTION_BLOCKING, g.x, g.z) + 1, g.z + .5, g.yaw, 0);
             return true;
         });
     }
@@ -150,7 +150,7 @@ public final class Events {
         if (go && s.getEntity() instanceof ServerPlayer pl) {
             // borde de la ciudad por el lado de la avenida principal
             int[] g = k.gates().get(0);
-            TRAVEL.put(pl.getUUID(), new Trip(new net.minecraft.world.level.ChunkPos(g[0] >> 4, g[1] >> 4), g[0], g[1], n + 1200));
+            TRAVEL.put(pl.getUUID(), new Trip(new net.minecraft.world.level.ChunkPos(g[0] >> 4, g[1] >> 4), g[0], g[1], (float) Math.toDegrees(Math.atan2(-(k.cx - g[0]), k.cz - g[1])), n + 1200));
         }
         String cmd = "/tp @s " + k.cx + " " + ((int) k.surf(k.cx, k.cz) + 3) + " " + k.cz;
         s.sendSuccess(() -> Component.translatable("fallencities.found", k.name, k.cx, k.cz, (int) Math.hypot(k.cx - at.getX(), k.cz - at.getZ())).withStyle(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, cmd)).withColor(ChatFormatting.GREEN)), false);

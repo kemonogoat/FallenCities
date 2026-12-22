@@ -115,11 +115,13 @@ public final class Road {
         double[] up = y.clone(), dn = y.clone();
         for (int i = 1; i < n; i++) { up[i] = Math.max(up[i], up[i - 1] - g); dn[i] = Math.min(dn[i], dn[i - 1] + g); }
         for (int i = n - 2; i >= 0; i--) { up[i] = Math.max(up[i], up[i + 1] - g); dn[i] = Math.min(dn[i], dn[i + 1] + g); }
+        // la salida de la ciudad también sube poco a poco: si hay un monte delante, se corta o se perfora
+        double e = Math.max(.2, Math.abs(ya - yb) / (double) Math.max(1, n - 1) + .02);
         h2 = new int[n]; mode = new byte[n]; quality = new byte[n];
         for (int i = 0; i < n; i++) {
             double v = (up[i] + dn[i]) / 2;
-            double lo = Math.max(ya - i * .5, yb - (n - 1 - i) * .5), hi = Math.min(ya + i * .5, yb + (n - 1 - i) * .5);
-            v = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
+            double lo = Math.max(ya - i * e, yb - (n - 1 - i) * e), hi = Math.min(ya + i * e, yb + (n - 1 - i) * e);
+            v = Math.max(lo, Math.min(hi, v));
             h2[i] = (int) Math.round(v * 2);
             mode[i] = v - raw[i] > 5 || raw[i] < t.sea - 1 ? City.BRIDGE : raw[i] - v > 9 ? City.TUNNEL : City.ROAD;
             // cuanto más lejos de las ciudades, peor
@@ -230,8 +232,10 @@ public final class Road {
             tx /= l; tz /= l;
             for (int q = Math.max(c.z0, pz - 6); q <= Math.min(c.z0 + Cols.N - 1, pz + 6); q++) for (int p = Math.max(c.x0, px - 6); p <= Math.min(c.x0 + Cols.N - 1, px + 6); p++) {
                 double ex = p - x[i], ez = q - z[i], d = ex * ex + ez * ez;
-                if (d > 5.4 * 5.4) continue;
                 int k = c.i(p, q);
+                // la carretera entra en el último cruce: ahí la acera no cierra el paso
+                if ((i == 0 || i == n - 1) && c.kind[k] == Cols.WALK && c.ref[k] instanceof City && Math.abs(ex * -tz + ez * tx) < 4.5 && Math.abs(ex * tx + ez * tz) < 4.5) { c.set(p, q, Cols.LANE, c.h2[k], -1, c.along[k], c.ref[k]); continue; }
+                if (d > 5.4 * 5.4) continue;
                 if (d >= best[k] || c.kind[k] != Cols.NONE && c.ref[k] != this) continue;
                 double lat = ex * -tz + ez * tx;
                 int la = (int) Math.round(lat);
