@@ -99,6 +99,7 @@ Requieren permisos de operador.
 | --- | --- |
 | `/fallencities locate` | Busca la ciudad más cercana. Al pulsar el mensaje se prepara el viaje a su centro |
 | `/fallencities tp` | Genera la entrada de esa ciudad y lleva allí; puede tardar unos segundos |
+| `/fallencities locate metropolis`, `/fallencities tp metropolis` | Lo mismo, pero solo con metrópolis |
 | `/fallencities info` | Datos de la ciudad actual: radio, edificios, estaciones de metro y tiempo de generación |
 
 ## Paquetes de edificios
@@ -131,7 +132,7 @@ Salen de los esquemas `.nbt` de `config/fallencities/vehicles/`. Esa carpeta emp
 - **Create Aeronautics** (incluye Simulated y Offroad) y **Sable**. Con las versiones probadas (1.3.3 y 2.0.7) hacen falta NeoForge 21.1.247 y Create 6.0.10, o posteriores.
 - Los que use cada esquema, por ejemplo Create: Copycats+, Create: Connected o Drive By Wire.
 
-Sable 2.0.7 no admite versiones de **Sodium** anteriores a la 0.8.14-beta.3: con una más antigua el juego no arranca. Si además usas **TaCZ**, con Sodium 0.8.15 hace falta la versión 1.2.0-hotfix2 o posterior.
+Sable 2.0.7 no admite versiones de **Sodium** anteriores a la 0.8.14-beta.3: con una más antigua el juego no arranca. Con Sodium 0.8.15 hacen falta **TaCZ** 1.2.0-hotfix2 y **Flerovium** 1.2.1, o posteriores, si los usas.
 
 Los mods solo de cliente, como Sodium, no van en un servidor dedicado: con Sodium no arranca.
 

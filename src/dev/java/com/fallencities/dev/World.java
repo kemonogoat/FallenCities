@@ -50,6 +50,23 @@ final class World {
                 }
                 System.out.println("DEV todo: " + cities + " ciudades, " + done.values().stream().mapToInt(x -> x).sum() + " edificios de " + done.size() + " tipos; fallos " + bad + "; propios " + new TreeMap<>(done).headMap("pack:") );
             }
+            case "sitios" -> { // sitios [n] [max]: reparto de metrópolis y pueblos, y cuánto se llena cada metrópolis según lo rugoso del sitio
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 6, max = a.length > 2 ? Integer.parseInt(a[2]) : 20, mega = 0, town = 0, none = 0;
+                var sc = com.fallencities.plan.WorldPlan.class.getDeclaredMethod("score", int.class, int.class, int.class); sc.setAccessible(true);
+                List<String> out = new java.util.ArrayList<>();
+                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+                    Site q = p.siteAt(i, j);
+                    if (q == null) { none++; continue; }
+                    if (!q.mega()) { town++; continue; }
+                    mega++;
+                    if (max-- <= 0) continue;
+                    City c = p.cityAt(q); long area = 0; double in = 0;
+                    for (Lot o : c.lots) area += (o.x1 - o.x0 + 1L) * (o.z1 - o.z0 + 1L);
+                    out.add(String.format("%.1f:%d%%(R%d,%d)", (double) sc.invoke(p, q.cx(), q.cz(), q.R()), Math.round(area * 100 / (Math.PI * q.R() * q.R())), q.R(), c.lots.size()));
+                }
+                java.util.Collections.sort(out, java.util.Comparator.comparingDouble(o -> Double.parseDouble(o.substring(0, o.indexOf(':')).replace(',', '.'))));
+                System.out.println("DEV sitios: metropolis " + mega + " pueblos " + town + " vacias " + none + " | " + String.join(" ", out));
+            }
             case "city" -> { // city x z : elige la más cercana
                 long t = System.nanoTime();
                 Site q = p.nearest(Integer.parseInt(a[1]), Integer.parseInt(a[2]), 5);

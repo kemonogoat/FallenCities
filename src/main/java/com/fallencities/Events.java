@@ -134,17 +134,17 @@ public final class Events {
     @SubscribeEvent
     static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("fallencities").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("locate").executes(c -> locate(c, false)))
-                .then(Commands.literal("tp").executes(c -> locate(c, true)))
+                .then(Commands.literal("locate").executes(c -> locate(c, false, false)).then(Commands.literal("metropolis").executes(c -> locate(c, false, true))))
+                .then(Commands.literal("tp").executes(c -> locate(c, true, false)).then(Commands.literal("metropolis").executes(c -> locate(c, true, true))))
                 .then(Commands.literal("info").executes(Events::info)));
     }
 
-    private static int locate(CommandContext<CommandSourceStack> c, boolean go) {
+    private static int locate(CommandContext<CommandSourceStack> c, boolean go, boolean mega) {
         CommandSourceStack s = c.getSource();
         ServerLevel l = s.getServer().overworld();
         WorldPlan p = WorldPlan.of(l);
         BlockPos at = BlockPos.containing(s.getPosition());
-        Site t = p == null ? null : p.nearest(at.getX(), at.getZ(), 4);
+        Site t = p == null ? null : p.nearest(at.getX(), at.getZ(), mega ? 7 : 4, mega);
         if (t == null) { s.sendFailure(Component.translatable("fallencities.none")); return 0; }
         City k = p.cityAt(t);
         if (go && s.getEntity() instanceof ServerPlayer pl) {

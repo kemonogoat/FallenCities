@@ -67,12 +67,12 @@ public final class WorldPlan {
             int want = big ? (int) (r.i(lo, hi) * (1 - q * .12)) : r.i(lo, hi), bx = 0, bz = 0;
             // las ciudades de celdas vecinas nunca se tocan
             double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing), best = 1e9;
-            for (int c = 0; c < 20; c++) {
+            for (int c = 0; c < 28; c++) {
                 int x = (int) ((gx + r.d(edge, 1 - edge)) * spacing), z = (int) ((gz + r.d(edge, 1 - edge)) * spacing);
                 double s = score(x, z, want);
                 if (s < best) { best = s; bx = x; bz = z; }
             }
-            if (best < (big ? 9 + q * 2 : 12)) return new Site(gx, gz, bx, bz, want, big, r.next());
+            if (best < (big ? 17 + q * 3 : 12)) return new Site(gx, gz, bx, bz, want, big, r.next());
             if (!mega && q > 0) break;
         }
         return null;
@@ -91,7 +91,7 @@ public final class WorldPlan {
         Arrays.sort(h, 0, n);
         double m = h[n / 2], s = 0;
         for (int i = 0; i < n; i++) s += Math.min(40, Math.abs(h[i] - m));
-        return s / n + (wet > n * .3 ? 100 : wet * 45.0 / n);
+        return s / n + (wet > n * .36 ? 100 : wet * 45.0 / n);
     }
 
     private City city(long k) {
@@ -169,7 +169,10 @@ public final class WorldPlan {
         return false;
     }
 
-    public Site nearest(int x, int z, int rings) {
+    public Site nearest(int x, int z, int rings) { return nearest(x, z, rings, false); }
+
+    /** mega: solo metrópolis. */
+    public Site nearest(int x, int z, int rings, boolean mega) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         Site best = null;
         double bd = 1e18;
@@ -177,7 +180,7 @@ public final class WorldPlan {
             for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) {
                 if (Math.max(Math.abs(i), Math.abs(j)) != q) continue;
                 Site s = siteAt(gx + i, gz + j);
-                if (s == null) continue;
+                if (s == null || mega && !s.mega()) continue;
                 double d = Math.hypot(x - s.cx(), z - s.cz());
                 if (d < bd) { bd = d; best = s; }
             }
