@@ -93,7 +93,7 @@ final class World {
                     double h = p.t.at(x, z), sh = Math.max(.35, Math.min(1.25, .75 + (h - p.t.at(x + 8, z + 8)) * .05));
                     int col = h < p.t.sea - 1 ? 0x3355aa : h > 130 ? 0xb0b0b0 : 0x6a9a50;
                     if (kd == Cols.LOT) { String ty = ((Lot) q.ref[k]).type; col = ty.equals("house") || ty.equals("cabin") ? 0xd9a066 : ty.equals("shop") ? 0xcc6655 : ty.equals("green") ? 0x88cc66 : List.of("office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning").contains(ty) ? 0x7777dd : 0xeedd44; if (x == ((Lot) q.ref[k]).x0 || z == ((Lot) q.ref[k]).z0) col = 0x222222; }
-                    else if (kd != 0) col = switch (kd) { case Cols.GREEN -> 0x44aa44; case Cols.WALK -> 0xbbbbbb; case Cols.BRIDGE -> 0xff44ff; case Cols.TUNNEL -> 0x00ffff; case Cols.RAIL -> 0xff3020; case Cols.TRESTLE -> 0xffaa00; case Cols.ROAD -> new int[]{0x202020, 0x404040, 0x8a7a60, 0xa07040, 0xc09060}[q.aux[k] >> 20]; default -> 0x333333; };
+                    else if (kd != 0) col = switch (kd) { case Cols.GREEN -> 0x44aa44; case Cols.LAWN -> 0x22ee44; case Cols.WALK -> 0xbbbbbb; case Cols.BRIDGE -> 0xff44ff; case Cols.TUNNEL -> 0x00ffff; case Cols.RAIL -> 0xff3020; case Cols.TRESTLE -> 0xffaa00; case Cols.ROAD -> new int[]{0x202020, 0x404040, 0x8a7a60, 0xa07040, 0xc09060}[q.aux[k] >> 20]; default -> 0x333333; };
                     int r = (int) Math.min(255, (col >> 16 & 255) * sh), g = (int) Math.min(255, (col >> 8 & 255) * sh), b = (int) Math.min(255, (col & 255) * sh);
                     im.setRGB(i, j, r << 16 | g << 8 | b);
                 }
