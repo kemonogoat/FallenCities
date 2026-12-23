@@ -134,14 +134,14 @@ public final class QuarryGen {
             {"coal_ore", "coal_ore", "coal_ore", "iron_ore", "iron_ore", "copper_ore", "copper_ore"},
             {"iron_ore", "iron_ore", "iron_ore", "copper_ore", "copper_ore", "coal_ore", "lapis_ore", "gold_ore", ZINC},
             {"gold_ore", "gold_ore", "redstone_ore", "redstone_ore", "lapis_ore", "lapis_ore", "iron_ore", ZINC},
-            {"diamond_ore", "diamond_ore", "gold_ore", "redstone_ore", "lapis_ore", "emerald_ore", ZINC, ZINC},
-            {"diamond_ore", "diamond_ore", "diamond_ore", "emerald_ore", "emerald_ore", "redstone_ore", "gold_ore", ZINC, ZINC}};
+            {"diamond_ore", "gold_ore", "gold_ore", "redstone_ore", "lapis_ore", "emerald_ore", "iron_ore", ZINC, ZINC},
+            {"diamond_ore", "diamond_ore", "emerald_ore", "redstone_ore", "redstone_ore", "gold_ore", "lapis_ore", ZINC, ZINC}};
 
     /** Mineral de esa posición, o null: vetas grandes y pintas sueltas, más juntas cuanto más abajo. */
     private BlockState ore(int x, int y, int z, double deep, boolean dark) {
         if (deep < .03) return null;
         double big = Noise.n3(seed ^ 5, x / 5.4, y / 3.3, z / 5.4), small = big > .5 ? 0 : Noise.n3(seed ^ 15, x / 2.6, y / 2.1, z / 2.6);
-        if (big < .735 - .085 * deep && small < .79 - .05 * deep) return null;
+        if (big < .7 - .055 * deep && small < .77 - .03 * deep) return null;
         int far = 13; // cada mineral ocupa su zona, con el borde ondulado
         double wx = x + Noise.n2(seed ^ 16, z / 6.0, y / 6.0) * 7, wz = z + Noise.n2(seed ^ 17, x / 6.0, y / 6.0) * 7;
         int cx = (int) Math.floor(wx / far), cy = Math.floorDiv(y, 8), cz = (int) Math.floor(wz / far);
