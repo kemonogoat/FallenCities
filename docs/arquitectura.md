@@ -202,6 +202,10 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 
 Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura; al dibujarlo solo ocupa aire, plantas u hojas.
 
+Un cable (`Wire`) empieza siempre bajo un aislador y cada columna se une con la anterior por un codo, de modo que nunca queda un trozo en el aire aunque lo corte el borde de un chunk. Si está roto, cuelga a plomo o cae en curva hasta el suelo. Lo que queda tirado (`Trail`) son tramos cortos que serpentean por el terreno, dos por vano como mucho. En un apoyo inclinado, el aislador y el cable se desplazan lo mismo que su cruceta.
+
+Los apoyos y las torres evitan las estaciones de tren y su vía con `WorldPlan.railBlocks`, que solo usa `Terminal`. No puede usar `Rail`: la vía depende de las carreteras y las dos se esperarían entre sí.
+
 `metal_girder` de Create no se gira bien con `BlockState.rotate`: pierde el eje. Por eso las vigas solo se usan al dibujar sobre el terreno, donde cada una se pide ya orientada, y no dentro de un `Vox`.
 
 ### Torres de comunicación
@@ -209,6 +213,8 @@ Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinad
 El mundo se divide en celdas de `torres_separacion` bloques, independientes de las de las ciudades. `Mast.spot` prueba 30 puntos y elige la loma que más destaca, a más de 260 bloques de toda ciudad. Solo mira el terreno. La torre se confirma después (`Mast.clear`), al generar un chunk cercano o con `/locate`: si una carretera pasa por encima, no se construye.
 
 `MastGen` allana el recinto con taludes, coloca `Masts.compound` y dibuja la torre. En las torres y los postes caídos, la altura pasa a ser distancia y **cada columna se apoya en su propio suelo**, así que nunca flotan ni se entierran aunque el terreno sea desigual.
+
+La celosía (`Masts.Art.lattice`) calcula el medio ancho de cada altura y de ahí salen las patas, las aspas y los aros. Las patas son macizas en lo ancho y finas en lo estrecho. La escalera sube pegada al alma central y atraviesa todas las plataformas.
 
 `Masts` dibuja sobre un `Pen`, y la misma torre sirve en el campo, en los solares de la ciudad (`telecom`, `radio`) y en las azoteas. `Arch.roof` pone antenas en los edificios propios y `Masts.roofs`, en los importados: solo donde hay 3 × 3 bloques macizos y llanos con el cielo despejado.
 

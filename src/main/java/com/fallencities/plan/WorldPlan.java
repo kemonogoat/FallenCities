@@ -318,6 +318,18 @@ public final class WorldPlan {
         return l == null ? List.of() : l;
     }
 
+    /** ¿Algo de radio m en (x,z) pisaría una estación de tren o su vía? Solo mira dónde están, sin planear ciudades ni carreteras. */
+    boolean railBlocks(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            Site s = siteAt(gx + i, gz + j);
+            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > s.R() * 1.3 + Terminal.MARK + m) continue;
+            Terminal h = terminalAt(gx + i, gz + j);
+            if (h != null && h.blocks(x, z, m)) return true;
+        }
+        return false;
+    }
+
     /** Para el hilo del servidor: solo estaciones ya calculadas. */
     public Rail railReady(int x, int z, int m) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
