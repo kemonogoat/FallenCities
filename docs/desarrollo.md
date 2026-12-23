@@ -116,6 +116,13 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `loot` | Tira cada tabla 200 veces: media de objetos y los que no son vanilla |
 | `mobs` | Crea uno de cada mob configurado y dice cuáles faltan |
 | `fmetro línea`, `train línea` | Mantiene cargada la primera estación; monta su tren y explica el fallo si lo hay. Entre ambas hace falta un `wait` |
+| `terminal [k]` | Va a la estación de superficie `k`, de cerca a lejos del origen, y dice su altura y su vía |
+| `rmap salida f lado paso`, `rgen f radio`, `rforce f0 f1 radio` | `map`, `gen` y `force` en coordenadas de esa estación |
+| `rshot salida f alto q giro cabeceo` | Vista desde ella. Giro 0 mira hacia fuera. Las curvas se marcan con raíles |
+| `rtrain`, `drive ticks sentido`, `trains` | Monta su tren, conduce todos los trenes (1 o -1) y dice dónde están |
+| `vias` | Coloca, monta y conduce cada modelo de tren en el metro. Una línea `TREN` por modelo |
+| `player x z [y]`, `rplayer f alto`, `cmd orden` | Pone un jugador de mentira y ejecuta una orden en su nombre |
+| `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |

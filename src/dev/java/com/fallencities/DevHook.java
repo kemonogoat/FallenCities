@@ -28,6 +28,8 @@ public class DevHook {
     public static int left, dir = 1;
 
     public static void drive() {
+        if (trial != null) trial.tick();
+        bait();
         if (wire != null) wire.outboundMessages().clear();
         if (left <= 0) return;
         left--;
@@ -46,6 +48,103 @@ public class DevHook {
             for (var c : t.carriages) { var p = c.getLeadingPoint().getPosition(t.graph); b.append(String.format(java.util.Locale.ROOT, " (%.0f %.0f %.0f)", p.x, p.y, p.z)); c.forEachPresentEntity(e -> b.append("+")); }
             System.out.println("DEV   tren " + t.name.getString() + " vel " + t.speed + " vagones " + t.carriages.size() + " dos sentidos " + t.doubleEnded + " descarrilado " + t.derailed + " en" + b);
         }
+    }
+
+    /**
+     * Prueba cada modelo en el tramo intacto de una línea de metro: lo coloca, lo monta y lo lleva a un extremo y al otro.
+     * Una línea "TREN ..." por modelo.
+     */
+    private static Trial trial;
+
+    public static void trial(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Metro m) { trial = new Trial(l, m); }
+
+    public static boolean busy() { return trial != null; }
+
+    private static final class Trial {
+        final net.minecraft.server.level.ServerLevel l;
+        final com.fallencities.plan.Metro m;
+        final java.util.List<String> names = new java.util.ArrayList<>(Models.cars().keySet());
+        final Trains.Stop stop;
+        int phase, n, still;
+        String name, note = "";
+        double lo, hi, start;
+
+        Trial(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Metro m) { this.l = l; this.m = m; stop = Trains.stop(m); names.add("propio"); }
+
+        private net.minecraft.core.BlockPos at(int u, int o, int y) { return m.alongX ? new net.minecraft.core.BlockPos(u, y, m.line + o) : new net.minecraft.core.BlockPos(m.line + o, y, u); }
+
+        private double u(com.simibubi.create.content.trains.entity.Train t) { var p = t.carriages.get(0).getLeadingPoint().getPosition(t.graph); return m.alongX ? p.x : p.z; }
+
+        void tick() {
+            var trains = com.simibubi.create.Create.RAILWAYS.trains;
+            n++;
+            if (phase == 0) {
+                if (n < 5) return;
+                for (var t : java.util.List.copyOf(trains.values())) com.simibubi.create.Create.RAILWAYS.removeTrain(t.id);
+                for (var e : java.util.List.copyOf((java.util.Collection<net.minecraft.world.entity.Entity>) (java.util.Collection<?>) l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(stop.at()).inflate(200), e -> e instanceof com.simibubi.create.content.contraptions.glue.SuperGlueEntity || e instanceof com.simibubi.create.content.contraptions.AbstractContraptionEntity))) e.discard();
+                int u0 = m.stations.get(0).u() + com.fallencities.gen.MetroGen.STOP + 1;
+                for (int u = u0 - 6; u < u0 + com.fallencities.gen.MetroGen.ROOM + 4; u++) for (int o = 1; o <= 5; o++) for (int y = 1; y <= 6; y++) if (Math.abs(o - 3) < 2 || y < 5) { var q = at(u, o, m.y + y); if (o < 5 || y > 0) l.setBlock(q, com.fallencities.build.B.AIR, 18); }
+                if (names.isEmpty()) { System.out.println("TREN fin"); trial = null; return; }
+                name = names.remove(0);
+                java.util.List<Models.Part> best = null;
+                for (int k = 0; k < 300; k++) { // la formación más larga que lleve ese modelo
+                    var f = Models.train(new com.fallencities.util.Rand(k * 77L + 5), com.fallencities.gen.MetroGen.ROOM, true, Models.own("red", true));
+                    if (f.stream().anyMatch(p -> p.car().name().startsWith(name)) && (best == null || f.size() > best.size())) best = f;
+                }
+                if (best == null && name.equals("propio")) { best = new java.util.ArrayList<>(); var c = Models.own("red", true); for (int i = 0; i < 3; i++) best.add(new Models.Part(c, i * 11 - 1)); }
+                if (best == null) { System.out.println("TREN " + name + ": sin formación con cabina"); n = 0; return; }
+                note = best.stream().map(p -> p.car().name().replaceAll("_.*", "") + (p.car().flipped() ? "<" : ">")).collect(java.util.stream.Collectors.joining("+")) + " ";
+                for (var p : best) {
+                    var c = p.car();
+                    var v = c.vox(m.alongX);
+                    int u = u0 + p.at(), h = c.wide() / 2, y0 = m.y + 1 - c.low();
+                    for (int x = 0; x < v.sx; x++) for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) {
+                        var b = v.get(x, y, z);
+                        if (b == null || b.isAir()) continue;
+                        var q = at(u + (m.alongX ? x : z), 3 - h + (m.alongX ? z : x), y0 + y);
+                        l.setBlock(q, b, 18);
+                        var t = v.tagAt(x, y, z);
+                        var be = l.getBlockEntity(q);
+                        if (t != null && be != null) be.loadWithComponents(t, l.registryAccess());
+                    }
+                    for (double[] g : Models.glue(c)) {
+                        var a = at(u, 3 - h, y0);
+                        double sx = m.alongX ? g[3] : g[5], sz = m.alongX ? g[5] : g[3];
+                        double x = a.getX() + (m.alongX ? g[0] : g[2]), y = a.getY() + g[1], z = a.getZ() + (m.alongX ? g[2] : g[0]);
+                        l.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(l, new net.minecraft.world.phys.AABB(x, y, z, x + sx, y + g[4], z + sz)));
+                    }
+                }
+                phase = 1; n = 0;
+            } else if (phase == 1) {
+                if (n < 30) return;
+                if (l.getBlockEntity(stop.at()) instanceof com.simibubi.create.content.trains.station.StationBlockEntity s) {
+                    if (s.getStation() == null) { if (n > 200) { say("la estación no encuentra su vía"); } return; }
+                    s.enterAssemblyMode(null); s.assemble(new java.util.UUID(0, 0));
+                    String err = "";
+                    try { var f = s.getClass().getDeclaredField("lastException"); f.setAccessible(true); var x = (com.simibubi.create.content.contraptions.AssemblyException) f.get(s); if (x != null) err = x.component.getString() + " " + x.getPosition(); } catch (Exception e) { err = e.toString(); }
+                    s.exitAssemblyMode();
+                    if (trains.isEmpty()) { if (n > 80 || !err.isEmpty()) say("NO SE MONTA " + err); return; }
+                    var t = trains.values().iterator().next();
+                    int blocks = 0;
+                    for (var c : t.carriages) { int[] k = {0}; c.forEachPresentEntity(e -> k[0] = e.getContraption().getBlocks().size()); blocks += k[0]; }
+                    note += t.carriages.size() + " vagones, " + blocks + " bloques, dos sentidos " + t.doubleEnded;
+                    lo = hi = start = u(t); phase = 2; n = 0; still = 0;
+                } else if (n > 60) say("sin estación en " + stop.at());
+            } else {
+                if (trains.isEmpty()) { say("desaparece al circular"); return; }
+                var t = trains.values().iterator().next();
+                if (t.derailed || t.graph == null) { say(note + " DESCARRILA en " + t.speed); return; }
+                left = 2; dir = phase == 2 ? 1 : -1;
+                double u = u(t);
+                lo = Math.min(lo, u); hi = Math.max(hi, u);
+                still = n > 40 && Math.abs(t.speed) < .01 ? still + 1 : 0;
+                if (still < 20 && n < 900) return;
+                note += String.format(java.util.Locale.ROOT, "; %s hasta %.0f", phase == 2 ? "ida" : "vuelta", u - start);
+                if (phase == 2) { phase = 3; n = 0; still = 0; } else say("BIEN");
+            }
+        }
+
+        private void say(String s) { System.out.println("TREN " + name + ": " + s + " | " + note); left = 0; phase = 0; n = 0; note = ""; }
     }
 
     /** Jugador de mentira, para lo que solo se genera cuando hay alguien cerca. */
@@ -75,5 +174,38 @@ public class DevHook {
             public boolean acceptsFailure() { return true; }
             public boolean shouldInformAdmins() { return false; }
         }), c);
+    }
+
+    /** Cuánto ha costado buscar y unir la vía, y si ya está unida. */
+    public static void link(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) {
+        System.out.printf(java.util.Locale.ROOT, "DEV enlace: %s; peor tick de búsqueda %.2f ms, de obra %.2f ms%n", RailLink.state(l, r), RailLink.worstHunt / 1e6, RailLink.worstJob / 1e6);
+        var g = com.simibubi.create.Create.RAILWAYS.trackNetworks;
+        System.out.println("DEV   redes " + g.size() + " con " + g.values().stream().map(o -> o.getNodes().size() + "").collect(java.util.stream.Collectors.joining(" ")) + " nodos");
+    }
+
+    /** Deja un cofre con un diamante en mitad de la primera ruta que se elija; después dice si sigue ahí. */
+    private static com.fallencities.plan.Rail trap;
+    private static net.minecraft.core.BlockPos chest;
+
+    public static void chest(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) {
+        if (trap == null) { trap = r; return; }
+        System.out.println("DEV cofre " + (chest == null ? "sin poner" : chest.toShortString() + " " + l.getBlockState(chest) + " diamantes " + (l.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c ? c.getItem(0).getCount() : -1)));
+    }
+
+    private static void bait() {
+        if (trap == null || chest != null) return;
+        var at = RailLink.halfway(trap);
+        if (at == null) return;
+        var l = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().overworld();
+        chest = at;
+        l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        ((net.minecraft.world.level.block.entity.ChestBlockEntity) l.getBlockEntity(at)).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+        System.out.println("DEV cofre puesto en " + at.toShortString());
+    }
+
+    /** Tiempo de la búsqueda antigua, de una vez en el hilo del servidor (solo si está su clase). */
+    public static void old(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) throws Exception {
+        var m = Class.forName("com.fallencities.OldLink").getDeclaredMethod("search", net.minecraft.server.level.ServerLevel.class, com.fallencities.plan.Rail.class);
+        for (int i = 0; i < 3; i++) { long t = System.nanoTime(); Object o = m.invoke(null, l, r); System.out.printf("DEV búsqueda antigua %.1f ms, %s%n", (System.nanoTime() - t) / 1e6, o == null ? "sin ruta" : "con ruta"); }
     }
 }
