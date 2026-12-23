@@ -246,6 +246,7 @@ public final class Arch {
     void roof(int x0, int z0, int x1, int z1, int y) {
         int w = x1 - x0, d = z1 - z0;
         if (w < 5 || d < 5) return;
+        Masts.roof(v, r.fork(0xA27), x0, z0, x1, z1, y); // antes que lo demás: las antenas necesitan sitio
         int n = 2 + w * d / 70;
         for (int i = 0; i < n; i++) {
             int x = r.i(x0 + 1, x1 - 3), z = r.i(z0 + 1, z1 - 3);

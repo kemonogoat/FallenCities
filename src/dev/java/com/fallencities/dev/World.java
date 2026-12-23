@@ -119,7 +119,7 @@ final class World {
                 ImageIO.write(im, "png", new File(a[1]));
             }
             case "gen" -> { // gen x z radio(chunks)
-                int cx = co(a[1], city.cx) >> 4, cz = co(a[2], city.cz) >> 4, r = Integer.parseInt(a[3]), n = 0;
+                int cx = co(a[1], city == null ? 0 : city.cx) >> 4, cz = co(a[2], city == null ? 0 : city.cz) >> 4, r = Integer.parseInt(a[3]), n = 0;
                 long t = System.nanoTime();
                 l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.START, new net.minecraft.world.level.ChunkPos(cx, cz), r + 1, net.minecraft.util.Unit.INSTANCE);
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { C.put(com.fallencities.util.Memo.key(cx + x, cz + z), l.getChunk(cx + x, cz + z)); n++; }
@@ -130,6 +130,38 @@ final class World {
                 for (LevelChunk c : C.values()) for (var e : c.getAllStarts().entrySet()) if (e.getValue().isValid()) st.merge(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(e.getKey()) + (p.reserved(c.getPos().x, c.getPos().z) ? " EN CIUDAD" : ""), 1, Integer::sum);
                 System.out.println("DEV estructuras " + st);
                 System.out.println("DEV " + n + " chunks en " + d + " ms = " + d / n + " ms/chunk; memoria " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576 + " MB");
+            }
+            case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
+            case "olvida" -> C.clear();
+            case "codo", "cuesta" -> { // codo|cuesta salida k : k-ésimo codo en curva de la ciudad, o k-ésima calle con más desnivel
+                java.util.function.Function<String, byte[][]> f = o -> { try { var q = City.class.getDeclaredField(o); q.setAccessible(true); return (byte[][]) q.get(city); } catch (Exception e) { throw new RuntimeException(e); } };
+                byte[][] b = f.apply("bend"), v = f.apply("v"), h = f.apply("h");
+                List<int[]> at = new ArrayList<>(); int turns = 0;
+                for (int i = 0; i < b.length; i++) for (int j = 0; j < b[0].length; j++) {
+                    int x = city.centerX(i), z = city.centerZ(j), y = city.nodeY(i, j);
+                    if (b[i][j] != 0) { turns++; if (a[0].equals("codo")) at.add(new int[]{0, x, z, y, 0}); }
+                    if (a[0].equals("codo")) continue;
+                    if (j < v[i].length && v[i][j] == City.ROAD) at.add(new int[]{Math.abs(city.nodeY(i, j + 1) - y), x, (z + city.centerZ(j + 1)) / 2, (y + city.nodeY(i, j + 1)) / 2, 0});
+                    if (i < h.length && h[i][j] == City.ROAD) at.add(new int[]{Math.abs(city.nodeY(i + 1, j) - y), (x + city.centerX(i + 1)) / 2, z, (y + city.nodeY(i + 1, j)) / 2, 1});
+                }
+                at.sort(Comparator.comparingInt(o -> -o[0]));
+                int[] o = at.get(Integer.parseInt(a[2]) % at.size());
+                System.out.println("DEV " + a[0] + " " + Arrays.toString(o) + " codos " + turns);
+                run(s, new String[]{"gen", "" + o[1], "" + o[2], "3"});
+                if (a[0].equals("codo")) shotAt(l, a[1], o[1] - 15.5, o[3] + 26, o[2] - 15.5, -45, 48, 70, p);
+                else if (o[4] == 0) shotAt(l, a[1], o[1] - 2.5, o[3] + 7, o[2] - 26, 0, 14, 75, p); else shotAt(l, a[1], o[1] - 26, o[3] + 7, o[2] + 2.5, -90, 14, 75, p);
+            }
+            case "curva" -> { // curva salida k : k-ésima curva más cerrada de las carreteras de la ciudad, y radio mínimo de todas
+                List<double[]> at = new ArrayList<>();
+                for (Road r : p.roadsNear(city.cx, city.cz, 64)) for (int i = 24; i < r.n - 24; i += 12) {
+                    double q = Math.atan2(r.z[i] - r.z[i - 6], r.x[i] - r.x[i - 6]), e = Math.atan2(r.z[i + 6] - r.z[i], r.x[i + 6] - r.x[i]), g = Math.abs(Math.IEEEremainder(e - q, 2 * Math.PI));
+                    at.add(new double[]{g < 1e-4 ? 9999 : 6 / g, r.x[i], r.z[i], r.h2[i] / 2.0, r.quality[i]});
+                }
+                at.sort(Comparator.comparingDouble(o -> o[0]));
+                double[] o = at.get(Integer.parseInt(a[2]));
+                System.out.println("DEV curva radio " + at.get(0)[0] + " esta " + Arrays.toString(o));
+                run(s, new String[]{"gen", "" + (int) o[1], "" + (int) o[2], "4"});
+                shotAt(l, a[1], o[1] - 22, o[3] + 34, o[2] - 22, -45, 48, 75, p);
             }
             case "shot" -> { // shot salida x y z yaw pitch fov  (y con ~ = sobre el suelo)
                 int x = co(a[2], city.cx), z = co(a[4], city.cz);
@@ -143,12 +175,7 @@ final class World {
                 shotAt(l, a[1] + "_b.png", g[0] - 5, g[4] + 3.2, g[1] - 5, -20, 2, 85, p);
                 C.clear();
             }
-            case "metro" -> { // metro salida linea estacion : tres vistas de la estación
-                Metro m = city.metro.get(Integer.parseInt(a[2])); Metro.Station st = m.stations.get(Integer.parseInt(a[3]));
-                int u = st.u();
-                if (m.alongX) { run(s, new String[]{"gen", "" + u, "" + m.line, "2"}); shotAt(l, a[1] + "_a.png", u + 20, m.y + 5.5, m.line + 10, 90, 8, 80, p); shotAt(l, a[1] + "_b.png", u + 5, m.y + 5.2, m.line + 9, 130, 12, 85, p); shotAt(l, a[1] + "_c.png", u + 8, st.works() ? m.city.surf(u, m.line) + 9 : m.city.surf(u, m.line) + 9, m.line + 1, -40, 35, 80, p); }
-                else { run(s, new String[]{"gen", "" + m.line, "" + u, "2"}); shotAt(l, a[1] + "_a.png", m.line + 10, m.y + 5.5, u + 20, 180, 8, 80, p); shotAt(l, a[1] + "_b.png", m.line + 9, m.y + 5.2, u + 5, 140, 12, 85, p); shotAt(l, a[1] + "_c.png", m.line + 1, m.city.surf(m.line, u) + 9, u + 8, -40, 35, 80, p); }
-            }
+            case "metro" -> Tube.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
             }
@@ -272,6 +299,36 @@ final class World {
                     }
                     System.out.println("DEV mobs" + sb);
                 }
+            }
+            case "torre" -> { // torre salida MODELO|x,z : torre remota (la primera de ese modelo), de lejos, de cerca, desde arriba, y si la escalera llega
+                Mast m = null; Map<String, Integer> n = new TreeMap<>();
+                int R = a.length > 3 ? Integer.parseInt(a[3]) : 3; for (int i = -R; i <= R; i++) for (int j = -R; j <= R; j++) { if (m != null && a.length < 4) break; Mast o = p.spotAt(i, j); if (o == null) { n.merge("vacias", 1, Integer::sum); continue; } n.merge(o.kind.name(), 1, Integer::sum); if (m == null && o.kind.name().equals(a[2]) && p.mastAt(i, j) != null) m = o; }
+                System.out.println("DEV torres " + n);
+                if (m == null) return;
+                System.out.println("DEV torre " + m.kind + " en " + m.x() + " " + m.g() + " " + m.z() + " alto " + m.h() + " cae " + m.fx + "," + m.fz + " llegada " + m.arrival());
+                C.clear(); boolean down = m.kind.name().matches("FALLEN|SNAPPED"); int cx = m.x() + (down ? m.fx * 32 : 0), cz = m.z() + (down ? m.fz * 32 : 0);
+                run(s, new String[]{"gen", "" + cx, "" + cz, down ? "6" : "5"});
+                shotAt(l, a[1] + "_a.png", cx - 52, m.g() + 34, cz - 60, -40, 8, 75, p);
+                shotAt(l, a[1] + "_b.png", m.arrival().getX() + .5, m.g() + 2.7, m.arrival().getZ() + .5, m.front.getOpposite().toYRot() + 8, -22, 95, p);
+                shotAt(l, a[1] + "_c.png", cx + .5, m.g() + (down ? 85 : 110), cz + .5, 0, 89.9, down ? 75 : 45, p);
+                int top = 0, hole = 0; for (int y = 1; y < m.h(); y++) for (int b = 1; b <= 2; b++) if (l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).is(net.minecraft.world.level.block.Blocks.LADDER)) { if (y != top + 1) hole++; top = y; if (!l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).canSurvive(l, new BlockPos(m.x(), m.g() + y, m.z() - b))) hole += 100; break; }
+                System.out.println("DEV escalera hasta " + top + " de " + m.h() + ", cortes " + hole);
+            }
+            case "tendido" -> { // tendido salida MODELO ESTADO [k] [via] : apoyo k de ese modelo y estado junto a una carretera cercana o a la vía de la última estación
+                int k = a.length > 4 ? Integer.parseInt(a[4]) : 0; Map<String, Integer> n = new TreeMap<>(); PowerLine.Support f = null; PowerLine line = null;
+                Set<Road> rs = new LinkedHashSet<>();
+                for (int gx = -1; gx <= 0; gx++) for (int gz = -1; gz <= 0; gz++) { Site o = p.siteAt(gx, gz); if (o != null) rs.addAll(p.roadsNear(o.cx() + o.R() + 200, o.cz(), 0)); }
+                List<PowerLine> ls = new ArrayList<>();
+                if (a.length > 5) ls.add(rail.power); else for (Road r : rs) ls.add(r.power);
+                for (PowerLine r : ls) if (r != null) for (PowerLine.Support o : r.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r; } }
+                System.out.println("DEV tendido " + ls.size() + " lineas " + n);
+                if (f == null) return;
+                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size());
+                C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "5"});
+                double yw = f.alongX() ? 65 : 155, w = Math.toRadians(yw);
+                shotAt(l, a[1] + "_a.png", f.x() + Math.sin(w) * 46, f.g() + 24, f.z() - Math.cos(w) * 46, yw, 8, 75, p);
+                double bx = f.x() + Math.sin(w + .5) * 24, bz = f.z() - Math.cos(w + .5) * 24; shotAt(l, a[1] + "_b.png", bx, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) bx, (int) bz) + 2, bz, yw + 29, -12, 90, p);
+                shotAt(l, a[1] + "_c.png", f.x() + .5, f.g() + 80, f.z() + .5, 0, 89.9, 60, p);
             }
             case "at" -> System.out.println("DEV bloque " + l.getBlockState(new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]))));
             default -> System.out.println("DEV orden desconocida " + a[0]);

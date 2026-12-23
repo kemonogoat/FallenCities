@@ -25,8 +25,8 @@ public final class Lot {
 
     public boolean has(int x, int z) { return x >= x0 && x <= x1 && z >= z0 && z <= z1; }
 
-    /** Solar sin edificio: se deja el terreno llano y verde. */
-    public boolean empty() { return type.equals("green"); }
+    /** Solar sin edificio: se deja el terreno llano y verde. La plazoleta de una boca de metro la dibuja MetroStation. */
+    public boolean empty() { return type.equals("green") || type.equals("metro"); }
 
     /** Edificio ya girado. Se guarda mientras haya memoria, porque lo piden varios chunks seguidos. */
     public Vox vox() {

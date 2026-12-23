@@ -164,7 +164,7 @@ public final class Pack {
         } catch (Exception e) { FallenCities.LOG.error("[FallenCities] edificio ilegible {}", name, e); return new Vox(1, 1, 1, 0); }
         fill(v, r, name, loot);
         boolean open = it.use.containsKey("park") || it.use.containsKey("wild");
-        if (!open) hurt(v, r, decay);
+        if (!open) { hurt(v, r, decay); v = Masts.roofs(v, r.fork(0xA27)); }
         Finish.weather(v, r, .3 + decay * .55);
         if (!open) Finish.overgrow(v, r, (.4 + decay * .75) * FCConfig.GREEN.get(), th);
         Finish.connect(v);

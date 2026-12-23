@@ -50,7 +50,7 @@ final class Trains extends SavedData {
         for (ServerPlayer p : l.players()) {
             BlockPos at = p.blockPosition();
             City c = plan.cityReady(at.getX(), at.getZ(), 0);
-            if (c != null) for (Metro m : c.metro) if (pos(m).distManhattan(at) <= 112) near.putIfAbsent(pos(m), () -> wake(l, stop(m)));
+            if (c != null) for (Metro m : c.metro) if (!m.stations.isEmpty() && m.stations.get(0).works() && pos(m).distManhattan(at) <= 112) near.putIfAbsent(pos(m), () -> wake(l, stop(m)));
             Rail r = plan.railReady(at.getX(), at.getZ(), 64);
             if (r != null && r.stop().distManhattan(at) <= 160) near.putIfAbsent(r.stop(), () -> wake(l, stop(r)));
         }
@@ -66,10 +66,7 @@ final class Trains extends SavedData {
 
     static Stop stop(Metro m) {
         List<ChunkPos> l = new ArrayList<>();
-        for (int c = m.first() - 3 >> 4; c <= m.last() + 3 >> 4; c++) for (int o = -4; o <= 4; o += 8) {
-            ChunkPos p = m.alongX ? new ChunkPos(c, m.line + o >> 4) : new ChunkPos(m.line + o >> 4, c);
-            if (!l.contains(p)) l.add(p);
-        }
+        for (long[] c : m.rails) l.add(new ChunkPos((int) c[0], (int) c[1])); // también los de la curva, si la vía gira
         int u = m.stations.get(0).u();
         List<BlockPos> t = new ArrayList<>();
         for (int o = -3; o <= 3; o += 6) t.add(m.alongX ? new BlockPos(u, m.y, m.line + o) : new BlockPos(m.line + o, m.y, u));

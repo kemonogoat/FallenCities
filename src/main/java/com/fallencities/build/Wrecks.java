@@ -44,10 +44,10 @@ public final class Wrecks {
             v.set(x, 2, z, r.chance(.22) ? B.AIR : z == 2 || x != 1 ? B.s(glass) : B.s(p[0]));
         }
         for (int z = 2; z <= 4; z++) for (int x = 0; x < 3; x++) if (!v.empty(x, 2, z) || x == 1) if (r.chance(.93)) v.set(x, 3, z, kind == 4 ? "black_carpet" : p[2]);
+        for (int z = 2; z <= 4; z++) if (v.empty(0, 3, z) && v.empty(2, 3, z) && !v.solid(1, 2, z)) v.set(1, 3, z, B.AIR); // sin ventanillas a los lados no hay techo
         if (kind == 1 || kind == 2) { v.set(0, 3, 3, "redstone_lamp"); v.set(2, 3, 3, kind == 1 ? "lapis_block" : "redstone_block"); }
         if (kind == 3) v.set(1, 3, 3, "yellow_wool");
         if (r.chance(.45)) new Rooms(v, r).loot(1, 1, 4, kind == 1 ? "police" : kind == 2 ? "medicine" : "vehicle", Direction.SOUTH);
-        if (r.chance(.3)) v.set(r.i(3), 3, 1, r.pick("moss_carpet", "vine[south=true]", "air"));
         return v;
     }
 

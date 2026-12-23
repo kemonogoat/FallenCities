@@ -2,7 +2,7 @@ package com.fallencities.plan;
 
 /** Ventana de columnas alrededor de un chunk: qué hay planeado en cada (x,z). */
 public final class Cols {
-    public static final int M = 14, N = 16 + 2 * M;
+    public static final int M = 18, N = 16 + 2 * M;
     public static final byte NONE = 0, LANE = 1, WALK = 2, LOT = 3, GREEN = 4, BRIDGE = 5, TUNNEL = 6, ROAD = 7, MEDIAN = 8, PLAZA = 9, RAIL = 10, TRESTLE = 11;
     public final int x0, z0;
     public final byte[] kind = new byte[N * N];

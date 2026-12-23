@@ -83,6 +83,10 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `map salida x z lado paso` | Plano de calles y parcelas |
 | `wmap salida lado` | Relieve, ciudades y carreteras de una zona grande |
 | `gen x z radio` | Genera chunks reales. Da tiempos, memoria y estructuras coladas en la ciudad |
+| `apoyo [detalle]` | Recorre lo generado con `gen` (y con las órdenes que generan) y cuenta, en calles y carreteras, bloques sobre una losa baja, bloques en el aire, muros y rejas mal unidos y escalones de bloque entero. En las parcelas separa edificios propios y de paquetes. Con cualquier argumento da ejemplos con coordenadas. Debe quedar cerca de cero |
+| `olvida` | Suelta los chunks generados: la siguiente vista o cuenta empieza de nuevo |
+| `codo salida k`, `cuesta salida k` | Genera y dibuja la calle en curva número `k`, o la calle número `k` por desnivel |
+| `curva salida k` | Curva número `k` de las carreteras de la ciudad, de más cerrada a más abierta, con su radio |
 | `shot salida x y z yaw pitch [fov]` | Vista de lo generado. `~N` en `y` cuenta desde la calle |
 | `zone salida distrito k [altura]` | Genera y dibuja una manzana: `CORE`, `CITY`, `SHOP`, `HOME`, `IND`, o `EDGE` para las más alejadas |
 | `lot salida tipo` | Genera y dibuja la primera parcela de ese tipo |
@@ -91,6 +95,8 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
+| `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`) y hasta dónde llega su escalera |
+| `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`) y recuento de todos |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
 | `at x y z` | Bloque en esa posición |
 

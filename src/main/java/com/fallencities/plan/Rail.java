@@ -41,6 +41,8 @@ public final class Rail {
     private float[] px = new float[512], pz = new float[512], py = new float[512];
     private int n;
     private final Terrain terrain;
+    /** Tendido eléctrico a un lado de la vía; null si está desactivado o la vía es muy corta. */
+    public final PowerLine power;
     private final Map<Long, int[]> bucket = new HashMap<>();
 
     Rail(WorldPlan w, Terminal h, City c) {
@@ -67,6 +69,7 @@ public final class Rail {
             else curve(f, q0, y[i], f + Terminal.CELL, q1, y[i + 1]);
         }
         index();
+        power = com.fallencities.FCConfig.POWER.get() && cells > 2 ? PowerLine.of(this, w) : null;
     }
 
     /** Altura del suelo natural, ya desplazado por la ciudad. */
