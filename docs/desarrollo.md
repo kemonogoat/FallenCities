@@ -327,7 +327,7 @@ Añadir o quitar vehículos cambia el plano, así que conviene hacerlo antes de 
    - `usos` son distritos con peso, por ejemplo `shop:7,wild:3`. Valen `core`, `city`, `shop`, `home`, `ind`, `army`, `park` y `wild` (carretera).
    - `botin` es una tabla de loot.
    - En Java se puede añadir una zona que borrar: `x0,z0,x1,z1,y`. En Bedrock hace falta `suelo=Y` y son opcionales `techo=Y` y `mella=lado`.
-   - `bake_java.py` admite `suelo=Y`, `techo=Y`, `sotano=N`, `borrar=x0,z0,x1,z1,y`, `arboles=no` y `tierra=no`. La parcela mide lo mismo que el recorte (16 como mínimo).
+   - `bake_java.py` admite `suelo=Y`, `techo=Y`, `sotano=N`, `borrar=x0,z0,x1,z1,y`, `arboles=no`, `tierra=no` y `lana=no` (cambia la lana de marcar por materiales de obra). La parcela mide lo mismo que el recorte (16 como mínimo).
    - Ejemplos: `tools/pack/meikarta.txt`, `mcza.txt`, `phobos.txt` y `bedrock.txt`.
 2. **Repaso** con `mapa laminas` antes de recortar y con `arregla` después.
 3. **Prueba**: copia el zip en `config/fallencities/packs/` de la carpeta de ejecución y usa `packs`, `cat` y `walk pack:<nombre> 16 16 1 3`.
