@@ -83,6 +83,29 @@ final class Tube {
                 see(l, p, a[2] + "_d.png", m, b.f2() + b.fw() / 2, sd * 1, t.at().hall + 2.7, b.f2() + b.fw() / 2, sd * 16, t.at().hall + 5, 85);
                 see(l, p, a[2] + "_e.png", m, f, sd * 22.5, b.n() - b.n1() + 2.7, f, sd * 10, n, 85);
             }
+            case "bocas" -> { // metro bocas salida [estilos] : una boca de cada estilo, desde la acera de enfrente y desde la propia
+                for (int st = 0; st < 4; st++) for (int k = 0; k < all().size(); k++) {
+                    Metro m = (Metro) all().get(k)[0]; Metro.Station t = (Metro.Station) all().get(k)[1]; Halt.Mouth b = t.at().mouths.get(0);
+                    if (b.style() != st || a.length > 3 && !a[3].contains("" + st)) continue;
+                    int sd = b.side(); double f = b.f1() + b.fw() / 2.0 - .5, n = b.n() + 1.5;
+                    gen(s, m, b.u0() + b.w() / 2, 3);
+                    see(l, p, a[2] + st + "_a.png", m, f + 4, sd * -4.5, n + 1.7, f + 1, sd * 14, n + 1.6, 75);
+                    see(l, p, a[2] + st + "_b.png", m, f - 7, sd * 7.5, n + 1.7, f + 3, sd * 15, n + 1, 85);
+                    break;
+                }
+            }
+            case "roto" -> { // metro roto salida : derrumbe a la salida de una estación, desde el andén y de cerca
+                int no = a.length > 3 ? Integer.parseInt(a[3]) : 0;
+                for (Object[] q : all()) for (int e = -1; e <= 1; e += 2) {
+                    Metro m = (Metro) q[0]; Metro.Station t = (Metro.Station) q[1]; int u = t.u() + e * (Metro.HALF + 13);
+                    if (m.intact(u) || u - 16 < m.u0 || u + 16 > m.u1 || !com.fallencities.gen.MetroProbe.cave(m, u) || no-- > 0) continue;
+                    gen(s, m, u, 4);
+                    see(l, p, a[2] + "_a.png", m, t.u() + e * 12, 8, m.y + 4.7, u, -1, m.y + 2.5, 70);
+                    see(l, p, a[2] + "_b.png", m, t.u() + e * 34, 1, m.y + 3, u + e * 4, -1, m.y + 3, 85);
+                    see(l, p, a[2] + "_c.png", m, u + e * 13, 2, m.y + 2.7, u - e * 6, -1, m.y + 4, 90);
+                    return;
+                }
+            }
             case "tunel" -> { // metro tunel salida tramo u [fov]
                 Metro m = legs().get(Integer.parseInt(a[3])); int u = Integer.parseInt(a[4]);
                 gen(s, m, u, 3);
