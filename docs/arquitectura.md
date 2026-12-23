@@ -191,6 +191,31 @@ La vía se elige una vez, al crear el plano, porque mezclarlas daría ciudades d
 
 El plano usa esa altura estimada. Al construir, `CityGen` mide la real del chunk.
 
+## Trenes de fuera de la ciudad
+
+Cada metrópolis tiene en su borde una estación de cuatro andenes (`plan/Rail`) con una vía que sale hacia el campo. Con [Infinite Railways](https://modrinth.com/mod/create-infinite-railways) o [Railways Untold](https://modrinth.com/project/R7r9n6Wu) esa vía se une a su red. Son opcionales: el mod no depende de ellos ni usa sus clases.
+
+### Cómo eligen esos mods sus paradas
+
+Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Untold 1.2.2 y 1.2.4.2 (RU, id `railwaysuntold`), mirando sus datos y su comportamiento. Su código es cerrado y no se copia nada de él.
+
+- **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`. IR usa la misma lista.
+- **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Preguntan `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simulan la estructura sin generarla y toman su caja como «el pueblo».
+- **Ponen su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que les conviene. No hay forma de decirles que usen una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación nuestra saldría también en las aldeas.
+- **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo miran conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la verían.
+- **Aldeas fantasma.** Predicen las aldeas con las cuentas de Minecraft, así que contarían también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
+- **Versiones.** IR 0.3.1 exige RU 1.2.2: con la 1.2.4.2 el servidor no arranca (fallo entre ellos, también sin Fallen Cities). RU 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
+
+### Qué se hace
+
+1. La estación, su playa de vías y la vía de salida son del plano: siempre iguales, haya o no esos mods.
+2. `fallencities:train_station` es una estructura vacía y pequeña al final de esa vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
+3. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+4. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
+5. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques: vale para cualquier vía de Create, venga del mod que venga o la ponga un jugador.
+
+Los conjuntos de 2 y 3 solo se cargan si está `railwaysuntold` (`neoforge:conditions`).
+
 ## Mixins
 
 | Mixin | Qué hace | Por qué |
