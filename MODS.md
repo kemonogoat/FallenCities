@@ -1,6 +1,6 @@
 # Lista de mods
 
-Mods para jugar con todo el contenido de Fallen Cities 2.0.0, solo o en un servidor. Son las versiones instaladas y probadas en Minecraft 1.21.1 con **NeoForge 21.1.265**.
+Mods para jugar con todo el contenido de Fallen Cities 2.1.0, solo o en un servidor. Son las versiones instaladas y probadas en Minecraft 1.21.1 con **NeoForge 21.1.265**.
 
 **Dónde va cada uno:** los de las tablas 1 a 4 van en el servidor y en todos los jugadores, con la misma versión. Los de la tabla 5 van solo en los jugadores.
 
@@ -10,7 +10,7 @@ Sin ellos el juego no arranca.
 
 | Mod | Versión |
 | --- | --- |
-| Fallen Cities | 2.0.0 |
+| Fallen Cities | 2.1.0 |
 | [Create](https://modrinth.com/mod/create) | 6.0.10 |
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1.3 |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0.3 |
@@ -32,6 +32,20 @@ Para que aparezcan los ocho y se puedan conducir. Si falta alguno, desaparecen l
 | [Ritchie's Projectile Library](https://modrinth.com/mod/rpl) | 2.1.2 | Lo pide Create Big Cannons |
 
 Además hacen falta los esquemas `.nbt` en `config/fallencities/vehicles/`, **solo en el servidor** o en tu juego si juegas solo. El mod no los incluye.
+
+### Trenes y estación
+
+Opcionales. Sin ellos, el metro usa los vagones propios del mod y la estación de superficie es más sencilla.
+
+| Mod | Versión | Para qué |
+| --- | --- | --- |
+| [Steam 'n' Rails](https://modrinth.com/mod/create-steam-n-rails-1.21.1) | 0.3.0-beta.2 | Bogies y chapa de los trenes. A la 0.2.1 le faltan piezas |
+| [FramedBlocks](https://modrinth.com/mod/framedblocks) | 10.6.3 | Estación de cuatro andenes |
+| Create: Copycats+ | el de arriba | Carrocería de los trenes |
+| [Create: Infinite Railways](https://modrinth.com/mod/create-infinite-railways) | 0.3.1 | Trenes que llegan de fuera de la ciudad. Necesita el siguiente |
+| [Railways Untold](https://modrinth.com/project/R7r9n6Wu) | **1.2.2** | Con una versión posterior, Infinite Railways 0.3.1 no arranca |
+
+Los esquemas van en `config/fallencities/trains/` y `config/fallencities/stations/`, también solo en el servidor. El mod no los incluye.
 
 ## 3. Zombies, supervivencia y armas
 

@@ -24,13 +24,19 @@ public final class WorldPlan {
     private final Memo<Site> sites = new Memo<>(this::site);
     private final Memo<City> cities = new Memo<>(this::city);
     private final Memo<Road> roads = new Memo<>(this::road);
+    private final Memo<Terminal> terminals = new Memo<>(k -> { Site s = this.sites.get(k); return s == null ? null : Terminal.find(this, s); });
+    private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
+    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) ? m : null; });
+    /** Primera altura en la que ya no se puede construir. */
+    public final int roof;
 
     private WorldPlan(ServerLevel l) {
         gen = l.getChunkSource().getGenerator();
         seed = l.getSeed() ^ 0xFA11E4C171E5L;
         t = new Terrain(gen, l.getChunkSource().randomState(), l);
         spacing = FCConfig.SPACING.get();
+        roof = l.getMaxBuildHeight();
     }
 
     /** Plan del mundo superior si este generador es el suyo; null en otras dimensiones. */
@@ -49,6 +55,24 @@ public final class WorldPlan {
     }
 
     public static WorldPlan of(ServerLevel l) { return of(l.getChunkSource().getGenerator()); }
+
+    /** El del mundo superior en marcha, o null si aún no lo hay. */
+    public static WorldPlan current() {
+        WorldPlan p = cur;
+        if (p != null) return p;
+        MinecraftServer s = ServerLifecycleHooks.getCurrentServer();
+        ServerLevel l = s == null ? null : s.overworld();
+        return l == null ? null : of(l);
+    }
+
+    /** Plan al que pertenece ese reparto de estructuras; null si es de otra dimensión. */
+    public static WorldPlan of(net.minecraft.world.level.chunk.ChunkGeneratorStructureState st) {
+        MinecraftServer s = ServerLifecycleHooks.getCurrentServer();
+        ServerLevel l = s == null ? null : s.overworld();
+        return l == null || l.getChunkSource().getGeneratorState() != st ? null : of(l);
+    }
+
+    private static boolean serverThread() { MinecraftServer s = ServerLifecycleHooks.getCurrentServer(); return s != null && s.isSameThread(); }
 
     public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); }
 
@@ -169,6 +193,14 @@ public final class WorldPlan {
         return false;
     }
 
+    /** Como inCity, pero en el hilo del servidor no calcula nada: contesta con lo que ya se sepa y encarga lo demás. */
+    public boolean inCityKnown(int x, int z, int m) {
+        if (!serverThread()) return inCity(x, z, m);
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { later(Memo.key(gx, gz), false); return false; }
+        return inCity(x, z, m);
+    }
+
     public enum Kind { ANY, TOWN, METROPOLIS }
 
     public Site nearest(int x, int z, int rings) { return nearest(x, z, rings, Kind.ANY); }
@@ -214,7 +246,14 @@ public final class WorldPlan {
         return null;
     }
 
+    /** Carreteras entre ciudades y calles que llevan a las estaciones de tren. */
     public List<Road> roadsNear(int x, int z, int m) {
+        List<Road> l = highways(x, z, m);
+        for (Rail r : railsNear(x, z, m)) if (r.street != null) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(r.street); }
+        return l;
+    }
+
+    List<Road> highways(int x, int z, int m) {
         if (!FCConfig.ROADS.get()) return List.of();
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         List<Road> l = null;
@@ -231,6 +270,71 @@ public final class WorldPlan {
         return l == null ? List.of() : l;
     }
 
+    /* ---------- estaciones de tren ---------- */
+
+    /** Dónde va la estación de la celda, si la hay. No planea la ciudad. */
+    public Terminal terminalAt(int gx, int gz) { return terminals.get(Memo.key(gx, gz)); }
+
+    /** Lo mismo desde el hilo del servidor: false si aún no se sabe, y entonces lo encarga. */
+    public boolean terminalKnown(int gx, int gz) {
+        long k = Memo.key(gx, gz);
+        if (terminals.ready(k)) return true;
+        if (askedTerminals.add(k)) net.minecraft.Util.backgroundExecutor().execute(() -> { try { terminals.get(k); } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo situar una estación", e); } });
+        return false;
+    }
+
+    /** Estaciones cuya parada anunciada puede estar a menos de m del punto (en X y en Z). En el hilo del servidor, solo las ya situadas. */
+    public List<Terminal> terminalsNear(int x, int z, int m) {
+        List<Terminal> l = new ArrayList<>(1);
+        boolean wait = !serverThread();
+        int far = m + FCConfig.MAX_RADIUS.get() * 13 / 10 + 200 + Terminal.MARK, a = Math.floorDiv(x - far, spacing), b = Math.floorDiv(x + far, spacing), c = Math.floorDiv(z - far, spacing), d = Math.floorDiv(z + far, spacing);
+        for (int j = c; j <= d; j++) for (int i = a; i <= b; i++) {
+            if (!mayBeMega(i, j) || !wait && !terminalKnown(i, j)) continue;
+            Terminal h = terminalAt(i, j);
+            if (h != null && Math.max(Math.abs(h.markX() - x), Math.abs(h.markZ() - z)) <= m) l.add(h);
+        }
+        return l;
+    }
+
+    /** Sitúa en segundo plano las ciudades y estaciones a r celdas del punto, para poder contestar luego sin esperar. */
+    public void warm(int x, int z, int r) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) { int a = gx + i, b = gz + j; if (!terminals.ready(Memo.key(a, b))) net.minecraft.Util.backgroundExecutor().execute(() -> terminalAt(a, b)); }
+    }
+
+    private final java.util.Set<Long> askedTerminals = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public List<Rail> railsNear(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        List<Rail> l = null;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            Site s = siteAt(gx + i, gz + j);
+            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > s.R() * 1.3 + Terminal.MARK + m) continue;
+            Terminal h = terminalAt(gx + i, gz + j);
+            if (h == null || !h.near(x, z, m)) continue;
+            Rail r = rails.get(Memo.key(gx + i, gz + j));
+            if (r != null) { if (l == null) l = new ArrayList<>(2); l.add(r); }
+        }
+        return l == null ? List.of() : l;
+    }
+
+    /** Para el hilo del servidor: solo estaciones ya calculadas. */
+    public Rail railReady(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            long k = Memo.key(gx + i, gz + j);
+            Site s = sites.peek(k);
+            if (s == null || !s.mega() || !terminalKnown(gx + i, gz + j)) continue;
+            Terminal h = terminals.peek(k);
+            if (h == null || !h.near(x, z, m)) continue;
+            if (rails.ready(k)) return rails.peek(k);
+            if (askedRails.add(k)) net.minecraft.Util.backgroundExecutor().execute(() -> { try { rails.get(k); } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo planear una estación", e); } });
+        }
+        return null;
+    }
+
+    private final java.util.Set<Long> askedRails = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /* ---------- teleféricos ---------- */
 
     private Cable cable(long k) { return Cable.build(this, cities.get(k)); }
@@ -244,6 +348,41 @@ public final class WorldPlan {
         return null;
     }
 
+    /* ---------- torres de comunicación ---------- */
+
+    /** Sitio elegido en la celda, sin saber aún si le pasa una carretera por encima. */
+    public Mast spotAt(int i, int j) { return spots.get(Memo.key(i, j)); }
+
+    public Mast mastAt(int i, int j) { return masts.get(Memo.key(i, j)); }
+
+    /** Torre cuyo dibujo puede llegar a este punto. Casi siempre se resuelve comparando distancias, sin planear nada. */
+    public Mast mastNear(int x, int z) {
+        int s = FCConfig.MAST_SPACING.get(), q = Mast.REACH;
+        for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
+            Mast m = spots.get(Memo.key(i, j));
+            if (m != null && Math.abs(x - m.x()) <= q && Math.abs(z - m.z()) <= q) { m = masts.get(Memo.key(i, j)); if (m != null) return m; }
+        }
+        return null;
+    }
+
+    /** La torre más cercana. Puede planear carreteras para saber si alguna le pasa por encima: fuera del hilo del servidor. */
+    public Mast nearestMast(int x, int z, int rings) {
+        int s = FCConfig.MAST_SPACING.get(), gx = Math.floorDiv(x, s), gz = Math.floorDiv(z, s), edge = Math.min(Math.min(x - gx * s, s - x + gx * s), Math.min(z - gz * s, s - z + gz * s));
+        Mast best = null;
+        for (int q = 0; q <= rings; q++) {
+            List<Mast> ring = new ArrayList<>();
+            for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) { Mast m = spots.get(Memo.key(gx + i, gz + j)); if (m != null) ring.add(m); }
+            ring.sort(java.util.Comparator.comparingDouble(m -> Math.hypot(x - m.x(), z - m.z())));
+            for (Mast m : ring) {
+                if (best != null && Math.hypot(x - best.x(), z - best.z()) <= Math.hypot(x - m.x(), z - m.z())) break;
+                m = masts.get(Memo.key(m.gx(), m.gz()));
+                if (m != null) { best = m; break; }
+            }
+            if (best != null && Math.hypot(x - best.x(), z - best.z()) <= (double) q * s + edge) break;
+        }
+        return best;
+    }
+
     /* ---------- consulta ---------- */
 
     public Cols cols(int chunkX, int chunkZ) {
@@ -252,6 +391,7 @@ public final class WorldPlan {
         City city = cityNear(x, z, Cols.N);
         if (city != null) city.sample(c);
         for (Road r : roadsNear(x, z, 32)) r.sample(c);
+        for (Rail r : railsNear(x, z, 32)) r.sample(c);
         return c;
     }
 
@@ -260,6 +400,8 @@ public final class WorldPlan {
         int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
-        return false;
+        if (!railsNear(x, z, 40).isEmpty()) return true;
+        Mast m = mastNear(x, z);
+        return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
     }
 }

@@ -733,15 +733,8 @@ final class Civic {
         Vox v = new Vox(w, 60, d, 1);
         Arch a = new Arch(v, r);
         a.style(Arch.CONCRETE[0], Arch.F_CONCRETE[0]);
-        int g = 1, cx = w / 2, cz = d / 2 + 2, h = r.i(38, 54);
-        for (int k = 1; k <= h; k++) {
-            int q = k < h / 3 ? 2 : k < 2 * h / 3 ? 1 : 0;
-            String m = k / 6 % 2 == 0 ? "red_concrete" : "white_concrete";
-            if (q == 0) v.set(cx, g + k, cz, k > h - 5 ? "lightning_rod" : "createdeco:industrial_iron_mesh_fence|iron_bars");
-            else for (int p = -q; p <= q; p++) for (int t = -q; t <= q; t++) if (Math.abs(p) == q && Math.abs(t) == q) v.set(cx + p, g + k, cz + t, m); else if ((Math.abs(p) == q || Math.abs(t) == q) && k % 4 == 0) v.set(cx + p, g + k, cz + t, "iron_bars");
-            if (q > 0) { v.set(cx, g + k, cz, "createdeco:industrial_iron_sheet_metal|iron_block"); v.set(cx, g + k, cz - 1, "ladder[facing=north]"); }
-        }
-        v.set(cx, g + h, cz, "lightning_rod");
+        int g = 1, cx = w / 2, cz = d / 2 + 2, h = r.i(38, 54) / 2 + 12;
+        Masts.draw(Pen.of(v), r.fork(0xA27).chance(.75) ? Masts.Kind.LATTICE : Masts.Kind.POLE, cx, g, cz, h, 1, 0, r.fork(0xA28).next());
         v.walls(1, g, 1, 7, g + 4, 6, a.wall, a.seed); a.air(2, g + 1, 2, 6, g + 3, 5); v.fill(1, g, 1, 7, g, 6, "smooth_stone"); a.innerDoor(3, g + 1, 1, N);
         a.rooms.furnish("server", 2, 2, 6, 5, g + 1, 3); a.rooms.loot(6, g + 1, 5, "electronics");
         return v;

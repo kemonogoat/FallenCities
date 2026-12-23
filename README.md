@@ -76,6 +76,10 @@ En `fallencities-common.toml` cambian de nombre la separación y los radios. Las
 | `pueblo_radio_max` | 220 | 90 – 300 | Radio máximo de los pueblos |
 | `carreteras` | true | | Carreteras largas entre ciudades |
 | `estructuras_permitidas` | `minecraft:stronghold` | | Estructuras que sí pueden generarse bajo una ciudad |
+| **`[afueras]`** | | | |
+| `tendido_electrico` | true | | Tendido eléctrico abandonado junto a las carreteras y las vías |
+| `torres_separacion` | 1100 | 400 – 12000 | Bloques entre torres de comunicación vecinas, de media |
+| `torres_probabilidad` | 0.75 | 0 – 1 | Probabilidad de torre en cada zona con terreno apto. 0 = ninguna |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
@@ -101,6 +105,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | --- | --- |
 | `/locate fallencities:towns` | Busca el pueblo más cercano |
 | `/locate fallencities:metropolis` | Busca la metrópolis más cercana |
+| `/locate fallencities:towers` | Busca la torre de comunicación más cercana, lejos de las ciudades |
 
 La respuesta dice el nombre, las coordenadas y a cuántos bloques está. Al pulsar las coordenadas verdes se escribe el `/tp` en el chat, y tú decides si viajas. Se llega al primer cruce de la avenida principal.
 

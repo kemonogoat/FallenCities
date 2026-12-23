@@ -82,9 +82,12 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
 | `Metro`, `Viaduct` | Línea de metro y autopista elevada |
+| `Levels` | Cuestas por niveles enteros con franja de losa: calles, carreteras y autopista |
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
-| `Cols` | Ventana de 44 × 44 columnas alrededor de un chunk (16 y un margen de 14 por lado) |
+| `PowerLine` | Tendido eléctrico a lo largo de cualquier recorrido: apoyos, estado y cables |
+| `Mast` | Torre de comunicación en un sitio remoto |
+| `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
 ### `gen`: del plano a los bloques
@@ -94,6 +97,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `CityGen` | Construye un chunk: terreno, calles, edificios, objetos, viaducto y subsuelo |
 | `W` | Única vía de escritura. Bloques, datos de bloque, entidades y copia de volúmenes |
 | `SewerGen`, `MetroGen`, `CableGen` | Alcantarillas, metro y teleférico |
+| `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
 | `PropArt` | Dibuja cada `Prop` |
 
 ### `build`: edificios
@@ -104,6 +108,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Urban`, `Civic`, `Homes`, `Wrecks` | Torres y tiendas; edificios públicos e industria; viviendas y árboles; vehículos y aeronaves siniestrados |
 | `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
 | `Rooms` | Muebles, barriles y spawners por tipo de sala |
+| `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
 | `Vox` | Volumen de bloques |
@@ -144,10 +149,20 @@ Los distritos son los de `Pool.Zone`: centro, oficinas y pisos, comercio, vivien
 
 Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho una celda vacía. Busca el camino más suave con A* sobre una rejilla de 32 bloques, lo convierte en curva y calcula el perfil. Cada bloque del recorrido lleva modo (calzada, puente o túnel) y calidad, de 0 a 4, peor cuanto más lejos de las ciudades. La calidad 5 marca el centro caído de los puentes largos.
 
+### Calles: curvas, cuestas y apoyo
+
+- **Cuestas** (`Levels`). La calzada va por niveles de bloque entero y en cada cambio hay **una sola fila de losa**, con al menos tres filas llanas entre cambios. En una calle los cambios van juntos en el centro del tramo (`ramp`), así que las parcelas de cada esquina quedan al nivel de su cruce. Carreteras y autopista siguen un perfil (`follow`), que además ignora las lomas de menos de 9 bloques.
+- **Esquinas** (`City.corner`). En los cruces se redondea el bordillo. Donde solo hay dos brazos en ángulo (`City.bends`, casi siempre en el borde de la ciudad) gira la calle entera: calzada, bordillo y acera son arcos con el mismo centro. El radio está limitado por la acera de dentro, porque la parcela de la esquina empieza justo detrás.
+- **Carreteras** (`Road.spline`, `Road.sample`). El recorrido se alisa y se remuestrea a un punto por bloque. Cada columna se mide por su distancia lateral al eje: 9 bloques de calzada y 1 de arcén por lado, igual en recta que en curva.
+- **Acera.** Es una losa sobre un bloque macizo (bordillo de medio bloque). Nada se apoya en la losa: la capa 1 de un `Prop` la sustituye y descansa en el bloque macizo. `Prop.y` es siempre ese bloque. Lo que deba quedar más alto que la acera lleva su propia plataforma, como la marquesina.
+- **Dónde caben los objetos** (`City.prop`, `Road.put`). Solo donde toda la huella está a la misma altura, sobre calzada o acera. En una fila de losa no se pone nada, salvo en la acera, que ahí es de bloque entero.
+
+La orden `apoyo` de `src/dev` cuenta los fallos ([desarrollo.md](desarrollo.md#ciudades-y-mundo)).
+
 ### Unidades de `Cols`
 
-- `h2` va en **medios bloques**: un valor impar significa una losa encima.
-- `aux` y `along` cambian de sentido según el tipo de columna. En una calle, `aux` guarda la distancia al eje más 64 y el medio ancho, y `along` la distancia al cruce y si es zona exterior. En una carretera, `aux` añade la calidad y `along` es el punto del recorrido. En un cruce, `aux` vale -1.
+- `h2` va en **medios bloques**: un valor impar significa una losa encima. En calles y carreteras solo es impar en las franjas de cambio de nivel.
+- `aux` y `along` cambian de sentido según el tipo de columna. En una calle, `aux` guarda la distancia al eje más 64 y el medio ancho, y `along` la distancia al cruce y si es zona exterior. En una carretera, `aux` añade la calidad y `along` es el punto del recorrido. En un cruce, `aux` vale -1. En una calle que gira, `aux` es la distancia al arco central y `along` empieza en 100 (sin paso de cebra).
 - `ref` apunta a lo que ocupa la columna: `Lot`, `Road` o `City`.
 
 ## Cómo se construye un chunk
@@ -162,7 +177,8 @@ Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho
 6. `details` y `props`: árboles y objetos sueltos.
 7. `viaduct`: autopista elevada.
 8. `under`: alcantarillas y metro.
-9. `CableGen`: pilares y andenes del teleférico.
+9. `Outskirts`: tendidos eléctricos y torres remotas.
+10. `CableGen`: pilares y andenes del teleférico.
 
 ### Edificios
 
@@ -173,6 +189,28 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 ### Paquetes de edificios
 
 `Pack` lee los `.zip` de `config/fallencities/packs/` cuando se planea la primera ciudad. `Pool` los mezcla con los propios y reserva a estos una parte fija de cada distrito. Los que miden más de 48 bloques de lado se tratan como edificios enormes. El formato está descrito en `tools/pack/packfile.py`.
+
+## Tendidos eléctricos y torres
+
+### Tendido
+
+`PowerLine.along(terreno, x, z, y, lado, extra, entorno, semilla)` reparte apoyos a un lado de un recorrido y decide los cables. Sirve para carreteras (`Road.power`) y para cualquier otra lista de puntos, como una vía:
+
+1. `x`, `z` e `y` son los puntos del recorrido, a un bloque de distancia más o menos, con la altura de su calzada. `lado` es 1 o -1, y `extra` aleja los apoyos si el recorrido es más ancho que una carretera.
+2. `entorno` (`PowerLine.Place`) dice la altura del suelo ya terminado y dónde no cabe un apoyo: edificios, ciudades y agua. `PowerLine.of` es el ejemplo para carreteras.
+3. El resultado se guarda junto al recorrido y cada chunk lo dibuja con `PowerGen.run(w, línea)`. Un chunk sin nada solo hace dos búsquedas en un mapa.
+
+Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura; al dibujarlo solo ocupa aire, plantas u hojas.
+
+`metal_girder` de Create no se gira bien con `BlockState.rotate`: pierde el eje. Por eso las vigas solo se usan al dibujar sobre el terreno, donde cada una se pide ya orientada, y no dentro de un `Vox`.
+
+### Torres de comunicación
+
+El mundo se divide en celdas de `torres_separacion` bloques, independientes de las de las ciudades. `Mast.spot` prueba 30 puntos y elige la loma que más destaca, a más de 260 bloques de toda ciudad. Solo mira el terreno. La torre se confirma después (`Mast.clear`), al generar un chunk cercano o con `/locate`: si una carretera pasa por encima, no se construye.
+
+`MastGen` allana el recinto con taludes, coloca `Masts.compound` y dibuja la torre. En las torres y los postes caídos, la altura pasa a ser distancia y **cada columna se apoya en su propio suelo**, así que nunca flotan ni se entierran aunque el terreno sea desigual.
+
+`Masts` dibuja sobre un `Pen`, y la misma torre sirve en el campo, en los solares de la ciudad (`telecom`, `radio`) y en las azoteas. `Arch.roof` pone antenas en los edificios propios y `Masts.roofs`, en los importados: solo donde hay 3 × 3 bloques macizos y llanos con el cielo despejado.
 
 ## Terreno
 
@@ -190,6 +228,31 @@ La vía se elige una vez, al crear el plano, porque mezclarlas daría ciudades d
 - **ReTerraForged** simula la erosión de una losa entera por consulta, lo que colgaba el servidor. `RawCells` pide por reflexión la altura sin erosionar. El error medio es de unos 2 bloques y lo absorben los taludes. Si una versión nueva cambia sus clases, avisa y usa la vía normal.
 
 El plano usa esa altura estimada. Al construir, `CityGen` mide la real del chunk.
+
+## Trenes de fuera de la ciudad
+
+Cada metrópolis tiene en su borde una estación de cuatro andenes (`plan/Rail`) con una vía que sale hacia el campo. Con [Infinite Railways](https://modrinth.com/mod/create-infinite-railways) o [Railways Untold](https://modrinth.com/project/R7r9n6Wu) esa vía se une a su red. Son opcionales: el mod no depende de ellos ni usa sus clases.
+
+### Cómo eligen esos mods sus paradas
+
+Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Untold 1.2.2 y 1.2.4.2 (RU, id `railwaysuntold`), mirando sus datos y su comportamiento. Su código es cerrado y no se copia nada de él.
+
+- **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`. IR usa la misma lista.
+- **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Preguntan `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simulan la estructura sin generarla y toman su caja como «el pueblo».
+- **Ponen su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que les conviene. No hay forma de decirles que usen una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación nuestra saldría también en las aldeas.
+- **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo miran conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la verían.
+- **Aldeas fantasma.** Predicen las aldeas con las cuentas de Minecraft, así que contarían también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
+- **Versiones.** IR 0.3.1 exige RU 1.2.2: con la 1.2.4.2 el servidor no arranca (fallo entre ellos, también sin Fallen Cities). RU 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
+
+### Qué se hace
+
+1. La estación, su playa de vías y la vía de salida son del plano: siempre iguales, haya o no esos mods.
+2. `fallencities:train_station` es una estructura vacía y pequeña al final de esa vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
+3. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+4. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
+5. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques: vale para cualquier vía de Create, venga del mod que venga o la ponga un jugador.
+
+Los conjuntos de 2 y 3 solo se cargan si está `railwaysuntold` (`neoforge:conditions`).
 
 ## Mixins
 
@@ -244,6 +307,7 @@ Se suman al `/locate` de Minecraft, con el mismo permiso (nivel 2):
 
 - `/locate fallencities:towns`: el pueblo más cercano.
 - `/locate fallencities:metropolis`: la metrópolis más cercana.
+- `/locate fallencities:towers`: la torre de comunicación más cercana, fuera de las ciudades.
 
 La respuesta dice a cuántos bloques está. Al pulsar las coordenadas verdes se prepara el `/tp` en el chat, sin ejecutarlo. La búsqueda va en segundo plano para no parar el servidor.
 

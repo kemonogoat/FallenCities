@@ -124,7 +124,7 @@ final class Tube {
             case "fuerza" -> { Metro m = live(a); Set<Long> done = new HashSet<>(); for (long[] q : m.rails) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (done.add(com.fallencities.util.Memo.key((int) q[0] + i, (int) q[1] + j))) l.setChunkForced((int) q[0] + i, (int) q[1] + j, true); System.out.println("DEV chunks forzados " + done.size()); }
             case "monta" -> {
                 Metro m = live(a); BlockPos at = stop(m, m.stations.get(0));
-                System.out.println("DEV montado " + com.fallencities.DevHook.train(l, m, at) + " trenes " + com.simibubi.create.Create.RAILWAYS.trains.size());
+                System.out.println("DEV montado " + com.fallencities.DevHook.train(l, m) + " trenes " + com.simibubi.create.Create.RAILWAYS.trains.size());
                 for (var g : com.simibubi.create.Create.RAILWAYS.trackNetworks.values()) { int e = 0, t = 0; double len = 0; for (var n : g.getNodes()) for (var c0 : g.getConnectionsFrom(g.locateNode(n)).values()) { e++; if (c0.isTurn()) t++; len += c0.getLength(); } System.out.println("DEV red: nodos " + g.getNodes().size() + " aristas " + e / 2 + " curvas " + t / 2 + " largo " + (int) (len / 2) + " estaciones " + g.getPoints(com.simibubi.create.content.trains.graph.EdgePointType.STATION).size()); }
             }
             case "viaja" -> {
