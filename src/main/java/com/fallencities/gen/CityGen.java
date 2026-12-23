@@ -60,6 +60,7 @@ public final class CityGen {
         q.w.struct = kind;
         long t = step(0, t0);
         if (cols.any || q.city != null && q.moved()) q.surface();
+        if (q.city != null && cols.any) HoldGen.run(q.w, q.city);
         t = step(1, t);
         if (q.city != null) { q.w.struct = com.fallencities.Struct.METRO; q.under(); }
         q.w.struct = kind;
