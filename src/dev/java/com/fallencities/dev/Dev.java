@@ -29,7 +29,7 @@ public class Dev {
     @SubscribeEvent
     static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
         com.fallencities.DevHook.drive();
-        if (q == null || --wait > 0) return;
+        if (q == null || com.fallencities.DevHook.busy() || --wait > 0) return;
         if (q.isEmpty()) { System.out.println("DEV FIN"); Runtime.getRuntime().halt(0); }
         String l = q.remove(0).trim();
         if (l.isEmpty() || l.startsWith("#")) return;

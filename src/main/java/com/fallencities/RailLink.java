@@ -105,6 +105,22 @@ final class RailLink extends SavedData {
         worstJob = Math.max(worstJob, System.nanoTime() - m);
     }
 
+    /** Cómo va el enlace de una estación, para las pruebas. */
+    static String state(ServerLevel l, Rail r) {
+        String d = get(l).done.getString(key(r.stub()));
+        Hunt h = HUNTS.get(r.stub());
+        return !d.isEmpty() ? "unida en " + d : JOBS.containsKey(r.stub()) ? "en obras" : h == null ? "nadie cerca" : "buscando, " + h.tries + " fallos, " + h.found.size() + " vías, espera " + h.wait;
+    }
+
+    /** Mitad del enlace elegido y aún sin empezar, para las pruebas; null si no lo hay. */
+    static BlockPos halfway(Rail r) {
+        Hunt h = HUNTS.get(r.stub());
+        if (h == null || h.last == null) return null;
+        List<double[]> a = h.last.axis();
+        double[] m = a.get(a.size() / 2);
+        return BlockPos.containing(m[0] + .5, m[1] + .5, m[2] + .5);
+    }
+
     /** Búsqueda de una estación: mira chunks, calcula rutas fuera del hilo y las comprueba sobre el terreno. */
     private static final class Hunt {
         final WorldPlan world;

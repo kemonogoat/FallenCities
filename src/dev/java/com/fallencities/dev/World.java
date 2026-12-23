@@ -221,6 +221,14 @@ final class World {
             case "rplayer" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); com.fallencities.DevHook.player(l, h.x(f, 0) + .5, rail.level + Integer.parseInt(a[2]), h.z(f, 0) + .5); }
             case "cmd" -> com.fallencities.DevHook.order(s, String.join(" ", Arrays.copyOfRange(a, 1, a.length)));
             case "drive" -> { com.fallencities.DevHook.left = Integer.parseInt(a[1]); com.fallencities.DevHook.dir = Integer.parseInt(a[2]); }
+            case "vias" -> { // vias : prueba todos los modelos en la primera línea de metro con tren
+                Metro m = city.metro.stream().filter(o -> !o.stations.isEmpty() && o.stations.get(0).works()).findFirst().orElseThrow();
+                for (long[] c : m.rails) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) l.setChunkForced((int) c[0] + i, (int) c[1] + j, true);
+                com.fallencities.DevHook.trial(l, m);
+            }
+            case "cofre" -> com.fallencities.DevHook.chest(l, rail);
+            case "antes" -> com.fallencities.DevHook.old(l, rail);
+            case "enlace" -> com.fallencities.DevHook.link(l, rail);
             case "trains" -> com.fallencities.DevHook.state();
             case "loot" -> { // tira cada tabla 200 veces
                 var keys = l.getServer().reloadableRegistries().getKeys(net.minecraft.core.registries.Registries.LOOT_TABLE).stream().filter(k -> k.getNamespace().equals("fallencities")).sorted().toList();

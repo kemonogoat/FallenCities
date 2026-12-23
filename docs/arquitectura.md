@@ -64,7 +64,9 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `FallenCities` | Entrada del mod: registra el motor viejo y la configuración |
 | `FCConfig` | `config/fallencities-common.toml` |
 | `Events` | Cartel al entrar en una ciudad, errantes, avisos a `Trains` y `Vehicles`, y órdenes |
-| `Trains` | Monta una sola vez el tren de la primera estación de cada línea |
+| `Trains` | Monta una sola vez el tren de la primera estación de cada línea de metro y el de cada estación de superficie |
+| `Models` | Lee los trenes y la estación de otros autores, sustituye lo que falta, los gira y compone los convoyes |
+| `RailLink` | Une la vía de una estación con la que otro mod ponga cerca de su final |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
 | `LoadOrder` | Hace que Create Deco espere a Create al arrancar |
@@ -86,6 +88,8 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
 | `PowerLine` | Tendido eléctrico a lo largo de cualquier recorrido: apoyos, estado y cables |
+| `Terminal` | Dónde va la estación de tren de una metrópolis y por dónde sale su vía. Solo mira el terreno |
+| `Rail` | Esa estación ya resuelta: altura, playa de vías, cruces, calle de acceso y curvas |
 | `Mast` | Torre de comunicación en un sitio remoto |
 | `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
@@ -98,6 +102,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `W` | Única vía de escritura. Bloques, datos de bloque, entidades y copia de volúmenes |
 | `SewerGen`, `MetroGen`, `CableGen` | Alcantarillas, metro y teleférico |
 | `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
+| `RailGen`, `TrainGen` | Vía de superficie con su explanada, y trenes enteros o en ruinas |
 | `PropArt` | Dibuja cada `Prop` |
 
 ### `build`: edificios
@@ -244,15 +249,30 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 - **Aldeas fantasma.** Predicen las aldeas con las cuentas de Minecraft, así que contarían también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
 - **Versiones.** IR 0.3.1 exige RU 1.2.2: con la 1.2.4.2 el servidor no arranca (fallo entre ellos, también sin Fallen Cities). RU 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
 
-### Qué se hace
+### La estación y su vía
 
-1. La estación, su playa de vías y la vía de salida son del plano: siempre iguales, haya o no esos mods.
-2. `fallencities:train_station` es una estructura vacía y pequeña al final de esa vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
-3. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
-4. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
-5. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques: vale para cualquier vía de Create, venga del mod que venga o la ponga un jugador.
+- `Terminal` elige el lado de la ciudad con el terreno más llano, lejos de las cuatro avenidas de salida, y desvía la vía de 8 en 8 bloques para seguir lo llano. No planea la ciudad: cuesta unos milisegundos y se puede preguntar desde lejos. Trabaja en coordenadas propias: `f` hacia fuera desde la fachada y `q` a la derecha.
+- `Rail` fija las alturas. Las cuatro vías (`q` = -12, -4, 4 y 12) se juntan en la de `q` = 4 con curvas de Create, y desde `f` = 100 siguen 11 tramos de 32 bloques. Cada uno sube como mucho 4. En los cruces con carreteras queda a la altura del asfalto; si no puede cruzar, la vía acaba ahí.
+- En `Cols` la vía es `RAIL` (balasto con talud) o `TRESTLE` (viaducto). La nave es una parcela más, de tipo `rail`, que dibuja `build/Depot`: el modelo `unloading_depo` si está, o una nave propia con las mismas medidas.
+- Sin otro mod de vías, solo los 6 primeros tramos están enteros. Después faltan 3 bloques, que cortan la red, y la vía se va perdiendo hasta el final con un convoy abandonado.
+- Las curvas son datos (`Connections`) en los dos bloques de sus extremos. Miden 32 bloques o menos: Create pone vías falsas a lo largo de ellas y no debe tocar chunks sin cargar.
 
-Los conjuntos de 2 y 3 solo se cargan si está `railwaysuntold` (`neoforge:conditions`).
+### Cómo llegan las vías de fuera
+
+1. `fallencities:train_station` es una estructura vacía, 150 bloques más allá del final de la vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
+2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
+4. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
+
+Los conjuntos de estructuras de 1 y 2 solo se cargan si está `railwaysuntold` (`neoforge:conditions`), y `RailLink` solo trabaja en ese caso.
+
+En el hilo del servidor las preguntas se contestan con lo ya calculado; lo demás se encarga en segundo plano. Al arrancar con RU se sitúan ya las estaciones a 5 celdas del punto de aparición.
+
+### El enlace
+
+`RailLink` mira 24 chunks por tick, calcula las rutas en segundo plano sobre una copia de las vías halladas y comprueba una por tick. Exige 64 bloques de vía ajena y encontrar dos veces seguidas el mismo punto. Si no lo consigue, espera 5 s, 30 s, 2 min y luego 10 min entre intentos.
+
+Una ruta se descarta si en todo el ancho de la obra hay un bloque con datos (cofres, máquinas, camas), más de 6 bloques puestos a mano u otra vía, o si entra en una ciudad. Se vuelve a comprobar justo antes de empezar, y la obra nunca quita un bloque con datos. Al acabar lo apunta en `fallencities_links`, dentro de los datos del mundo.
 
 ## Mixins
 
@@ -261,9 +281,10 @@ Los conjuntos de 2 y 3 solo se cargan si está `railwaysuntold` (`neoforge:condi
 | `ChunkGeneratorMixin`, inicio de `applyBiomeDecoration` | Llama a `CityGen.run` | La ciudad debe existir antes que la vegetación |
 | `ChunkGeneratorMixin`, cada `PlacedFeature` | Omite lagos y fuentes en lo construido, vegetación en la ciudad, y menas y estalactitas junto al metro y los túneles | Evita árboles en las calles y menas asomando en los andenes |
 | `ChunkGeneratorMixin`, inicio de `tryGenerateStructure` | Impide estructuras ajenas en ciudades y carreteras | Sin aldeas dentro. Las excepciones están en `estructuras_permitidas` |
+| `StructurePlacementMixin`, final de `isStructureChunk` | Niega las estructuras que caerían en una ciudad | Los mods que predicen aldeas no cuentan las que nunca se generan |
 | `load/CreateMixin`, `load/CreateDecoMixin` | Create Deco espera a que Create termine de construirse | Create Deco 2.1.3 no declara ese orden y el arranque fallaba a ratos con `Found unused register callbacks` |
 
-El primero es obligatorio (`fallencities.mixins.json`). Los de carga están en `fallencities.load.mixins.json` como opcionales: si Create o Create Deco cambian esos métodos, no se aplican y el juego arranca igual, pero sin la protección.
+Los de `fallencities.mixins.json` son obligatorios. Los de carga están en `fallencities.load.mixins.json` como opcionales: si Create o Create Deco cambian esos métodos, no se aplican y el juego arranca igual, pero sin la protección.
 
 `accesstransformer.cfg` abre `DensityFunctions.Marker` y sus tipos, que `Terrain` necesita para sustituir las cachés.
 
@@ -272,6 +293,17 @@ El primero es obligatorio (`fallencities.mixins.json`). Los de carga están en `
 `MetroGen` coloca vías de Create, el bloque de estación, los bogies, los mandos y una entidad de pegamento que une cada vagón. Entre las dos primeras estaciones de la línea la vía está intacta, y solo ahí circula el tren que funciona. Los demás convoyes son decorado.
 
 `Trains` actúa cuando un jugador se acerca a esa primera estación. Pide en segundo plano los chunks del tramo intacto y, cuando están todos, apunta sus vías en la red de Create. **Las vías no deben programar un tick al generarse:** Create recorre toda la vía unida y genera en el acto los chunks que falten, lo que paraba el servidor hasta un minuto. Por eso el tramo está cortado del resto por un hueco de 2 bloques en cada extremo. Después deja pasar unos intentos para que la estación encuentre su vía, monta el tren y guarda el resultado en `fallencities_trains`, dentro de los datos del mundo. No se repite, haya salido bien o mal. Se desactiva con `trenes`.
+
+El mismo código monta el tren de cada estación de superficie. Create solo monta un tren si toda la vía bajo él es del mismo bloque, así que en ese andén `Depot` cambia la del modelo por la normal.
+
+### Modelos
+
+`Models` lee `config/fallencities/trains/*.nbt`: vagones de hasta 5 de ancho y 60 de largo, tendidos a lo largo de X, con uno o dos bogies en la fila central. Los archivos no son de confianza: se tiran las entidades, los carteles, los bloques de órdenes y los datos de todo bloque que no esté en una lista corta.
+
+- Lo que falta se cambia según `SUB`, también el material que imitan los copycats y los framed blocks. `"-"` quita la pieza. Si no hay sustituto, el modelo se descarta con un aviso.
+- `Models.turn` gira con las clases de Create, porque los copycats guardan direcciones en sus datos.
+- `Models.train` compone el convoy más largo que quepa: el que funciona lleva mando en los dos extremos. Los que solo tienen una cabina van en parejas, uno de cada lado, y los que no tienen van en medio. Sin modelos se usa el vagón propio.
+- `TrainGen` lo pone entero, con una entidad de pegamento por vagón, o en ruinas: faltan cristales y puertas, y dentro hay barriles, telarañas o un spawner.
 
 ## Vehículos
 
