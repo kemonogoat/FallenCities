@@ -157,6 +157,19 @@ final class World {
                 run(s, new String[]{"gen", "" + o[1], "" + o[2], "3"});
                 if (a[0].equals("codo")) shotAt(l, a[1], o[1] - 15.5, o[3] + 26, o[2] - 15.5, -45, 48, 70, p);
                 else if (o[4] == 0) shotAt(l, a[1], o[1] - 2.5, o[3] + 7, o[2] - 26, 0, 14, 75, p); else shotAt(l, a[1], o[1] - 26, o[3] + 7, o[2] + 2.5, -90, 14, 75, p);
+                String eye = a[1].replace(".png", "_ojo.png"); // lo mismo a la altura de los ojos, desde la acera
+                java.util.function.BiFunction<Integer, Integer, Integer> top = (x, z) -> { int y = o[3] + 6; while (y > o[3] - 8 && l.getBlockState(new BlockPos(x, y, z)).isAir()) y--; return y; };
+                if (a[0].equals("codo")) shotAt(l, eye, o[1] - 13, o[3] + 2.8, o[2] - 13, -45, 6, 85, p);
+                else if (o[4] == 0) shotAt(l, eye, o[1] + .5, top.apply(o[1], o[2] - 16) + 2.7, o[2] - 16, 0, 4, 80, p); else shotAt(l, eye, o[1] - 16, top.apply(o[1] - 16, o[2]) + 2.7, o[2] + .5, -90, 4, 80, p);
+            }
+            case "objeto" -> { // objeto salida tipo k : el k-ésimo objeto de ese tipo desde el centro, a la altura de los ojos
+                List<Prop> q = city.props.stream().filter(o -> o.type().equals(a[2])).sorted(Comparator.comparingDouble(o -> Math.hypot(o.x() - city.cx, o.z() - city.cz))).toList();
+                Prop o = q.get(Integer.parseInt(a[3]) % q.size());
+                System.out.println("DEV objeto " + o + " de " + q.size());
+                run(s, new String[]{"gen", "" + o.x(), "" + o.z(), "2"});
+                double sx = o.dir().getStepX(), sz = o.dir().getStepZ(); // desde la calzada, en diagonal
+                double ex = o.x() + .5 + sx * 5 + sz * 5, ez = o.z() + .5 + sz * 5 + sx * 5;
+                shotAt(l, a[1], ex, o.y() + 2.7, ez, Math.toDegrees(Math.atan2(-(o.x() + .5 - ex), o.z() + .5 - ez)), -6, 80, p);
             }
             case "curva" -> { // curva salida k : k-ésima curva más cerrada de las carreteras de la ciudad, y radio mínimo de todas
                 List<double[]> at = new ArrayList<>();
