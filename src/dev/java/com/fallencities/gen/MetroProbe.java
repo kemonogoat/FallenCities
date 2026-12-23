@@ -39,10 +39,10 @@ public final class MetroProbe {
         return "anchos 5/7/9 = " + n[0] + "/" + n[1] + "/" + n[2] + " en " + st + " estaciones, sin bocas " + no;
     }
 
-    /** Trenes abandonados de un tramo: {principio, fin, lado, descarrilado, escombros}. */
+    /** Trenes abandonados de un tramo: {principio, fin, lado, descarrilado, vagones}. */
     public static java.util.List<int[]> lost(Metro m) {
         java.util.List<int[]> l = new java.util.ArrayList<>();
-        for (int k = Math.floorDiv(m.u0, 130) - 1; k <= Math.floorDiv(m.u1, 130); k++) { var t = MetroGen.lost(m, k); if (t != null) l.add(new int[]{t.from(), t.from() + com.fallencities.Models.length(t.parts()), t.side(), t.off(), t.heap(), t.parts().size()}); }
+        for (int k = Math.floorDiv(m.u0, 130) - 1; k <= Math.floorDiv(m.u1, 130); k++) { var t = MetroGen.lost(m, k); if (t != null) l.add(new int[]{t.from(), t.from() + com.fallencities.Models.length(t.parts()), t.side(), t.off(), t.parts().size()}); }
         return l;
     }
 
@@ -51,6 +51,27 @@ public final class MetroProbe {
         java.util.List<Integer> l = new java.util.ArrayList<>();
         for (int o = -3; o <= 3; o += 6) { int n = 0; for (int u = m.u0; u <= m.u1 + 1; u++) if (u <= m.u1 && !m.intact(u) && MetroTunnel.railed(m, u, o)) n++; else { if (n > 0) l.add(n); n = 0; } }
         return l;
+    }
+
+    /** Bloques sólidos en el hueco de los trenes entre dos puntos ya generados, sin contar los propios trenes. */
+    public static String gap(ServerLevel l, Metro m, int from, int to) {
+        java.util.List<int[]> t = lost(m);
+        for (Metro.Station s : m.stations) { int f = s.u() + MetroGen.STOP; int n = com.fallencities.Models.length(MetroGen.parts(m, s)); t.add(new int[]{f - 4, f + 1 + n, 0}); }
+        java.util.Map<String, Integer> bad = new java.util.TreeMap<>();
+        int seen = 0, rail = 0;
+        for (int u = Math.max(m.u0 + 2, from); u <= Math.min(m.u1 - 2, to); u++) for (int o = -5; o <= 5; o++) {
+            if (o == 0) continue;
+            final int a = u, sd = Integer.signum(o);
+            if (t.stream().anyMatch(q -> a >= q[0] - 5 && a <= q[1] + 1 && (q[2] == 0 || q[2] == sd))) continue;
+            seen++;
+            for (int y = 0; y <= 5; y++) {
+                var p = m.alongX ? new net.minecraft.core.BlockPos(u, m.y + y, m.line + o) : new net.minecraft.core.BlockPos(m.line + o, m.y + y, u);
+                var b = l.getBlockState(p);
+                if (b.getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock) { rail++; continue; }
+                if (!b.getCollisionShape(l, p).isEmpty()) bad.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath() + "@" + (u - m.u0) + "/" + o + "/" + y, 1, Integer::sum);
+            }
+        }
+        return seen + " columnas, vías " + rail + ", estorbos " + bad.size() + " " + bad.keySet().stream().limit(12).toList();
     }
 
     public static boolean cave(Metro m, int u) { return MetroTunnel.caved(m, u); }

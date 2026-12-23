@@ -436,7 +436,7 @@ final class MetroStation {
 
     /* ---------- ruina y naturaleza ---------- */
 
-    /** Derrumbe de una esquina del andén y vías inundadas. Nunca tapa las escaleras. */
+    /** Techo hundido y escombros en una esquina del andén, y vías inundadas. Nunca tapa las escaleras ni el hueco del tren. */
     private void wreck() {
         double k = FCConfig.RUIN.get();
         boolean open = !m.crossed(s.u(), H + 12);
@@ -449,7 +449,7 @@ final class MetroStation {
             for (int r = c - 8; r <= c + 8; r++) for (int o = -13; o <= 13; o++) {
                 double e = Math.hypot((r - c) / 7.0, (o - oc) / 6.0) + (Noise.n2(seed ^ 0x61, r / 3.0, o / 3.0) - .5) * .5;
                 if (e > 1 || Math.abs(r) > H) continue;
-                int a = Math.abs(o), y = a >= 6 ? P + 1 : m.y, top = ceil(a), n = (int) Math.round((1 - e * e) * 5);
+                int a = Math.abs(o), y = a >= 6 ? P + 1 : m.y, top = ceil(a), n = a < 7 ? 0 : Math.min(a - 6, (int) Math.round((1 - e * e) * 4)); // baja hacia el borde y no llega a las vías
                 for (int q = 0; q < n; q++) if (y + q < top - 2) mix(r, o, y + q, MetroTunnel.RUBBLE);
                 if (n > 0 && empty(r, o, y + n) && at(51, r, o) < .5) mix(r, o, y + n, MetroTunnel.RUBBLE_SLAB);
                 if (e < .75 && open) { int up = (int) Math.round((.75 - e) * 4); for (int q = top - 2; q <= Math.max(top, ceil(Math.max(0, a - 1))) + 1; q++) if (q <= top + up - 1) { if (q < m.y + 13) set(r, o, q, B.AIR); } else mix(r, o, q, MetroTunnel.EARTH); }
