@@ -1,6 +1,5 @@
 package com.fallencities;
 
-import com.fallencities.build.B;
 import com.fallencities.build.Vox;
 import com.fallencities.util.Rand;
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
@@ -21,12 +20,11 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
- * Trenes y estaciones de otros autores: esquemas .nbt en config/fallencities/trains y config/fallencities/stations.
- * No van en el repositorio ni en el jar. Sin ellos se usan el vagón y la estación propios.
+ * Trenes y estaciones de otros autores: esquemas .nbt de las carpetas trains y stations, del jar o de config (ver Incluido).
+ * No van en el repositorio. Sin ellos no hay trenes y se usa la estación propia.
  * Los archivos no son de confianza: solo se conservan datos de bloques decorativos conocidos.
  */
 public final class Models {
@@ -65,27 +63,20 @@ public final class Models {
         return d.orElse(null);
     }
 
-    private static Path dir(String k) { return FMLPaths.CONFIGDIR.get().resolve("fallencities/" + k); }
-
     private static Map<String, Car> load() {
         Map<String, Car> m = new TreeMap<>();
-        try {
-            Files.createDirectories(dir("trains"));
-            try (var ls = Files.list(dir("trains"))) {
-                for (Path p : (Iterable<Path>) ls.filter(q -> q.toString().endsWith(".nbt")).sorted()::iterator) {
-                    String n = p.getFileName().toString().replace(".nbt", "").toLowerCase(Locale.ROOT);
-                    try {
-                        CompoundTag t = read(p);
-                        String bad = clean(t, true);
-                        if (bad != null) { FallenCities.LOG.warn("[FallenCities] tren {} descartado: falta {}", n, bad); continue; }
-                        Car c = car(n, t);
-                        if (c == null) FallenCities.LOG.warn("[FallenCities] tren {} descartado: tiene que medir hasta 5 de ancho y 60 de largo, con sus bogies alineados en X", n);
-                        else m.put(n, c);
-                    } catch (Exception | LinkageError e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el tren {}", p, e); }
-                }
-            }
-        } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] carpeta de trenes ilegible", e); }
-        if (!m.isEmpty()) FallenCities.LOG.info("[FallenCities] trenes: {}", m.keySet());
+        Incluido.files("trains", ".nbt").forEach((n, p) -> {
+            try {
+                CompoundTag t = read(p);
+                String bad = clean(t, true);
+                if (bad != null) { FallenCities.LOG.warn("[FallenCities] tren {} descartado: falta {}", n, bad); return; }
+                Car c = car(n, t);
+                if (c == null) FallenCities.LOG.warn("[FallenCities] tren {} descartado: tiene que medir hasta 5 de ancho y 60 de largo, con sus bogies alineados en X", n);
+                else m.put(n, c);
+            } catch (Exception | LinkageError e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el tren {}", p, e); }
+        });
+        if (m.isEmpty()) FallenCities.LOG.warn("[FallenCities] no hay ningún modelo de tren válido: el mundo se genera sin trenes");
+        else FallenCities.LOG.info("[FallenCities] trenes: {}", m.keySet());
         return m;
     }
 
@@ -114,10 +105,9 @@ public final class Models {
     }
 
     private static Vox loadDepot() {
-        Path p = dir("stations").resolve("unloading_depo.nbt");
+        Path p = Incluido.file("stations", "unloading_depo.nbt");
+        if (p == null) return null;
         try {
-            Files.createDirectories(p.getParent());
-            if (!Files.exists(p)) return null;
             CompoundTag t = read(p);
             String bad = clean(t, false);
             if (bad != null) { FallenCities.LOG.warn("[FallenCities] estación {} descartada: falta {}", p.getFileName(), bad); return null; }
@@ -310,39 +300,66 @@ public final class Models {
     /** Vagón y dónde empieza, desde la cabeza del tren. */
     public record Part(Car car, int at) {}
 
+    /** Largo máximo de un tren que Create monta: explora 128 bloques desde la estación. También admite 20 bogies, y seis vagones llevan 12. */
+    public static final int LONGEST = 124, MOST = 6;
+    /** Cuántos trenes de cada diez, más o menos, quieren 1, 2… 6 vagones. */
+    private static final double[] SIZES = {1.2, 1.8, 2, 2, 1.7, 1.3};
+
+    /** De 1 a 6 vagones que quepan en max bloques. Vacía si no hay ningún modelo válido. */
+    public static List<Part> train(Rand r, int max, boolean works) { return train(r, max, works, 1, MOST); }
+
     /**
-     * Tren de varios vagones que quepa en max bloques, con 1 de hueco entre ellos y el primer bogie en at = 0.
-     * works = tiene que poder circular en los dos sentidos: lleva mandos en ambos extremos.
+     * Tren de least a most vagones (menos si no caben en max bloques), con 1 de hueco entre ellos y el primer bogie en at = 0.
+     * works = tiene que poder circular en los dos sentidos: lleva mandos en ambos extremos. Vacía si no hay modelos o ninguno cabe.
+     * No prueba combinaciones: elige el modelo de los extremos y va llenando el sitio que queda.
      */
-    public static List<Part> train(Rand r, int max, boolean works, Car own) {
-        List<Car> all = new ArrayList<>(cars().values());
-        List<List<Car>> l = new ArrayList<>();
-        for (Car c : all) {
-            Car a = c.front ? c : c.flip(), z = c.back ? c : c.flip();
-            if (works && !a.front) continue; // sin cabina solo va de remolque
-            for (int n = 1; n <= 3; n++) {
-                List<Car> k = new ArrayList<>();
-                for (int i = 0; i < n; i++) k.add(i == 0 ? a : i == n - 1 ? z : r.chance(.5) ? c : c.flip());
-                if (length(k) <= max && (n > 1 || !works || a.back)) l.add(k);
+    public static List<Part> train(Rand r, int max, boolean works, int least, int most) {
+        if (works) max = Math.min(max, LONGEST);
+        List<Car> all = List.copyOf(cars().values());
+        double t = 0;
+        for (int n = least; n <= Math.min(most, SIZES.length); n++) t += SIZES[n - 1];
+        t *= r.d();
+        int n = least;
+        while (n < Math.min(most, SIZES.length) && (t -= SIZES[n - 1]) > 0) n++;
+        int small = all.stream().mapToInt(Car::len).min().orElse(99);
+        for (; n > 0; n--) {
+            final int k = n, room = max;
+            // los dos extremos son del mismo modelo; en medio cabe al menos el vagón más corto
+            Car c = pick(r, all, o -> (!works || (k == 1 ? o.front && o.back : o.front || o.back)) && (k == 1 ? o.len() : 2 * o.len() + 1 + (k - 2) * (small + 1)) <= room);
+            if (c == null) continue;
+            List<Car> l = new ArrayList<>();
+            l.add(c.front ? c : c.flip());
+            int left = max - 2 * c.len() - 1;
+            boolean mixed = r.chance(.35); // la mayoría de los trenes son de un solo modelo, con algún remolque
+            for (int i = 1; i < n - 1; i++) {
+                int fit = left - 1 - (n - 2 - i) * (small + 1);
+                Car m = c.len() <= fit && !(mixed && r.chance(.6)) ? c : pick(r, all, o -> o.len() <= fit);
+                l.add(r.chance(.5) ? m : m.flip());
+                left -= m.len() + 1;
             }
-            for (Car m : all) if (m != c && !m.front && !m.back) { List<Car> k = List.of(a, m, z); if (length(k) <= max) l.add(k); }
+            if (n > 1) l.add(c.back ? c : c.flip());
+            List<Part> o = new ArrayList<>();
+            int u = -l.get(0).first;
+            for (Car q : l) { o.add(new Part(q, u)); u += q.len() + 1; }
+            return o;
         }
-        if (l.isEmpty()) {
-            List<Car> k = new ArrayList<>();
-            for (int n = Math.min(works ? 3 : r.i(1, 3), Math.max(1, (max + 1) / (own.len() + 1))), i = 0; i < n; i++) k.add(own);
-            l.add(k);
-        }
-        // de cada modelo, mejor la más larga
-        int top = l.stream().mapToInt(List::size).max().orElse(1);
-        if (works) l.removeIf(k -> k.size() < Math.min(2, top));
-        List<Car> k = r.pick(l);
-        List<Part> o = new ArrayList<>();
-        int u = -k.get(0).first;
-        for (Car c : k) { o.add(new Part(c, u)); u += c.len() + 1; }
-        return o;
+        return List.of();
     }
 
-    private static int length(List<Car> l) { int n = l.size() - 1; for (Car c : l) n += c.len(); return n; }
+    /** Preferidos del usuario: salen el triple que los demás. */
+    private static double weight(Car c) { return c.name.startsWith("mitsubishi_eidan") || c.name.startsWith("ej_3") ? 3 : 1; }
+
+    private static Car pick(Rand r, List<Car> all, java.util.function.Predicate<Car> ok) {
+        double t = 0;
+        for (Car c : all) if (ok.test(c)) t += weight(c);
+        t *= r.d();
+        Car last = null;
+        for (Car c : all) if (ok.test(c)) { last = c; if ((t -= weight(c)) <= 0) break; }
+        return last;
+    }
+
+    /** Bloques que ocupa por delante del primer bogie, incluido este. */
+    public static int length(List<Part> l) { return l.isEmpty() ? 0 : l.get(l.size() - 1).at + l.get(l.size() - 1).car.len(); }
 
     /** Entidades de pegamento que unen el vagón entero y nada más: {x, y, z, ancho, alto, fondo}. */
     public static List<double[]> glue(Car c) {
@@ -361,31 +378,6 @@ public final class Models {
     }
 
     private static ListTag vec(double x, double y, double z) { ListTag l = new ListTag(); l.add(DoubleTag.valueOf(x)); l.add(DoubleTag.valueOf(y)); l.add(DoubleTag.valueOf(z)); return l; }
-
-    /** Vagón propio de 10x5, con sus mandos en los dos extremos si cab. */
-    public static Car own(String color, boolean cab) {
-        int L = 10;
-        Vox v = new Vox(L, 6, 5, 0);
-        for (int k = 0; k < L; k++) for (int q = -2; q <= 2; q++) {
-            int a = Math.abs(q), z = q + 2;
-            boolean end = k == 0 || k == L - 1, open = a == 2 && (k == 4 || k == 5);
-            v.set(k, 1, z, a == 2 ? "create:railway_casing|polished_deepslate" : "create:andesite_casing|polished_andesite");
-            for (int h = 2; h <= 4; h++) {
-                BlockState s = B.AIR;
-                if (a == 2 || end) {
-                    if (open && h < 4) s = B.AIR;
-                    else if (h == 3 && !(a == 2 && end)) s = B.s("create:framed_glass|glass");
-                    else s = B.s(h == 4 || a == 2 && end ? "light_gray_concrete" : color + "_concrete");
-                }
-                v.set(k, h, z, s);
-            }
-            v.set(k, 5, z, "smooth_stone_slab");
-            if (!end && a == 1 && k != 4 && k != 5 && k % 2 == 1) v.set(k, 2, z, "create:" + color + "_seat|" + color + "_carpet");
-        }
-        for (int k = 1; k < L; k += 7) v.set(k, 0, 2, "create:small_bogey[axis=x]|polished_deepslate");
-        if (cab) { v.set(1, 2, 2, B.f("create:controls|lever", Direction.EAST)); v.set(L - 2, 2, 2, B.f("create:controls|lever", Direction.WEST)); }
-        return new Car("propio_" + color + cab, v, 0, 1, 8, cab, cab, false);
-    }
 
     static void clear() { cars = null; depot = null; VIEWS.clear(); }
 

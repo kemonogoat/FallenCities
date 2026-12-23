@@ -69,7 +69,10 @@ public class DevHook {
         String name, note = "";
         double lo, hi, start;
 
-        Trial(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Metro m) { this.l = l; this.m = m; stop = Trains.stop(m); names.add("propio"); }
+        Trial(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Metro m) { this.l = l; this.m = m; stop = Trains.stop(m); }
+
+        /** Vía intacta que hay desde el punto de parada. */
+        private int room() { return Math.min(Models.LONGEST, m.last() - m.stations.get(0).u() - com.fallencities.gen.MetroGen.STOP - 3); }
 
         private net.minecraft.core.BlockPos at(int u, int o, int y) { return m.alongX ? new net.minecraft.core.BlockPos(u, y, m.line + o) : new net.minecraft.core.BlockPos(m.line + o, y, u); }
 
@@ -83,15 +86,14 @@ public class DevHook {
                 for (var t : java.util.List.copyOf(trains.values())) com.simibubi.create.Create.RAILWAYS.removeTrain(t.id);
                 for (var e : java.util.List.copyOf((java.util.Collection<net.minecraft.world.entity.Entity>) (java.util.Collection<?>) l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(stop.at()).inflate(200), e -> e instanceof com.simibubi.create.content.contraptions.glue.SuperGlueEntity || e instanceof com.simibubi.create.content.contraptions.AbstractContraptionEntity))) e.discard();
                 int u0 = m.stations.get(0).u() + com.fallencities.gen.MetroGen.STOP + 1;
-                for (int u = u0 - 6; u < u0 + com.fallencities.gen.MetroGen.ROOM + 4; u++) for (int o = 1; o <= 5; o++) for (int y = 1; y <= 6; y++) if (Math.abs(o - 3) < 2 || y < 5) { var q = at(u, o, m.y + y); if (o < 5 || y > 0) l.setBlock(q, com.fallencities.build.B.AIR, 18); }
+                for (int u = u0 - 6; u < u0 + room() + 4; u++) for (int o = 1; o <= 5; o++) for (int y = 1; y <= 6; y++) if (Math.abs(o - 3) < 2 || y < 5) { var q = at(u, o, m.y + y); if (o < 5 || y > 0) l.setBlock(q, com.fallencities.build.B.AIR, 18); }
                 if (names.isEmpty()) { System.out.println("TREN fin"); trial = null; return; }
                 name = names.remove(0);
                 java.util.List<Models.Part> best = null;
                 for (int k = 0; k < 300; k++) { // la formación más larga que lleve ese modelo
-                    var f = Models.train(new com.fallencities.util.Rand(k * 77L + 5), com.fallencities.gen.MetroGen.ROOM, true, Models.own("red", true));
+                    var f = Models.train(new com.fallencities.util.Rand(k * 77L + 5), room(), true);
                     if (f.stream().anyMatch(p -> p.car().name().startsWith(name)) && (best == null || f.size() > best.size())) best = f;
                 }
-                if (best == null && name.equals("propio")) { best = new java.util.ArrayList<>(); var c = Models.own("red", true); for (int i = 0; i < 3; i++) best.add(new Models.Part(c, i * 11 - 1)); }
                 if (best == null) { System.out.println("TREN " + name + ": sin formación con cabina"); n = 0; return; }
                 note = best.stream().map(p -> p.car().name().replaceAll("_.*", "") + (p.car().flipped() ? "<" : ">")).collect(java.util.stream.Collectors.joining("+")) + " ";
                 for (var p : best) {

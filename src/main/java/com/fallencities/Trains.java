@@ -45,17 +45,23 @@ final class Trains extends SavedData {
     @Override public CompoundTag save(CompoundTag t, HolderLookup.Provider p) { t.put("done", done); return t; }
 
     static void tick(ServerLevel l, WorldPlan plan) {
-        if (!FCConfig.TRAINS.get()) return;
-        Map<BlockPos, Runnable> near = new java.util.LinkedHashMap<>(); // un intento por tren y pasada, haya los jugadores que haya
+        if (!FCConfig.TRAINS.get() || l.players().isEmpty() || Models.cars().isEmpty()) return;
+        CompoundTag done = get(l).done;
+        Map<BlockPos, java.util.function.BooleanSupplier> near = new java.util.LinkedHashMap<>(); // un intento por tren y pasada, haya los jugadores que haya
         for (ServerPlayer p : l.players()) {
             BlockPos at = p.blockPosition();
             City c = plan.cityReady(at.getX(), at.getZ(), 0);
-            if (c != null) for (Metro m : c.metro) if (!m.stations.isEmpty() && m.stations.get(0).works() && pos(m).distManhattan(at) <= 112) near.putIfAbsent(pos(m), () -> wake(l, stop(m)));
+            if (c != null) for (Metro m : c.metro) if (!m.stations.isEmpty() && m.stations.get(0).works() && pos(m).distManhattan(at) <= 112 && !done.contains(key(pos(m)))) near.putIfAbsent(pos(m), () -> attempt(l, stop(m)));
             Rail r = plan.railReady(at.getX(), at.getZ(), 64);
-            if (r != null && r.stop().distManhattan(at) <= 160) near.putIfAbsent(r.stop(), () -> wake(l, stop(r)));
+            if (r != null && r.stop().distManhattan(at) <= 160 && !done.contains(key(r.stop()))) near.putIfAbsent(r.stop(), () -> attempt(l, stop(r)));
         }
-        near.values().forEach(Runnable::run);
+        for (var t : near.values()) if (t.getAsBoolean()) return; // de uno en uno: montar uno largo cuesta un tick entero
     }
+
+    /** Devuelve si ha llegado a montar algo en esta pasada. */
+    private static boolean attempt(ServerLevel l, Stop k) { wake(l, k); return get(l).done.contains(key(k.at)); }
+
+    private static String key(BlockPos p) { return p.getX() + "," + p.getZ(); }
 
     static void clear() { TRIES.clear(); }
 
@@ -70,7 +76,7 @@ final class Trains extends SavedData {
         int u = m.stations.get(0).u();
         List<BlockPos> t = new ArrayList<>();
         for (int o = -3; o <= 3; o += 6) t.add(m.alongX ? new BlockPos(u, m.y, m.line + o) : new BlockPos(m.line + o, m.y, u));
-        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, MetroGen.ROOM, m.stations.get(0).name(), l, t);
+        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(MetroGen.parts(m, m.stations.get(0))), m.stations.get(0).name(), l, t);
     }
 
     static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.city.name, r.chunks(), List.of(r.first())); }
@@ -93,10 +99,18 @@ final class Trains extends SavedData {
     /** Devuelve true si el tren quedó montado (ahora o antes). */
     static boolean wake(ServerLevel l, Stop k) {
         BlockPos at = k.at;
-        String key = at.getX() + "," + at.getZ();
+        String key = key(at);
         Trains data = get(l);
         if (data.done.contains(key)) return data.done.getBoolean(key);
-        for (int i = 0; i <= k.len + 15; i += 16) if (!l.isPositionEntityTicking(at.relative(k.dir, Math.min(i, k.len)))) return false;
+        // el tren puede llegar más allá de lo que ve el jugador: se piden solo los chunks que pisa, y caducan al acabar
+        boolean here = true;
+        for (int i = 0; i <= k.len + 15; i += 16) {
+            BlockPos p = at.relative(k.dir, Math.min(i, k.len));
+            if (l.isPositionEntityTicking(p)) continue;
+            here = false;
+            if (i > 0) l.getChunkSource().addRegionTicket(RAILS, new ChunkPos(p), 2, new ChunkPos(p));
+        }
+        if (!here) return false;
         if (!(l.getBlockEntity(at) instanceof StationBlockEntity s)) return false;
         if (!TRIES.containsKey(at) && !rails(l, k.chunks, k.tracks)) return false;
         int n = TRIES.merge(at, 1, Integer::sum);
