@@ -809,19 +809,26 @@ public final class City {
         return side <= R && (ax ? armZ(i, j, dz > 0) : armX(i, j, dx > 0)) && Math.hypot(R - side + .5, R - out + .5) > R;
     }
 
-    /** Último cruce hacia fuera de la calle más cercana a la recta at (z si se sale en x), como las de gates(). Null si no hay. */
-    int[] exit(int dx, int dz, int at) {
+    /** Lo más larga que puede ser la calle de una estación: si el borde queda más lejos, cruzaría montes y barrancos. */
+    private static final int REACH = 240;
+
+    /** Cruce de borde desde el que llegar a (tx,tz), que queda fuera de la ciudad hacia (dx,dz): el más cercano, a REACH bloques como mucho. Como los de gates(). Null si no hay. */
+    int[] exit(int dx, int dz, int tx, int tz) {
         boolean ax = dx != 0;
         int[] c = ax ? zs : xs, w = ax ? zw : xw, r = null;
-        for (int j = 0, best = 60; j < c.length; j++) {
+        int at = ax ? tz : tx, goal = ax ? tx : tz, best = REACH;
+        for (int j = 0; j < c.length; j++) {
             int off = Math.abs(c[j] + w[j] / 2 - at), n = (ax ? xs : zs).length;
-            if (off >= best) continue;
+            if (off >= 60) continue;
             for (int k = 0; k < n; k++) {
                 int i = (dx + dz > 0) ? n - 1 - k : k, s = (dx + dz > 0) ? i - 1 : i;
                 if (s < 0 || s >= n - 1 || (ax ? h[s][j] : v[j][s]) != ROAD) continue;
                 int out = (ax ? xs : zs)[i] + (dx + dz > 0 ? (ax ? xw : zw)[i] : -1);
-                r = ax ? new int[]{out, mz(j), node[i][j], dx, 0, i, j} : new int[]{mx(j), out, node[j][i], 0, dz, j, i};
-                best = off;
+                int far = (goal - out) * (dx + dz);
+                if (far > 0 && far + off < best) {
+                    r = ax ? new int[]{out, mz(j), node[i][j], dx, 0, i, j} : new int[]{mx(j), out, node[j][i], 0, dz, j, i};
+                    best = far + off;
+                }
                 break;
             }
         }

@@ -228,6 +228,26 @@ final class World {
                     System.out.println("DEV estacion de " + city.name + " nivel " + rail.level + " tramos " + rail.cells + "/" + rail.whole + " alturas " + Arrays.toString(rail.y) + " ejes " + Arrays.toString(h.path()) + " calle " + (rail.street == null ? "NO" : "" + rail.street.n) + " parada " + rail.stop() + " final " + rail.stub() + " " + (System.nanoTime() - t0) / 1000000 + " ms");
                 }
             }
+            case "accesos" -> { // accesos [n] : calle de cada estación en n celdas a la redonda, cuánto va en puente o túnel y lo que más se separa del suelo
+                int m = a.length > 1 ? Integer.parseInt(a[1]) : 3, bad = 0, all = 0, none = 0;
+                for (int i = -m; i <= m; i++) for (int j = -m; j <= m; j++) {
+                    Terminal h = p.terminalAt(i, j);
+                    if (h == null) continue;
+                    all++;
+                    var st = p.railsNear(h.x(20, 0), h.z(20, 0), 0).get(0);
+                    if (st.street == null) { none++; continue; }
+                    int off = 0; double top = 0;
+                    for (int k = 0; k < st.street.n; k++) {
+                        if (st.street.mode[k] != com.fallencities.plan.City.ROAD) off++;
+                        int gx = (int) st.street.x[k], gz = (int) st.street.z[k];
+                        double g = p.t.at(gx, gz) + st.city.shift(gx, gz), q = st.street.h2[k] / 2.0 - g;
+                        if (Math.abs(q) > Math.abs(top)) top = q;
+                    }
+                    if (off > 0 || st.street.n > 260) bad++;
+                    System.out.println("DEV acceso " + st.city.name + " " + h.ox() + " " + h.oz() + " largo " + st.street.n + " puente o tunel " + off + " separacion maxima " + Math.round(top));
+                }
+                System.out.println("DEV accesos: " + all + " estaciones, sin calle " + none + ", MAL " + bad);
+            }
             case "rmap" -> { Terminal h = rail.h; int f = Integer.parseInt(a[2]); run(s, new String[]{"map", a[1], "" + h.x(f, 0), "" + h.z(f, 0), a[3], a[4]}); }
             case "rgen" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); run(s, new String[]{"gen", "" + h.x(f, 0), "" + h.z(f, 0), a[2]}); }
             case "rforce" -> { Terminal h = rail.h; for (int f = Integer.parseInt(a[1]); f <= Integer.parseInt(a[2]); f += 16) run(s, new String[]{"force", "" + h.x(f, 0), "" + h.z(f, 0), a[3]}); }

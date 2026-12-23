@@ -54,7 +54,7 @@ public final class Rail {
         level = Math.max(t.sea + 2, (int) Math.round(sum / k));
         int a = h.x(0, Terminal.LEFT), b = h.z(0, Terminal.LEFT), d = h.x(Terminal.DEPTH - 1, Terminal.RIGHT), e = h.z(Terminal.DEPTH - 1, Terminal.RIGHT);
         lot = new Lot(Math.min(a, d), Math.min(b, e), Math.max(a, d), Math.max(b, e), Direction.fromDelta(-h.dx(), 0, -h.dz()), "rail", 1, seed, .5, c.theme, level);
-        int[] from = c.exit(h.dx(), h.dz(), h.dx() != 0 ? h.z(0, 0) : h.x(0, 0));
+        int[] from = c.exit(h.dx(), h.dz(), h.x(-Terminal.FORE, 0), h.z(-Terminal.FORE, 0));
         street = from == null ? null : Road.spur(t, c, from, new int[]{h.x(-Terminal.FORE, 0), h.z(-Terminal.FORE, 0), level, -h.dx(), -h.dz()}, seed);
 
         int[] pin = new int[Terminal.CELLS + 1];

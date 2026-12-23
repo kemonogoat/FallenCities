@@ -162,7 +162,7 @@ public final class Road {
             for (int i = 0; i < n; i++) s[i + 1] = s[i] + y[i];
             for (int i = 0; i < n; i++) { int p = Math.max(0, i - 22), q = Math.min(n - 1, i + 22); y[i] = (s[q + 1] - s[p]) / (q - p + 1); }
         }
-        double g = .15, da = ya - y[0], db = yb - y[n - 1];
+        double g = b == null ? .3 : .15, da = ya - y[0], db = yb - y[n - 1];
         for (int i = 0; i < n; i++) y[i] += da * Math.max(0, 1 - i / 90.0) + db * Math.max(0, 1 - (n - 1 - i) / 90.0);
         double[] up = y.clone(), dn = y.clone();
         for (int i = 1; i < n; i++) { up[i] = Math.max(up[i], up[i - 1] - g); dn[i] = Math.min(dn[i], dn[i - 1] + g); }
