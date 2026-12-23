@@ -126,6 +126,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Site` | Celda, centro, radio, metrópolis o pueblo, y semilla propia |
 | `City` | Superficie, calles, manzanas, parcelas, metro, viaducto y mobiliario |
 | `Ways` | Rotondas y diagonales: qué va en cada columna, por encima de la cuadrícula. La altura la pone la calle o el patio de debajo |
+| `Big` | Recinto de varias manzanas en una metrópolis: estadio, centro comercial o torre. `City.grand` le reserva el sitio antes de repartir parcelas |
 | `Pool` | Qué se puede construir en cada distrito y con qué peso |
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
@@ -167,6 +168,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
 | `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen` y `CampGen` |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
+| `BigGen` | Dibuja por piezas los recintos de `Big` |
+| `RailFell` | Retira torres, postes y pilares sobre los que otro mod ha puesto su vía. Los vuelve a dibujar con una goma que solo borra bloques iguales a los suyos |
 | `Spill` | Parte de un edificio volcado que cae sobre la calle |
 | `RailGen`, `TrainGen` | Vía de superficie con su explanada, y trenes enteros o en ruinas |
 | `PropArt` | Dibuja cada `Prop` |
@@ -186,6 +189,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
 | `Nuclear`, `Dam`, `Pit`, `Bunker` | Centrales nucleares, represas, restos de las minas y refugios |
+| `Stadium`, `Mall`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos |
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
@@ -243,7 +247,7 @@ Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho
 
 - **Cuestas** (`Levels`). La calzada va por niveles de bloque entero y en cada cambio hay **una sola fila de losa**, con al menos tres filas llanas entre cambios. En una calle los cambios van juntos en el centro del tramo (`ramp`), así que las parcelas de cada esquina quedan al nivel de su cruce. Carreteras y autopista siguen un perfil (`follow`), que además ignora las lomas de menos de 9 bloques.
 - **Esquinas** (`City.corner`). En los cruces se redondea el bordillo. Donde solo hay dos brazos en ángulo (`City.bends`, casi siempre en el borde de la ciudad) gira la calle entera: calzada, bordillo y acera son arcos con el mismo centro. El radio está limitado por la acera de dentro, porque la parcela de la esquina empieza justo detrás.
-- **Carreteras** (`Road.spline`, `Road.sample`). El recorrido se alisa y se remuestrea a un punto por bloque. Cada columna se mide por su distancia lateral al eje: 9 bloques de calzada y 1 de arcén por lado, igual en recta que en curva. Los primeros 28 bloques salen rectos y centrados con la avenida, y en los 18 primeros la calzada y las aceras de la avenida se estrechan hasta el ancho de la carretera.
+- **Carreteras** (`Road.spline`, `Road.sample`). El recorrido se alisa y se remuestrea a un punto por bloque. Cada columna se mide por su distancia lateral al eje: 13 bloques de calzada y 1 de arcén por lado, igual en recta que en curva. Los primeros 28 bloques salen rectos y centrados con la avenida, y en los 18 primeros la calzada y las aceras de la avenida se estrechan hasta el ancho de la carretera.
 - **Líneas pintadas** (`City.trace`). Una sola columna por paso del eje principal, así que en diagonal ni se ensanchan ni se cortan. Los trazos son de 4 pintados y 4 vacíos según la distancia recorrida. El desgaste quita bloques sueltos.
 - **Pretiles** (`CityGen.rim`). En los puentes, toda columna que toca el vacío, también en diagonal. Van seguidos entre pilares cada 12 bloques y faltan por tramos enteros.
 - **Terreno de alrededor** (`CityGen.apron`, `rise`). Dos bloques llanos, cuesta tendida hasta unos 10 y libre a partir de ahí, donde manda el monte. Un ruido suave evita terrazas paralelas a la calle. Usa la altura de lo construido más cercano, y por eso necesita el margen de `Cols`.
@@ -508,9 +512,9 @@ El mismo código monta el tren de cada estación de superficie. Create solo mont
 
 Los esquemas `.nbt` se leen de la carpeta `vehicles`, del jar o de `config/fallencities/`, y solo si están Sable y Simulated.
 
-1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.22 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno.
+1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.05 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno.
 2. Al generar el chunk solo se guarda un marcador invisible (`minecraft:marker`) con el nombre y la semilla.
-3. Cuando se acerca un jugador, se coloca el esquema con pintura variada, poco combustible y loot. De lejos son bloques quietos; al acercarse más se ensambla y empieza a tener física. Se montan **de uno en uno** para no parar el servidor.
+3. Cuando se acerca un jugador, se coloca el esquema entero, con pintura variada, combustible y loot. De lejos son bloques quietos; al acercarse más se ensambla y empieza a tener física. Se montan **de uno en uno** para no parar el servidor.
 
 El marcador desaparece al terminar, así que no se repite. Si falta el esquema o su mod, se queda esperando.
 

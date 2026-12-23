@@ -156,6 +156,12 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito gen [margen]`, `hito ver salida u alto v u alto v [fov]` | La genera y da ms por chunk; vista entre dos puntos en coordenadas de su plano |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
 | `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
+| `grande cuenta n`, `grande ir TIPO [x z]`, `grande gen` | Recintos grandes (`STADIUM`, `MALL`, `EIFFEL`): cuántos hay, elegir uno y generarlo con sus tiempos |
+| `grande ver salida u alto v u alto v [fov]` | Vista entre dos puntos en coordenadas de su plano |
+| `grande suelto TIPO [semilla] [desgaste] [clima]`, `grande foto …`, `grande anda`, `grande capa y…` | El edificio sin generar mundo: vista, recorrido a pie y plano de cada altura |
+| `tuneles [n] [salida k]` | Túneles que no siguen bien su carretera, y vistas de uno |
+| `paso [salida]` | Calles de la ciudad por las que cabe un coche entre los objetos |
+| `pisa salida apoyo\|torre\|pilar …`, `limpia [n]` | Pone una vía ajena sobre una torre nuestra y mira si se retira; qué queda encima de las vías de `n` estaciones |
 | `enganche salida`, `metro libre [n]` | Formaciones de tren unidas, con sus mandos; estorbos en el hueco del tren en `n` túneles |
 | `rmuertos [n] [salida]`, `rpaso salida [k]` | Trenes dañados en las vías de estación y si estorban; vista de un paso a nivel |
 | `red falsa n`, `red varados p`, `red vista … varado k` | Pone una vía recta ajena, cambia la frecuencia de trenes varados y los dibuja |
@@ -187,6 +193,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
+| `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
 
 ### Paquetes y mapas
