@@ -45,6 +45,48 @@ final class Vias {
             }
             // red hecho : cruces, apartaderos y trenes puestos en la vía ajena, con los peores tiempos
             case "hecho" -> { com.fallencities.DevHook.lines(l); com.fallencities.DevHook.state(); }
+            // red sigue f : exporta el plano de Infinite Railways hecho antes con «cmd railway export» y lleva al jugador al punto f (0 a 1) de la primera ruta trazada; sin rutas, a un extremo del primer tramo planeado
+            case "sigue" -> {
+                try (var r = java.nio.file.Files.newBufferedReader(java.nio.file.Path.of("railway_export.json"))) {
+                    var o = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+                    double f = Double.parseDouble(a[2]);
+                    var hops = o.getAsJsonObject("ledger").getAsJsonArray("hops");
+                    for (var h : hops) System.out.println("DEV tramo " + h);
+                    int x, z;
+                    com.google.gson.JsonArray path = null;
+                    for (var q : o.getAsJsonArray("routes")) if (path == null && q.getAsJsonObject().get("path").getAsJsonArray().size() > 3) path = q.getAsJsonObject().getAsJsonArray("path");
+                    if (path != null) {
+                        double u = f * (path.size() - 1.001);
+                        var p = path.get((int) u).getAsJsonObject(); var q = path.get((int) u + 1).getAsJsonObject(); u -= (int) u;
+                        x = (int) (p.get("x").getAsInt() * (1 - u) + q.get("x").getAsInt() * u); z = (int) (p.get("z").getAsInt() * (1 - u) + q.get("z").getAsInt() * u);
+                    } else {
+                        if (hops.isEmpty()) { System.out.println("DEV sin tramos"); return; }
+                        var e = hops.get(0).getAsJsonObject().getAsJsonArray("ends"); int i = f < .5 ? 0 : 2;
+                        x = e.get(i).getAsInt(); z = e.get(i + 1).getAsInt();
+                    }
+                    System.out.println("DEV jugador en " + x + " " + z + " rutas " + o.getAsJsonArray("routes").size());
+                    com.fallencities.DevHook.player(l, x, 110, z);
+                } catch (java.io.IOException e) { System.out.println("DEV sin plano: " + e); }
+            }
+            // red vista salida cruce|apartadero|tren k : mira el k-ésimo de los hechos, separados 60 bloques
+            case "vista" -> {
+                List<double[]> q = new ArrayList<>();
+                if (a[3].equals("tren")) for (var t : Create.RAILWAYS.trains.values()) { var c = t.carriages.get(t.carriages.size() / 2).getLeadingPoint(); if (c.edge != null && t.graph != null && t.name.getString().startsWith("Línea")) { var v = c.getPosition(t.graph); q.add(new double[]{v.x, v.y, v.z}); System.out.println("DEV " + t.name.getString() + " vagones " + t.carriages.size() + " en " + v + " velocidad " + t.speed + " descarrilado " + t.derailed); } }
+                for (String s : com.fallencities.DevHook.done()) if (s.startsWith(a[3])) {
+                    String[] w = s.split(" "); double[] v = {Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3])};
+                    if (q.stream().allMatch(o -> Math.hypot(o[0] - v[0], o[2] - v[2]) > 60)) q.add(v);
+                }
+                int k = Integer.parseInt(a[4]);
+                System.out.println("DEV " + a[3] + ": " + q.size());
+                if (k >= q.size()) return;
+                double[] v = q.get(k);
+                try {
+                    World.run(l.getServer(), new String[]{"gen", "" + (int) v[0], "" + (int) v[2], "4"});
+                    var p = com.fallencities.plan.WorldPlan.of(l);
+                    World.shotAt(l, a[2].replace(".png", "_0.png"), v[0] + 30, v[1] + 18, v[2] + 26, Math.toDegrees(Math.atan2(30, -26)), 25, 78, p);
+                    World.shotAt(l, a[2].replace(".png", "_1.png"), v[0] - 22, v[1] + 8, v[2] - 24, Math.toDegrees(Math.atan2(-22, 24)), 12, 78, p);
+                } catch (Exception e) { System.out.println("DEV vista: " + e); }
+            }
             // red mira : grafos de Create y vías en los chunks cargados
             case "mira" -> {
                 for (var g : Create.RAILWAYS.trackNetworks.values()) {

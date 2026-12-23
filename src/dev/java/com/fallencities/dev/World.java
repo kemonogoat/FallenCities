@@ -348,7 +348,7 @@ final class World {
                 for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { int cx = (bx >> 4) + i, cz = (bz >> 4) + j; Cols c = p.cols(cx, cz); if (com.fallencities.gen.RailCross.any(c)) { cs++; n += com.fallencities.gen.RailCross.run(l, l.getChunk(cx, cz), p, c, rails); } }
                 System.out.println("DEV cruce " + bx + " " + t + " " + bz + " calzada " + g + " vía por x=" + ax + ": " + n + " columnas en " + cs + " chunks, " + (System.nanoTime() - t0) / 1000000 + " ms; vía entera " + rails.stream().allMatch(o -> l.getBlockState(new BlockPos(o[0], o[1], o[2])).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock && !l.getBlockState(new BlockPos(o[0], o[1] - 1, o[2])).isAir()));
                 for (int i = 0; i < 2; i++) {
-                    int o = i == 0 ? 26 : 20, y = i == 0 ? Math.min(0, dy) + 4 : Math.max(dy, 0) + 16, side = i == 0 ? 0 : 24;
+                    int o = i == 0 ? 26 : 20, y = i == 0 ? 5 : Math.max(dy, 0) + 16, side = i == 0 ? 0 : 24;
                     double ex = bx + (ax ? side : o) + .5, ez = bz + (ax ? o : side) + .5;
                     if (i == 0) { ex = r.x[at + 26] + .5; ez = r.z[at + 26] + .5; }
                     shotAt(l, a[1].replace(".png", "_" + i + ".png"), ex, g + y, ez, Math.toDegrees(Math.atan2(-(bx + .5 - ex), bz + .5 - ez)), i == 0 ? 6 : 30, 78, p);
