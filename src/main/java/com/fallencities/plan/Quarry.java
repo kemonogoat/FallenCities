@@ -41,9 +41,9 @@ public final class Quarry {
         this.gate = gate; seed = o.seed; spin = (seed & 1) == 0 ? 1 : -1; this.theme = theme; this.track = track;
     }
 
-    /** Por tamaño: radio mínimo y máximo, desnivel por vuelta, vueltas como mucho y radio del fondo si se dan todas. */
-    private static final int[][] RADIUS = {{80, 110}, {150, 200}, {264, 298}};
-    private static final int[] BENCH = {9, 9, 10}, TURNS = {6, 9, 13}, FLOOR = {32, 56, 88};
+    /** Por tamaño: radio mínimo y máximo, desnivel por vuelta, vueltas como mucho y radio del fondo si se dan todas; AWAY es lo que se separa del borde del pueblo. */
+    private static final int[][] RADIUS = {{80, 110}, {150, 200}, {258, 298}};
+    private static final int[] BENCH = {9, 9, 10}, AWAY = {225, 260, 380}, TURNS = {6, 9, 13}, FLOOR = {32, 56, 88};
 
     /** Vueltas que caben por encima del fondo permitido. */
     private static int turns(int size, int room) { return Math.min(TURNS[size], room / BENCH[size]); }
@@ -75,8 +75,12 @@ public final class Quarry {
     /** Vueltas bajadas en esa columna: menos de 0 en el borde, turns en el fondo. */
     public double down(double rim, double turn) { return Math.min(turns, Math.floor((R - rim) / lane - turn) + turn); }
 
-    /** Lo mismo como altura en medios bloques (2*y = cara de bloque entero). */
-    public int floor2(double down) { return down < 0 ? 2 * g : (int) Math.round(2 * (g - bench * down)); }
+    /** Lo mismo como altura en medios bloques (2*y = cara de bloque entero). El medio escalón ocupa pocos bloques, aunque la vuelta sea larga. */
+    public int floor2(double down) {
+        if (down < 0) return 2 * g;
+        double v = 2 * (g - bench * down), odd = 2 * Math.floor(v / 2) + 1, wide = Math.min(.5, 3.5 * bench / (Math.PI * (R - down * lane)));
+        return Math.abs(v - odd) <= wide ? (int) odd : 2 * (int) Math.round(v / 2);
+    }
 
     /** Hasta qué radio es llano el borde: más ancho junto a la entrada, donde están las casetas. */
     public double yard(int px, int pz) { double d = Math.max(1, Math.hypot(px - x, pz - z)); return R + 6 + 13 * Math.max(0, Math.min(1, ((px - x) * gate.getStepX() + (pz - z) * gate.getStepZ()) / d * 1.6 - .1)); }
@@ -100,10 +104,13 @@ public final class Quarry {
     private static boolean lucky(Site s) { return com.fallencities.Struct.MINE.on() && new Rand(s.seed() ^ 0x417D).chance(FCConfig.MINE_CHANCE.get()); }
 
     /** El mayor tamaño que se intenta. Los más grandes caben en menos sitios, así que se piden más de los que salen. */
-    private static int wanted(Site s) { double d = new Rand(s.seed() ^ 0x417F).d(); return d < .55 ? 2 : d < .85 ? 1 : 0; }
+    private static int wanted(Site s) { double d = new Rand(s.seed() ^ 0x417F).d(); return d < .8 ? 2 : d < .95 ? 1 : 0; }
 
-    /** Por qué se han descartado sitios: terreno, altura, vía u otra estructura, carretera, sin salida del pueblo, camino con puente o cruzado. Para las órdenes de prueba. */
-    public static final java.util.concurrent.atomic.AtomicIntegerArray WHY = new java.util.concurrent.atomic.AtomicIntegerArray(6);
+    /** Por qué se han descartado sitios: terreno, altura, vía u otra estructura, carretera, sin salida del pueblo, camino con puente o cruzado; seis cuentas por tamaño. Para las órdenes de prueba. */
+    public static final java.util.concurrent.atomic.AtomicIntegerArray WHY = new java.util.concurrent.atomic.AtomicIntegerArray(18);
+
+    /** Tiempo de puntuar el terreno; lo leen las pruebas de src/dev. */
+    public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder();
 
     /** Una mina como mucho por pueblo, donde quepa; si no cabe del tamaño pedido, se prueba más pequeña. Solo mira el terreno hasta tener candidatos; después, el pueblo y sus carreteras. */
     private static Quarry find(WorldPlan w, Site s) {
@@ -111,23 +118,25 @@ public final class Quarry {
         Rand all = new Rand(s.seed() ^ 0x417E);
         for (int size = wanted(s); size >= 0; size--) {
             Rand r = all.fork(size);
+            long t0 = System.nanoTime();
             List<Try> l = new ArrayList<>();
-            for (int c = 0; c < 240; c++) {
+            for (int c = 0; c < new int[]{200, 260, 600}[size]; c++) {
                 int R = r.i(RADIUS[size][0], RADIUS[size][1]), ring = (int) Math.ceil(R * WIDE);
                 // en el hueco entre dos avenidas, que es por donde salen las carreteras largas: a, hacia donde sale el camino; b, a un lado
-                int a = r.i(R + 44, Math.max(R + 64, s.R() + 225)), b = r.i(R + 44, Math.max(R + 64, R + 7 + s.R())), q = r.i(8);
+                int near = R + 44 + R / 24, a = r.i(near, s.R() + AWAY[size]), b = r.i(near, near + s.R()), q = r.i(8);
                 if ((q & 1) != 0) a = -a;
                 if ((q & 2) != 0) b = -b;
                 int x = s.cx() + ((q & 4) != 0 ? b : a), z = s.cz() + ((q & 4) != 0 ? a : b);
                 long seed = r.next();
                 if (Math.hypot(a, b) < ring + s.R() * 1.12 + 30 || !inside(w, s, x, z, ring + APRON)) continue;
                 double v = rough(w.t, x, z, R);
-                if (v < 20 + R * .075) l.add(new Try(x, z, size, R, seed, v));
+                if (v < 17) l.add(new Try(x, z, size, R, seed, v));
             }
             l.sort(Comparator.comparingDouble(Try::v));
-            if (l.isEmpty()) { WHY.incrementAndGet(0); continue; }
+            NANOS.add(System.nanoTime() - t0);
+            if (l.isEmpty()) { WHY.incrementAndGet(size * 6); continue; }
             City city = w.cityAt(s);
-            for (Try o : l.subList(0, Math.min(24, l.size()))) { Quarry k = fit(w, city, o); if (k != null) return k; }
+            for (Try o : l.subList(0, Math.min(size == 2 ? 600 : 40, l.size()))) { Quarry k = fit(w, city, o); if (k != null) return k; }
         }
         return null;
     }
@@ -140,9 +149,9 @@ public final class Quarry {
 
     /** La mina en ese sitio, con su camino; null si pisaría algo o no se llega. */
     private static Quarry fit(WorldPlan w, City city, Try o) {
-        int g = level(w.t, city, o.x, o.z, o.R), low = Math.max(DEEPEST, w.gen.getMinY() + 16), turns = turns(o.size, g - low), out = (int) Math.ceil(o.R * WIDE);
-        if (g < w.t.sea + 4 || turns < TURNS[o.size] * 2 / 3) { WHY.incrementAndGet(1); return null; }
-        if (w.railBlocks(o.x, o.z, out + 40) || w.plants.near(o.x, o.z, out + APRON + 40) || w.dams.near(o.x, o.z, out + APRON + 40) != null || w.landmarks.near(o.x, o.z, out + APRON + 30)) { WHY.incrementAndGet(2); return null; }
+        int mid = level(w.t, city, o.x, o.z, o.R), g = Math.max(mid, w.t.sea + 3), low = Math.max(DEEPEST, w.gen.getMinY() + 16), turns = turns(o.size, g - low), out = (int) Math.ceil(o.R * WIDE);
+        if (mid < w.t.sea || turns < TURNS[o.size] * 2 / 3) { WHY.incrementAndGet(o.size * 6 + 1); return null; }
+        if (w.railBlocks(o.x, o.z, out + 40) || w.plants.near(o.x, o.z, out + APRON + 40) || w.dams.near(o.x, o.z, out + APRON + 30) != null || w.landmarks.near(o.x, o.z, out + APRON + 10)) { WHY.incrementAndGet(o.size * 6 + 2); return null; }
         Theme theme = Terrain.theme(w.t.biome(o.x, g, o.z));
         List<Road> roads = w.mainRoads(o.x, o.z, out + APRON);
         int why = 3;
@@ -154,7 +163,7 @@ public final class Quarry {
             if (!q.free(w, roads)) continue;
             int tx = o.x + in.getStepX() * (o.R + 7), tz = o.z + in.getStepZ() * (o.R + 7);
             for (Direction e : new Direction[]{ax ? o.z > city.cz ? Direction.SOUTH : Direction.NORTH : o.x > city.cx ? Direction.EAST : Direction.WEST, in.getOpposite()}) {
-                int[] from = city.exit(e.getStepX(), e.getStepZ(), tx, tz);
+                int[] from = exit(city, e, tx, tz);
                 if (from == null) { why = Math.max(why, 4); continue; }
                 Road t = Road.spur(w.t, city, from, new int[]{tx, tz, g, in.getStepX(), in.getStepZ()}, Rand.mix(o.seed));
                 if (!q.open(t, roads)) { why = 5; continue; }
@@ -162,8 +171,19 @@ public final class Quarry {
                 return new Quarry(o, g, turns, in, theme, t);
             }
         }
-        WHY.incrementAndGet(why);
+        WHY.incrementAndGet(o.size * 6 + why);
         return null;
+    }
+
+    /** Cruce de borde del que sale el camino. City.exit solo mira de cerca, así que para minas apartadas se le pregunta por un punto intermedio. */
+    private static int[] exit(City c, Direction e, int tx, int tz) {
+        int far = (tx - c.cx) * e.getStepX() + (tz - c.cz) * e.getStepZ();
+        int[] r = null;
+        for (int q = 40; q <= 220 && r == null; q += 60) {
+            int back = Math.max(0, far - c.R - q);
+            r = c.exit(e.getStepX(), e.getStepZ(), tx - e.getStepX() * back, tz - e.getStepZ() * back);
+        }
+        return r;
     }
 
     /** ¿Se puede ir por ese camino? Sin puentes ni túneles, sin rozar el cráter y sin cruzarse con las carreteras. */
@@ -173,18 +193,21 @@ public final class Quarry {
         return true;
     }
 
-    /** Desnivel del borde; muy alto si hay demasiada agua. Un río que cruce una mina grande se rellena: las paredes quedan macizas. */
+    /** Lo que habrá que rebajar o rellenar junto al borde, en bloques de media; 99 si no vale. Un río que lo cruce se rellena: las paredes quedan macizas. */
     private static double rough(Terrain t, int x, int z, int R) {
-        int lo = 999, hi = -999, wet = 0, n = R < 130 ? 16 : 28;
-        if (t.near(x, z) < t.sea - 3) return 99;
+        int wet = 0, n = R < 130 ? 16 : 28, sea = t.sea, max = (int) (n * 3 * (R < 130 ? .1 : .2));
+        int[] h = new int[n * 2];
         for (int k = 0; k < n * 3; k++) {
             double a = (k % n + k / n * .33) * 2 * Math.PI / n, q = k < n ? R * 1.03 : k < 2 * n ? R + 38 : R * .6;
             int y = t.near(x + (int) (Math.cos(a) * q), z + (int) (Math.sin(a) * q));
-            if (y < t.sea && (++wet > n * 3 * (R < 130 ? 0 : .12) || y < t.sea - 9)) return 99;
-            if (k < 2 * n) { lo = Math.min(lo, Math.max(y, t.sea - 1)); hi = Math.max(hi, y); }
-            if (hi - lo > 45) return 99;
+            if (y < sea - 1 && ++wet > max) return 98;
+            if (k < 2 * n) h[k] = Math.max(y, sea - 1);
         }
-        return hi - lo + wet * .8;
+        Arrays.sort(h);
+        int mid = h[n], far = 0;
+        double sum = 0;
+        for (int y : h) { int d = Math.abs(y - mid); sum += d; if (d > (y > mid ? 38 : 26)) far++; }
+        return far > n / 5 ? 99 : sum / (2 * n) + wet * 6. / n;
     }
 
     /** Altura mediana del borde, con lo que el pueblo haya movido el terreno. */
@@ -214,7 +237,7 @@ public final class Quarry {
         Map(WorldPlan w) { this.w = w; all = new Memo<>(k -> { Site s = w.siteAt(Memo.a(k), Memo.b(k)); return s == null || s.mega() ? null : find(w, s); }); }
 
         /** Lo más lejos del centro de un pueblo de radio town, en X o en Z, que puede llegar una mina de hasta ese tamaño. */
-        private static int far(int town, int size) { int R = RADIUS[size][1]; return Math.max(R + 64, Math.max(town + 225, R + 7 + town)) + (int) (R * WIDE) + 3 + APRON + 12; }
+        private static int far(int town, int size) { int R = RADIUS[size][1]; return Math.max(town + AWAY[size], R + 44 + R / 24 + town) + (int) (R * WIDE) + 3 + APRON + 12; }
 
         /** Minas cuyo borde está a m bloques o menos. Casi siempre se resuelve comparando distancias. */
         public List<Quarry> near(int x, int z, int m) { return near(x, z, m, 0); }

@@ -42,12 +42,12 @@ final class Secret {
         int towns = 0; int[] by = new int[3]; long all = 0, worst = 0; StringBuilder sb = new StringBuilder();
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
             Site o = p.siteAt(i, j); if (o == null || o.mega()) continue;
-            towns++; p.cityAt(o); p.roadsNear(o.cx(), o.cz(), 0); // las carreteras se planean aquí
+            towns++; p.cityAt(o);
             long t = System.nanoTime(); Quarry k = p.quarries.at(i, j); t = System.nanoTime() - t; all += t; worst = Math.max(worst, t);
             if (k == null) continue;
             by[k.size]++; sb.append("\nDEV   mina ").append(k.x).append(' ').append(k.g).append(' ').append(k.z).append(" R").append(k.R).append(" hondo ").append(k.depth()).append(" fondo y=").append(k.g - k.depth()).append(" camino ").append(k.track.n);
         }
-        System.out.println("DEV minas: " + towns + " pueblos; pequeñas " + by[0] + ", medianas " + by[1] + ", gigantes " + by[2] + "; buscar sitio " + all / 1000000 / Math.max(1, towns) + " ms por pueblo, la peor " + worst / 1000000 + "; descartes " + Quarry.WHY + " (terreno, altura, vía u otra, carretera, sin salida, camino)" + sb);
+        System.out.println("DEV minas: " + towns + " pueblos; pequeñas " + by[0] + ", medianas " + by[1] + ", gigantes " + by[2] + "; puntuar terreno " + Quarry.NANOS.sumThenReset() / 1000000 / Math.max(1, towns) + " ms por pueblo, elegir (con el pueblo) " + all / 1000000 / Math.max(1, towns) + ", la peor " + worst / 1000000 + "; descartes " + Quarry.WHY + " (terreno, altura, vía u otra, carretera, sin salida, camino)" + sb);
     }
 
     /** mina salida x z [tamaño 0-2] [cuarto] : la más cercana, entera o solo el cuarto de la entrada; tiempos, vetas, spawners, agua que entra y seis vistas */

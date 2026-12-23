@@ -60,7 +60,7 @@ public final class QuarryGen {
         }
         int near = 0;
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { edge(x, z); if (rim[i(x, z)] < q.yard(w.x0 + x, w.z0 + z) + 4) near++; }
-        if (near > 0) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (near > 50 ? CityGen.NATURE : 0));
+        if (near > 0) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (near > 50 ? CityGen.NATURE : 0) | (in > 0 ? CityGen.UNDER : 0));
         if (in > 0) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) if (down[i(x, z)] >= 0) dig(x, z);
         if (near > 0) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { walls(x, z); top(x, z); }
         for (Pit.Item o : q.items()) if (o.x0() < w.x0 + 16 && o.x0() + o.v().sx > w.x0 && o.z0() < w.z0 + 16 && o.z0() + o.v().sz > w.z0) w.blit(o.v(), o.x0(), o.y0(), o.z0(), false);
