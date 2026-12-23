@@ -33,13 +33,15 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
-/** Centrales nucleares: radiación cerca del núcleo y más zombies. Solo mira a los jugadores, cada dos segundos. */
+/** Centrales nucleares: radiación cerca del núcleo, que en las gigantes empieza ya de camino, y más zombies. Solo mira a los jugadores, cada dos segundos. */
 @EventBusSubscriber(modid = FallenCities.ID)
 public final class Fallout {
     private static final String MILK = "fallencities_milk";
     private static final DustParticleOptions DUST = new DustParticleOptions(new Vector3f(.45f, .95f, .25f), 1.1f);
     /** Desde dónde avisa el contador, fuera ya de la zona. */
     private static final int WARN = 9;
+    /** En las gigantes: a cuántos bloques del recinto deja de ser un aviso y empieza a debilitar. */
+    private static final int WEAK = 60;
     private static int n;
 
     @SubscribeEvent
@@ -51,8 +53,8 @@ public final class Fallout {
         if (w == null) return;
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
-            Plants.Plant q = w.plants.ready(p.getBlockX(), p.getBlockZ(), 24);
-            if (q == null) continue;
+            Plants.Plant q = w.plants.ready(p.getBlockX(), p.getBlockZ(), Plants.REACH);
+            if (q == null || !q.giant && q.dist(p.getX(), p.getZ()) > 24) continue;
             if (FCConfig.RADIATION.get()) dose(l, q, p);
             roam(l, q, p);
         }
@@ -72,16 +74,34 @@ public final class Fallout {
     }
 
     private static void dose(ServerLevel l, Plants.Plant q, ServerPlayer p) {
-        double in = -1e9, hot = -1e9;
+        double in = -1e9, hot = -1e9, core = -1e9;
         for (Plants.Zone z : q.zones) {
             double d = Math.sqrt(p.distanceToSqr(z.x(), z.y(), z.z()));
-            in = Math.max(in, z.r() - d); hot = Math.max(hot, z.hot() - d);
+            in = Math.max(in, z.r() - d); hot = Math.max(hot, z.hot() - d); if (z.core() > 0) core = Math.max(core, z.core() - d);
         }
-        if (in < -WARN) return;
-        // motas verdes y chasquidos ya antes de entrar
-        l.sendParticles(p, DUST, false, p.getX(), p.getY() + 1.2, p.getZ(), hot > 0 ? 26 : in > 0 ? 14 : 5, 4, 1.6, 4, 0);
+        // por el aire o bajo tierra llega menos
+        if (q.giant) in = Math.max(in, WEAK - q.dist(p.getX(), p.getZ()) - Math.max(0, Math.abs(p.getY() - q.g) - 40));
+        dose(l, p, in, hot, core, q.giant ? Plants.REACH - WEAK : WARN);
+    }
+
+    /** Lo de siempre: avisa a nueve bloques, debilita dentro y envenena en lo peligroso. Hay que llamarla cada dos segundos. */
+    public static void dose(ServerLevel l, ServerPlayer p, double in, double hot) { dose(l, p, in, hot, -1, WARN); }
+
+    /**
+     * Radiación sobre un jugador. in, hot y core = cuántos bloques se ha metido en la zona contaminada (debilita), en la peligrosa
+     * (envenena) y en la mortal (marchita); negativo, lo que falta para entrar. warn = desde cuántos bloques antes avisa el contador.
+     * No mira {@link FCConfig#RADIATION}: eso, quien llama.
+     */
+    public static void dose(ServerLevel l, ServerPlayer p, double in, double hot, double core, int warn) {
+        if (in < -warn) return;
+        // motas verdes y chasquidos ya antes de entrar, cada vez más
+        double near = Math.min(1, 1 + in / warn);
+        l.sendParticles(p, DUST, false, p.getX(), p.getY() + 1.2, p.getZ(), hot > 0 ? 26 : in > 0 ? 14 : warn > WARN ? 2 + (int) (near * 8) : 5, 4, 1.6, 4, 0);
         l.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.AMBIENT, hot > 0 ? .5f : .25f, hot > 0 ? 2 : in > 0 ? 1.7f : 1.3f);
-        if (in <= 0) return;
+        if (in <= 0) {
+            if (warn > WARN) p.displayClientMessage(Component.translatable("fallencities.radiation").withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
         int s = shield(p);
         p.displayClientMessage(Component.translatable(hot > 0 && s < 2 ? "fallencities.radiation_hot" : "fallencities.radiation").withStyle(hot > 0 && s < 2 ? ChatFormatting.RED : ChatFormatting.GREEN), true);
         if (s == 2) return;
@@ -89,6 +109,7 @@ public final class Fallout {
         if (hot <= 0 || s == 1 && l.random.nextInt(3) != 0) return; // con casco, un tercio del daño
         p.addEffect(new MobEffectInstance(MobEffects.POISON, 45, 0, true, false, true)); // medio corazón cada dos segundos; nunca mata
         if (s == 0 && !p.hasEffect(MobEffects.CONFUSION) && l.random.nextInt(3) == 0) p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 160, 0, true, false, true));
+        if (core > 0) p.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0, true, false, true)); // medio corazón cada dos segundos, y este sí mata
     }
 
     /** Caminantes por el recinto, también de día: en el campo no habría ninguno. */
