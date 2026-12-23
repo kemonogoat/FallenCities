@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["N","B","N"],"key":{"N":{"item":"minecraft:iron_nugget"},"B":{"item":"minecraft:brick"}},"result":{"id":"fallencities:cable_connector","count":4}}
