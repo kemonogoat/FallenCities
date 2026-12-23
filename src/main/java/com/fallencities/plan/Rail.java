@@ -82,7 +82,7 @@ public final class Rail {
         for (int f = 0; f <= Terminal.END; f += 64) for (Road r : w.highways(h.x(f, 0), h.z(f, 0), 80)) if (seen.add(r)) for (int i = 0; i < r.n; i++) {
             int x = Math.round(r.x[i]), z = Math.round(r.z[i]), g = h.f(x, z), q = h.q(x, z);
             if (g < -12 || g > Terminal.END + 6) continue;
-            if (g < Terminal.START) { if (q > Terminal.LEFT - 6 && q < Terminal.RIGHT + 6) stop = 0; continue; } // no debería: la estación evita las avenidas
+            if (g < Terminal.START) { if (q > Terminal.LEFT - 8 && q < Terminal.RIGHT + 8) stop = 0; continue; } // no debería: la estación evita las avenidas
             int c = Math.min(Terminal.CELLS - 1, (g - Terminal.START) / Terminal.CELL);
             double u = (g - Terminal.START - c * Terminal.CELL) / (double) Terminal.CELL, eje = h.path()[c] + (h.path()[c + 1] - h.path()[c]) * u;
             if (Math.abs(q - eje) > 5) continue;

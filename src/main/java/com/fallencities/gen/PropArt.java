@@ -23,7 +23,7 @@ final class PropArt {
             case "tree" -> Homes.streetTree(r, th);
             case "lamp" -> lamp(r);
             case "barricade" -> barricade(r, Math.max(p.w(), p.d()));
-            case "collapse" -> collapse(r);
+            case "collapse" -> collapse(r, p.w());
             case "busstop" -> busstop(r);
             case "kiosk" -> kiosk(r);
             case "roadsign" -> roadsign(r);
@@ -65,17 +65,18 @@ final class PropArt {
     }
 
     /** Socavón en la calzada con agua y escombros. */
-    private static Vox collapse(Rand r) {
-        Vox v = new Vox(9, 11, 9, 6);
-        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) {
-            double d = Math.hypot(x - 4, z - 4) + r.d(-.6, .6);
-            if (d > 4.3) continue;
-            int dep = (int) Math.round((4.4 - d) * 1.3);
+    private static Vox collapse(Rand r, int n) {
+        Vox v = new Vox(n, 11, n, 6);
+        int m = n / 2;
+        for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) {
+            double d = Math.hypot(x - m, z - m) + r.d(-.6, .6);
+            if (d > m + .3) continue;
+            int dep = (int) Math.round((m + .4 - d) * 1.3);
             for (int y = 9; y > 6 - dep; y--) v.set(x, y, z, B.AIR); // también la mediana que hubiera encima
             v.set(x, 6 - dep, z, r.pick("gravel", "coarse_dirt", "cobblestone", "cobbled_deepslate", "rooted_dirt", "mud"));
             if (dep >= 4) v.set(x, 7 - dep, z, "water");
         }
-        if (r.chance(.5)) new Rooms(v, r).loot(3, 4, 3, "trash");
+        if (r.chance(.5)) new Rooms(v, r).loot(m - 1, 4, m - 1, "trash");
         return v;
     }
 

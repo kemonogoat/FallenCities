@@ -13,15 +13,15 @@ import java.util.Map;
 final class Ways {
     static final int WALK = 1, LANE = 2, RIM = 3, LAWN = 4;
     /** Medio ancho de calzada y de vía entera de una diagonal. */
-    static final double LANES = 5.5, HALF = 8.5;
+    static final double LANES = 7.5, HALF = 10.5;
 
     /** Rotonda: centro, y radio de la isla, de la calzada y de la acera. La pequeña cabe en el cruce sin quitar nada a las esquinas. */
     record Round(int x, int z, boolean large) {
-        double island() { return large ? 8.3 : 4.6; }
+        double island() { return large ? 8.3 : 5.6; }
 
-        double lane() { return large ? 15.5 : 10.5; }
+        double lane() { return large ? 17.5 : 13.3; }
 
-        double walk() { return large ? 18.5 : 12.7; }
+        double walk() { return large ? 20.5 : 15.5; }
 
         /** Lado de la estatua que cabe en la isla. */
         int statue() { return large ? 13 : 9; }
@@ -98,7 +98,7 @@ final class Ways {
         best.forEach((k, o) -> {
             if (Math.abs(o[1]) > HALF) return;
             int q = (int) Math.round(o[1]);
-            for (int line = -3; line <= 3; line += 3) q = City.trace(o[1], q, line, o[3]);
+            for (int line = -4; line <= 4; line += 4) q = City.trace(o[1], q, line, o[3]);
             put(Memo.a(k), Memo.b(k), (Math.abs(o[1]) <= LANES ? LANE : WALK) | q + 64 << 4 | (int) o[2] + 8 << 12);
         });
     }

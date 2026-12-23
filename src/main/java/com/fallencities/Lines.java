@@ -1,6 +1,7 @@
 package com.fallencities;
 
 import com.fallencities.gen.RailCross;
+import com.fallencities.gen.RailFell;
 import com.fallencities.plan.City;
 import com.fallencities.plan.Cols;
 import com.fallencities.plan.Convoy;
@@ -51,8 +52,8 @@ final class Lines extends SavedData {
     /** Chunks a la redonda que hacen falta para saber qué vía hay cerca. */
     private static final int WIDE = 2;
 
-    /** Chunks por trabajar; los que tienen vía ajena; casillas que ya dieron tren. */
-    private final LongOpenHashSet todo = new LongOpenHashSet(), rails = new LongOpenHashSet(), used = new LongOpenHashSet();
+    /** Chunks por trabajar; los que tienen vía ajena; casillas que ya dieron tren; torres retiradas. */
+    private final LongOpenHashSet todo = new LongOpenHashSet(), rails = new LongOpenHashSet(), used = new LongOpenHashSet(), fell = new LongOpenHashSet();
     /** Chunks con un tren abandonado sobre la propia línea: los que circulan se dan la vuelta antes. */
     private final LongOpenHashSet shut = new LongOpenHashSet();
     private final Map<UUID, LineTrains.Run> runs = new LinkedHashMap<>();
@@ -79,6 +80,7 @@ final class Lines extends SavedData {
         for (long k : t.getLongArray("todo")) todo.add(k);
         for (long k : t.getLongArray("rails")) rails.add(k);
         for (long k : t.getLongArray("used")) used.add(k);
+        for (long k : t.getLongArray("fell")) fell.add(k);
         for (long k : t.getLongArray("shut")) shut.add(k);
         CompoundTag r = t.getCompound("runs"), a = t.getCompound("anchors");
         for (String k : r.getAllKeys()) runs.put(UUID.fromString(k), new LineTrains.Run(r.getInt(k)));
@@ -89,6 +91,7 @@ final class Lines extends SavedData {
         t.putLongArray("todo", todo.toLongArray());
         t.putLongArray("rails", rails.toLongArray());
         t.putLongArray("used", used.toLongArray());
+        t.putLongArray("fell", fell.toLongArray());
         t.putLongArray("shut", shut.toLongArray());
         CompoundTag r = new CompoundTag(), a = new CompoundTag();
         runs.forEach((k, v) -> r.putInt(k.toString(), v.dir));
@@ -101,7 +104,16 @@ final class Lines extends SavedData {
     private boolean open(double x, double z) { long k = ChunkPos.asLong((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4); return rails.contains(k) && !shut.contains(k); }
 
     /** Los trenes también pueden pasar por aquí: lo usa el enlace con la estación de la ciudad. */
-    static void allow(ServerLevel l, Iterable<ChunkPos> chunks) { Lines d = get(l); for (ChunkPos p : chunks) d.rails.add(p.toLong()); d.setDirty(); }
+    static void allow(ServerLevel l, Iterable<ChunkPos> chunks) {
+        Lines d = get(l);
+        WorldPlan plan = WorldPlan.of(l);
+        for (ChunkPos p : chunks) {
+            d.rails.add(p.toLong());
+            LevelChunk c = l.getChunkSource().getChunkNow(p.x, p.z);
+            if (plan != null && c != null) d.clear(l, plan, c, tracks(c, plan));
+        }
+        d.setDirty();
+    }
 
     @SubscribeEvent
     static void stopped(ServerStoppedEvent e) { FRESH.clear(); READY.clear(); TRIES.clear(); yard = null; }
@@ -163,13 +175,30 @@ final class Lines extends SavedData {
             if (!all) continue;
             todo.remove(k);
             setDirty();
-            if (near.isEmpty()) continue;
             LevelChunk c = l.getChunk(p.x, p.z);
+            if (!fell.isEmpty()) RailFell.erase(l, c, plan, fell::contains);
+            if (near.isEmpty()) continue;
+            if (rails.contains(k)) clear(l, plan, c, near.stream().filter(r -> r[0] >> 4 == p.x && r[2] >> 4 == p.z).toList());
             Cols cols = plan.cols(p.x, p.z);
             int m = RailCross.any(cols) ? RailCross.run(l, c, plan, cols, near) : 0;
             if (m > 0 && LOG.size() < 200) LOG.add("cruce " + p.getMiddleBlockX() + " " + near.get(0)[1] + " " + p.getMiddleBlockZ() + " (" + m + ")");
             if (rails.contains(k) && !stranded(l, plan, c, near)) siding(l, plan, c, near);
             break; // uno por tick
+        }
+    }
+
+    /** Retira las torres, postes y pilares que han quedado sobre la vía de este chunk. Lo que caiga en chunks sin cargar se quita cuando lleguen. */
+    private void clear(ServerLevel l, WorldPlan plan, LevelChunk c, List<int[]> own) {
+        if (own.isEmpty()) return;
+        for (RailFell.Thing o : RailFell.hits(l, c, plan, own)) {
+            if (!fell.add(o.id())) continue;
+            if (LOG.size() < 200) LOG.add(o.kind() + " " + o.x() + " " + o.y() + " " + o.z() + " retirado");
+            for (int i = o.x0() >> 4; i <= o.x1() >> 4; i++) for (int j = o.z0() >> 4; j <= o.z1() >> 4; j++) {
+                LevelChunk q = l.getChunkSource().getChunkNow(i, j);
+                if (q == null || FRESH.containsKey(q.getPos().toLong())) todo.add(ChunkPos.asLong(i, j));
+                else RailFell.erase(l, q, plan, k -> k == o.id());
+            }
+            setDirty();
         }
     }
 
@@ -258,7 +287,7 @@ final class Lines extends SavedData {
         for (int s = 0; s < 2; s++) {
             int side = (seed >> 9 & 1) == s ? 1 : -1, v = side > 0 ? hi + 9 : lo - 9;
             Convoy k = Convoy.beside(plan, ax ? (cx << 4) + 8 : v, ax ? v : (cz << 4) + 8, mid[1] - 1, ax, ax ? side : -side, 16 * WIDE + 7, seed);
-            if (k == null || !free(l, k, side)) continue;
+            if (k == null || !free(l, plan, k, side)) continue;
             for (int i = -WIDE; i <= WIDE; i++) for (int j = -WIDE; j <= WIDE; j++) RailCross.siding(l, l.getChunk(cx + i, cz + j), k, plan.t.sea);
             if (LOG.size() < 200) LOG.add("apartadero " + k.x + " " + k.g + " " + k.z + " x=" + k.alongX + " " + k.cars.size());
             return;
@@ -266,9 +295,10 @@ final class Lines extends SavedData {
     }
 
     /** ¿Terreno natural y casi llano donde irá, sin carreteras, agua ni nada puesto? */
-    private static boolean free(ServerLevel l, Convoy k, int side) {
+    private static boolean free(ServerLevel l, WorldPlan plan, Convoy k, int side) {
         for (int u = k.from; u <= k.to; u += 3) for (int v = -5; v <= 11; v += 4) {
             int x = k.bx(u, 0) + (k.alongX ? 0 : v * side), z = k.bz(u, 0) + (k.alongX ? v * side : 0), y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+            if (RailFell.stands(plan, x, z, 3)) return false;
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
             while (y > k.g - 6 && (l.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS) || l.getBlockState(p).is(net.minecraft.tags.BlockTags.LEAVES) || l.getBlockState(p).isAir())) p.setY(--y);
             if (Math.abs(y - k.g) > 3 || !l.getFluidState(p.above()).isEmpty()) return false;

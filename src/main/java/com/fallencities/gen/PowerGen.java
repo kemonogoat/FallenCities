@@ -41,6 +41,9 @@ final class PowerGen {
         for (Hook h : c) w.set(h.x(), h.y(), h.z(), B.f(CONNECTOR, side(w, h)), Link.tag(h.links()));
     }
 
+    /** Un apoyo solo. */
+    static void draw(Outskirts.Land p, Support s) { new Art(p, s).draw(); }
+
     static final String CONNECTOR = "fallencities:cable_connector";
 
     /** El conector se apoya en lo que tenga al lado: de pie sobre un aislador, colgado de él o en una pared. */

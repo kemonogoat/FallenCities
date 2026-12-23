@@ -39,6 +39,16 @@ final class CableGen {
         }
     }
 
+    /** Borra con la goma el pilar i y lo que tenga encima su andén. */
+    static void pillars(RailFell.Rubber e, Cable c, int i) {
+        int[] p = c.p[i];
+        boolean end = i == 0 || i == c.p.length - 1;
+        String[] all = {"createdeco:industrial_iron_sheet_metal|iron_block", "polished_deepslate", "create:shaft|iron_bars", "fallencities:old_motor", "create:chain_conveyor|iron_block"},
+                hut = {"stone_brick_wall", "spruce_slab", "spruce_planks", "spruce_log", "glass", "campfire", "barrel"};
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int y = p[3] + 1; y > p[2] - 12; y--) for (String s : all) e.set(p[0] + a, y, p[1] + b, B.s(s));
+        if (end) for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) for (int y = p[2] + 6; y > p[2]; y--) for (String s : hut) e.set(p[0] + a, y, p[1] + b, B.s(s));
+    }
+
     /** Andén de salida o mirador de llegada. */
     private static void pad(W w, Cable c, int x, int z, int g, boolean base) {
         for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {

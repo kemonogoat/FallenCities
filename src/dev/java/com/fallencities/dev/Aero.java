@@ -21,6 +21,15 @@ final class Aero {
                 System.out.println("AERO vehiculos " + Vehicles.all().keySet());
             }
             case "pon" -> { int k = 0; for (var s : all) { BlockPos at = new BlockPos(k++ * 24 + 6, Y - 1 + s.lift(), 0); AT.put(s.name(), at); System.out.println("AERO pon " + s.name() + " " + s.w() + "x" + s.d() + " " + Vehicles.place(l, s, at, a.length > 2 ? Long.parseLong(a[2]) : 7)); } }
+            case "faltan" -> { for (var s : all) { // compara lo colocado con el esquema, antes de ensamblar
+                int n = 0, miss = 0, wheels = 0, bare = 0; Map<String, Integer> ids = new TreeMap<>(); BlockPos at = AT.get(s.name());
+                for (var b : s.tag().getList("blocks", 10)) {
+                    var c = (net.minecraft.nbt.CompoundTag) b; var q = c.getList("pos", 3); BlockPos p = at.offset(q.getInt(0), q.getInt(1), q.getInt(2)); n++;
+                    if (l.getBlockState(p).isAir()) { miss++; ids.merge(s.tag().getList("palette", 10).getCompound(c.getInt("state")).getString("Name"), 1, Integer::sum); }
+                    if (c.getCompound("nbt").contains("CurrentStack")) { wheels++; var be = l.getBlockEntity(p); if (be == null || !be.saveWithoutMetadata(l.registryAccess()).contains("CurrentStack")) bare++; }
+                }
+                System.out.println("AERO faltan " + s.name() + ": " + miss + " de " + n + " bloques, " + bare + " de " + wheels + " ruedas " + ids);
+            } }
             case "monta" -> { for (var s : all) {
                 BlockPos o = Vehicles.assemble(l, s, AT.get(s.name())); OFF.put(s.name(), o);
                 Map<String, Integer> left = new TreeMap<>(); BlockPos at = AT.get(s.name());
