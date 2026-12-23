@@ -109,7 +109,7 @@ final class RailLink extends SavedData {
     static String state(ServerLevel l, Rail r) {
         String d = get(l).done.getString(key(r.stub()));
         Hunt h = HUNTS.get(r.stub());
-        return !d.isEmpty() ? "unida en " + d : JOBS.containsKey(r.stub()) ? "en obras" : h == null ? "nadie cerca" : "buscando, " + h.tries + " fallos, " + h.found.size() + " vías, espera " + h.wait;
+        return !d.isEmpty() ? "unida en " + d : JOBS.containsKey(r.stub()) ? "en obras" : h == null ? "nadie cerca" : "buscando, " + h.tries + " fallos, " + h.seen + " vías, espera " + h.wait;
     }
 
     /** Mitad del enlace elegido y aún sin empezar, para las pruebas; null si no lo hay. */
@@ -126,7 +126,7 @@ final class RailLink extends SavedData {
         final WorldPlan world;
         final Rail r;
         boolean near = true;
-        int tries, wait, at;
+        int tries, wait, at, seen;
         List<ChunkPos> area;
         Map<BlockPos, Boolean> found = new HashMap<>();
         java.util.concurrent.CompletableFuture<List<Plan>> routes;
@@ -145,9 +145,10 @@ final class RailLink extends SavedData {
             if (wait > 0) { wait--; return; }
             if (area == null) { area = area(r); return; }
             if (routes == null) {
-                for (int n = 0; n < 24 && at < area.size(); n++) scan(l, r, area.get(at++), found);
+                for (int n = 0; n < 12 && at < area.size(); n++) scan(l, r, area.get(at++), found);
                 if (at < area.size()) return;
-                if (found.size() < LINE) { rest(); return; }
+                seen = found.size();
+                if (found.size() < LINE) { again(30); return; } // aún no hay nada que unir: mirar es barato
                 Map<BlockPos, Boolean> copy = Map.copyOf(found);
                 routes = java.util.concurrent.CompletableFuture.supplyAsync(() -> search(world, r, copy), net.minecraft.Util.backgroundExecutor());
                 return;
