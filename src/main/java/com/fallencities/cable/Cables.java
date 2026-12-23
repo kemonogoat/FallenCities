@@ -173,11 +173,8 @@ public final class Cables {
 
     private static final Map<Level, Set<ConnectorEntity>> LIVE = new WeakHashMap<>();
 
-    static void loaded(ServerLevel l, ConnectorEntity c) {
-        LIVE.computeIfAbsent(l, k -> Collections.newSetFromMap(new IdentityHashMap<>())).add(c);
-        // el otro extremo pudo romperse mientras este chunk no estaba; nunca carga chunks para mirarlo
-        if (c.links.removeIf(k -> { if (k.kind() != Link.WHOLE) return false; BlockPos q = k.end(c.getBlockPos()); var h = l.getChunkSource().getChunkNow(q.getX() >> 4, q.getZ() >> 4); return h != null && !(h.getBlockEntity(q) instanceof ConnectorEntity o && o.find(k.back()) != null); })) c.sync();
-    }
+    /** No se borra aquí un cable sin pareja: con /clone o un esquema, el otro extremo llega después. Mientras tanto el cliente no lo dibuja. */
+    static void loaded(ServerLevel l, ConnectorEntity c) { LIVE.computeIfAbsent(l, k -> Collections.newSetFromMap(new IdentityHashMap<>())).add(c); }
 
     static void unloaded(Level l, ConnectorEntity c) { Set<ConnectorEntity> s = LIVE.get(l); if (s != null) s.remove(c); }
 
