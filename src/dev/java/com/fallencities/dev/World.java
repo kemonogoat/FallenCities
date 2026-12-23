@@ -259,6 +259,7 @@ final class World {
             }
             case "metro" -> Tube.run(s, a);
             case "presa" -> Presa.run(s, l, p, a);
+            case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
