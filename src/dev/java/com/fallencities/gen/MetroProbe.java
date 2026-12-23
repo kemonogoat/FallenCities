@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * Coordenadas r (desde el centro), o (a lo ancho), y. Con nivel mira el mundo generado; sin él, el volumen de la estación.
  */
 public final class MetroProbe {
+    /** Medio ancho de la estación con sus bocas, y lo que se apartan estas en las avenidas de más de 17. */
+    private static final int W = MetroStation.W, A = W - 25;
     private final Metro m;
     private final Metro.Station s;
     private final Vox v;
@@ -79,16 +81,16 @@ public final class MetroProbe {
     private MetroProbe(ServerLevel l, Stand t) {
         m = t.m(); s = t.s(); world = l != null;
         v = MetroStation.of(t, m.city.theme); base = MetroStation.base(t); lo = t.lo(); hi = t.hi(); top = base + v.sy;
-        g = new BlockState[(hi - lo + 1) * 51 * v.sy];
+        g = new BlockState[(hi - lo + 1) * (2 * W + 1) * v.sy];
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int r = lo; r <= hi; r++) for (int o = -25; o <= 25; o++) for (int y = base; y < top; y++) g[i(r, o, y)] = l == null ? vox(r, o, y) : l.getBlockState(m.alongX ? p.set(s.u() + r, y, m.line + o) : p.set(m.line + o, y, s.u() + r));
+        for (int r = lo; r <= hi; r++) for (int o = -W; o <= W; o++) for (int y = base; y < top; y++) g[i(r, o, y)] = l == null ? vox(r, o, y) : l.getBlockState(m.alongX ? p.set(s.u() + r, y, m.line + o) : p.set(m.line + o, y, s.u() + r));
     }
 
-    private int i(int r, int o, int y) { return ((r - lo) * 51 + o + 25) * v.sy + y - base; }
+    private int i(int r, int o, int y) { return ((r - lo) * (2 * W + 1) + o + W) * v.sy + y - base; }
 
-    private BlockState vox(int r, int o, int y) { return m.alongX ? v.get(r - lo, y - base, o + 25) : v.get(o + 25, y - base, r - lo); }
+    private BlockState vox(int r, int o, int y) { return m.alongX ? v.get(r - lo, y - base, o + W) : v.get(o + W, y - base, r - lo); }
 
-    private BlockState at(int r, int o, int y) { return r < lo || r > hi || o < -25 || o > 25 || y < base || y >= top ? null : g[i(r, o, y)]; }
+    private BlockState at(int r, int o, int y) { return r < lo || r > hi || o < -W || o > W || y < base || y >= top ? null : g[i(r, o, y)]; }
 
     private boolean free(int r, int o, int y) {
         BlockState b = at(r, o, y);
@@ -118,7 +120,7 @@ public final class MetroProbe {
         int k = 0;
         for (Halt.Mouth b : s.at().mouths) { String e = mouth(b); if (!e.isEmpty()) sb.append(" [boca ").append(k).append(e).append(']'); k++; }
         int leak = 0; String where = "";
-        for (int r = lo; r <= hi; r++) for (int o = -25; o <= 25; o++) for (int y = base; y < s.at().hall + 17; y++) {
+        for (int r = lo; r <= hi; r++) for (int o = -W; o <= W; o++) for (int y = base; y < s.at().hall + 17; y++) {
             BlockState q = vox(r, o, y);
             if (q == null || q.isSolid() || Math.abs(r) >= Metro.HALF + 1 && y < m.y + 7 && Math.abs(o) < 8 || s.at().cross != 0 && Math.hypot(r - s.at().cross, o) < 13) continue;
             for (Direction d : Direction.values()) { int a = m.alongX ? d.getStepX() : d.getStepZ(), c = m.alongX ? d.getStepZ() : d.getStepX(); if (vox2(r + a, o + c, y + d.getStepY()) == null) { leak++; where = r + "," + o + "," + (y - s.at().hall); break; } }
@@ -127,16 +129,16 @@ public final class MetroProbe {
         return sb.isEmpty() ? null : sb.toString();
     }
 
-    private BlockState vox2(int r, int o, int y) { return r < lo || r > hi || o < -25 || o > 25 || y < base || y >= top ? null : vox(r, o, y); }
+    private BlockState vox2(int r, int o, int y) { return r < lo || r > hi || o < -W || o > W || y < base || y >= top ? null : vox(r, o, y); }
 
     private String mouth(Halt.Mouth b) {
         StringBuilder sb = new StringBuilder();
         int sd = b.side(), f1 = b.f1() - s.u(), c0 = b.u0() - s.u(), c1 = c0 + b.w() - 1, n = b.n(), deck = 2 * n + (b.half() ? 3 : 2), y0 = n + (b.half() ? 2 : 1);
-        for (int r = f1; r < f1 + b.fw(); r++) for (int a = world ? 6 : 9; a <= 9; a++) if (surface(r, a * sd, n + 2) != deck) { sb.append(" acera a ").append((surface(r, a * sd, n + 2) - deck) / 2.0).append(" en a=").append(a).append(';'); r = 999; break; }
+        for (int r = f1; r < f1 + b.fw(); r++) for (int a = world ? 6 : 9; a <= 9; a++) if (surface(r, (a + A) * sd, n + 2) != deck) { sb.append(" acera a ").append((surface(r, (a + A) * sd, n + 2) - deck) / 2.0).append(" en a=").append(a).append(';'); r = 999; break; }
         // peldaños: cada uno con macizo debajo
         int hollow = 0, steps = 0;
         for (int r = lo; r <= hi; r++) for (int a = 6; a <= 24; a++) for (int y = m.y + 3; y <= n; y++) {
-            BlockState q = at(r, a * sd, y), u = at(r, a * sd, y - 1);
+            BlockState q = at(r, (a + A) * sd, y), u = at(r, (a + A) * sd, y - 1);
             if (q == null || !(q.getBlock() instanceof StairBlock) || q.getValue(StairBlock.HALF) != net.minecraft.world.level.block.state.properties.Half.BOTTOM || !q.getBlock().getDescriptionId().contains("stone_brick")) continue;
             steps++;
             if (u == null || !u.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) hollow++;
@@ -145,23 +147,23 @@ public final class MetroProbe {
         // las paredes del hueco, revestidas: ni un bloque natural a la vista
         int bare = 0; String at = "";
         for (int r = c0 - 1; r <= c1 + 1; r++) for (int a = 10; a <= 24; a++) for (int y = s.at().hall; y < n; y++) {
-            BlockState q = at(r, a * sd, y);
-            BlockState own = vox2(r, a * sd, y);
+            BlockState q = at(r, (a + A) * sd, y);
+            BlockState own = vox2(r, (a + A) * sd, y);
             if (q == null || q.isSolid() || own == null || own.isSolid()) continue; // solo el hueco de la boca, no las cuevas de al lado
-            for (Direction d : Direction.values()) { BlockState z = at(r + d.getStepX(), a * sd + d.getStepZ(), y + d.getStepY()); if (y + d.getStepY() < n && (z == null || natural(z))) { bare++; if (bare == 1) at = (r - f1) + "," + a + "," + (y - s.at().hall) + " " + z; } }
+            for (Direction d : Direction.values()) { BlockState z = at(r + d.getStepX(), (a + A) * sd + d.getStepZ(), y + d.getStepY()); if (y + d.getStepY() < n && (z == null || natural(z))) { bare++; if (bare == 1) at = (r - f1) + "," + a + "," + (y - s.at().hall) + " " + z; } }
         }
         if (bare > 0) sb.append(" tierra a la vista ").append(bare).append(" (").append(at).append(")").append(';');
         // nada sobre la calzada
         int road = 0;
-        for (int r = c0 - 2; r <= c1 + 2; r++) for (int a = 0; a <= 5; a++) for (int y = s.at().hall + 9; y < top; y++) { BlockState q = vox2(r, a * sd, y); if (q != null) road++; }
+        for (int r = c0 - 2; r <= c1 + 2; r++) for (int a = -A; a <= 5; a++) for (int y = s.at().hall + 9; y < top; y++) { BlockState q = vox2(r, (a + A) * sd, y); if (q != null) road++; }
         if (road > 0) sb.append(" sobre la calle ").append(road).append(';');
         // todo lo que se levanta en la plazoleta está unido al suelo
         boolean[] seen = new boolean[g.length];
         ArrayDeque<int[]> q = new ArrayDeque<>();
-        for (int r = c0; r <= c1; r++) for (int a = 9; a <= 24; a++) if (hard(r, a * sd, n)) { q.add(new int[]{r, a * sd, n}); seen[i(r, a * sd, n)] = true; }
-        while (!q.isEmpty()) { int[] p = q.poll(); for (Direction d : Direction.values()) { int[] t = {p[0] + d.getStepX(), p[1] + d.getStepZ(), p[2] + d.getStepY()}; if (t[0] < c0 || t[0] > c1 || Math.abs(t[1]) < 8 || Math.abs(t[1]) > 24 || t[2] < n || t[2] >= top || seen[i(t[0], t[1], t[2])] || !hard(t[0], t[1], t[2])) continue; seen[i(t[0], t[1], t[2])] = true; q.add(t); } }
+        for (int r = c0; r <= c1; r++) for (int a = 9; a <= 24; a++) if (hard(r, (a + A) * sd, n)) { q.add(new int[]{r, (a + A) * sd, n}); seen[i(r, (a + A) * sd, n)] = true; }
+        while (!q.isEmpty()) { int[] p = q.poll(); for (Direction d : Direction.values()) { int[] t = {p[0] + d.getStepX(), p[1] + d.getStepZ(), p[2] + d.getStepY()}; if (t[0] < c0 || t[0] > c1 || Math.abs(t[1]) < 8 + A || Math.abs(t[1]) > 24 + A || t[2] < n || t[2] >= top || seen[i(t[0], t[1], t[2])] || !hard(t[0], t[1], t[2])) continue; seen[i(t[0], t[1], t[2])] = true; q.add(t); } }
         int fly = 0;
-        for (int r = c0; r <= c1; r++) for (int a = 9; a <= 24; a++) for (int y = n + 1; y < top; y++) if (hard(r, a * sd, y) && !seen[i(r, a * sd, y)] && !(at(r, a * sd, y).getBlock() instanceof LeavesBlock)) fly++;
+        for (int r = c0; r <= c1; r++) for (int a = 9; a <= 24; a++) for (int y = n + 1; y < top; y++) if (hard(r, (a + A) * sd, y) && !seen[i(r, (a + A) * sd, y)] && !(at(r, (a + A) * sd, y).getBlock() instanceof LeavesBlock)) fly++;
         if (fly > 0) sb.append(" flotando ").append(fly).append(';');
         // recorrido
         for (int w = 0; w < 2; w++) {
@@ -181,7 +183,7 @@ public final class MetroProbe {
     private String descend(Halt.Mouth b, int y0, int f1, int sd, boolean big) {
         boolean[] ok = new boolean[g.length];
         ArrayDeque<int[]> q = new ArrayDeque<>();
-        int[] p = {f1 + b.fw() / 2, (world ? 7 : 9) * sd, y0};
+        int[] p = {f1 + b.fw() / 2, ((world ? 7 : 9) + A) * sd, y0};
         if (!stand(p[0], p[1], p[2], 2)) return "entrada tapada";
         q.add(p); ok[i(p[0], p[1], p[2])] = true;
         boolean hall = false, left = false, right = false;
@@ -193,7 +195,7 @@ public final class MetroProbe {
             if (a[2] == m.y + 3 && Math.abs(a[1]) >= 7) { if (a[1] > 0) right = true; else left = true; }
             for (int d = 0; d < 4; d++) for (int e = 1; e >= -1; e--) {
                 int r = a[0] + (d == 0 ? 1 : d == 1 ? -1 : 0), o = a[1] + (d == 2 ? 1 : d == 3 ? -1 : 0), y = a[2] + e;
-                if (r < lo || r > hi || Math.abs(o) > 25 || y <= base || y >= top - 1 || ok[i(r, o, y)] || !stand(r, o, y, big ? 3 : 2) || e > 0 && !free(a[0], a[1], a[2] + 2)) continue;
+                if (r < lo || r > hi || Math.abs(o) > W || y <= base || y >= top - 1 || ok[i(r, o, y)] || !stand(r, o, y, big ? 3 : 2) || e > 0 && !free(a[0], a[1], a[2] + 2)) continue;
                 if (big && !wide(r, o, y, d < 2)) continue;
                 ok[i(r, o, y)] = true; q.add(new int[]{r, o, y});
                 break;

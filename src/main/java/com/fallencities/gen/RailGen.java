@@ -6,6 +6,7 @@ import com.fallencities.build.B;
 import com.fallencities.build.Depot;
 import com.fallencities.plan.Terminal;
 import com.fallencities.plan.Rail;
+import com.fallencities.plan.Road;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import com.simibubi.create.content.trains.track.BezierConnection;
@@ -168,13 +169,13 @@ public final class RailGen {
 
     /** Señales en los pasos a nivel. */
     private static void crossings(W w, Rail r) {
-        // la calzada ya la dibuja bed(); aquí van los postes, a los lados de la vía y del camino
+        // la calzada ya la dibuja bed(); aquí van los postes, a los lados de la vía y antes de la calzada, sin pisarla
         for (int f = Terminal.START; f < Terminal.START + r.cells * Terminal.CELL; f++) {
             double[] p = r.at(f);
             int x = (int) Math.round(p[0]), z = (int) Math.round(p[2]);
             if (!r.crossed(f) || r.crossed(f - 1)) continue;
             for (int s = -1; s <= 1; s += 2) {
-                int a = x - 4 * s * r.h.dz() - 2 * r.h.dx(), b = z + 4 * s * r.h.dx() - 2 * r.h.dz(), y = (int) p[1];
+                int e = Road.HW + 1, a = x - 4 * s * r.h.dz() - e * r.h.dx(), b = z + 4 * s * r.h.dx() - e * r.h.dz(), y = (int) p[1];
                 if (!w.in(a, b)) continue;
                 w.set(a, y - 1, b, "stone_bricks");
                 for (int q = 0; q < 4; q++) w.set(a, y + q, b, q == 3 ? B.s("redstone_lamp") : q % 2 == 0 ? B.s("red_concrete") : B.s("white_concrete"));
@@ -202,7 +203,7 @@ public final class RailGen {
             Rand own = new Rand(Rand.hash(r.seed ^ 0x7E3, i, 1));
             boolean want = own.chance(.6);
             int lo = Terminal.START + i * Terminal.CELL + 4, hi = Terminal.START + n * Terminal.CELL - 4;
-            for (int f = lo; f <= hi; f++) if (r.crossed(f)) { if (f - lo > hi - f) hi = f - 9; else lo = f + 9; } // el lado más largo del paso a nivel
+            for (int f = lo; f <= hi; f++) if (r.crossed(f)) { if (f - lo > hi - f) hi = f - Road.HW - 5; else lo = f + Road.HW + 5; } // el lado más largo del paso a nivel
             List<Models.Part> l = Models.train(own, Math.min(hi - lo, own.i(30, 100)), false);
             if (!l.isEmpty()) {
                 int f = lo + 3 + own.i(0, Math.max(0, hi - lo - 6 - Models.length(l)));

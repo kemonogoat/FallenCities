@@ -351,6 +351,23 @@ final class World {
                 }
                 System.out.println("DEV muertos: " + all + " en " + st + " estaciones, sin ninguno " + none + ", en viaducto " + air + ", MAL " + bad);
             }
+            // rpaso salida [k] : el k-ésimo paso a nivel de las estaciones cercanas
+            case "rpaso" -> {
+                int k = a.length > 2 ? Integer.parseInt(a[2]) : 0;
+                for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+                    Terminal h = p.terminalAt(i, j);
+                    if (h == null) continue;
+                    Rail o = p.railsNear(h.x(20, 0), h.z(20, 0), 0).get(0);
+                    for (int f = Terminal.START; f < o.good(); f++) if (o.crossed(f) && !o.crossed(f - 1) && k-- == 0) {
+                        double[] c = o.at(f); int q = (int) Math.round(h.q((int) c[0], (int) c[2]));
+                        System.out.println("DEV paso a nivel en f " + f + " " + (int) c[0] + " " + (int) c[1] + " " + (int) c[2]);
+                        run(s, new String[]{"gen", "" + (int) c[0], "" + (int) c[2], "4"});
+                        shotAt(l, a[1], h.x(f - 20, q + 9) + .5, c[1] + 9, h.z(f - 20, q + 9) + .5, Math.toDegrees(Math.atan2(-h.dx(), h.dz())) + side(h, f - 20, q + 9, f, q), 25, 75, p);
+                        return;
+                    }
+                }
+                System.out.println("DEV no hay tantos pasos a nivel");
+            }
             case "rtrain" -> { System.out.println("DEV tren: " + com.fallencities.DevHook.train(l, rail) + " be=" + l.getBlockEntity(rail.stop())); com.fallencities.DevHook.state(); if (com.simibubi.create.Create.RAILWAYS.trains.isEmpty()) com.fallencities.DevHook.why(l, rail.stop()); }
             case "player" -> { int x = co(a[1], city.cx), z = co(a[2], city.cz); com.fallencities.DevHook.player(l, x + .5, a.length > 3 ? Integer.parseInt(a[3]) : p.t.near(x, z) + 30, z + .5); }
             case "rplayer" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); com.fallencities.DevHook.player(l, h.x(f, 0) + .5, rail.level + Integer.parseInt(a[2]), h.z(f, 0) + .5); }
