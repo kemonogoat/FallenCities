@@ -146,7 +146,7 @@ public final class Quarry {
 
     private static boolean free(WorldPlan w, Try o) {
         int R = o.size[0];
-        for (Road q : w.highways(o.x, o.z, R + APRON)) {
+        for (Road q : w.mainRoads(o.x, o.z, R + APRON)) {
             for (int i = 0; i < q.n; i += 4) if (Math.hypot(q.x[i] - o.x, q.z[i] - o.z) < R + 42) return false;
             for (Lot l : q.lots) if (Math.abs((l.x0 + l.x1) / 2 - o.x) < R + 50 && Math.abs((l.z0 + l.z1) / 2 - o.z) < R + 50) return false;
         }

@@ -153,7 +153,7 @@ public final class Plants {
 
     /** ¿Ninguna carretera ni teleférico pasa por el recinto? Puede planear carreteras. */
     private boolean clear(Plant p) {
-        for (Road o : w.roadsNear(p.x(), p.z(), HALF + 40)) {
+        for (Road o : w.mainRoads(p.x(), p.z(), HALF + 40)) {
             for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26) return false;
             for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 44) return false;
         }
