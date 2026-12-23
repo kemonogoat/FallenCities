@@ -32,6 +32,7 @@ final class Secret {
             case "minas" -> mines(p, Integer.parseInt(a[1])); // minas n : solo las minas
             case "mina" -> mine(s, l, p, a);
             case "refugio" -> bunker(s, l, p, a);
+            case "crater" -> crater(s, l, p, a);
         }
     }
 
@@ -94,6 +95,56 @@ final class Secret {
         // a pie en una rampa a media bajada, mirando a lo largo
         for (int d = q.R; d > 4; d--) { int x = (int) (q.x + (gx + sx) * .707 * d), z = (int) (q.z + (gz + sz) * .707 * d); double r = q.rim(x, z), n = q.down(r, q.turn(x, z)); if (n < q.turns * .55 || q.R - r - n * q.lane < q.lane * .6) continue;
             World.shotAt(l, a[1] + "_f.png", x + .5, q.floor2(n) / 2. + 3, z + .5, yaw(0, 0, sx - gx, sz - gz) + 8, 6, 90, p); break; }
+    }
+
+    /** crater salida x z [radios] : el más cercano; cuántos hay cerca, tiempos, bloques sueltos en el aire, agua que cae y seis vistas */
+    private static void crater(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
+        long t = System.nanoTime();
+        Crater c = Crater.nearest(p, Integer.parseInt(a[2]), Integer.parseInt(a[3]), 14);
+        if (c == null) { System.out.println("DEV sin cráter"); return; }
+        double far = a.length > 4 ? Double.parseDouble(a[4]) : 2.2;
+        City city = p.cityNear(c.x, c.z, 0);
+        System.out.println("DEV cráter " + c.x + " " + c.g + " " + c.z + " R" + c.R + " hondo " + c.depth + " borde +" + c.lip + " en " + city.name + " R" + city.R + ", buscado en " + (System.nanoTime() - t) / 1000000 + " ms, llegada " + c.arrival() + "; radiación arriba " + (int) c.inside(c.x + c.R * 1.5, c.g, c.z) + " dentro " + (int) c.inside(c.x, c.g - c.depth + 4, c.z) + " / " + (int) c.hot(c.x, c.g - c.depth + 4, c.z));
+        int broken = 0; for (Metro m : city.metro) if (!m.stations.isEmpty() && m.stations.get(0).works()) { System.out.println("DEV   tren en servicio en " + m.stations.get(0).name() + (c.cuts(m) ? ": cortado, no se monta" : ": intacto")); }
+        com.fallencities.gen.CraterGen.NANOS.reset(); com.fallencities.gen.CraterGen.CHUNKS.reset();
+        gen(s, c.x, c.z, (int) (c.R * far) / 16 + 1);
+        System.out.printf("DEV cráter: %d chunks, %.2f ms cada uno%n", com.fallencities.gen.CraterGen.CHUNKS.sum(), com.fallencities.gen.CraterGen.NANOS.sum() / 1e6 / Math.max(1, com.fallencities.gen.CraterGen.CHUNKS.sum()));
+        // trozos sin sujeción: componentes que no llegan al suelo, y block entities sin su bloque
+        int spawn = 0, wet = 0, orphan = 0, half = (int) (c.R * 1.9), lo = c.g - 20, hi = Math.min(p.roof - 1, c.g + 150), n = half * 2 + 1, H = hi - lo + 1; String where = "";
+        BitSet solid = new BitSet(n * n * H), held = new BitSet(n * n * H);
+        for (LevelChunk k : World.C.values()) {
+            for (var e : k.getBlockEntities().entrySet()) if (!k.getBlockState(e.getKey()).hasBlockEntity()) orphan++;
+            for (int x = k.getPos().getMinBlockX(); x <= k.getPos().getMaxBlockX(); x++) for (int z = k.getPos().getMinBlockZ(); z <= k.getPos().getMaxBlockZ(); z++) {
+                if (Math.abs(x - c.x) > half || Math.abs(z - c.z) > half) continue;
+                double at = c.at(x, z);
+                for (int y = c.g - c.depth - 4; y <= hi; y++) {
+                    BlockState b = k.getBlockState(new BlockPos(x, y, z));
+                    if (b.isAir()) continue;
+                    if (at < Crater.CUT && b.is(net.minecraft.world.level.block.Blocks.SPAWNER) && y > c.floor(x, z, at) - 2) spawn++;
+                    if (at < 1 && !b.getFluidState().isEmpty() && y > c.pool() && y > c.floor(x, z, at)) wet++;
+                    if (y >= lo) solid.set(((y - lo) * n + z - c.z + half) * n + x - c.x + half);
+                }
+            }
+        }
+        int[] q = new int[solid.cardinality() + 1]; int h = 0, e = 0, loose = 0;
+        for (int v = solid.nextSetBit(0); v >= 0 && v < n * n; v = solid.nextSetBit(v + 1)) { held.set(v); q[e++] = v; }
+        for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) { int x = v % n, z = v / n % n; if ((x == 0 || z == 0 || x == n - 1 || z == n - 1) && !held.get(v)) { held.set(v); q[e++] = v; } }
+        while (h < e) { int v = q[h++], x = v % n, z = v / n % n, y = v / n / n; for (int d = 0; d < 6; d++) { int m = switch (d) { case 0 -> x > 0 ? v - 1 : -1; case 1 -> x < n - 1 ? v + 1 : -1; case 2 -> z > 0 ? v - n : -1; case 3 -> z < n - 1 ? v + n : -1; case 4 -> y > 0 ? v - n * n : -1; default -> y < H - 1 ? v + n * n : -1; }; if (m >= 0 && solid.get(m) && !held.get(m)) { held.set(m); q[e++] = m; } } }
+        for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) if (!held.get(v)) { int x = v % n - half + c.x, z = v / n % n - half + c.z; if (c.at(x, z) < 1.9 && loose++ % 400 == 0 && where.length() < 200) where += " " + x + "," + (v / n / n + lo) + "," + z; }
+        System.out.println("DEV cráter: spawners " + spawn + ", agua fuera de la charca " + wet + ", bloques en el aire " + loose + where + ", block entities huérfanas " + orphan);
+        double k = c.R, ex = c.x + k * 2, ez = c.z + k * 1.5;
+        World.shotAt(l, a[1] + "_a.png", ex, c.g + k * 1.35, ez, yaw(ex, ez, c.x, c.z), 32, 75, p);
+        World.shotAt(l, a[1] + "_b.png", c.x + .5, Math.min(640, c.g + k * 3.4), c.z + .5, 0, 89.9, 65, p);
+        World.shotAt(l, a[1] + "_c.png", c.x + k * 1.2, c.floor(c.x + k * 1.2, c.z, c.at(c.x + k * 1.2, c.z)) + 17, c.z, 90, 24, 90, p);
+        World.shotAt(l, a[1] + "_d.png", c.x + .5, c.pool() + 6, c.z + .5, 215, -12, 95, p);
+        ex = c.x - k * 1.75; ez = c.z - k * .25; World.shotAt(l, a[1] + "_e.png", ex, c.floor(ex, ez, 1.75) + 12, ez, yaw(ex, ez, c.x, c.z), 6, 90, p);
+        // boca del metro cortado, vista desde dentro del cráter
+        for (Metro m : city.metro) { double off = Math.abs(m.line - (m.alongX ? c.z : c.x)); if (off > k * .75) continue; int u = m.alongX ? c.x : c.z, dir = m.u1 > u + k ? 1 : -1; if (m.u0 > u - k && m.u1 < u + k) continue;
+            for (int d = 0; d < k; d++) { int x = m.alongX ? u + dir * d : m.line, z = m.alongX ? m.line : u + dir * d; if (c.floor(x, z, c.at(x, z)) < m.y + 4) continue; int bx = m.alongX ? x - dir * 24 : x + 5, bz = m.alongX ? z + 5 : z - dir * 24; World.shotAt(l, a[1] + "_f.png", bx, m.y + 8, bz, yaw(bx, bz, x, z), 8, 75, p); break; }
+            break; }
+        // un esqueleto, de lado a la onda
+        Crater.Frame f = c.frames().stream().max(Comparator.comparingInt(Crater.Frame::floors)).get(); double fd = Math.hypot(f.x() - c.x, f.z() - c.z);
+        ex = f.x() - (f.z() - c.z) / fd * 34; ez = f.z() + (f.x() - c.x) / fd * 34; World.shotAt(l, a[1] + "_g.png", ex, c.floor(ex, ez, c.at(ex, ez)) + 22, ez, yaw(ex, ez, f.x(), f.z()), 12, 80, p);
     }
 
     static double yaw(double x, double z, double tx, double tz) { return Math.toDegrees(Math.atan2(-(tx - x), tz - z)); }
