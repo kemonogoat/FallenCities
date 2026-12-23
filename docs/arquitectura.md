@@ -212,9 +212,17 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 2. `entorno` (`PowerLine.Place`) dice la altura del suelo ya terminado y dónde no cabe un apoyo: edificios, ciudades y agua. `PowerLine.of` es el ejemplo para carreteras.
 3. El resultado se guarda junto al recorrido y cada chunk lo dibuja con `PowerGen.run(w, línea)`. Un chunk sin nada solo hace dos búsquedas en un mapa.
 
-Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura; al dibujarlo solo ocupa aire, plantas u hojas.
+Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura.
 
-Un cable (`Wire`) empieza siempre bajo un aislador y cada columna se une con la anterior por un codo, de modo que nunca queda un trozo en el aire aunque lo corte el borde de un chunk. Si está roto, cuelga a plomo o cae en curva hasta el suelo. Lo que queda tirado (`Trail`) son tramos cortos que serpentean por el terreno, dos por vano como mucho. En un apoyo inclinado, el aislador y el cable se desplazan lo mismo que su cruceta.
+Los cables no son bloques. `PowerLine` agrupa sus `Wire` por conector (`Hook`), y cada chunk escribe solo los conectores que caen en él, con el dato completo de cada cable; quien crea una línea solo añade `Wire`. Un cable roto cuelga a plomo o cae en curva y acaba tendido por el suelo. En un apoyo inclinado, el aislador y el conector se desplazan lo mismo que su cruceta.
+
+### Cables colgantes (`cable/`)
+
+- **Datos:** `ConnectorEntity` guarda una lista de `Link` (desplazamiento al otro extremo, flecha y tipo) y la envía con el chunk y al cambiar. No tiene tick. Los dos extremos guardan el mismo cable con el signo cambiado; si solo lo tiene uno y el chunk del otro está cargado, es un resto: no se dibuja y se borra al cargar. Nunca se cargan chunks para mirarlo.
+- **Servidor (`Cables`):** tender, cortar y explosiones, todo por sucesos. Una explosión corta a menos de `radio × 0,75` bloques (6 como mucho); más lejos solo envía la onda.
+- **Dibujo (`client/`):** cada cable tiene un `Strand` y lo dibuja un solo conector, el de menor posición si está cargado. Usa `RenderType.entityCutoutNoCull` y el formato de vértices de las entidades, sin shaders propios. Catenaria de 5 a 32 tramos: prisma a menos de 14 bloques y cinta que mira a la cámara más allá, nunca más fina que un píxel. `shouldRenderOffScreen` más una caja que abarca todo el cable evitan que desaparezca al mirar a su centro. Luz de cinco puntos, renovada cada segundo y pico.
+- **Movimiento:** el viento es una fórmula del tiempo, la lluvia y la fase del cable. Los empujones son muelles amortiguados que solo se calculan mientras quedan activos. `Falling` anima el cable cortado.
+- **Vientos de las torres:** el anclaje va a la altura prevista por `Mast.stay`, igual para todos los chunks, y su dado de hormigón baja hasta el terreno real.
 
 Los apoyos y las torres evitan las estaciones de tren y su vía con `WorldPlan.railBlocks`, que solo usa `Terminal`. No puede usar `Rail`: la vía depende de las carreteras y las dos se esperarían entre sí.
 
