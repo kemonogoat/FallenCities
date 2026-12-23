@@ -8,11 +8,14 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 
 - **Metrópolis.** De 520 a 800 bloques de radio: un centro de rascacielos, zona de oficinas y pisos, calles comerciales, barrios de casas, un sector industrial y una autopista elevada con tramos caídos.
 - **Pueblos.** De 120 a 220 bloques de radio, con casas, tiendas y edificios bajos. No tienen metro ni rascacielos.
-- **Calles llanas.** La ciudad sigue el relieve general, no cada loma, con pocas calles en rampa.
+- **Calles llanas.** La ciudad sigue el relieve general, no cada loma. Las pocas cuestas suben con medias losas y las curvas mantienen el ancho.
 - **Cerca de 40 tipos de edificio y lugar** propios, con interiores amueblados: oficinas, pisos, hoteles, tiendas, casas, hospital, comisaría, escuela, iglesia, biblioteca, cine, centro comercial, fábricas, gasolineras, moteles, granjas... Unos enteros, otros quemados, cortados, inclinados o caídos.
-- **Metro** en las metrópolis, con estaciones, andenes y vías de Create. La primera estación de cada línea conserva un **tren que funciona**; los demás son restos.
+- **Metro** en las metrópolis: líneas largas con curvas, estaciones con vestíbulo, bocas con techo en las aceras, túneles derrumbados y vías de Create. Cada línea conserva un **tren que funciona**; los demás son restos.
+- **Estación de tren** en el borde de las metrópolis, con vía hacia el campo ([más abajo](#trenes)).
 - **Alcantarillas** bajo las calles, con bocas de acceso.
 - **Carreteras entre ciudades** con puentes y túneles donde hacen falta, coches abandonados, controles militares, gasolineras, moteles y aviones estrellados.
+- **Tendido eléctrico** junto a carreteras y vías, con torres oxidadas, partidas o caídas.
+- **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
 - **Vehículos de Create Aeronautics** ya ensamblados, si están sus mods ([más abajo](#vehículos)).
 - **Naturaleza** que invade calles, fachadas y azoteas según el bioma.
@@ -48,17 +51,19 @@ La lista completa, con versiones y qué va en el servidor, está en [MODS.md](MO
 Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 - **Create Aeronautics** y sus complementos: vehículos utilizables.
+- **Steam 'n' Rails**, **FramedBlocks** y **Create: Copycats+**: trenes y estación a partir de esquemas.
+- **Railways Untold** e **Infinite Railways**: trenes que llegan de fuera de la ciudad.
 - **Legendary Survival Overhaul**: vendas, botiquines, morfina, cantimploras y plantas medicinales en el loot.
 - **Undead Revamped** y **Fungal Infection: Spore**: zombies especiales en spawners y calles.
 - **TaCZ**: armas y munición en comisarías, armerías y puestos militares.
 - **Farmer's Delight**, **Immersive Engineering**, **Sophisticated Backpacks**: comida, piezas y mochilas.
 - **EmbellishCraft**: decoración.
 
-## Actualizar desde la 1.x
+## Actualizar
 
-**Empieza un mundo nuevo.** La 2.0 reparte y construye las ciudades de otra forma, así que en un mundo de la 1.x las que estén a medio generar quedarían cortadas.
+**Empieza un mundo nuevo**, también si vienes de la 2.0. La 2.1 construye de otra forma las calles, el metro y las afueras, así que las ciudades a medio generar quedarían cortadas.
 
-En `fallencities-common.toml` cambian de nombre la separación y los radios. Las opciones nuevas se añaden solas con su valor normal, y las que conservan el nombre mantienen el valor que tuvieras.
+Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y los radios. Las opciones nuevas se añaden solas con su valor normal, y las que conservan el nombre mantienen el valor que tuvieras.
 
 ## Configuración
 
@@ -167,6 +172,19 @@ Opcional, en la misma carpeta. Ajusta cada vehículo por el nombre de su archivo
 | `altura` | 1 | Altura a la que se coloca; 1 es sobre la calzada |
 
 Los cambios se leen al reiniciar el juego o el servidor. Un vehículo solo aparece en calles donde cabe.
+
+## Trenes
+
+El metro y la estación de tren pueden usar esquemas `.nbt` de Create. El mod no incluye ninguno: sin ellos, los vagones y la estación son los propios.
+
+| Carpeta | Qué va |
+| --- | --- |
+| `config/fallencities/trains/` | Un tren por archivo |
+| `config/fallencities/stations/` | La estación de cuatro andenes, con el nombre `unloading_depo.nbt` |
+
+Solo hacen falta en el servidor. Los mods de sus bloques van en el servidor y en los clientes; están en [MODS.md](MODS.md#trenes-y-estación).
+
+Con **Railways Untold** instalado, la vía de la estación llega entera hasta el campo y se une a su red. **Infinite Railways** añade trenes que la recorren. Sin ellos, la vía se pierde a lo lejos.
 
 ## Terreno
 

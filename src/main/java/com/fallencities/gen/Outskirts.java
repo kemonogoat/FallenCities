@@ -3,6 +3,7 @@ package com.fallencities.gen;
 import com.fallencities.build.B;
 import com.fallencities.build.Pen;
 import com.fallencities.plan.Mast;
+import com.fallencities.plan.Rail;
 import com.fallencities.plan.Road;
 import com.fallencities.plan.WorldPlan;
 import net.minecraft.tags.BlockTags;
@@ -14,6 +15,7 @@ final class Outskirts {
     static void run(W w, WorldPlan p) {
         int x = w.x0 + 8, z = w.z0 + 8;
         for (Road r : p.roadsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
+        for (Rail r : p.railsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         Mast m = p.mastNear(x, z);
         if (m != null) MastGen.run(w, m, p.t.sea);
     }
