@@ -39,6 +39,9 @@ public final class FCConfig {
     /** Zombies errantes: valor normal, y el que traían las versiones 1.0 a 2.1. */
     private static final int ROAMERS_NOW = 16, ROAMERS_OLD = 7;
     public static final ModConfigSpec.IntValue CABLE_MAX;
+    /** Bandos de los supervivientes, probabilidad de base en una metrópolis y sus mobs. */
+    public static final ModConfigSpec.DoubleValue PASSIVE, NEUTRAL, HOSTILE, BASE_CHANCE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> GUNNERS, UNARMED, ARMED;
 
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
@@ -91,6 +94,15 @@ public final class FCConfig {
         B.pop();
         B.comment("Cada tipo de estructura: encenderla o apagarla y elegir los mobs de sus spawners. Solo afecta a chunks nuevos.").push("estructuras");
         for (Struct s : Struct.values()) s.define(B);
+        B.pop();
+        B.comment("Supervivientes de los campamentos (estructuras.survivor_camp) y de las bases en metropolis (estructuras.survivor_base).").push("supervivientes");
+        PASSIVE = B.comment("Proporcion de grupos pasivos: nunca atacan a un jugador, huyen.").defineInRange("pasivos", .4, 0, 1);
+        NEUTRAL = B.comment("Proporcion de grupos neutrales: si atacas a uno, responden todos.").defineInRange("neutrales", .3, 0, 1);
+        HOSTILE = B.comment("Proporcion de grupos hostiles: atacan a los jugadores en cuanto los ven.").defineInRange("hostiles", .3, 0, 1);
+        BASE_CHANCE = B.comment("Probabilidad de que una metropolis tenga un edificio grande ocupado por un grupo. Nunca hay mas de uno por ciudad.").defineInRange("base_probabilidad", .5, 0, 1);
+        GUNNERS = B.comment("Mobs como 'mod:mob*peso'. Si alguno de estos existe se usa en los tres bandos; si no, los de las dos listas siguientes.").defineListAllowEmpty("mobs", List.of("tacznpcs:npc*1"), () -> "", o -> o instanceof String);
+        UNARMED = B.comment("Sin esos mods: los pasivos.").defineListAllowEmpty("mobs_pasivos", List.of("minecraft:villager*4", "minecraft:wandering_trader*1"), () -> "", o -> o instanceof String);
+        ARMED = B.comment("Sin esos mods: los neutrales y los hostiles.").defineListAllowEmpty("mobs_armados", List.of("minecraft:pillager*1"), () -> "", o -> o instanceof String);
         B.pop();
     }
 
