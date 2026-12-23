@@ -67,7 +67,7 @@ public final class Events {
         WorldPlan plan = WorldPlan.of(l);
         if (plan == null) return;
         if (n % 40 == 0) Trains.tick(l, plan);
-        if (n % 100 == 0 && com.fallencities.plan.Rail.LIVE) RailLink.tick(l, plan);
+        if (com.fallencities.plan.Rail.LIVE && FCConfig.TRAINS.get()) RailLink.tick(l, plan);
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
             City c = plan.cityReady(p.getBlockX(), p.getBlockZ(), 0);
