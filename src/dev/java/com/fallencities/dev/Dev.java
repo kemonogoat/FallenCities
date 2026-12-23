@@ -123,6 +123,7 @@ public class Dev {
                 System.out.printf("DEV crono media %.2f ms%n", sum / (a.length - 2));
             }
             case "mapa" -> Mapa.run(a);
+            case "recinto" -> { for (int k = 0; k < n(a[1]); k++) System.out.println("DEV recinto " + k + " " + com.fallencities.build.Yard.clashes(k * 31 + 3)); }
             case "capa" -> { // capa tipo w d f semilla y...  (. alcanzado, o de pie sin alcanzar, H trepar, # macizo, S generador)
                 Vox v = make(a[1], n(a[2]), n(a[3]), n(a[4]), n(a[5]), 0.05, Theme.DRY); boolean[] ok = Access.reach(v);
                 for (int k = 6; k < a.length; k++) { int y = n(a[k]) + v.g; System.out.println("CAPA " + a[1] + " y" + a[k]);
@@ -150,6 +151,7 @@ public class Dev {
     /** Además de los edificios, "refugio" y "mina0".."mina6" (piezas sueltas de la mina). */
     private static Vox make(String k, int w, int d, int f, long seed, double decay, Theme t) {
         if (k.equals("refugio")) return com.fallencities.build.Bunker.make(new com.fallencities.util.Rand(seed), new int[]{6, 26});
+        if (k.startsWith("aero_")) return com.fallencities.build.Yard.piece(k.substring(5), seed, t);
         if (k.startsWith("mina")) return com.fallencities.build.Pit.piece(Integer.parseInt(k.substring(4)), new com.fallencities.util.Rand(seed));
         return Buildings.make(k, w, d, f, seed, decay, t);
     }

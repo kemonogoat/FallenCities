@@ -36,6 +36,14 @@ final class Hito {
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(k, i, j); if (o != null) { c++; System.out.println("DEV   " + o.x + " " + o.g + " " + o.z); } }
                 System.out.println("DEV hito " + k + ": " + c + " en " + 4 * n * n + " celdas, " + (System.nanoTime() - t) / 1000000 + " ms");
             }
+            case "sitio" -> { // hito sitio TIPO n: tiempo de buscar sitio en cada celda, sin sorteo ni carreteras, y cuántas tienen
+                Struct k = Struct.valueOf(a[2]); int n = Integer.parseInt(a[3]), c = 0, g = k.gap(); long all = 0, worst = 0, city = System.nanoTime();
+                for (int x = -n * g; x < n * g; x += 500) for (int z = -n * g; z < n * g; z += 500) p.inCity(x, z, 0); // lo que cuesta situar las ciudades no es suyo
+                city = System.nanoTime() - city;
+                var f = Landmarks.class.getDeclaredMethod("field", Struct.class, int.class, int.class); f.setAccessible(true);
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { long t = System.nanoTime(); if (f.invoke(p.landmarks, k, i, j) != null) c++; t = System.nanoTime() - t; all += t; worst = Math.max(worst, t); }
+                System.out.println("DEV sitio " + k + ": caben en " + c + " de " + 4 * n * n + " celdas; media " + all / 1000000 / (4 * n * n) + " ms, peor " + worst / 1000000 + " ms (ciudades aparte, " + city / 1000000 + ")");
+            }
             default -> System.out.println("DEV hito: ir, gen, ver, cuenta");
         }
     }
