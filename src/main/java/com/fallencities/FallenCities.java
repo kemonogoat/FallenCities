@@ -29,6 +29,7 @@ public class FallenCities {
         BLOCKS.register(bus);
         BES.register(bus);
         com.fallencities.compat.RailStructures.register(bus);
+        bus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, e -> { if (e.getConfig().getSpec() == FCConfig.SPEC) FCConfig.tune(); });
         mod.registerConfig(ModConfig.Type.COMMON, FCConfig.SPEC);
     }
 }

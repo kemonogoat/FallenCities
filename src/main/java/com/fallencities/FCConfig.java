@@ -14,6 +14,8 @@ public final class FCConfig {
     public static final ModConfigSpec.BooleanValue ROADS, POWER;
     public static final ModConfigSpec.IntValue MAST_SPACING;
     public static final ModConfigSpec.DoubleValue MAST_CHANCE;
+    public static final ModConfigSpec.IntValue FARM_SPACING, TUNED;
+    public static final ModConfigSpec.DoubleValue FARM_CHANCE;
     public static final ModConfigSpec.DoubleValue RUIN;
     public static final ModConfigSpec.DoubleValue MEGA;
     public static final ModConfigSpec.IntValue TOWN_MIN, TOWN_MAX;
@@ -24,6 +26,9 @@ public final class FCConfig {
     public static final ModConfigSpec.DoubleValue VEHICLE_RATE;
     public static final ModConfigSpec.IntValue ROAMERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
+
+    /** Valor normal de los errantes, y el que traían las versiones 1.0 a 2.1. */
+    private static final int ROAMERS_NOW = 16, ROAMERS_OLD = 7, REVISION = 220;
 
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
@@ -41,6 +46,8 @@ public final class FCConfig {
         POWER = B.comment("Tendido eléctrico abandonado junto a las carreteras y las vías.").define("tendido_electrico", true);
         MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 1100, 400, 12000);
         MAST_CHANCE = B.comment("Probabilidad de que haya torre en cada celda con terreno apto. 0 = ninguna.").defineInRange("torres_probabilidad", .75, 0, 1);
+        FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 900, 300, 12000);
+        FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
         B.pop().comment("Aspecto").push("aspecto");
         RUIN = B.comment("Cuánta destrucción (0 = casi intacta, 1 = normal, 2 = arrasada).").defineInRange("destruccion", 1.0, 0, 2);
         GREEN = B.comment("Cuánta vegetación invade la ciudad.").defineInRange("vegetacion", 1.0, 0, 2);
@@ -50,7 +57,8 @@ public final class FCConfig {
         VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
         VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables.").defineInRange("vehiculos_proporcion", .8, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
-        ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", 7, 0, 40);
+        ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
+        TUNED = B.comment("Uso interno: con qué versión se revisaron los valores de este archivo. No hace falta tocarlo.").defineInRange("revision", 0, 0, 999);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");
         WALKERS = list("caminantes", "minecraft:zombie*10", "minecraft:zombie_villager*4", "minecraft:husk*2", "spore:inf_human*2", "spore:inf_villager*1");
         SPECIALS = list("especiales", "minecraft:husk*2", "minecraft:zombie*2",
@@ -60,6 +68,14 @@ public final class FCConfig {
         SEWER = list("alcantarillas", "minecraft:zombie*5", "minecraft:drowned*3", "minecraft:cave_spider*1", "undead_revamp2:theskeeper*2", "undead_revamp2:sucker*2", "spore:inf_drowned*2", "spore:scamper*1");
         LAB = list("laboratorios", "minecraft:zombie*2", "minecraft:zombie_villager*2", "spore:inf_hazmat*4", "spore:inf_human*2", "undead_revamp2:theimmortal*1", "undead_revamp2:thebidy*2");
         B.pop();
+    }
+
+    /** Un archivo de una versión anterior guarda los valores normales de entonces: se actualizan una vez. Lo cambiado a mano se respeta. */
+    static void tune() {
+        if (TUNED.get() >= REVISION) return;
+        if (ROAMERS.get() == ROAMERS_OLD) ROAMERS.set(ROAMERS_NOW);
+        TUNED.set(REVISION);
+        SPEC.save();
     }
 
     private static ModConfigSpec.ConfigValue<List<? extends String>> list(String k, String... d) {
