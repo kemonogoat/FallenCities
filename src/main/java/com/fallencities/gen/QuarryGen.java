@@ -49,9 +49,12 @@ public final class QuarryGen {
             if (n < 0) continue;
             f2[k] = q.floor2(n);
             if (n < q.turns) { // pie de talud: la pared no cae a plomo hasta la rampa
-                double u = into(r, n);
-                if (u < 1) f2[k] += q.bench + (int) (Rand.at(seed ^ 1, X, Z) * 3); else if (u < 1.8 && Rand.at(seed ^ 1, X, Z) < .4) f2[k] += 2;
+                double u = into(r, n), wide = talus(X, Z);
+                if (u < 1) f2[k] += q.bench + (int) (Rand.at(seed ^ 1, X, Z) * 3); else if (u < wide) f2[k] += Math.max(2, (int) (q.bench * .9 * (wide - u) / wide) + (int) (Rand.at(seed ^ 1, X, Z) * 2)); else if (u < wide + .8 && Rand.at(seed ^ 1, X, Z) < .4) f2[k] += 2;
                 f2[k] = Math.min(f2[k], 2 * q.g);
+            } else if (q.size > 0 && r < q.R - q.turns * q.lane - 4) { // montones de estéril en el fondo
+                double v = q.bed(X, Z);
+                if (v < .33) f2[k] += (int) ((.33 - v) * 44 * Math.min(1, (q.R - q.turns * q.lane - 4 - r) / 6));
             }
             if (x >= 0 && z >= 0 && x < 16 && z < 16) in++;
         }
@@ -62,6 +65,9 @@ public final class QuarryGen {
         if (near > 0) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { walls(x, z); top(x, z); }
         for (Pit.Item o : q.items()) if (o.x0() < w.x0 + 16 && o.x0() + o.v().sx > w.x0 && o.z0() < w.z0 + 16 && o.z0() + o.v().sz > w.z0) w.blit(o.v(), o.x0(), o.y0(), o.z0(), false);
     }
+
+    /** Ancho del derrubio al pie de cada pared; en las rampas estrechas, el mínimo. */
+    private double talus(int x, int z) { return q.lane < 11 ? 1 : 1 + 2.4 * Math.max(0, Noise.n2(seed ^ 14, x / 8.0, z / 8.0) * 1.6 - .6); }
 
     /** Bloques desde la pared de fuera de la rampa. */
     private double into(double rim, double down) { return q.R - rim - down * q.lane; }
@@ -122,23 +128,40 @@ public final class QuarryGen {
     }
 
     private static final String[] BANDS = {"stone", "stone", "andesite", "stone", "diorite", "granite", "stone", "calcite", "andesite", "stone", "granite", "stone"}, DEEP = {"tuff", "deepslate", "deepslate", "smooth_basalt", "tuff", "deepslate", "polished_deepslate"};
+    private static final String ZINC = "create:zinc_ore|iron_ore";
+    /** De arriba abajo. */
     private static final String[][] ORES = {
-            {"coal_ore", "coal_ore", "iron_ore", "iron_ore", "iron_ore", "copper_ore", "copper_ore", "copper_ore", "create:zinc_ore|iron_ore"},
-            {"iron_ore", "iron_ore", "iron_ore", "copper_ore", "copper_ore", "create:zinc_ore|iron_ore", "create:zinc_ore|iron_ore", "create:zinc_ore|iron_ore", "lapis_ore", "gold_ore", "coal_ore"},
-            {"iron_ore", "gold_ore", "gold_ore", "gold_ore", "redstone_ore", "redstone_ore", "lapis_ore", "lapis_ore", "create:zinc_ore|iron_ore", "create:zinc_ore|iron_ore"},
-            {"gold_ore", "gold_ore", "redstone_ore", "redstone_ore", "lapis_ore", "diamond_ore", "diamond_ore", "diamond_ore", "emerald_ore"}};
+            {"coal_ore", "coal_ore", "coal_ore", "iron_ore", "iron_ore", "copper_ore", "copper_ore"},
+            {"iron_ore", "iron_ore", "iron_ore", "copper_ore", "copper_ore", "coal_ore", "lapis_ore", "gold_ore", ZINC},
+            {"gold_ore", "gold_ore", "redstone_ore", "redstone_ore", "lapis_ore", "lapis_ore", "iron_ore", ZINC},
+            {"diamond_ore", "diamond_ore", "gold_ore", "redstone_ore", "lapis_ore", "emerald_ore", ZINC, ZINC},
+            {"diamond_ore", "diamond_ore", "diamond_ore", "emerald_ore", "emerald_ore", "redstone_ore", "gold_ore", ZINC, ZINC}};
+
+    /** Mineral de esa posición, o null: vetas grandes y pintas sueltas, más juntas cuanto más abajo. */
+    private BlockState ore(int x, int y, int z, double deep, boolean dark) {
+        if (deep < .03) return null;
+        double big = Noise.n3(seed ^ 5, x / 5.4, y / 3.3, z / 5.4), small = big > .5 ? 0 : Noise.n3(seed ^ 15, x / 2.6, y / 2.1, z / 2.6);
+        if (big < .735 - .085 * deep && small < .79 - .05 * deep) return null;
+        int far = 13; // cada mineral ocupa su zona, con el borde ondulado
+        double wx = x + Noise.n2(seed ^ 16, z / 6.0, y / 6.0) * 7, wz = z + Noise.n2(seed ^ 17, x / 6.0, y / 6.0) * 7;
+        int cx = (int) Math.floor(wx / far), cy = Math.floorDiv(y, 8), cz = (int) Math.floor(wz / far);
+        String[] o = ORES[Math.max(0, Math.min(4, (int) (deep * 5 + (Rand.at(seed ^ 6, cx, cy, cz) - .5) * .9)))];
+        String id = o[(int) (Rand.at(seed ^ 7, cx, cy, cz) * o.length)];
+        if (big > .9 && (id.equals("iron_ore") || id.equals("copper_ore") || id.equals("gold_ore"))) return B.s("raw_" + id.replace("_ore", "_block"));
+        return B.s(!dark ? id : id == ZINC ? "create:deepslate_zinc_ore|deepslate_iron_ore" : "deepslate_" + id);
+    }
+
+    private double deep(int y) { return (q.g - y) / (double) q.depth(); }
+
+    /** ¿Roca oscura? Al fondo, o por debajo de donde empieza la pizarra del mundo. */
+    private boolean dark(int x, int y, int z, double deep) { double n = Noise.n3(seed ^ 4, x / 5.0, y / 3.0, z / 5.0) - .5; return deep + n * .14 > .7 || y + n * 12 < 2; }
 
     /** Estratos ondulados, más oscuros al fondo, con vetas mejores cuanto más abajo. */
     private BlockState rock(int x, int y, int z) {
-        double deep = (q.g - y) / (double) q.depth(), wave = Noise.n2(seed ^ 3, x / 21.0, z / 21.0) * 7;
-        boolean dark = deep + (Noise.n3(seed ^ 4, x / 5.0, y / 3.0, z / 5.0) - .5) * .14 > .7;
-        double v = Noise.n3(seed ^ 5, x / 2.9, y / 2.3, z / 2.9);
-        if (v > .745 && deep > .06) {
-            String[] o = ORES[Math.max(0, Math.min(3, (int) (deep * 4 + (Rand.at(seed ^ 6, x >> 3, y >> 2, z >> 3) - .5) * .5)))];
-            String id = o[(int) (Rand.at(seed ^ 7, Math.floorDiv(x, 6), Math.floorDiv(y, 5), Math.floorDiv(z, 6)) * o.length)];
-            if (v > .92 && (id.equals("iron_ore") || id.equals("copper_ore"))) return B.s("raw_" + id.replace("_ore", "_block"));
-            return B.s(dark ? id.startsWith("create:") ? "create:deepslate_zinc_ore|deepslate_iron_ore" : "deepslate_" + id : id);
-        }
+        double deep = deep(y), wave = Noise.n2(seed ^ 3, x / 21.0, z / 21.0) * 7;
+        boolean dark = dark(x, y, z, deep);
+        BlockState o = ore(x, y, z, deep, dark);
+        if (o != null) return o;
         String[] b = dark ? DEEP : BANDS;
         return B.s(b[Math.floorMod((int) Math.floor((y + wave) / (dark ? 3 : 2.4)), b.length)]);
     }
@@ -160,23 +183,26 @@ public final class QuarryGen {
             }
             return;
         }
+        BlockState here = w.get(X, y, Z);
+        boolean vein = here.is(Tags.Blocks.ORES) || here.is(Tags.Blocks.STORAGE_BLOCKS);
         if (n >= q.turns) { // fondo: charcos quietos, siempre un bloque por debajo de lo que los rodea
             boolean pool = pool(x, z);
             if (pool && pool(x - 1, z) && pool(x + 1, z) && pool(x, z - 1) && pool(x, z + 1)) { w.set(X, y, Z, "water"); w.set(X, y - 1, Z, a < .5 ? "gravel" : "clay"); }
             else if (pool) w.set(X, y, Z, a < .6 ? "mud" : "gravel");
-            else if (a < .55) w.set(X, y, Z, B.mix("gravel*3,cobbled_deepslate*3,tuff*2,coarse_dirt").at(seed, X, y, Z));
+            else if (!vein && f2[k] >> 1 == q.g - q.depth() && a < .55) w.set(X, y, Z, B.mix("gravel*3,cobbled_deepslate*3,tuff*2,coarse_dirt").at(seed, X, y, Z));
             return;
         }
         double u = into(r, n), end = q.lane - u;
-        if (u < 1) return; // pie de talud: se ve la roca
+        if (u < talus(X, Z)) return; // pie de talud: se ve la roca
+        if (vein && (end < 2 || Noise.n2(seed ^ 18, X / 9.0, Z / 9.0) > .3)) { if ((f2[k] & 1) != 0) w.set(X, y + 1, Z, B.mix(SLABS).at(seed, X, y, Z)); return; } // la veta sigue por el suelo
         if (end > .9) w.set(X, y, Z, B.mix(ROAD).at(seed, X, y, Z));
         if ((f2[k] & 1) != 0) { w.set(X, y + 1, Z, B.mix(SLABS).at(seed, X, y, Z)); return; }
-        if (u < 2 && a < .1) w.set(X, y + 1, Z, a < .03 ? "cobblestone" : "cobblestone_slab");
+        if (u < talus(X, Z) + 1 && a < .1) w.set(X, y + 1, Z, a < .03 ? "cobblestone" : "cobblestone_slab");
         else if (end < 1 && Noise.n2(seed ^ 11, X / 5.0, Z / 5.0) < .62) w.set(X, y + 1, Z, a < .5 ? "coarse_dirt" : a < .8 ? "cobblestone" : "cobblestone_slab"); // cordón de seguridad
         else if (u < 2.4 && a > .95 && q.theme.green > .3) w.set(X, y + 1, Z, a > .975 ? "dead_bush" : "short_grass");
     }
 
-    private boolean pool(int x, int z) { int k = i(x, z); return down[k] >= q.turns && q.R - rim[k] > q.turns * q.lane + 2.5 && Noise.fbm(seed ^ 13, (w.x0 + x) / 7.0, (w.z0 + z) / 7.0) > .52; }
+    private boolean pool(int x, int z) { int k = i(x, z); return down[k] >= q.turns && q.R - rim[k] > q.turns * q.lane + 2.5 && q.bed(w.x0 + x, w.z0 + z) > (q.size == 0 ? .52 : .6); }
 
     /** Distancia al eje del camino de entrada; negativa en el lado contrario del cráter. */
     private double across(int x, int z) {

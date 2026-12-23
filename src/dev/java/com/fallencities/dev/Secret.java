@@ -23,15 +23,13 @@ final class Secret {
         WorldPlan p = WorldPlan.of(l);
         switch (a[0]) {
             case "secretos" -> { // secretos [n] : cuántas minas y refugios hay en n celdas a la redonda
-                int n = a.length > 1 ? Integer.parseInt(a[1]) : 3, towns = 0, mines = 0; StringBuilder sb = new StringBuilder(); long t = System.nanoTime();
-                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site o = p.siteAt(i, j); if (o == null || o.mega()) continue; towns++; List<Quarry> m = p.quarries.near(o.cx() + 1, o.cz(), 400); for (Quarry k : m) if (Math.hypot(k.x - o.cx(), k.z - o.cz()) < 700) { mines++; sb.append(" mina ").append(k.x).append(',').append(k.g).append(',').append(k.z).append(" R").append(k.R).append(" hondo ").append(k.depth()).append(" camino ").append(k.track.n).append(';'); break; } }
-                System.out.println("DEV minas: descartes " + Quarry.WHY + " (sin terreno, altura, vía o central, carretera, sin salida, puente)");
-                System.out.println("DEV pueblos " + towns + " con mina " + mines + " en " + (System.nanoTime() - t) / 1000000 + " ms:" + sb);
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 3; mines(p, n); long t;
                 t = System.nanoTime(); Set<Bunkers.Bunker> bs = new LinkedHashSet<>(); int sp = com.fallencities.FCConfig.BUNKER_SPACING.get();
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.bunkers.nearest(i * sp + sp / 2, j * sp + sp / 2, 0); if (o != null) bs.add(o); }
                 System.out.println("DEV refugios " + bs.size() + " de " + 4 * n * n + " celdas en " + (System.nanoTime() - t) / 1000000 + " ms");
                 for (var o : bs) System.out.println("DEV   " + o.x + " " + o.g + " " + o.z + " mira " + o.front);
             }
+            case "minas" -> mines(p, Integer.parseInt(a[1])); // minas n : solo las minas
             case "mina" -> mine(s, l, p, a);
             case "refugio" -> bunker(s, l, p, a);
         }
@@ -39,42 +37,63 @@ final class Secret {
 
     private static void gen(MinecraftServer s, int x, int z, int r) throws Exception { World.C.clear(); World.run(s, new String[]{"gen", "" + x, "" + z, "" + r}); }
 
-    /** mina salida x z : la más cercana, de lejos, en planta, desde el borde y desde el fondo; tiempos y vetas a la vista */
-    private static void mine(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
-        q = p.quarries.nearest(Integer.parseInt(a[2]), Integer.parseInt(a[3]), 5);
-        if (q == null) { System.out.println("DEV sin mina"); return; }
-        System.out.println("DEV mina " + q.x + " " + q.g + " " + q.z + " R" + q.R + " hondo " + q.depth() + " entrada " + q.gate + " camino " + q.track.n + " llegada " + q.arrival());
-        QuarryGen.NANOS.reset(); QuarryGen.CHUNKS.reset();
-        gen(s, q.x, q.z, 8);
-        System.out.printf("DEV mina: %d chunks, %.2f ms cada uno%n", QuarryGen.CHUNKS.sum(), QuarryGen.NANOS.sum() / 1e6 / Math.max(1, QuarryGen.CHUNKS.sum()));
-        Map<String, Integer> ore = new TreeMap<>(); int pool = 0, leak = 0;
-        // agua o lava que toca el aire del cráter; las cuevas selladas tras la pared no cuentan
-        Set<BlockPos> air = new HashSet<>(); Deque<BlockPos> todo = new ArrayDeque<>(); Set<BlockPos> seen = new HashSet<>();
-        for (int y = q.g - q.depth() + 1; y <= q.g; y++) { BlockPos o = new BlockPos(q.x, y, q.z); if (l.getBlockState(o).isAir() && air.add(o)) todo.add(o); }
-        while (!todo.isEmpty()) { BlockPos o = todo.poll(); for (var d : net.minecraft.core.Direction.values()) {
-            BlockPos n = o.relative(d); if (n.getY() > q.g || q.rim(n.getX(), n.getZ()) > q.R + 4) continue;
-            BlockState m = l.getBlockState(n);
-            if (m.isAir()) { if (air.add(n)) todo.add(n); }
-            else if (!m.getFluidState().isEmpty() && seen.add(n)) { if (m.getFluidState().isSource() && n.getY() == q.g - q.depth() && !m.is(net.minecraft.world.level.block.Blocks.LAVA)) pool++; else leak++; }
-        } }
-        for (int x = q.x - 66; x <= q.x + 66; x++) for (int z = q.z - 66; z <= q.z + 66; z++) for (int y = q.g - q.depth() - 1; y <= q.g; y++) {
-            BlockState b = l.getBlockState(new BlockPos(x, y, z));
-            if (b.isAir()) continue;
-            boolean open = false;
-            for (var d : net.minecraft.core.Direction.values()) open |= q.rim(x + d.getStepX(), z + d.getStepZ()) < q.R + 1 && l.getBlockState(new BlockPos(x, y, z).relative(d)).isAir();
-            if (!open) continue;
-            String id = BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath();
-            if (id.contains("_ore") || id.startsWith("raw_")) ore.merge(id.replace("deepslate_", ""), 1, Integer::sum);
+    /** Cuántas minas hay de cada tamaño en n celdas a la redonda, y lo que se tarda en buscarlas sin contar pueblos ni carreteras. */
+    private static void mines(WorldPlan p, int n) {
+        int towns = 0; int[] by = new int[3]; long all = 0, worst = 0; StringBuilder sb = new StringBuilder();
+        for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+            Site o = p.siteAt(i, j); if (o == null || o.mega()) continue;
+            towns++; p.cityAt(o); p.roadsNear(o.cx(), o.cz(), 0); // las carreteras se planean aquí
+            long t = System.nanoTime(); Quarry k = p.quarries.at(i, j); t = System.nanoTime() - t; all += t; worst = Math.max(worst, t);
+            if (k == null) continue;
+            by[k.size]++; sb.append("\nDEV   mina ").append(k.x).append(' ').append(k.g).append(' ').append(k.z).append(" R").append(k.R).append(" hondo ").append(k.depth()).append(" fondo y=").append(k.g - k.depth()).append(" camino ").append(k.track.n);
         }
-        System.out.println("DEV vetas a la vista " + ore + "; charcos " + pool + ", agua o lava que entra " + leak);
+        System.out.println("DEV minas: " + towns + " pueblos; pequeñas " + by[0] + ", medianas " + by[1] + ", gigantes " + by[2] + "; buscar sitio " + all / 1000000 / Math.max(1, towns) + " ms por pueblo, la peor " + worst / 1000000 + "; descartes " + Quarry.WHY + " (terreno, altura, vía u otra, carretera, sin salida, camino)" + sb);
+    }
+
+    /** mina salida x z [tamaño 0-2] [cuarto] : la más cercana, entera o solo el cuarto de la entrada; tiempos, vetas, spawners, agua que entra y seis vistas */
+    private static void mine(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
+        int X = Integer.parseInt(a[2]), Z = Integer.parseInt(a[3]), size = a.length > 4 ? Integer.parseInt(a[4]) : -1; boolean part = a.length > 5;
+        if (size < 0) q = p.quarries.nearest(X, Z, 5);
+        else { q = null; for (int g = 0; g < 7 && q == null; g++) for (int i = -g; i <= g && q == null; i++) for (int j = -g; j <= g && q == null; j++) if (Math.max(Math.abs(i), Math.abs(j)) == g) { Quarry k = p.quarries.at(Math.floorDiv(X, p.spacing) + i, Math.floorDiv(Z, p.spacing) + j); if (k != null && k.size == size) q = k; } }
+        if (q == null) { System.out.println("DEV sin mina"); return; }
+        int low = q.g - q.depth(), sp = 0; for (var o : q.items()) for (var t : o.v().tags.values()) if (t.getString("id").equals("minecraft:mob_spawner")) sp++;
+        System.out.println("DEV mina " + q.x + " " + q.g + " " + q.z + " R" + q.R + " hondo " + q.depth() + " vueltas " + q.turns + " ancho " + q.lane + " entrada " + q.gate + " camino " + q.track.n + " llegada " + q.arrival() + " piezas " + q.items().size() + " spawners " + sp);
         double gx = q.gate.getStepX(), gz = q.gate.getStepZ(), sx = -gz, sz = gx;
-        double ex = q.x + gx * 95 + sx * 50, ez = q.z + gz * 95 + sz * 50;
-        World.shotAt(l, a[1] + "_a.png", ex, q.g + 62, ez, yaw(ex, ez, q.x, q.z), 36, 75, p);
-        World.shotAt(l, a[1] + "_b.png", q.x + .5, q.g + 125, q.z + .5, 0, 89.9, 62, p);
+        QuarryGen.NANOS.reset(); QuarryGen.CHUNKS.reset();
+        int half = (q.reach() + 20) / 2;
+        if (part) gen(s, (int) (q.x + (gx + sx) * half), (int) (q.z + (gz + sz) * half), half / 16 + 3); else gen(s, q.x, q.z, (q.reach() + 40) / 16 + 1);
+        System.out.printf("DEV mina: %d chunks, %.2f ms cada uno%n", QuarryGen.CHUNKS.sum(), QuarryGen.NANOS.sum() / 1e6 / Math.max(1, QuarryGen.CHUNKS.sum()));
+        // lo que toca el aire del cráter, sin contar las galerías
+        Map<String, Integer> ore = new TreeMap<>(); int rock = 0, ores = 0, pool = 0, leak = 0, spawn = 0; int[] deepOres = new int[4], deepRock = new int[4]; String where = "";
+        for (LevelChunk c : World.C.values()) for (int x = c.getPos().getMinBlockX(); x <= c.getPos().getMaxBlockX(); x++) for (int z = c.getPos().getMinBlockZ(); z <= c.getPos().getMaxBlockZ(); z++) {
+            if (Math.hypot(x - q.x, z - q.z) > q.reach() + 30) continue;
+            boolean in = q.rim(x, z) < q.R + 1;
+            for (int y = low - 6; y <= q.g; y++) {
+                BlockState b = c.getBlockState(new BlockPos(x, y, z));
+                if (b.isAir()) continue;
+                if (b.is(net.minecraft.world.level.block.Blocks.SPAWNER)) spawn++;
+                if (!in) continue;
+                boolean open = false;
+                for (var d : net.minecraft.core.Direction.values()) { BlockPos n = new BlockPos(x, y, z).relative(d); LevelChunk k = World.C.get(Memo.key(n.getX() >> 4, n.getZ() >> 4)); open |= k != null && q.rim(n.getX(), n.getZ()) < q.R + 1 && n.getY() * 2 > q.floor2(q.down(q.rim(n.getX(), n.getZ()), q.turn(n.getX(), n.getZ()))) && k.getBlockState(n).isAir(); }
+                if (!open) continue;
+                if (!b.getFluidState().isEmpty()) { if (y == low && b.getFluidState().isSource() && b.is(net.minecraft.world.level.block.Blocks.WATER)) pool++; else if (leak++ < 4) where += " " + x + "," + y + "," + z; continue; }
+                String id = BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath();
+                int part4 = Math.max(0, Math.min(3, (q.g - y) * 4 / q.depth())); rock++; deepRock[part4]++;
+                if (id.contains("_ore") || id.startsWith("raw_")) { ores++; deepOres[part4]++; ore.merge(id.replace("deepslate_", ""), 1, Integer::sum); }
+            }
+        }
+        System.out.printf("DEV vetas a la vista %d de %d bloques (%.1f %%; por cuartos de hondura %.0f %.0f %.0f %.0f) %s; charcos %d, agua o lava que entra %d%s; spawners en lo generado %d%n", ores, rock, 100. * ores / Math.max(1, rock), 100. * deepOres[0] / Math.max(1, deepRock[0]), 100. * deepOres[1] / Math.max(1, deepRock[1]), 100. * deepOres[2] / Math.max(1, deepRock[2]), 100. * deepOres[3] / Math.max(1, deepRock[3]), ore, pool, leak, where, spawn);
+        double k = q.R / 54.; if (part) k *= .8;
+        double ex = q.x + gx * 95 * k + sx * 50 * k, ez = q.z + gz * 95 * k + sz * 50 * k;
+        World.shotAt(l, a[1] + "_a.png", ex, q.g + 62 * k, ez, yaw(ex, ez, q.x, q.z), 36, 75, p);
+        World.shotAt(l, a[1] + "_b.png", part ? q.x + (gx + sx) * half : q.x + .5, Math.min(q.g + 125 * k, 640), part ? q.z + (gz + sz) * half : q.z + .5, 0, 89.9, 62, p);
         ex = q.x + gx * (q.R + 28); ez = q.z + gz * (q.R + 28);
-        World.shotAt(l, a[1] + "_c.png", ex, q.g + 9, ez, yaw(ex, ez, q.x, q.z), 12, 85, p);
-        World.shotAt(l, a[1] + "_d.png", q.x + .5, q.g - q.depth() + 3.6, q.z + .5, yaw(0, 0, gx + sx * .8, gz + sz * .8), -22, 95, p);
-        World.shotAt(l, a[1] + "_e.png", q.x + .5, q.g - q.depth() + 9, q.z + .5, yaw(0, 0, -gx - sx, -gz - sz), 4, 95, p);
+        World.shotAt(l, a[1] + "_c.png", ex, q.g + 9 + 6 * k, ez, yaw(ex, ez, q.x, q.z), 12, 85, p);
+        World.shotAt(l, a[1] + "_d.png", q.x + .5, low + 5.6, q.z + .5, yaw(0, 0, gx + sx * .8, gz + sz * .8), -14, 95, p);
+        World.shotAt(l, a[1] + "_e.png", q.x + .5, low + 9, q.z + .5, part ? yaw(0, 0, sx + gx * .2, sz + gz * .2) : yaw(0, 0, -gx - sx, -gz - sz), 4, 95, p);
+        // a pie en una rampa a media bajada, mirando a lo largo
+        for (int d = q.R; d > 4; d--) { int x = (int) (q.x + (gx + sx) * .707 * d), z = (int) (q.z + (gz + sz) * .707 * d); double r = q.rim(x, z), n = q.down(r, q.turn(x, z)); if (n < q.turns * .55 || q.R - r - n * q.lane < q.lane * .6) continue;
+            World.shotAt(l, a[1] + "_f.png", x + .5, q.floor2(n) / 2. + 3, z + .5, yaw(0, 0, sx - gx, sz - gz) + 8, 6, 90, p); break; }
     }
 
     static double yaw(double x, double z, double tx, double tz) { return Math.toDegrees(Math.atan2(-(tx - x), tz - z)); }
