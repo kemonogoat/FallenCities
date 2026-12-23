@@ -92,6 +92,7 @@ public final class Client {
             case "cuadros" -> { frames = Integer.parseInt(a[1]); fn = 0; fsum = 0; wait = 0; busy = true; }
             case "usa" -> { // usa atacar|usar : pulsa la tecla mirando a donde se mire
                 var k = a[1].equals("atacar") ? mc().options.keyAttack : mc().options.keyUse; net.minecraft.client.KeyMapping.click(k.getKey()); }
+            case "iris" -> { var c = Class.forName("net.irisshaders.iris.api.v0.IrisApi"); Object o = c.getMethod("getInstance").invoke(null), g = c.getMethod("getConfig").invoke(o); Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig").getMethod("setShadersEnabledAndApply", boolean.class).invoke(g, a[1].equals("on")); wait = 40; }
             case "redraw" -> mc().levelRenderer.allChanged();
             case "shot" -> {
                 net.minecraft.client.Screenshot.takeScreenshot(mc().getMainRenderTarget()).writeToFile(new File(a[1]));

@@ -20,10 +20,11 @@ import net.minecraft.core.Direction;
 public final class Dams {
     /** Lo más lejos del centro que llega algo de la represa. */
     public static final int REACH = 118;
-    private static final int STEP = 96, LONG = 74;
+    private static final int STEP = 64, LONG = 74;
     private final WorldPlan w;
     /** Bloques entre celdas; una represa como mucho en cada una. */
     public final int cell;
+    private final Memo<Site> found = new Memo<>(k -> find(Memo.a(k), Memo.b(k)));
     private final Memo<Site> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), dams = new Memo<>(k -> { Site d = this.spots.get(k); return d != null && clear(d) ? d : null; });
 
     Dams(WorldPlan w) { this.w = w; cell = FCConfig.SPACING.get() * 5 / 4; }
@@ -87,10 +88,26 @@ public final class Dams {
 
     /* ---------- búsqueda ---------- */
 
-    /** El mejor estrechamiento de río de la celda; null si no hay. Solo mira el terreno y dónde están las ciudades, sin planearlas. */
+    /**
+     * De cada cuatro celdas vecinas, solo la primera en la que quepa una represa, en un orden al azar. Así salen más o menos
+     * las mismas con muchos ríos que con pocos, y casi nunca hay que buscar en las cuatro.
+     */
     private Site spot(int gx, int gz) {
-        Rand r = new Rand(Rand.hash(w.seed ^ 0xDA3, gx, gz));
+        int a = gx >> 1, b = gz >> 1, me = (gx & 1) + 2 * (gz & 1);
+        Rand r = new Rand(Rand.hash(w.seed ^ 0xDA4, a, b));
         if (!r.chance(FCConfig.DAM_CHANCE.get())) return null;
+        int at = r.i(4), hop = r.chance(.5) ? 1 : 3;
+        for (int k = 0; k < 4; k++, at = at + hop & 3) {
+            Site d = found.get(Memo.key(2 * a + (at & 1), 2 * b + (at >> 1)));
+            if (at == me) return d;
+            if (d != null) return null;
+        }
+        return null;
+    }
+
+    /** El mejor estrechamiento de río de la celda; null si no hay. Solo mira el terreno y dónde están las ciudades, sin planearlas. */
+    private Site find(int gx, int gz) {
+        Rand r = new Rand(Rand.hash(w.seed ^ 0xDA3, gx, gz));
         Terrain t = w.t;
         int tall = r.i(13, 27), seen = 0; // tope de altura sobre el agua, para que no salgan todas iguales
         int sea = t.sea, e = REACH + 24, n = (cell - 2 * e) / STEP;
@@ -99,7 +116,7 @@ public final class Dams {
         // recorre la celda en un orden fijo pero salteado y se queda con lo mejor de los primeros ríos que encuentre
         int a = n * n, at = r.i(a), hop = 1;
         for (int p : new int[]{617, 401, 211, 97}) if (a % p != 0 && p < a) { hop = p; break; }
-        for (int k = 0; k < a && tried < 5 && seen < 60; k++, at = (at + hop) % a) {
+        for (int k = 0; k < a && tried < 4 && seen < 60; k++, at = (at + hop) % a) {
             int x = gx * cell + e + at % n * STEP, z = gz * cell + e + at / n * STEP;
             if (t.near(x, z) >= sea - 2 || !river(x, z)) continue;
             seen++;
@@ -133,7 +150,8 @@ public final class Dams {
     private boolean river(int x, int z) {
         Terrain t = w.t;
         int wet = 0;
-        for (int k = 0; k < 16; k++) if (t.near(x + (int) (Math.cos(k * Math.PI / 8) * 128), z + (int) (Math.sin(k * Math.PI / 8) * 128)) < t.sea - 1) wet++;
+        // el cuadro de alrededor cae en la misma rejilla de búsqueda: casi siempre está ya medido
+        for (int i = -2; i <= 2 && wet <= 6; i++) for (int j = -2; j <= 2; j++) if (Math.max(Math.abs(i), Math.abs(j)) == 2 && t.near(x + i * STEP, z + j * STEP) < t.sea - 1) wet++;
         return wet >= 1 && wet <= 6;
     }
 
@@ -152,7 +170,7 @@ public final class Dams {
         double[] top = new double[2];
         for (int s = 0; s < 2; s++) for (int d = half; d <= LONG; d += 6) top[s] = Math.max(top[s], t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d));
         int crown = (int) Math.min(sea + tall, Math.min(top[0], top[1]) - 1);
-        if (crown < sea + 8) return null;
+        if (crown < sea + 6) return null;
         int[] len = new int[2];
         for (int s = 0; s < 2; s++) { int d = half; while (d < LONG && t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d) < crown + 1) d += 2; len[s] = d + 6; }
         // el río sigue por delante y por detrás, y el foso cabe entre las orillas

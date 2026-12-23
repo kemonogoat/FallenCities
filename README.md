@@ -68,7 +68,7 @@ Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 ## Actualizar
 
-**Empieza un mundo nuevo**, también si vienes de la 2.0. La 2.1 construye de otra forma las calles, el metro y las afueras, así que las ciudades a medio generar quedarían cortadas.
+**Empieza un mundo nuevo**, también si vienes de la 2.1. La 2.2 separa más las ciudades y cambia su trazado, así que las ciudades a medio generar quedarían cortadas.
 
 Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y los radios. Las opciones nuevas se añaden solas con su valor normal, y las que conservan el nombre mantienen el valor que tuvieras.
 
@@ -140,10 +140,11 @@ La búsqueda va en segundo plano y no para el servidor. En terreno sin explorar 
 
 ## Paquetes de edificios
 
-El mod puede mezclar sus edificios con otros importados, que se leen de los `.zip` de `config/fallencities/packs/`.
+El mod mezcla sus edificios con otros importados de mapas. Unos vienen dentro del jar y otros se pueden añadir como `.zip` en `config/fallencities/packs/`; si se llaman igual, manda el de la carpeta.
 
-- Son **opcionales**: sin ellos, la ciudad usa solo los edificios propios.
-- **No se distribuyen con el mod.** Proceden de mapas y modpacks de otros autores, cuyas licencias pueden no permitirlo. Cada persona los genera en su equipo a partir de sus propias descargas y no debe publicarlos ni compartirlos sin permiso.
+- Los añadidos son **opcionales**.
+- Los incluidos son de otros autores: ver [CREDITOS.md](CREDITOS.md).
+- **Los de DeceasedCraft no se distribuyen con el mod**, porque su licencia no lo permite. Cada persona los genera en su equipo a partir de su propia descarga y no debe publicarlos.
 - **Solo hacen falta en el servidor**, o en tu juego si juegas solo. Los clientes no los necesitan.
 - Si un edificio usa bloques de un mod ausente, se cambian por alternativas.
 - Hay que ponerlos **antes de crear el mundo**. Añadir o quitar uno cambia qué se construye en cada parcela y deja cortados los edificios a medio generar.
@@ -238,6 +239,6 @@ En `src/dev` hay un visor que dibuja edificios y ciudades a PNG sin abrir el jue
 
 ## Créditos
 
-De kemonogoat y Alined-henaid. Inspirado en The Lost Cities y en el modpack DeceasedCraft. Los edificios incluidos en el mod son originales.
+De kemonogoat y Alined-henaid. Inspirado en The Lost Cities y en el modpack DeceasedCraft. Los edificios propios del mod son originales; los importados, los trenes y los vehículos son de otros autores, y su lista está en [CREDITOS.md](CREDITOS.md).
 
-Licencia Apache 2.0. No cubre los paquetes de edificios ni los esquemas de vehículos, que pertenecen a sus autores.
+Licencia Apache 2.0. No cubre los edificios importados, los trenes ni los vehículos, que pertenecen a sus autores.

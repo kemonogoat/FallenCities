@@ -53,7 +53,11 @@ dependencies {
 }
 
 // Modelos y edificios de otros autores (trains, stations, vehicles, packs): carpeta local fuera del repositorio. Sin ella compila igual.
-tasks.named('processResources') { from('incluido') { into 'incluido' } }
+// DeceasedCraft es «All rights reserved»: sus edificios nunca van en el jar.
+tasks.named('processResources') {
+    from('incluido') { into 'incluido'; exclude 'packs/deceasedcraft.zip' }
+    from('CREDITOS.md')
+}
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 

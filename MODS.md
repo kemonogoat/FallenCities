@@ -1,6 +1,6 @@
 # Lista de mods
 
-Mods para jugar con todo el contenido de Fallen Cities 2.1.0, solo o en un servidor. Son las versiones instaladas y probadas en Minecraft 1.21.1 con **NeoForge 21.1.265**.
+Mods para jugar con todo el contenido de Fallen Cities 2.2.0, solo o en un servidor. Son las versiones instaladas y probadas en Minecraft 1.21.1 con **NeoForge 21.1.265**.
 
 **Dónde va cada uno:** los de las tablas 1 a 4 van en el servidor y en todos los jugadores, con la misma versión. Los de la tabla 5 van solo en los jugadores.
 
@@ -10,7 +10,7 @@ Sin ellos el juego no arranca.
 
 | Mod | Versión |
 | --- | --- |
-| Fallen Cities | 2.1.0 |
+| Fallen Cities | 2.2.0 |
 | [Create](https://modrinth.com/mod/create) | 6.0.10 |
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1.3 |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0.3 |
@@ -31,7 +31,7 @@ Para que aparezcan los ocho y se puedan conducir. Si falta alguno, desaparecen l
 | [Create Big Cannons](https://modrinth.com/mod/create-big-cannons) | 5.11.7 | Cañones de los blindados (opcional) |
 | [Ritchie's Projectile Library](https://modrinth.com/mod/rpl) | 2.1.2 | Lo pide Create Big Cannons |
 
-Además hacen falta los esquemas `.nbt` en `config/fallencities/vehicles/`, **solo en el servidor** o en tu juego si juegas solo. El mod no los incluye.
+Los vehículos vienen dentro del mod. Los esquemas `.nbt` de `config/fallencities/vehicles/` son opcionales, solo hacen falta en el servidor y tienen preferencia.
 
 ### Trenes y estación
 
@@ -45,7 +45,7 @@ Opcionales. Sin ellos, el metro usa los vagones propios del mod y la estación d
 | [Create: Infinite Railways](https://modrinth.com/mod/create-infinite-railways) | 0.3.1 | Red de trenes en el campo. La unión con la estación es experimental. Necesita el siguiente |
 | [Railways Untold](https://modrinth.com/project/R7r9n6Wu) | **1.2.2** | Con una versión posterior, Infinite Railways 0.3.1 no arranca |
 
-Los esquemas van en `config/fallencities/trains/` y `config/fallencities/stations/`, también solo en el servidor. El mod no los incluye.
+Los trenes y la estación también vienen dentro del mod. Para cambiarlos, `config/fallencities/trains/` y `config/fallencities/stations/`, solo en el servidor.
 
 ## 3. Zombies, supervivencia y armas
 
@@ -82,4 +82,4 @@ Opcionales. **No van en el servidor:** con Sodium no arranca.
 
 - `config/fallencities/packs/` (edificios importados) y `config/fallencities/vehicles/` (vehículos): solo en el servidor y **antes de crear el mundo**.
 - No son nuestros: no se pueden publicar ni repartir sin permiso de sus autores.
-- `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide cuántos coches de la calle son utilizables (0.8 de serie).
+- `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide cuántos coches de la calle son utilizables (0.22 de serie).
