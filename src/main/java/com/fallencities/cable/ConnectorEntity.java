@@ -38,7 +38,8 @@ public class ConnectorEntity extends BlockEntity {
         if (!links.isEmpty()) t.put("Links", Link.save(links));
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveCustomOnly(r); }
+    /** Siempre lleva la lista, aunque esté vacía: el cliente descarta los avisos sin datos y seguiría viendo el cable cortado. */
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { CompoundTag t = saveCustomOnly(r); t.put("Links", Link.save(links)); return t; }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
