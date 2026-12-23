@@ -419,8 +419,12 @@ public final class Dam {
     /** La maleza no puede cerrar los pasos. */
     private void doors() {
         int c = s.curve(TU);
+        for (int[] o : TURN) for (int y = F + 1; y <= C + 4; y++) {
+            BlockState b = v.get(X(TU + o[0]), Y(y), Z(c + 6 + o[1]));
+            if (b != null && (b.is(net.minecraft.tags.BlockTags.LEAVES) || b.is(net.minecraft.world.level.block.Blocks.VINE))) set(TU + o[0], y, c + 6 + o[1], B.AIR);
+        }
         for (int k = 1; k <= 2; k++) {
-            for (int j = 1; j <= 5; j++) { set(TU, C + k, c + j, B.AIR); if (j > 2) { set(TU, F + k, c + j, B.AIR); if (C - F >= 23) set(TU, C - 12 + k, c + j, B.AIR); } }
+            for (int j = 1; j <= 5; j++) { set(TU, C + k, c + j, B.AIR); if (j == 3 || j == 4) { set(TU, F + k, c + j, B.AIR); if (C - F >= 23) set(TU, C - 12 + k, c + j, B.AIR); } }
             for (int u = TU + 2; u <= TU + 5; u++) set(u, P + k, c + 6, B.AIR);
             for (int u = 3; u <= 5; u++) set(u, P + k, s.hall() + 5, B.AIR);
         }
