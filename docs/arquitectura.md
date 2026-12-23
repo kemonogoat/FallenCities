@@ -82,6 +82,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
 | `Metro`, `Viaduct` | Línea de metro y autopista elevada |
+| `Levels` | Cuestas por niveles enteros con franja de losa: calles, carreteras y autopista |
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
 | `Cols` | Ventana de 44 × 44 columnas alrededor de un chunk (16 y un margen de 14 por lado) |
@@ -144,10 +145,20 @@ Los distritos son los de `Pool.Zone`: centro, oficinas y pisos, comercio, vivien
 
 Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho una celda vacía. Busca el camino más suave con A* sobre una rejilla de 32 bloques, lo convierte en curva y calcula el perfil. Cada bloque del recorrido lleva modo (calzada, puente o túnel) y calidad, de 0 a 4, peor cuanto más lejos de las ciudades. La calidad 5 marca el centro caído de los puentes largos.
 
+### Calles: curvas, cuestas y apoyo
+
+- **Cuestas** (`Levels`). La calzada va por niveles de bloque entero y en cada cambio hay **una sola fila de losa**, con al menos tres filas llanas entre cambios. En una calle los cambios van juntos en el centro del tramo (`ramp`), así que las parcelas de cada esquina quedan al nivel de su cruce. Carreteras y autopista siguen un perfil (`follow`), que además ignora las lomas de menos de 9 bloques.
+- **Esquinas** (`City.corner`). En los cruces se redondea el bordillo. Donde solo hay dos brazos en ángulo (`City.bends`, casi siempre en el borde de la ciudad) gira la calle entera: calzada, bordillo y acera son arcos con el mismo centro. El radio está limitado por la acera de dentro, porque la parcela de la esquina empieza justo detrás.
+- **Carreteras** (`Road.spline`, `Road.sample`). El recorrido se alisa y se remuestrea a un punto por bloque. Cada columna se mide por su distancia lateral al eje: 9 bloques de calzada y 1 de arcén por lado, igual en recta que en curva.
+- **Acera.** Es una losa sobre un bloque macizo (bordillo de medio bloque). Nada se apoya en la losa: la capa 1 de un `Prop` la sustituye y descansa en el bloque macizo. `Prop.y` es siempre ese bloque. Lo que deba quedar más alto que la acera lleva su propia plataforma, como la marquesina.
+- **Dónde caben los objetos** (`City.prop`, `Road.put`). Solo donde toda la huella está a la misma altura, sobre calzada o acera. En una fila de losa no se pone nada, salvo en la acera, que ahí es de bloque entero.
+
+La orden `apoyo` de `src/dev` cuenta los fallos ([desarrollo.md](desarrollo.md#ciudades-y-mundo)).
+
 ### Unidades de `Cols`
 
-- `h2` va en **medios bloques**: un valor impar significa una losa encima.
-- `aux` y `along` cambian de sentido según el tipo de columna. En una calle, `aux` guarda la distancia al eje más 64 y el medio ancho, y `along` la distancia al cruce y si es zona exterior. En una carretera, `aux` añade la calidad y `along` es el punto del recorrido. En un cruce, `aux` vale -1.
+- `h2` va en **medios bloques**: un valor impar significa una losa encima. En calles y carreteras solo es impar en las franjas de cambio de nivel.
+- `aux` y `along` cambian de sentido según el tipo de columna. En una calle, `aux` guarda la distancia al eje más 64 y el medio ancho, y `along` la distancia al cruce y si es zona exterior. En una carretera, `aux` añade la calidad y `along` es el punto del recorrido. En un cruce, `aux` vale -1. En una calle que gira, `aux` es la distancia al arco central y `along` empieza en 100 (sin paso de cebra).
 - `ref` apunta a lo que ocupa la columna: `Lot`, `Road` o `City`.
 
 ## Cómo se construye un chunk

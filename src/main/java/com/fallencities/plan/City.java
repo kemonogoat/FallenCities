@@ -39,6 +39,7 @@ public final class City {
     final byte[][] v, h;
     /** Cruces con solo dos brazos en ángulo: ahí la calle gira en curva. 0 = no; si no, 4 + (1 brazo hacia +x) + (2 brazo hacia +z). */
     private final byte[][] bend;
+    private final List<int[]> gates = new ArrayList<>();
     final double indAngle;
     public final List<Lot> lots = new ArrayList<>();
     private final Region[][] blk;
@@ -87,6 +88,7 @@ public final class City {
         blend = blending();
         big(r.fork(8));
         streets();
+        doors();
         bend = bends();
         build(r.fork(5));
         transit(r.fork(6));
@@ -575,7 +577,7 @@ public final class City {
         int q = (alongX ? colZ : colX)[line - (alongX ? bz : bx)];
         if (c == Short.MIN_VALUE || q < 0) return (int) surf(alongX ? u : line, alongX ? line : u);
         if (c >= 0) return alongX ? node[c][q] : node[q][c];
-        return (alongX ? streetH2(false, ~c, q, u) : streetH2(true, q, ~c, u))  >> 1;
+        return (alongX ? streetH2(false, ~c, q, u) : streetH2(true, q, ~c, u)) >> 1;
     }
 
     /* ---------- mobiliario ---------- */
@@ -725,9 +727,7 @@ public final class City {
             if (e != armX(i, j, false) && s != armZ(i, j, false)) b[i][j] = (byte) (4 + (e ? 1 : 0) + (s ? 2 : 0));
         }
         // por las puertas entra una carretera de frente: ahí no se gira
-        int ci = nearest(xs, xw, cx), cj = nearest(zs, zw, cz);
-        int[] a = ends(true, cj), c = ends(false, ci);
-        b[a[0]][cj] = b[a[1]][cj] = b[ci][c[0]] = b[ci][c[1]] = 0;
+        for (int[] g : gates) b[g[5]][g[6]] = 0;
         return b;
     }
 
@@ -752,9 +752,19 @@ public final class City {
         double f = Math.atan2(t, u) / (Math.PI / 2), s = f * f * (3 - 2 * f), half = lx + (lz - lx) * s, wide = walk(xw[i]) + (walk(zw[j]) - walk(xw[i])) * s, mid = R + .5 + half, off = Math.hypot(u, t) - mid;
         if (off > half + .5 + wide) return true; // fuera de la curva: campo
         boolean lane = Math.abs(off) <= half + .5;
-        int hw = half < 4 ? 5 : 8;
-        c.set(lane ? Cols.LANE : Cols.WALK, node[i][j] * 2, ((int) Math.round(off) + 64) | hw << 8, 100 + (int) (f * Math.PI / 2 * mid) << 1 | (dist(x, z) < .55 ? 0 : 1), this);
+        int hw = half < 4 ? 5 : 8, o = (int) Math.round(off);
+        for (int line = -3; line <= 3; line += 3) if (line == 0 || hw == 8) o = trace(off, o, line, Math.max(u, t) / Math.hypot(u, t));
+        c.set(lane ? Cols.LANE : Cols.WALK, node[i][j] * 2, (o + 64) | hw << 8, 100 + (int) (f * Math.PI / 2 * mid) << 1 | (dist(x, z) < .55 ? 0 : 1), this);
         return true;
+    }
+
+    /**
+     * Línea pintada de un bloque a la distancia line del eje: en cada paso del eje principal hay una sola columna, sin huecos ni dientes
+     * en las diagonales. o = desplazamiento redondeado; main = parte de la dirección que va por el eje principal.
+     */
+    static int trace(double off, int o, int line, double main) {
+        if (Math.abs(off - line) < .5 * main) return line;
+        return o == line ? off < line ? line - 1 : line + 1 : o;
     }
 
     private void cross(Cell c, int x, int z, int i, int j) {
@@ -800,16 +810,28 @@ public final class City {
         return new int[]{Math.min(a, b), b};
     }
 
-    /** Extremos de avenida que llegan al borde, para enganchar carreteras: {x, z, y, dirX, dirZ}. */
-    public List<int[]> gates() {
-        List<int[]> g = new ArrayList<>();
+    /** Extremos de avenida que llegan al borde, para enganchar carreteras: {x, z, y, dirX, dirZ, cruce i, cruce j}. Orden: oeste, este, norte, sur. */
+    public List<int[]> gates() { return gates; }
+
+    private void doors() {
         int ci = nearest(xs, xw, cx), cj = nearest(zs, zw, cz);
         int[] a = ends(true, cj), b = ends(false, ci);
-        g.add(new int[]{xs[a[0]] - 1, mz(cj), node[a[0]][cj], -1, 0});
-        g.add(new int[]{xs[a[1]] + xw[a[1]], mz(cj), node[a[1]][cj], 1, 0});
-        g.add(new int[]{mx(ci), zs[b[0]] - 1, node[ci][b[0]], 0, -1});
-        g.add(new int[]{mx(ci), zs[b[1]] + zw[b[1]], node[ci][b[1]], 0, 1});
-        return g;
+        gates.add(new int[]{xs[a[0]] - 1, mz(cj), node[a[0]][cj], -1, 0, a[0], cj});
+        gates.add(new int[]{xs[a[1]] + xw[a[1]], mz(cj), node[a[1]][cj], 1, 0, a[1], cj});
+        gates.add(new int[]{mx(ci), zs[b[0]] - 1, node[ci][b[0]], 0, -1, ci, b[0]});
+        gates.add(new int[]{mx(ci), zs[b[1]] + zw[b[1]], node[ci][b[1]], 0, 1, ci, b[1]});
+    }
+
+    /** ¿Es calzada esta columna de la salida k cuando hay carretera? Sigue el ancho de la avenida y redondea el bordillo como en cualquier otra esquina. */
+    boolean opens(int k, int x, int z) {
+        int[] g = gates.get(k);
+        int i = g[5], j = g[6], dx = x - mx(i), dz = z - mz(j);
+        boolean ax = g[3] != 0;
+        int lx = xw[i] / 2 - walk(xw[i]), lz = zw[j] / 2 - walk(zw[j]);
+        int out = dx * g[3] + dz * g[4] - (ax ? lx : lz), side = Math.abs(ax ? dz : dx) - (ax ? lz : lx), R = radius(i, j);
+        if (out <= 0) return false;
+        if (side <= 0) return true;
+        return side <= R && out <= R && (ax ? armZ(i, j, dz > 0) : armX(i, j, dx > 0)) && Math.hypot(R - side + .5, R - out + .5) > R;
     }
 
     /** Donde se llega al viajar: el primer cruce de la avenida principal. Ahí siempre hay calzada y nunca coches. */
