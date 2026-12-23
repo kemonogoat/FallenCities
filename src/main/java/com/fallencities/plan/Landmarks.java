@@ -91,7 +91,7 @@ public final class Landmarks {
             boolean wet = t.near(x, z) < t.sea - 1;
             if (s.place == Struct.Place.LAND ? wet : s.place == Struct.Place.SEA && !wet) continue;
             double[] v = s.place == Struct.Place.LAND ? land(s, x, z, f) : s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
-            if (v == null || v[0] >= best || w.inCity(x, z, m + 90) || w.railBlocks(x, z, m + 50)) continue;
+            if (v == null || v[0] >= best || w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50)) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
         }
         return bf == null ? null : new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
