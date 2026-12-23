@@ -129,7 +129,9 @@ public final class Events {
         e.getDispatcher().register(Commands.literal("locate").requires(s -> s.hasPermission(2))
                 .then(Commands.literal(FallenCities.ID + ":towns").executes(c -> locate(c.getSource(), WorldPlan.Kind.TOWN)))
                 .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS)))
-                .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource()))));
+                .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource())))
+                .then(Commands.literal(FallenCities.ID + ":bunkers").executes(c -> search(c.getSource(), "_bunker", (p, at) -> { var b = p.bunkers.nearest(at.getX(), at.getZ(), 6); return b == null ? null : new Found(Component.translatable("fallencities.bunker"), b.arrival(), (int) b.front.getOpposite().toYRot()); })))
+                .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); }))));
     }
 
     /** Lo encontrado: nombre, dónde aparece quien viaja y hacia dónde mira. */

@@ -67,6 +67,10 @@ No necesitan generar mundo.
 | `cat salida columnas yaw pitch tipo/ancho/fondo/plantas …` | Lámina con varios. Un nombre sin medidas se busca en los paquetes |
 | `walk tipo ancho fondo plantas semillas` | Comprueba si se llega andando a cada planta, con tantas semillas como se pida |
 | `capa tipo ancho fondo plantas semilla y…` | Plano en texto de cada altura, con lo accesible y lo que no |
+| `b`/`capa` con `refugio` o `mina0` … `mina5` | El refugio secreto o una pieza suelta de la mina (oficina, trituradora, cartel, grúa, excavadora, galería) |
+| `secretos [n]` | Cuenta minas y refugios en `n` celdas a la redonda y dice dónde están |
+| `mina salida x z` | Genera la mina más cercana: tiempos por chunk, vetas a la vista, agua que corre y cinco vistas |
+| `refugio salida x z` | Genera el refugio más cercano: por fuera, plantas, corte y salas. Después, `refugio gira 0/1 0/1` da un toque a la manivela (dentro, atrás), `refugio palanca` baja la de las torretas, `refugio jugador lz` pone al jugador en la explanada y `refugio estado` cuenta puerta y torretas |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |
 
 ### Ciudades y mundo

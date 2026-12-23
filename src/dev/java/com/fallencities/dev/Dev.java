@@ -44,7 +44,7 @@ public class Dev {
             // b salida tipo ancho fondo plantas semilla desgaste clima yaw pitch [corteY]
             case "b" -> {
                 long t = System.nanoTime();
-                Vox v = Buildings.make(a[2], n(a[3]), n(a[4]), n(a[5]), Long.parseLong(a[6]), Double.parseDouble(a[7]), Theme.valueOf(a[8]));
+                Vox v = make(a[2], n(a[3]), n(a[4]), n(a[5]), Long.parseLong(a[6]), Double.parseDouble(a[7]), Theme.valueOf(a[8]));
                 System.out.println("DEV construido " + a[2] + " en " + (System.nanoTime() - t) / 1000000 + " ms, cofres/spawners " + v.tags.size());
                 int cut = a.length > 11 ? v.g + n(a[11]) : 9999;
                 BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState(), dirt = Blocks.DIRT.defaultBlockState();
@@ -82,15 +82,23 @@ public class Dev {
             case "walk" -> { java.util.stream.IntStream.range(0, n(a[5])).parallel().forEach(k -> walk(a[1], n(a[2]), n(a[3]), n(a[4]), k * 31 + 3)); }
             case "mapa" -> Mapa.run(a);
             case "capa" -> { // capa tipo w d f semilla y...  (. alcanzado, o de pie sin alcanzar, H trepar, # macizo, S generador)
-                Vox v = Buildings.make(a[1], n(a[2]), n(a[3]), n(a[4]), n(a[5]), 0.05, Theme.DRY); boolean[] ok = Access.reach(v);
+                Vox v = make(a[1], n(a[2]), n(a[3]), n(a[4]), n(a[5]), 0.05, Theme.DRY); boolean[] ok = Access.reach(v);
                 for (int k = 6; k < a.length; k++) { int y = n(a[k]) + v.g; System.out.println("CAPA " + a[1] + " y" + a[k]);
                     for (int z = 0; z < v.sz; z++) { var b = new StringBuilder("CAPA "); for (int x = 0; x < v.sx; x++) { BlockState q = v.get(x, y, z); b.append(q != null && q.is(net.minecraft.world.level.block.Blocks.SPAWNER) ? 'S' : Access.ladder(v, x, y, z) ? ok[Access.at(v, x, y, z)] ? 'H' : 'h' : ok[Access.at(v, x, y, z)] ? '.' : Access.stand(v, x, y, z) ? 'o' : pass(v, x, y, z) ? ' ' : '#'); } System.out.println(b); } }
             }
             case "arregla" -> { Access.only = a.length > 3 ? java.util.Set.of(a[3].split(",")) : null; Access.zip(a[1], a[2]); }
+            case "secretos", "mina", "refugio" -> Secret.run(s, a);
             case "aero" -> Aero.run(s.overworld(), a);
             case "packs" -> Files.writeString(Path.of(a[1]), String.join("\n", Pack.items().keySet()));
             default -> World.run(s, a);
         }
+    }
+
+    /** Además de los edificios, "refugio" y "mina0".."mina6" (piezas sueltas de la mina). */
+    private static Vox make(String k, int w, int d, int f, long seed, double decay, Theme t) {
+        if (k.equals("refugio")) return com.fallencities.build.Bunker.make(new com.fallencities.util.Rand(seed), new int[]{6, 26});
+        if (k.startsWith("mina")) return com.fallencities.build.Pit.piece(Integer.parseInt(k.substring(4)), new com.fallencities.util.Rand(seed));
+        return Buildings.make(k, w, d, f, seed, decay, t);
     }
 
     static boolean pass(Vox v, int x, int y, int z) {

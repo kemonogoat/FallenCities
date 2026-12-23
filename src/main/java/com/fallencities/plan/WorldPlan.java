@@ -28,6 +28,8 @@ public final class WorldPlan {
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
     private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) ? m : null; });
+    public final Bunkers bunkers = new Bunkers(this);
+    public final Quarry.Map quarries = new Quarry.Map(this);
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 
@@ -250,6 +252,7 @@ public final class WorldPlan {
     public List<Road> roadsNear(int x, int z, int m) {
         List<Road> l = highways(x, z, m);
         for (Rail r : railsNear(x, z, m)) if (r.street != null) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(r.street); }
+        for (Quarry q : quarries.near(x, z, m + 260)) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(q.track); }
         return l;
     }
 
@@ -414,6 +417,7 @@ public final class WorldPlan {
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
+        if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z)) return true;
         Mast m = mastNear(x, z);
         return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
     }
