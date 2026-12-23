@@ -88,7 +88,9 @@ No necesitan generar mundo.
 | `capa tipo ancho fondo plantas semilla y…` | Plano en texto de cada altura, con lo accesible y lo que no |
 | `b`/`capa` con `refugio` o `mina0` … `mina5` | El refugio secreto o una pieza suelta de la mina (oficina, trituradora, cartel, grúa, excavadora, galería) |
 | `secretos [n]` | Cuenta minas y refugios en `n` celdas a la redonda y dice dónde están |
-| `mina salida x z` | Genera la mina más cercana: tiempos por chunk, vetas a la vista, agua que entra y cinco vistas |
+| `minas [n]` | Lo mismo, solo minas, con su tamaño y lo que tarda cada búsqueda |
+| `crater salida x z [radios] [jugador]` | Genera el cráter más cercano: tiempos, trozos sueltos y vistas. Con `jugador`, prueba la radiación |
+| `mina salida x z [0-2] [cuarto]` | Genera la mina más cercana, de ese tamaño si se indica, entera o solo un cuarto: tiempos por chunk, vetas a la vista, agua que entra y cinco vistas |
 | `refugio salida x z` | Genera el refugio más cercano: por fuera, plantas, corte y salas. Después, `refugio gira 0/1 0/1` da un toque a la manivela (dentro, atrás), `refugio palanca` baja la de las torretas, `refugio jugador lz` pone al jugador en la explanada y `refugio estado` cuenta puerta y torretas. `refugio suelto north x` pone solo la puerta en un mundo plano |
 | `crono n tipo/ancho/fondo/plantas …` | Tiempo de procesador por edificio, tras calentar. Un nombre sin medidas es de los paquetes |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |

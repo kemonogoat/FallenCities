@@ -47,6 +47,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 
 ### Baja
 
+- **El agua del cráter se ve azul:** su color depende del bioma.
+- **Torre Eiffel dentro de un cráter:** sin probar.
 - **`/locate` de la Estatua de la Libertad tarda** entre 5 y 33 segundos según la semilla. No para el servidor.
 - **Una columna en medio del pasillo del cine** del centro comercial.
 - **Imágenes de `docs/` anticuadas.** Las del barrio y del tren son de la 1.0.

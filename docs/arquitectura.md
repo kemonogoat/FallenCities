@@ -145,6 +145,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Dams` | Represas: tramo de río, forma y foso de la central |
 | `Landmarks` | Estructuras grandes sueltas: busca llano, orilla o mar abierto según `Struct.place`. `Spot` da el sitio y convierte coordenadas |
 | `Hold` | Qué edificio de una metrópolis ocupan los supervivientes. `gen/HoldGen` lo fortifica encima |
+| `Crater` | Cráter nuclear de una de cada doce metrópolis. Fórmulas sobre la semilla y el suelo: no guarda nada |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Bunkers` | Refugios secretos en laderas |
 | `Farms` | Casas de campo aisladas, por piezas |
@@ -165,6 +166,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `ConvoyGen`, `Rust` | Tren abandonado en el campo: plataforma, vía perdida, óxido y maleza |
 | `RailCross` | Paso a nivel, arco o puente donde una carretera se topa con la vía de otro mod |
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
+| `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
 | `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen` y `CampGen` |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
@@ -350,7 +352,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 
 ### Minas, refugios y casas de campo
 
-- **`Quarry`:** como mucho una por pueblo. El suelo del cráter baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo.
+- **`Quarry`:** como mucho una por pueblo, pequeña, mediana o gigante según lo que quepa. El suelo baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo. Los refugios se apartan de ellas.
 - **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores.
 - **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
 

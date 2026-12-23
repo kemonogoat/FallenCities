@@ -18,12 +18,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Campamentos de supervivientes aislados y, en algunas metrópolis, un edificio entero ocupado por un grupo. Pueden ser pasivos, neutrales u hostiles (`[supervivientes]`, `/locate fallencities:survivor_camp` y `survivor_base`).
 - Compatibilidad opcional con TaCZ y TaCZ NPCs: munición en el loot, pocas armas, y supervivientes armados.
 - Trenes dañados sobre las vías principales: las de las estaciones y las de Infinite Railways. Los aislados en el campo siguen.
+- Cráter de bomba nuclear en alguna metrópolis, muy raro: edificios arrasados alrededor, metro cortado y radiación en el fondo (`/locate fallencities:crater`).
 - Un apartado `[estructuras.<tipo>]` por cada tipo, con `activa` para apagarlo y `mobs` para elegir lo que sale de sus spawners.
 
 ### Cambiado
 
 - Calles, avenidas y carreteras dos bloques más anchas por cada lado, con menos coches y barricadas. En las calles rectas siempre queda paso para un coche.
 - Las represas tienen un solo muro y la central queda a un costado, a la vista.
+- Las minas son mucho más grandes, algunas de hasta 300 bloques de radio y por debajo de la cota 0, con muchas más vetas a la vista, galerías, spawners y barriles.
 - Los trenes son una sola pieza: vagones enganchados por un fuelle que se cruza a pie, con mandos y asiento en las dos puntas, también en los dañados.
 - 5 de cada 100 vehículos de la calle son utilizables, y salen enteros.
 

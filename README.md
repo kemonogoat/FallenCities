@@ -18,7 +18,8 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
-- **Minas a cielo abierto** en las afueras de los pueblos, con vetas a la vista.
+- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías y spawners.
+- **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
 - **Refugios secretos** en laderas apartadas.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
@@ -162,6 +163,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:metropolis` | Busca la metrópolis más cercana |
 | `/locate fallencities:towers` | Busca la torre de comunicación más cercana, lejos de las ciudades |
 | `/locate fallencities:farms` | Busca la casa de campo más cercana |
+| `/locate fallencities:crater` | Busca la metrópolis con cráter nuclear más cercana |
 | `/locate fallencities:mines` | Busca la mina a cielo abierto más cercana |
 | `/locate fallencities:dams` | Busca la represa más cercana |
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
