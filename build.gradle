@@ -58,6 +58,7 @@ tasks.named('processResources') {
     from('incluido') { into 'incluido'; exclude 'packs/deceasedcraft.zip' }
     from('CREDITOS.md')
 }
+tasks.named('jar') { exclude '**/deceasedcraft.zip' }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
