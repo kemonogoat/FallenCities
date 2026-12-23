@@ -128,7 +128,7 @@ El mod puede mezclar sus edificios con otros importados, que se leen de los `.zi
 - Si un edificio usa bloques de un mod ausente, se cambian por alternativas.
 - Hay que ponerlos **antes de crear el mundo**. Añadir o quitar uno cambia qué se construye en cada parcela y deja cortados los edificios a medio generar.
 
-Al generar la primera ciudad, el log dice cuántos se han cargado: `edificios de paquetes locales`.
+Al generar la primera ciudad, el log dice cuántos se han cargado: `edificios importados`.
 
 Las herramientas para crearlos están en `tools/pack`:
 
