@@ -39,6 +39,7 @@ public final class Eiffel {
         List<Big.Piece> l = new ArrayList<>();
         int[][] cut = {{-1, 20, 50}, {21, 38, 44}, {39, 54, 39}, {55, 76, 31}, {77, 94, 26}, {95, p3 - 3, 19}, {p3 - 2, top, 14}};
         for (int[] c : cut) if (c[1] >= c[0]) l.add(new Big.Piece(M - c[2], M - c[2], 2 * c[2], 2 * c[2], Math.max(0, c[0]), (r, decay, t) -> new Eiffel(r, c[2], c[0], c[1], p3, top).make(decay, t)));
+        l.add(new Big.Piece(M - Catacombs.SIZE / 2, M - Catacombs.SIZE / 2, Catacombs.SIZE, Catacombs.SIZE, 0, Catacombs::make));
         return l;
     }
 
