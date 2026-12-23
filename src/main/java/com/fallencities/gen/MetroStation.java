@@ -243,7 +243,7 @@ final class MetroStation {
                     if (bar && a < 13) set(r, o, top, k.rib); else if (a < 13) set(r, o, top, lit(Math.floorDiv(r, 4), o / 3) ? k.lamp : k.dark);
                 }
             }
-            if (column(r, a)) for (int q = a == 0 ? y : P + 1; q < top; q++) set(r, o, q, q == P + 1 || q == top - 1 || q == y ? k.cap : q == P + 5 ? line + "_concrete" : k.col);
+            if (column(r, a) && (a != 13 || !busy(r, o))) for (int q = a == 0 ? y : P + 1; q < top; q++) set(r, o, q, q == P + 1 || q == top - 1 || q == y ? k.cap : q == P + 5 ? line + "_concrete" : k.col);
         }
         // paneles de anuncios y nombre de la estación en la pared
         for (int o = -14; o <= 14; o += 28) for (int c = -32; c <= 32; c += 8) {
