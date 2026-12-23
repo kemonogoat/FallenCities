@@ -20,8 +20,8 @@ final class TrainGen {
     static void train(W w, List<Models.Part> parts, boolean alongX, int x, int y, int z, int dir, long seed, double ruin, String loot) { train(w, parts, alongX, x, y, z, dir, seed, ruin, loot, false, 0); }
 
     /**
-     * under = respeta lo que ya haya: los escombros que cayeron encima lo atraviesan. off = lado (+1 o -1) hacia el que se salen
-     * de la vía los últimos vagones, 0 = ninguno.
+     * under = respeta lo que ya haya: los escombros que cayeron encima lo atraviesan. off = bloques, con signo, que se salen de la vía
+     * los últimos vagones; 0 = ninguno.
      */
     static void train(W w, List<Models.Part> parts, boolean alongX, int x, int y, int z, int dir, long seed, double ruin, String loot, boolean under, int off) {
         int n = 0;
@@ -29,7 +29,7 @@ final class TrainGen {
             Models.Car c = dir > 0 ? p.car() : p.car().flip();
             int u = dir > 0 ? p.at() : -p.at() - c.len() + 1, half = c.wide() / 2, x0 = x + (alongX ? u : -half), z0 = z + (alongX ? -half : u), y0 = y + 1 - c.low();
             boolean out = off != 0 && n >= parts.size() / 2;
-            int side = out ? off * 3 : 0;
+            int side = out ? off : 0;
             long own = Rand.hash(seed, n++, 5);
             int lx = x0 + (alongX ? 0 : Math.min(0, side)), hx = x0 + (alongX ? c.len() : c.wide() + Math.max(0, side)), lz = z0 + (alongX ? Math.min(0, side) : 0), hz = z0 + (alongX ? c.wide() + Math.max(0, side) : c.len());
             if (lx > w.x0 + 15 || lz > w.z0 + 15 || hx <= w.x0 || hz <= w.z0) continue;
@@ -73,11 +73,11 @@ final class TrainGen {
 
     private static boolean free(BlockState s) { return s.isAir() || s.is(net.minecraft.world.level.block.Blocks.COBWEB) || s.canBeReplaced() && s.getFluidState().isEmpty(); }
 
-    /** Lo que ya no está: cristales y puertas antes que la chapa. Los bogies aguantan. */
+    /** Lo que ya no está: cristales y puertas antes que la chapa. Los bogies y los mandos aguantan. */
     static boolean lost(BlockState s, long seed, int x, int y, int z, double ruin) {
-        if (Models.bogey(s)) return false;
+        if (Models.bogey(s) || s.is(com.simibubi.create.AllBlocks.TRAIN_CONTROLS.get())) return false;
         String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
-        boolean door = s.getBlock() instanceof DoorBlock || id.contains("door"), soft = door || id.contains("glass") || id.contains("window") || id.contains("controls");
+        boolean door = s.getBlock() instanceof DoorBlock || id.contains("door"), soft = door || id.contains("glass") || id.contains("window");
         return Rand.at(seed, x, door ? 0 : y, z) < (soft ? .3 : .07) * ruin;
     }
 

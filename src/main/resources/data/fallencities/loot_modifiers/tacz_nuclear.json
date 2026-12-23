@@ -1,0 +1,1 @@
+{"neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"tacz"}],"type":"neoforge:add_table","conditions":[{"condition":"neoforge:loot_table_id","loot_table_id":"fallencities:chests/nuclear"}],"table":"fallencities:tacz/few"}

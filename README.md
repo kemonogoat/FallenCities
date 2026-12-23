@@ -138,6 +138,20 @@ activa = true
 mobs = ["minecraft:drowned*3", "minecraft:zombie"]
 ```
 
+### Supervivientes
+
+Campamentos aislados en el campo y, en algunas metrópolis, un grupo grande que ocupa un edificio entero. Se distinguen por el color de la ropa y del nombre: verde pasivos, amarillo neutrales, rojo hostiles. Con TaCZ NPCs llevan armas de fuego; sin él son aldeanos, comerciantes y saqueadores.
+
+| Opción de `[supervivientes]` | Normal | Efecto |
+| --- | --- | --- |
+| `pasivos` | 0.4 | Proporción de grupos que nunca atacan a un jugador |
+| `neutrales` | 0.3 | Proporción de grupos que responden todos si se ataca a uno |
+| `hostiles` | 0.3 | Proporción de grupos que atacan al ver a un jugador |
+| `base_probabilidad` | 0.5 | Parte de las metrópolis con un edificio ocupado; nunca más de uno |
+| `mobs` | `tacznpcs:npc` | Mobs de los tres bandos, si su mod está |
+| `mobs_pasivos` | aldeano y comerciante | Pasivos cuando no está ninguno de `mobs` |
+| `mobs_armados` | saqueador | Neutrales y hostiles cuando no está ninguno de `mobs` |
+
 ## Órdenes
 
 Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados u operador).
@@ -152,6 +166,12 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:dams` | Busca la represa más cercana |
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
 | `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
+| `/locate fallencities:nuclear_giant` | Busca la central nuclear gigante más cercana |
+| `/locate fallencities:airport` | Busca el aeropuerto más cercano |
+| `/locate fallencities:military` | Busca la base militar más cercana |
+| `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
+| `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
+| `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |
 
 La respuesta dice el nombre, las coordenadas y a cuántos bloques está. Al pulsar las coordenadas verdes se escribe el `/tp` en el chat, y tú decides si viajas. Se llega al primer cruce de la avenida principal.
 

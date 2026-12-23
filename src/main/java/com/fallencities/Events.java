@@ -48,7 +48,7 @@ public final class Events {
     private static long n;
 
     @SubscribeEvent
-    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); RailLink.clear(); Vehicles.clear(); Models.clear(); }
+    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); RailLink.clear(); Vehicles.clear(); Survivors.clear(); Models.clear(); }
 
     /** Otro mod va a preguntar por las estaciones en cuanto entre alguien: que ya estén situadas. */
     @SubscribeEvent
@@ -62,6 +62,7 @@ public final class Events {
     static void tick(ServerTickEvent.Post e) {
         ServerLevel l = e.getServer().overworld();
         if (++n % 10 == 5) Vehicles.tick(l);
+        if (n % 10 == 0) Survivors.tick(l);
         RailLink.work(l);
         if (n % 20 != 0 || l.players().isEmpty()) return;
         WorldPlan plan = WorldPlan.of(l);
@@ -105,7 +106,7 @@ public final class Events {
     }
 
     private static boolean walker(ServerLevel l, City c, int x, int z) {
-        if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || c.dist(x, z) > 1.05) return false;
+        if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || c.dist(x, z) > 1.05 || com.fallencities.plan.Hold.guards(c, x, z)) return false;
         int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (Math.abs(y - c.surf(x, z)) > 5) return false; // azoteas no
         BlockPos at = new BlockPos(x, y, z);
@@ -142,6 +143,7 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":dams").executes(c -> dams(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource(), false, "_nuclear")))
                 .then(Commands.literal(FallenCities.ID + ":nuclear_giant").executes(c -> nuclear(c.getSource(), true, "_place")));
+        root.then(Commands.literal(FallenCities.ID + ":survivor_base").executes(c -> search(c.getSource(), "_place", (p, at) -> { var h = com.fallencities.plan.Hold.nearest(p, at.getX(), at.getZ(), 5); return h == null ? null : new Found(Component.translatable("fallencities.survivor_base"), h.arrival(), (int) h.lot.front.getOpposite().toYRot()); })));
         for (Struct t : Struct.values()) if (t.place != null) root.then(Commands.literal(FallenCities.ID + ":" + t.key).executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = p.landmarks.nearest(t, at.getX(), at.getZ(), 5); return q == null ? null : new Found(Component.translatable("fallencities." + t.key), q.arrival(), q.yaw()); })));
         e.getDispatcher().register(root);
     }

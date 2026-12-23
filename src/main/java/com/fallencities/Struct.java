@@ -25,7 +25,7 @@ public enum Struct {
     BUNKER("bunker", "Refugios subterráneos secretos."),
     SURVIVOR_CAMP("survivor_camp", "Campamentos aislados de supervivientes, lejos de las ciudades.", 1700, .6, 26, 26, Place.LAND),
     TOWER("tower", "Torres de comunicación."),
-    LOST_TRAIN("lost_train", "Trenes abandonados en el campo."),
+    LOST_TRAIN("lost_train", "Trenes abandonados en el campo y sobre las vías principales."),
     FARM("farm", "Casas de campo aisladas.");
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
@@ -59,6 +59,9 @@ public enum Struct {
     }
 
     public boolean on() { return on.get(); }
+
+    /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
+    public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }
 
     public List<? extends String> mobs() { return mobs.get(); }
 
