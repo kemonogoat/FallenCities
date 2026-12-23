@@ -349,7 +349,7 @@ final class World {
                 int n = a.length > 2 ? Integer.parseInt(a[2]) : 3, tot = 0, with = 0; Map<String, Integer> bad = new TreeMap<>(); Set<String> seen = new HashSet<>(); List<Lot> pick = new ArrayList<>();
                 List<Lot> all = new ArrayList<>(city.lots); Collections.shuffle(all, new Random(5));
                 for (Lot o : all) {
-                    if (o.empty() || tot >= 160) continue;
+                    if (o.empty() || tot >= 90) continue;
                     var v = o.vox(); if (v.sy < 24 || o.type.matches("telecom|radio")) continue;
                     int[] r = Loose.roof(v); tot++;
                     if (r[1] > 0) bad.merge(o.type, r[1], Integer::sum);
@@ -358,7 +358,7 @@ final class World {
                 System.out.println("DEV azoteas: " + tot + " edificios altos, con antenas " + with + ", piezas SIN APOYO " + bad);
                 int i = 0;
                 for (Lot o : pick) {
-                    int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2, t = o.level + o.vox().sy; C.clear(); run(s, new String[]{"gen", "" + x, "" + z, "3"});
+                    int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2, t = o.level + o.vox().sy; C.clear(); run(s, new String[]{"gen", "" + x, "" + z, "2"});
                     System.out.println("DEV azotea " + i + " " + o.type + " en " + x + " " + z + " alto " + o.vox().sy);
                     shotAt(l, a[1] + "_" + i++ + ".png", x - 26, t + 4, z - 30, -41, 24, 75, p);
                 }
