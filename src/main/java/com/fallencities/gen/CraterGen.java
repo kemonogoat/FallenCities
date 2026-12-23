@@ -147,8 +147,9 @@ public final class CraterGen {
         int a = 0, b = 0;
         for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) {
             int k = v & 255, y = v >> 8, x = k & 15, z = k >> 4;
-            // el borde del chunk solo sujeta lo que tiene algo debajo: así no quedan migas colgando entre dos chunks
-            boolean side = (x == 0 || z == 0 || x == 15 || z == 15) && y > 0 && solid.get(v - 256);
+            // el borde del chunk solo sujeta lo que tiene pared debajo: así no quedan migas ni cornisas colgando entre dos chunks
+            boolean side = (x == 0 || z == 0 || x == 15 || z == 15) && y > 0;
+            for (int j = 1; j <= Math.min(y, 5) && side; j++) side = solid.get(v - j * 256);
             if (y == 0 || side) { held.set(v); q[b++] = v; }
         }
         while (a < b) {

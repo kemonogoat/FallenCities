@@ -149,6 +149,7 @@ final class Secret {
         // un esqueleto, de lado a la onda
         Crater.Frame f = c.frames().stream().max(Comparator.comparingInt(Crater.Frame::floors)).get(); double fd = Math.hypot(f.x() - c.x, f.z() - c.z);
         ex = f.x() - (f.z() - c.z) / fd * 34; ez = f.z() + (f.x() - c.x) / fd * 34; World.shotAt(l, a[1] + "_g.png", ex, c.floor(ex, ez, c.at(ex, ez)) + 22, ez, yaw(ex, ez, f.x(), f.z()), 12, 80, p);
+        for (Big o : city.bigs) { double mx = (o.x0 + o.x1) / 2., mz = (o.z0 + o.z1) / 2., m = c.at(mx, mz); if (m > far) continue; ex = mx + (c.x - mx) * .75; ez = mz + (c.z - mz) * .75 + 30; World.shotAt(l, a[1] + "_" + o.type.key + ".png", ex, c.g + 45, ez, yaw(ex, ez, mx, mz), 25, 80, p); }
         if (a.length > 5) com.fallencities.DevHook.player(l, c.x + .5, c.pool() + 2, c.z + .5);
     }
 
