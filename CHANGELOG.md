@@ -26,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Objetos y restos que flotaban medio bloque sobre las losas.
 - Farolas y postes que no llegaban al suelo.
+- Con Dynamic Waters, planear ciudades lejanas le hacía calcular regiones enteras de ríos y la creación del mundo se detenía. El estilo de cada ciudad se obtiene ahora del clima.
 
 ## [2.0.0] - 2026-12-22
 
