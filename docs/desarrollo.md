@@ -67,6 +67,7 @@ No necesitan generar mundo.
 | `cat salida columnas yaw pitch tipo/ancho/fondo/plantas …` | Lámina con varios. Un nombre sin medidas se busca en los paquetes |
 | `walk tipo ancho fondo plantas semillas` | Comprueba si se llega andando a cada planta, con tantas semillas como se pida |
 | `capa tipo ancho fondo plantas semilla y…` | Plano en texto de cada altura, con lo accesible y lo que no |
+| `crono n tipo/ancho/fondo/plantas …` | Tiempo de procesador por edificio, tras calentar. Un nombre sin medidas es de los paquetes |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |
 
 ### Ciudades y mundo
@@ -103,6 +104,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
 | `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`), qué pisos se alcanzan a pie desde la entrada y cuántos cables quedan sin unión |
+| `finca salida TIPO clima yaw pitch [corteY]` | Las piezas de una casa de campo sobre un llano, sin generar mundo |
+| `granja salida TIPO [k]` | Dos vistas de la casa de campo más cercana (`FARM`, `CABIN`, `BURNT`, `FORT`), desde el aire y desde la entrada |
+| `granjas [n]` | Cuántas casas de campo hay en `n` celdas a la redonda y su distancia a ciudades y carreteras |
 | `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`), recuento de todos y cables sin unión |
 | `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
 | `libres [n]` | Apoyos de carretera y torres que pisan una estación de tren o su vía, en `n` celdas a la redonda. Tiene que dar 0 |
@@ -124,6 +128,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `vias` | Coloca, monta y conduce cada modelo de tren en el metro. Una línea `TREN` por modelo |
 | `player x z [y]`, `rplayer f alto`, `cmd orden` | Pone un jugador de mentira y ejecuta una orden en su nombre |
 | `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
+| `zombis` | Hostiles cerca del jugador de mentira y duración media del tick |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
@@ -334,7 +339,7 @@ Los bloques de otros mods se escriben con alternativas (`mod:bloque|minecraft:bl
 
 **Configuración**
 
-- Un archivo ya creado conserva sus valores aunque cambie el valor normal en el código. Al probar un cambio, borra la opción o el archivo.
+- Un archivo ya creado conserva sus valores aunque cambie el valor normal en el código. `FCConfig.tune` actualiza una sola vez los que seguían siendo los normales de antes (`revision` dice cuándo). Al probar un cambio, borra la opción o el archivo.
 - `[ciudades]`, los paquetes y los vehículos forman parte del plano. Cambiarlos en un mundo empezado corta lo que esté a medio generar.
 
 **Otros mods**

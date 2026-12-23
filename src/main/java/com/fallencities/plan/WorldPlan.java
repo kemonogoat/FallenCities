@@ -28,6 +28,8 @@ public final class WorldPlan {
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
     private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) ? m : null; });
+    /** Casas de campo aisladas. */
+    public final Farms farms = new Farms(this);
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 
@@ -414,6 +416,7 @@ public final class WorldPlan {
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
+        if (farms.near(x, z, 56) != null) return true;
         Mast m = mastNear(x, z);
         return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
     }

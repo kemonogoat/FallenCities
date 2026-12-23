@@ -96,6 +96,10 @@ table('sewer', (1, 3, 'rotten_flesh*6@1-4 bone*5@1-4 slime_ball*4@1-3 string*4@1
 table('cable', (1, 1, 'create:wrench'), (1, 3, 'chain*5@2-6 torch*5@2-6 create:shaft*3@1-4 create:chain_conveyor*1 bread*4@1-3 map*2 paper*3@1-3'), (0, 1, '#thermal*2 #canteen*2 #bandages*3 -*2'))
 table('lookout', (2, 4, 'spyglass*4 firework_rocket*4@3-8 bread*4@1-4 torch*4@4-10 map*3 arrow*4@4-12 coal*3@1-4'), (1, 2, 'elytra*1 golden_apple*2 diamond*2@1-2 #relics*1 #packs_good*2 #thermal*3 book*3! experience_bottle*4@2-6 iron_boots*2!'))
 
+# casas de campo aisladas: el premio por llegar lejos
+table('homestead', (3, 5, CANNED + '#meals*3 iron_ingot*5@2-6 torch*4@4-12 arrow*4@6-16 leather*3@2-4 gold_ingot*3@1-4 emerald*3@1-4 coal*4@3-8 create:andesite_alloy*3@2-6 golden_carrot*3@1-3'), (1, 2, '#medkit*3 #packs_good*2 #packs*3 iron_axe*3! bow*3! iron_sword*3! diamond*3@1-2 golden_apple*3 experience_bottle*4@2-6 saddle*2 spyglass*2 #canteen*2 #relics*1'), (0, 1, 'book*3! diamond_pickaxe*1 name_tag*2 create:precision_mechanism*2 #thermal*2 #ie_tools*2 -*3'))
+table('survivor', (4, 6, 'arrow*6@8-24 gunpowder*4@3-8 iron_ingot*5@3-8 #bandages*5@2-4 #meals*4@1-3 bread*4@2-5 golden_carrot*3@2-4 torch*3@8-16 gold_ingot*3@2-5 cooked_beef*4@2-5'), (2, 2, '#medkit*4 #packs_good*3 crossbow*3! bow*3! iron_chestplate*3! iron_sword*3! diamond*4@1-3 golden_apple*4@1-2 experience_bottle*4@4-8 #canteen*2 shield*2 #relics*2'), (1, 1, 'diamond_sword*2! diamond_axe*2! diamond_chestplate*1 book*4! totem_of_undying*1 create:precision_mechanism*2@1-2 #thermal*2 -*3'))
+
 # ---- TaCZ: los objetos llevan datos, así que van aparte y se suman solo si está el mod
 def gun(i, w, mode='SEMI', ammo=6): return {'type': 'minecraft:item', 'name': 'tacz:modern_kinetic_gun', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'GunId': 'tacz:' + i, 'GunFireMode': mode, 'GunCurrentAmmoCount': ammo}}}]}
 def ammo(i, w, a, b): return {'type': 'minecraft:item', 'name': 'tacz:ammo', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'AmmoId': 'tacz:' + i}}}, {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': a, 'max': b}}]}
@@ -109,7 +113,7 @@ tac('low', (1, AMM + [E(110)]), (1, PIS + [E(420)]))
 tac('police', (1, AMM + [E(20)]), (1, PIS + [E(60)]), (1, LON + [E(220)]))
 tac('guns', (2, AMM + [E(6)]), (1, PIS + [E(26)]), (1, LON + [E(60)]))
 tac('military', (2, AMM + [E(10)]), (1, MIL + [E(55)]))
-WHERE = {'low': ['home', 'vehicle', 'camp', 'garage', 'shop_mix', 'metro', 'lookout'], 'police': ['police'], 'guns': ['guns'], 'military': ['military']}
+WHERE = {'low': ['home', 'vehicle', 'camp', 'garage', 'shop_mix', 'metro', 'lookout'], 'police': ['police', 'homestead'], 'guns': ['guns', 'survivor'], 'military': ['military']}
 names = []
 for k, v in WHERE.items():
     for t in v:

@@ -10,7 +10,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Lo que hay fuera de las ciudades: tendidos eléctricos y torres de comunicación. */
+/** Lo que hay fuera de las ciudades: tendidos eléctricos, torres de comunicación y casas de campo. */
 final class Outskirts {
     static void run(W w, WorldPlan p) {
         int x = w.x0 + 8, z = w.z0 + 8;
@@ -18,6 +18,8 @@ final class Outskirts {
         for (Rail r : p.railsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         Mast m = p.mastNear(x, z);
         if (m != null) MastGen.run(w, m, p.t.sea);
+        var f = p.farms.near(x, z, com.fallencities.plan.Farms.REACH);
+        if (f != null) FarmGen.run(w, f, p.t.sea);
     }
 
     /** Lienzo sobre el terreno de este chunk. Mide el suelo al crearse: hay que hacerlo antes de dibujar nada encima. */
