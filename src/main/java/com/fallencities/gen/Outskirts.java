@@ -23,6 +23,9 @@ final class Outskirts {
         if (m != null) MastGen.run(w, m, p.t);
         Convoy c = p.convoyNear(x, z);
         if (c != null) ConvoyGen.run(w, c, p.t.sea);
+        for (com.fallencities.plan.Quarry q : p.quarries.near(x, z, 0)) QuarryGen.run(w, q, p.t.sea);
+        com.fallencities.plan.Bunkers.Bunker b = p.bunkers.near(x, z);
+        if (b != null) BunkerGen.run(w, b);
     }
 
     /** Lienzo sobre el terreno de este chunk. Mide el suelo al crearse: hay que hacerlo antes de dibujar nada encima. */

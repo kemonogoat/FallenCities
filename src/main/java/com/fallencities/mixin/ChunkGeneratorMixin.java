@@ -46,6 +46,7 @@ abstract class ChunkGeneratorMixin {
             GenerationStep.Decoration[] d = GenerationStep.Decoration.values();
             GenerationStep.Decoration s = step < d.length ? d[step] : null;
             if (s == GenerationStep.Decoration.LAKES || s == GenerationStep.Decoration.FLUID_SPRINGS) return false;
+            if ((skip & com.fallencities.gen.BunkerGen.DEEP) != 0 && (s == GenerationStep.Decoration.UNDERGROUND_STRUCTURES || s == GenerationStep.Decoration.LOCAL_MODIFICATIONS)) return false; // ni mazmorras ni geodas en un refugio
             if ((skip & CityGen.UNDER) != 0 && (s == GenerationStep.Decoration.UNDERGROUND_ORES || s == GenerationStep.Decoration.UNDERGROUND_DECORATION)) return false; // ni menas ni estalactitas en el metro
             if ((skip & CityGen.NATURE) != 0 && (s == GenerationStep.Decoration.VEGETAL_DECORATION || s == GenerationStep.Decoration.SURFACE_STRUCTURES || s == GenerationStep.Decoration.LOCAL_MODIFICATIONS)) return false;
         }
