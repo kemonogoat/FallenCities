@@ -25,11 +25,12 @@ public final class Cable {
         }
         l.sort((p, q) -> Double.compare(q[0], p[0]));
         // la mejor cumbre a la que se llegue desde el nivel de la ciudad
-        for (int i = 0; i < l.size(); i++) { Cable k = to(t, c, (int) l.get(i)[1], (int) l.get(i)[2], base, r.fork(i)); if (k != null) return k; }
+        for (int i = 0; i < l.size(); i++) { Cable k = to(w, c, (int) l.get(i)[1], (int) l.get(i)[2], base, r.fork(i)); if (k != null) return k; }
         return null;
     }
 
-    private static Cable to(Terrain t, City c, int bx, int bz, double base, Rand r) {
+    private static Cable to(WorldPlan w, City c, int bx, int bz, double base, Rand r) {
+        Terrain t = w.t;
         // estación base: parcela o hueco exterior en esa dirección
         double L = Math.hypot(bx - c.cx, bz - c.cz), ux = (bx - c.cx) / L, uz = (bz - c.cz) / L;
         double s = c.R * .6;
@@ -41,6 +42,7 @@ public final class Cable {
         int[][] p = new int[k + 1][];
         for (int i = 0; i <= k; i++) {
             int x = x0 + (int) Math.round((bx - x0) * i / (double) k), z = z0 + (int) Math.round((bz - z0) * i / (double) k);
+            if (w.railBlocks(x, z, i == 0 || i == k ? 9 : 4)) return null; // un pilar en la vía del tren
             int g = Math.max((int) Math.round(t.at(x, z) + c.shift(x, z)), t.sea - 1);
             p[i] = new int[]{x, z, g, g + (i == 0 || i == k ? 5 : 12)};
         }

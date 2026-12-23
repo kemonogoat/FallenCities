@@ -158,6 +158,9 @@ final class World {
             }
             case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
             case "olvida" -> C.clear();
+            case "pisa" -> Pisa.run(l, p, city, a); // pisa salida apoyo MODELO ESTADO [k] | torre MODELO | pilar i : pone una vía ajena sobre una torre nuestra y mira si se retira entera
+            case "paso" -> Paso.run(p, city, a); // paso [salida.png] : calles por las que puede pasar un coche entre los objetos
+            case "tuneles" -> Tunel.run(l, p, city, a); // tuneles [n] [salida k] : túneles de carretera que no siguen bien su camino, y vistas de uno
             case "columnas" -> { // columnas [n] : tiempo de procesador de consultar el plano de n x n chunks del centro, ya planeado todo
                 int n = a.length > 1 ? Integer.parseInt(a[1]) : 24, cx = city.cx >> 4, cz = city.cz >> 4;
                 var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
@@ -262,6 +265,7 @@ final class World {
             case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
             case "costa" -> Costa.run(l, p, a);
+            case "grande" -> Grande.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
@@ -583,6 +587,25 @@ final class World {
                     for (int f = 0; f <= Terminal.END; f += 32) { Mast m = p.mastNear(h.x(f, 0), h.z(f, 0)); if (m == null || !ms.add(m)) continue; mst++; boolean down = m.kind.name().matches("FALLEN|SNAPPED"), no = false; for (int c = 0; c <= (down ? m.h() + 10 : 0); c += 4) for (int k = 0; k < rx.length && !no; k++) no = Math.hypot(rx[k] - m.x() - m.fx * c, rz[k] - m.z() - m.fz * c) < (c == 0 ? 24 : 12); if (no) badM++; }
                 }
                 System.out.println("DEV vias: " + st + " estaciones, " + sup + " apoyos de carreteras cercanas, SOBRE LA VIA " + bad + "; torres cercanas " + mst + ", MAL " + badM + sb);
+            }
+            case "limpia" -> { // limpia [n] : genera la vía de las n primeras estaciones y dice qué bloques quedan a menos de 5 por encima de ella
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 2;
+                for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+                    Terminal h = p.terminalAt(i, j); if (h == null || n <= 0) continue; n--;
+                    Rail r = p.railsNear(h.x(20, 0), h.z(20, 0), 0).get(0); int cells = 0; Map<String, Integer> bad = new TreeMap<>();
+                    Set<Long> cs = new LinkedHashSet<>(); float[] x = r.route().x(), z = r.route().z();
+                    for (int k = 0; k < x.length; k += 4) for (int d = 0; d < 9; d++) cs.add(net.minecraft.world.level.ChunkPos.asLong(((int) x[k] >> 4) + d % 3 - 1, ((int) z[k] >> 4) + d / 3 - 1));
+                    for (int f = -30; f < 100; f += 8) for (int q = Terminal.LEFT; q <= Terminal.RIGHT; q += 8) cs.add(net.minecraft.world.level.ChunkPos.asLong(h.x(f, q) >> 4, h.z(f, q) >> 4));
+                    for (long k : cs) {
+                        var c = l.getChunk(net.minecraft.world.level.ChunkPos.getX(k), net.minecraft.world.level.ChunkPos.getZ(k));
+                        for (BlockPos o : BlockPos.betweenClosed(c.getPos().getMinBlockX(), r.level - 60, c.getPos().getMinBlockZ(), c.getPos().getMaxBlockX(), r.level + 70, c.getPos().getMaxBlockZ())) {
+                            if (!(c.getBlockState(o).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock) || !r.owns(o)) continue;
+                            cells++;
+                            for (int y = 1; y <= 5; y++) { var b = c.getBlockState(o.above(y)); if (!b.isAir()) bad.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath() + (h.f(o.getX(), o.getZ()) < Terminal.DEPTH ? "(nave)" : "") + " a " + y, 1, Integer::sum); }
+                        }
+                    }
+                    System.out.println("DEV limpia " + r.city.name + ": " + cells + " bloques de vía, encima " + bad);
+                }
             }
             case "azoteas" -> { // azoteas salida [n] : n edificios altos de tipos distintos con antenas, ya colocados, y si todas las antenas se apoyan
                 int n = a.length > 2 ? Integer.parseInt(a[2]) : 3, tot = 0, with = 0; Map<String, Integer> bad = new TreeMap<>(); Set<String> seen = new HashSet<>(); List<Lot> pick = new ArrayList<>();

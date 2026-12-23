@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * gen/HoldGen lo fortifica por encima. Función pura de la ciudad.
  */
 public final class Hold {
-    /** Enteros, con plantas y con sitio para vivir. Quedan fuera los rascacielos, las ruinas, los monumentos y las estaciones. */
+    /** Enteros, con plantas y con sitio para vivir. Quedan fuera los rascacielos, las ruinas, los monumentos, las estaciones y los recintos de plan/Big. */
     private static final Set<String> FIT = Set.of("hospital", "mall", "school", "hotel", "flats", "office", "police", "motel");
     /** Importados que por el nombre están caídos, inclinados o no son para vivir. */
     private static final java.util.regex.Pattern BAD = java.util.regex.Pattern.compile("ruina|derrumbe|caido|inclinad|volcad|roto|partid|hueca|garaje|muralla|teatro|granja|invernadero");
@@ -57,7 +57,7 @@ public final class Hold {
         if (!r.chance(FCConfig.BASE_CHANCE.get())) return null;
         List<Lot> l = new ArrayList<>();
         for (Lot q : c.lots) {
-            if (!FIT.contains(q.type) && (!q.type.startsWith("pack:") || BAD.matcher(q.type).find()) || (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) < 1000) continue;
+            if (q.big != null || !FIT.contains(q.type) && (!q.type.startsWith("pack:") || BAD.matcher(q.type).find()) || (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) < 1000) continue;
             double d = c.dist((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.);
             if (d > .12 && d < .85) l.add(q);
         }

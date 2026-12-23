@@ -184,6 +184,9 @@ public class DevHook {
     /** Lo hecho junto a la vía de otros mods. */
     public static void lines(net.minecraft.server.level.ServerLevel l) { System.out.println("DEV lineas: " + Lines.state(l)); for (String s : Lines.LOG) System.out.println("DEV   " + s); }
 
+    /** Como si otro mod acabara de poner vía en esos chunks. */
+    public static void sweep(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> c) { Lines.allow(l, c); }
+
     /** Más o menos trenes varados en la vía ajena que se genere desde ahora. */
     public static void stray(double p) { Lines.stray = p; }
 
