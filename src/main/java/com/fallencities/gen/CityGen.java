@@ -94,6 +94,7 @@ public final class CityGen {
         lots();
         details();
         props();
+        rootless();
         if (city != null && city.viaduct != null) viaduct(city.viaduct);
     }
 
@@ -425,16 +426,22 @@ public final class CityGen {
             Vox v = prev.vox();
             w.blit(v, prev.x0, prev.level - v.g, prev.z0, prev.type.equals("mill"));
         }
-        // la hierba que se quedó sin tierra al colocar el edificio
+    }
+
+    /** Quita la hierba que se quedó sin tierra al colocar encima edificios, restos u objetos. */
+    private void rootless() {
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) {
-            int k = i(x, z), y = c.h2[k] / 2 + 1;
-            if (c.kind[k] != Cols.LOT) continue;
-            net.minecraft.world.level.block.Block p = w.get(x, y, z).getBlock();
-            if (!(p instanceof net.minecraft.world.level.block.TallGrassBlock || p instanceof net.minecraft.world.level.block.FlowerBlock || p instanceof net.minecraft.world.level.block.DoublePlantBlock)) continue;
-            BlockState u = w.get(x, y - 1, z);
-            if (u.is(net.minecraft.tags.BlockTags.DIRT) || u.is(Blocks.FARMLAND)) continue;
-            w.set(x, y, z, B.AIR);
-            if (w.get(x, y + 1, z).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) w.set(x, y + 1, z, B.AIR);
+            int k = i(x, z), y = Math.floorDiv(c.h2[k], 2) + 1;
+            byte q = c.kind[k];
+            if (q == Cols.NONE || q == Cols.TUNNEL || q == Cols.BRIDGE || q == Cols.RAIL || q == Cols.TRESTLE) continue;
+            for (int h = y; h < y + 2; h++) {
+                net.minecraft.world.level.block.Block p = w.get(x, h, z).getBlock();
+                if (!(p instanceof net.minecraft.world.level.block.TallGrassBlock || p instanceof net.minecraft.world.level.block.FlowerBlock || p instanceof net.minecraft.world.level.block.DoublePlantBlock)) continue;
+                BlockState u = w.get(x, h - 1, z);
+                if (u.is(net.minecraft.tags.BlockTags.DIRT) || u.is(Blocks.FARMLAND) || u.getBlock() == p) continue;
+                w.set(x, h, z, B.AIR);
+                if (w.get(x, h + 1, z).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) w.set(x, h + 1, z, B.AIR);
+            }
         }
     }
 
