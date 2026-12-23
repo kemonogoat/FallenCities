@@ -29,6 +29,11 @@ public final class CityGen {
     /** Tiempo acumulado; lo leen las pruebas de src/dev. */
     public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), CHUNKS = new java.util.concurrent.atomic.LongAdder();
 
+    /** Lo mismo por pasos: plan, calles y edificios, metro, afueras, teleférico, vías. */
+    public static final java.util.concurrent.atomic.AtomicLongArray STEP = new java.util.concurrent.atomic.AtomicLongArray(6);
+
+    private static long step(int k, long t) { long n = System.nanoTime(); STEP.addAndGet(k, n - t); return n; }
+
     private final W w;
     private final WorldPlan plan;
     private final Cols c;
@@ -51,12 +56,18 @@ public final class CityGen {
         Cols cols = p.cols(cx, cz);
         CityGen q = new CityGen(l, ch, p, cols);
         q.city = p.cityNear(q.x0 + 8, q.z0 + 8, City.BLEND + 8);
+        long t = step(0, t0);
         if (cols.any || q.city != null && q.moved()) q.surface();
+        t = step(1, t);
         if (q.city != null) q.under();
+        t = step(2, t);
         Outskirts.run(q.w, p);
+        t = step(3, t);
         Cable cable = p.cableNear(q.x0 + 8, q.z0 + 8);
         if (cable != null) CableGen.run(q.w, cable, p.t);
+        t = step(4, t);
         for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r);
+        step(5, t);
         if (cols.any) { NANOS.add(System.nanoTime() - t0); CHUNKS.increment(); }
     }
 

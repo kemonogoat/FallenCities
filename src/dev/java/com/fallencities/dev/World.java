@@ -150,7 +150,7 @@ final class World {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { C.put(com.fallencities.util.Memo.key(cx + x, cz + z), l.getChunk(cx + x, cz + z)); n++; }
                 long d = (System.nanoTime() - t) / 1000000;
                 long q = Math.max(1, com.fallencities.gen.CityGen.CHUNKS.sumThenReset());
-                System.out.println("DEV propio: " + q + " chunks, " + com.fallencities.gen.CityGen.NANOS.sumThenReset() / 1000000.0 / q + " ms cada uno");
+                System.out.println("DEV propio: " + q + " chunks, " + com.fallencities.gen.CityGen.NANOS.sumThenReset() / 1000000.0 / q + " ms cada uno (con esperas entre hilos); edificios construidos " + Lot.BUILT.sumThenReset() + " en " + Lot.NANOS.sumThenReset() / 1000000 + " ms; por pasos (plan, calles, metro, afueras, teleferico, vias) " + java.util.stream.IntStream.range(0, 6).mapToObj(o -> com.fallencities.gen.CityGen.STEP.getAndSet(o, 0) / 1000000 + "").toList() + " ms");
                 Map<String, Integer> st = new TreeMap<>();
                 for (LevelChunk c : C.values()) for (var e : c.getAllStarts().entrySet()) if (e.getValue().isValid()) st.merge(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(e.getKey()) + (p.reserved(c.getPos().x, c.getPos().z) ? " EN CIUDAD" : ""), 1, Integer::sum);
                 System.out.println("DEV estructuras " + st);
@@ -554,18 +554,22 @@ final class World {
     private static final Map<Long, BlockState> CAMO = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Lo que imita un copycat o un framed block de cubo entero o casi: el visor no dibuja sus modelos. */
+    static BlockState camo(net.minecraft.nbt.CompoundTag t, BlockState b) {
+        var m = t.contains("camo") ? t.getCompound("camo").getCompound("state") : t.getCompound("Material");
+        var parts = t.getCompound("material_data");
+        for (String q : parts.getAllKeys()) { var o = parts.getCompound(q).getCompound("material"); if (!m.contains("Name") || m.getString("Name").equals("create:copycat_base")) m = o; }
+        BlockState s = net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), m);
+        return s.isAir() || s.is(com.simibubi.create.AllBlocks.COPYCAT_BASE.get()) ? b : s;
+    }
+
     private static BlockState camo(LevelChunk c, BlockState b, int x, int y, int z) {
         String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace();
-        if (!ns.equals("framedblocks") && !ns.equals("copycats")) return b;
+        if (!ns.equals("framedblocks") && !ns.equals("copycats") && !(b.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock)) return b;
         return CAMO.computeIfAbsent(BlockPos.asLong(x, y, z), k -> {
             var e = c.getBlockEntity(new BlockPos(x, y, z));
             if (e == null) return b;
             var t = e.saveWithId(c.getLevel().registryAccess());
-            var m = t.contains("camo") ? t.getCompound("camo").getCompound("state") : t.getCompound("Material");
-            var parts = t.getCompound("material_data");
-            for (String q : parts.getAllKeys()) { var o = parts.getCompound(q).getCompound("material"); if (!m.contains("Name") || m.getString("Name").equals("create:copycat_base")) m = o; }
-            BlockState s = net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), m);
-            return s.isAir() || s.is(com.simibubi.create.AllBlocks.COPYCAT_BASE.get()) ? b : s;
+            return camo(t, b);
         });
     }
 
@@ -577,13 +581,19 @@ final class World {
                 for (LevelChunk c : C.values()) arr[((c.getPos().getMinBlockZ() - mn[2]) >> 4) * wx + ((c.getPos().getMinBlockX() - mn[0]) >> 4)] = c;
                 int hiY = 0; for (LevelChunk c : C.values()) hiY = Math.max(hiY, c.getHighestSectionPosition() + 16);
                 mx[1] = Math.min(320, hiY);
-                Shot.Grid g = (bx, by, bz) -> {
+                Shot.Grid g = new Shot.Grid() { public BlockState at(int bx, int by, int bz) {
                     if (bx < mn[0] || bz < mn[2] || bx >= mx[0] || bz >= mx[2] || by < -64 || by >= mx[1]) return null;
                     LevelChunk c = arr[((bz - mn[2]) >> 4) * wx + ((bx - mn[0]) >> 4)];
                     if (c == null) return null;
                     BlockState b = c.getSection(c.getSectionIndex(by)).getBlockState(bx & 15, by & 15, bz & 15);
                     if (b.isAir() && rail != null && curve(bx, by, bz)) return com.fallencities.build.B.s("rail");
-                    return b.isAir() ? null : camo(c, b, bx, by, bz);
+                    return b.isAir() ? null : b;
+                    }
+                    public Tex.Box[] boxes(BlockState b, int bx, int by, int bz) {
+                        LevelChunk c = arr[((bz - mn[2]) >> 4) * wx + ((bx - mn[0]) >> 4)];
+                        BlockState k = c == null ? b : camo(c, b, bx, by, bz);
+                        return k == b ? Tex.boxes(b) : Tex.boxes(b, k);
+                    }
                 };
                 Shot.render(g, mn, mx, new double[]{x, y, z}, yaw, pitch, fov, Integer.getInteger("fc.w", 900), Integer.getInteger("fc.h", 560), new File(out));
     }

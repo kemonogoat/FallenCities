@@ -16,6 +16,8 @@ public final class Lot {
     public final double decay;
     public final Theme theme;
     public int level;
+    /** Tiempo de construir edificios y cuántos; lo leen las pruebas de src/dev. */
+    public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), BUILT = new java.util.concurrent.atomic.LongAdder();
     private volatile SoftReference<Vox> vox;
 
     public Lot(int x0, int z0, int x1, int z1, Direction front, String type, int height, long seed, double decay, Theme theme, int level) {
@@ -38,6 +40,7 @@ public final class Lot {
             v = r == null ? null : r.get();
             if (v == null) {
                 int w = x1 - x0 + 1, d = z1 - z0 + 1;
+                long t0 = System.nanoTime();
                 boolean side = front.getAxis() == Direction.Axis.X;
                 try {
                     v = type.equals("rail") ? com.fallencities.build.Depot.make(front.getOpposite(), seed, decay, theme) : Buildings.make(type, side ? d : w, side ? w : d, height, seed, decay, theme).facing(front);
@@ -46,6 +49,7 @@ public final class Lot {
                     v = new Vox(w, 1, d, 0);
                 }
                 vox = new SoftReference<>(v);
+                NANOS.add(System.nanoTime() - t0); BUILT.increment();
             }
         }
         keep(this);
