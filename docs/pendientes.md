@@ -19,6 +19,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 | Media | Shaders con vehículos y trenes en marcha | Los cables ya están comprobados con Sodium e Iris |
 | Alta | Unión de la estación con la red de Infinite Railways | La red reconoce la parada, pero en las pruebas cortas aún no había trazado ninguna línea hasta ella. Esperar a que termine los ramales y mirar `enlace` |
 | Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
+| Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
 | Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
 
@@ -38,6 +39,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 
 - **Autores sin identificar** en [CREDITOS.md](../CREDITOS.md), y casi todas las licencias sin confirmar.
 - **Los barriles del vestíbulo del metro** pueden quedar en la zona de paso. Se colocan en `MetroStation`: deberían ir contra la pared y lejos de las escaleras.
+
+- **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 
 ### Baja
 

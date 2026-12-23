@@ -25,7 +25,7 @@ public enum Struct {
     BUNKER("bunker", "Refugios subterráneos secretos."),
     SURVIVOR_CAMP("survivor_camp", "Campamentos aislados de supervivientes, lejos de las ciudades.", 1700, .6, 26, 26, Place.LAND),
     TOWER("tower", "Torres de comunicación."),
-    LOST_TRAIN("lost_train", "Trenes abandonados en el campo."),
+    LOST_TRAIN("lost_train", "Trenes abandonados en el campo y sobre las vías principales."),
     FARM("farm", "Casas de campo aisladas.");
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */

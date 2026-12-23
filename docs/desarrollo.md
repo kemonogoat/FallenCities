@@ -156,6 +156,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito gen [margen]`, `hito ver salida u alto v u alto v [fov]` | La genera y da ms por chunk; vista entre dos puntos en coordenadas de su plano |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
 | `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
+| `enganche salida`, `metro libre [n]` | Formaciones de tren unidas, con sus mandos; estorbos en el hueco del tren en `n` túneles |
+| `rmuertos [n] [salida]`, `rpaso salida [k]` | Trenes dañados en las vías de estación y si estorban; vista de un paso a nivel |
+| `red falsa n`, `red varados p`, `red vista … varado k` | Pone una vía recta ajena, cambia la frecuencia de trenes varados y los dibuja |
 | `cruce salida k alto [terraplen\|puente]` | Pone una vía ajena atravesada sobre una carretera y dibuja el paso resultante |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
