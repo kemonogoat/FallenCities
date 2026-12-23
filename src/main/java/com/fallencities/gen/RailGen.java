@@ -159,7 +159,7 @@ final class RailGen {
             Rand own = q.fork(k + 1);
             if (!main && n++ == skip) continue;
             int f = Depot.STOP + 1 + (main ? 0 : own.i(0, 4));
-            TrainGen.train(w, Models.train(own, main ? 62 : own.i(24, 36), main), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
+            TrainGen.train(w, main ? r.train() : Models.train(own, own.i(24, 36), false), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
         }
     }
 

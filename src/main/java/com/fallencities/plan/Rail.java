@@ -237,6 +237,15 @@ public final class Rail {
         return List.copyOf(l);
     }
 
+    /** El tren que funciona, en la vía principal. */
+    public List<com.fallencities.Models.Part> train() {
+        int k = 0;
+        while (Terminal.BAYS[k] != Terminal.MAIN) k++;
+        Rand r = new Rand(seed ^ 0x7E1);
+        r.i(3); // lo mismo que RailGen.trains, para que dé el mismo tren
+        return com.fallencities.Models.train(r.fork(k + 1), 62, true);
+    }
+
     public Direction out() { return Direction.fromDelta(h.dx(), 0, h.dz()); }
 
     /** ¿Pertenece este bloque de vía a la estación o a su línea? */

@@ -65,7 +65,8 @@ public class DevHook {
         final com.fallencities.plan.Metro m;
         final java.util.List<String> names = new java.util.ArrayList<>(Models.cars().keySet());
         final Trains.Stop stop;
-        int phase, n, still;
+        int phase, n, still, cars;
+        boolean joined;
         String name, note = "";
         double lo, hi, start;
 
@@ -95,6 +96,7 @@ public class DevHook {
                     if (f.stream().anyMatch(p -> p.car().name().startsWith(name)) && (best == null || f.size() > best.size())) best = f;
                 }
                 if (best == null) { System.out.println("TREN " + name + ": sin formación con cabina"); n = 0; return; }
+                cars = best.size();
                 note = best.stream().map(p -> p.car().name().replaceAll("_.*", "") + (p.car().flipped() ? "<" : ">")).collect(java.util.stream.Collectors.joining("+")) + " ";
                 for (var p : best) {
                     var c = p.car();
@@ -118,6 +120,7 @@ public class DevHook {
                 }
                 phase = 1; n = 0;
             } else if (phase == 1) {
+                if (!joined && !(joined = Trains.rails(l, stop.chunks(), stop.tracks()))) { n = 0; return; }
                 if (n < 30) return;
                 if (l.getBlockEntity(stop.at()) instanceof com.simibubi.create.content.trains.station.StationBlockEntity s) {
                     if (s.getStation() == null) { if (n > 200) { say("la estación no encuentra su vía"); } return; }
@@ -129,7 +132,7 @@ public class DevHook {
                     var t = trains.values().iterator().next();
                     int blocks = 0;
                     for (var c : t.carriages) { int[] k = {0}; c.forEachPresentEntity(e -> k[0] = e.getContraption().getBlocks().size()); blocks += k[0]; }
-                    note += t.carriages.size() + " vagones, " + blocks + " bloques, dos sentidos " + t.doubleEnded;
+                    note += t.carriages.size() + " vagones de " + cars + (t.carriages.size() == cars ? "" : " MAL") + ", " + blocks + " bloques, dos sentidos " + t.doubleEnded;
                     lo = hi = start = u(t); phase = 2; n = 0; still = 0;
                 } else if (n > 60) say("sin estación en " + stop.at());
             } else {
