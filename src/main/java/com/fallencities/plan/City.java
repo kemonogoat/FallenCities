@@ -1307,12 +1307,17 @@ public final class City {
 
     /** Cruce de borde desde el que llegar a (tx,tz), que queda fuera de la ciudad hacia (dx,dz): el más cercano, a REACH bloques como mucho. Como los de gates(). Null si no hay. */
     int[] exit(int dx, int dz, int tx, int tz) {
+        int[] r = exit(dx, dz, tx, tz, 60, REACH);
+        return r != null ? r : exit(dx, dz, tx, tz, 120, REACH + 60); // las manzanas grandes dejan los cruces más separados
+    }
+
+    private int[] exit(int dx, int dz, int tx, int tz, int side, int reach) {
         boolean ax = dx != 0;
         int[] c = ax ? zs : xs, w = ax ? zw : xw, r = null;
-        int at = ax ? tz : tx, goal = ax ? tx : tz, best = REACH;
+        int at = ax ? tz : tx, goal = ax ? tx : tz, best = reach;
         for (int j = 0; j < c.length; j++) {
             int off = Math.abs(c[j] + w[j] / 2 - at), n = (ax ? xs : zs).length;
-            if (off >= 60) continue;
+            if (off >= side) continue;
             for (int k = 0; k < n; k++) {
                 int i = (dx + dz > 0) ? n - 1 - k : k, s = (dx + dz > 0) ? i - 1 : i;
                 if (s < 0 || s >= n - 1 || (ax ? h[s][j] : v[j][s]) != ROAD) continue;
