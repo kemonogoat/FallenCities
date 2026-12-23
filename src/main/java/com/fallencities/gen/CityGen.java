@@ -313,7 +313,7 @@ public final class CityGen {
     }
 
     /** Medios bloques del mismo tono que el asfalto: las rampas no hacen franjas. */
-    private static final String HALF = "polished_deepslate_slab*5,deepslate_tile_slab*3,cobbled_deepslate_slab*2";
+    static final String HALF = "polished_deepslate_slab*5,deepslate_tile_slab*3,cobbled_deepslate_slab*2";
 
     private void road(int x, int z, int y, boolean half, int off, int aux, int along, double wear, double fine) {
         int o = Math.abs(off), q = aux >> 20;
