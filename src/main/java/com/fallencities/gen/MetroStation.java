@@ -156,8 +156,25 @@ final class MetroStation {
         Finish.weather(v, r, s.works() ? .35 : .75);
         if (dead) wreck();
         nature();
+        seal();
         Finish.connect(v);
         return v;
+    }
+
+    /** Rellena la tierra que toca cualquier hueco: sin esto, una cueva o un río entraría por las grietas del derrumbe. */
+    private void seal() {
+        for (int r = lo; r <= hi; r++) for (int o = -W; o <= W; o++) {
+            if (h.cross != 0 && !h.hub && Math.hypot(r - h.cross, o) < 13) continue; // lo cierra la rotonda de la otra línea
+            for (int y = base; y < F + 17; y++) {
+                BlockState b = get(r, o, y);
+                if (b == null || b.isSolid()) continue;
+                for (Direction d : Direction.values()) {
+                    int a = r + (d == du ? 1 : d == du.getOpposite() ? -1 : 0), c = o + (d == dv ? 1 : d == dv.getOpposite() ? -1 : 0), q = y + d.getStepY();
+                    if (a < lo || a > hi || c < -W || c > W || q < base || get(a, c, q) != null || Math.abs(a) > H + 1 && q < m.y + 8 && Math.abs(c) < 8) continue;
+                    mix(a, c, q, MetroTunnel.EARTH);
+                }
+            }
+        }
     }
 
     /** Altura del techo sobre la vía según la distancia al eje. */
@@ -361,8 +378,8 @@ final class MetroStation {
             else if (g >= 6 && g <= 10 && Math.abs(r) > 10) for (int q = F + 2; q <= F + 4; q++) set(r, 14 * sd, q, g == 6 || g == 10 ? k.rib : q == F + 3 ? MetroGen.COLORS[Math.floorMod(m.number + (int) (m.city.seed & 7), 6)] + "_concrete" : g == 8 ? "light_blue_concrete" : "white_concrete");
             else if ((g == 0 || g == 1) && Math.abs(r) > 13) set(r, 13 * sd, F + 1, B.f("another_furniture:spruce_bench|spruce_stairs", another() ? out(-sd) : out(sd)));
         }
-        for (int t = 0; t < 4; t++) { int r = this.r.i(a0 + 1, a1 - 1), o = this.r.pick(-1, 1) * this.r.i(6, 12); if (empty(r, o, F + 1) && solid(r, o, F) && !near(r, o)) barrel(r, o, F + 1, "metro"); }
-        if (!s.works() && this.r.chance(.7)) { int r = this.r.i(-8, 8); if (empty(r, 0, F + 1)) spawner(r, 0, F + 1, Mobs.Kind.WALKERS); }
+        for (int t = 0; t < 4; t++) { int r = this.r.i(a0 + 1, a1 - 1), o = this.r.pick(-1, 1) * this.r.i(6, 12); if (Math.abs(r) > 3 && empty(r, o, F + 1) && solid(r, o, F) && !near(r, o)) barrel(r, o, F + 1, "metro"); }
+        if (!s.works() && this.r.chance(.7)) { int r = this.r.pick(-1, 1) * this.r.i(5, 8); if (empty(r, 0, F + 1)) spawner(r, 0, F + 1, Mobs.Kind.WALKERS); }
     }
 
     private static boolean another() { return B.exists("another_furniture:spruce_bench"); }

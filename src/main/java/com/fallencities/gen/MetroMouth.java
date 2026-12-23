@@ -48,6 +48,12 @@ final class MetroMouth {
             if (m.half()) mix(c, a, n + 1, band ? "polished_andesite_slab*4,andesite_slab" : CityGen.PAVE_SLAB);
             for (int y = deck; y <= n + 9; y++) t.set(c, a * sd, y, B.AIR);
         }
+        // la acera de delante, entera y despejada
+        for (int c = f1 - 1; c <= f1 + w; c++) for (int a = 6; a <= 8; a++) {
+            mix(c, a, n, a == 6 ? "polished_andesite" : CityGen.PAVE);
+            if (m.half()) mix(c, a, n + 1, a == 6 ? "polished_andesite_slab" : CityGen.PAVE_SLAB);
+            for (int y = deck; y <= n + 6; y++) t.set(c, a * sd, y, B.AIR);
+        }
     }
 
     private String wall() { return t.k.wall(); }
