@@ -63,7 +63,7 @@ final class Trains extends SavedData {
 
     private static String key(BlockPos p) { return p.getX() + "," + p.getZ(); }
 
-    static void clear() { TRIES.clear(); }
+    static void clear() { TRIES.clear(); FAR.clear(); }
 
     private static BlockPos pos(Metro m) {
         int u = m.stations.get(0).u() + MetroGen.STOP;
@@ -93,9 +93,49 @@ final class Trains extends SavedData {
         }
         if (!all) return false;
         long t = System.nanoTime();
+        if (!reach(l, tracks)) return false;
         for (BlockPos p : tracks) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
-        FallenCities.LOG.info("[FallenCities] vía unida en {} ms", (System.nanoTime() - t) / 1000000);
+        FallenCities.LOG.debug("[FallenCities] vía unida en {} ms", (System.nanoTime() - t) / 1000000);
         return true;
+    }
+
+    /** Chunks que puede llegar a pedir una sola vía: más allá no se une. */
+    private static final int REACH = 400;
+    private static final java.util.Set<BlockPos> FAR = new java.util.HashSet<>();
+
+    /**
+     * ¿Está cargado todo lo que Create va a recorrer? Sigue la vía de verdad, que puede ir más lejos de lo planeado (mundos
+     * empezados con otra versión, vías de jugadores), sin leer nunca un chunk que falte: lo pide en segundo plano.
+     */
+    private static boolean reach(ServerLevel l, List<BlockPos> tracks) {
+        if (FAR.containsAll(tracks) && !tracks.isEmpty()) return false;
+        Map<Long, net.minecraft.world.level.chunk.LevelChunk> got = new HashMap<>();
+        java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>(tracks);
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>(tracks);
+        List<ChunkPos> miss = new ArrayList<>();
+        while (!q.isEmpty()) {
+            BlockPos p = q.poll();
+            for (int x = p.getX() - 1 >> 4; x <= p.getX() + 1 >> 4; x++) for (int z = p.getZ() - 1 >> 4; z <= p.getZ() + 1 >> 4; z++) {
+                long k = ChunkPos.asLong(x, z);
+                if (!got.containsKey(k)) { var c = l.getChunkSource().getChunkNow(x, z); got.put(k, c); if (c == null) miss.add(new ChunkPos(x, z)); }
+            }
+            var own = got.get(ChunkPos.asLong(p));
+            if (own == null || !(own.getBlockState(p).getBlock() instanceof ITrackBlock)) continue;
+            if (own.getBlockEntity(p) instanceof com.simibubi.create.content.trains.track.TrackBlockEntity b) for (BlockPos o : b.getConnections().keySet()) if (seen.add(o.immutable())) q.add(o.immutable());
+            for (BlockPos o : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                var c = got.get(ChunkPos.asLong(o));
+                if (c != null && !seen.contains(o) && c.getBlockState(o).getBlock() instanceof ITrackBlock) { BlockPos n = o.immutable(); seen.add(n); q.add(n); }
+            }
+        }
+        if (miss.isEmpty()) return true;
+        if (got.size() > REACH) {
+            FAR.addAll(tracks);
+            FallenCities.LOG.warn("[FallenCities] la vía de {} sigue más de {} chunks: no se une y ese tren no sale", tracks.get(0).toShortString(), REACH);
+            return false;
+        }
+        for (ChunkPos p : got.keySet().stream().map(ChunkPos::new).toList()) l.getChunkSource().addRegionTicket(RAILS, p, 0, p); // también los que ya están, que no se vayan
+        FallenCities.LOG.debug("[FallenCities] la vía sigue {} chunks más allá, hacia {}: se esperan antes de unirla", miss.size(), miss.get(0));
+        return false;
     }
 
     /** Devuelve true si el tren quedó montado (ahora o antes). */
