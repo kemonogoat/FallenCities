@@ -71,7 +71,7 @@ final class World {
                     }
                     double min = 1e9, sum = 0; int copies = 0, near = 0, pairs = 0; String who = "";
                     for (var e : by.values()) { copies += e.size() - 1; for (int u = 0; u < e.size(); u++) for (int v = 0; v < u; v++) { double d = Math.hypot(e.get(u).x0 - e.get(v).x0, e.get(u).z0 - e.get(v).z0); pairs++; sum += d; if (d < 150) near++; if (d < min) { min = d; who = e.get(u).type; } } }
-                    System.out.printf("DEV variedad %s R%d: %d edificios + %d parques; importados %d de %d modelos (%d copias, la mas cercana a %.0f %s, media %.0f, %d pares a menos de 150); torres %d; propios %d %s; plan %d ms%n", c.name, q.R(), all, parks, copies + by.size(), by.size(), copies, pairs == 0 ? 0 : min, who, pairs == 0 ? 0 : sum / pairs, near, tall, own.values().stream().mapToInt(x -> x).sum(), own, t / 1000000);
+                    System.out.printf("DEV variedad %s R%d: %d edificios + %d parques; importados %d de %d modelos (%d copias, la mas cercana a %.0f %s, media %.0f, %d pares a menos de 150; el que mas sale, %d veces); torres %d; propios %d %s; plan %d ms%n", c.name, q.R(), all, parks, copies + by.size(), by.size(), copies, pairs == 0 ? 0 : min, who, pairs == 0 ? 0 : sum / pairs, near, by.values().stream().mapToInt(List::size).max().orElse(0), tall, own.values().stream().mapToInt(x -> x).sum(), own, t / 1000000);
                 }
                 System.gc();
                 System.out.println("DEV memoria usada " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20) + " MB");
@@ -220,6 +220,43 @@ final class World {
                 shotAt(l, a[1] + "_b.png", g[0] - 5, g[4] + 3.2, g[1] - 5, -20, 2, 85, p);
                 C.clear();
             }
+            case "traza" -> { // traza salida 0|1|2 k : rotonda, diagonal o calle cortada número k, en picado y a la altura de los ojos
+                List<int[]> l0 = city.odd(Integer.parseInt(a[2]));
+                System.out.println("DEV traza rotondas " + city.odd(0).size() + " diagonales " + city.odd(1).size() + " cortadas " + city.odd(2).size() + " rascacielos " + city.lots.stream().filter(o -> o.type.equals("skyscraper")).map(o -> (int) Math.hypot((o.x0 + o.x1) / 2.0 - city.cx, (o.z0 + o.z1) / 2.0 - city.cz) + "m/" + o.height + "p").toList());
+                if (l0.isEmpty()) return;
+                int[] o = l0.get(Integer.parseInt(a[3]) % l0.size());
+                run(s, new String[]{"gen", "" + o[0], "" + o[1], "5"});
+                shotAt(l, a[1] + "_a.png", o[0] - 38, o[2] + 62, o[1] - 38, -45, 48, 75, p);
+                shotAt(l, a[1] + "_b.png", o[0] - 12, o[2] + 5, o[1] - 14, -42, 8, 85, p);
+            }
+            case "granja" -> { // granja salida FARM|CABIN|BURNT|FORT [k] : dos vistas de la casa de campo más cercana de ese tipo
+                long t = System.nanoTime();
+                var f = p.farms.nearest(a.length > 3 ? 4000 * Integer.parseInt(a[3]) : 0, 0, 8, com.fallencities.build.Homestead.Kind.valueOf(a[2]));
+                if (f == null) { System.out.println("DEV granja: no hay"); return; }
+                System.out.println("DEV granja " + f.kind + " en " + f.x + " " + f.z + " frente " + f.front + " clima " + f.theme + " piezas " + f.parts.size() + " alturas " + f.parts.stream().map(o -> o.y + "").toList() + " llegada " + f.arrival().toShortString() + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+                run(s, new String[]{"gen", "" + f.x, "" + f.z, "5"});
+                double yw = f.front.getOpposite().toYRot(), y = f.parts.get(0).y, r = Math.toRadians(yw + 32), q = Math.toRadians(yw);
+                shotAt(l, a[1] + "_a.png", f.x + Math.sin(r) * 62, y + 48, f.z - Math.cos(r) * 62, yw + 32, 38, 62, p);
+                int[] g = f.at(f.kind.gate, -8);
+                shotAt(l, a[1] + "_b.png", g[0] + .5, p.t.at(g[0], g[1]) + 4.5, g[1] + .5, yw, 3, 80, p);
+                C.clear();
+            }
+            case "granjas" -> { // granjas [n] : cuántas hay en n celdas a la redonda y lo cerca que quedan de ciudades y carreteras
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 6, all = 0; Map<String, Integer> kinds = new TreeMap<>(); double road = 1e9; long t = System.nanoTime();
+                int sp = com.fallencities.FCConfig.FARM_SPACING.get(); Set<Object> seen = new HashSet<>();
+                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) for (int k = 0; k < 9; k++) {
+                    var f = p.farms.near(i * sp + k % 3 * 300 + 150, j * sp + k / 3 * 300 + 150, 151);
+                    if (f == null || !seen.add(f)) continue;
+                    all++; kinds.merge(f.kind.name(), 1, Integer::sum);
+                    if (p.inCity(f.x, f.z, 300)) System.out.println("DEV granja MAL: junto a una ciudad " + f.x + " " + f.z);
+                    for (Road o : p.roadsNear(f.x, f.z, 200)) for (int q = 0; q < o.n; q++) road = Math.min(road, Math.hypot(o.x[q] - f.x, o.z[q] - f.z));
+                }
+                System.out.println("DEV granjas " + all + " en " + (2 * n + 1) * (2 * n + 1) + " celdas " + kinds + ", carretera más cercana a " + (int) road + ", " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "zombis" -> { // zombis : mobs hostiles cerca del jugador de prueba y duración media del tick
+                var pl = l.players().get(0); var m = l.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, pl.getBoundingBox().inflate(56, 40, 56)); int all = 0; for (var e : l.getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Monster) all++;
+                System.out.printf("DEV zombis cerca %d, en el mundo %d, tick medio %.2f ms%n", m.size(), all, s.getAverageTickTimeNanos() / 1e6);
+            }
             case "metro" -> Tube.run(s, a);
             case "presa" -> Presa.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
@@ -340,7 +377,7 @@ final class World {
                 for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { int cx = (bx >> 4) + i, cz = (bz >> 4) + j; Cols c = p.cols(cx, cz); if (com.fallencities.gen.RailCross.any(c)) { cs++; n += com.fallencities.gen.RailCross.run(l, l.getChunk(cx, cz), p, c, rails); } }
                 System.out.println("DEV cruce " + bx + " " + t + " " + bz + " calzada " + g + " vía por x=" + ax + ": " + n + " columnas en " + cs + " chunks, " + (System.nanoTime() - t0) / 1000000 + " ms; vía entera " + rails.stream().allMatch(o -> l.getBlockState(new BlockPos(o[0], o[1], o[2])).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock && !l.getBlockState(new BlockPos(o[0], o[1] - 1, o[2])).isAir()));
                 for (int i = 0; i < 2; i++) {
-                    int o = i == 0 ? 26 : 20, y = i == 0 ? Math.min(0, dy) + 4 : Math.max(dy, 0) + 16, side = i == 0 ? 0 : 24;
+                    int o = i == 0 ? 26 : 20, y = i == 0 ? 5 : Math.max(dy, 0) + 16, side = i == 0 ? 0 : 24;
                     double ex = bx + (ax ? side : o) + .5, ez = bz + (ax ? o : side) + .5;
                     if (i == 0) { ex = r.x[at + 26] + .5; ez = r.z[at + 26] + .5; }
                     shotAt(l, a[1].replace(".png", "_" + i + ".png"), ex, g + y, ez, Math.toDegrees(Math.atan2(-(bx + .5 - ex), bz + .5 - ez)), i == 0 ? 6 : 30, 78, p);

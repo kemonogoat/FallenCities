@@ -274,7 +274,7 @@ public final class Grid {
                 if (city != null && city.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
                 if (l.to != null && Math.hypot(x - l.to.cx(), z - l.to.cz()) < l.to.R() * 1.2 + 60 ? false : w.inCity(x, z, 16)) return false;
                 if (w.dams.near(x, z, m + 2) != null || w.railBlocks(x, z, m)) return false;
-                if (w.plants.near(x, z, m + 2)) return false;
+                if (w.plants.near(x, z, m + 2) || w.secret(x, z, m + 8) || w.farms.near(x, z, 56 + m) != null) return false;
                 Plants.Plant a = w.plants.touching(x >> 4, z >> 4);
                 if (a != null && a.lane(x, z) < m + 6) return false;
                 Mast k0 = w.mastNear(x, z);

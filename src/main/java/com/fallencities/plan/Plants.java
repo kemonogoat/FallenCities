@@ -90,6 +90,13 @@ public final class Plants {
         /** Distancia al recinto; 0 dentro. */
         public double dist(double x, double z) { return Math.hypot(Math.max(0, Math.max(x0 - x, x - x0 - Nuclear.S + 1)), Math.max(0, Math.max(z0 - z, z - z0 - Nuclear.S + 1))); }
 
+        /** Distancia a lo que se deja llano: el recinto y, delante, el pasillo de la línea y la llegada. */
+        public double flat(double x, double z) {
+            int e = 14;
+            double a = x0 - (front == Direction.WEST ? e : 0), b = z0 - (front == Direction.NORTH ? e : 0), c = x0 + Nuclear.S - 1 + (front == Direction.EAST ? e : 0), d = z0 + Nuclear.S - 1 + (front == Direction.SOUTH ? e : 0);
+            return Math.hypot(Math.max(0, Math.max(a - x, x - c)), Math.max(0, Math.max(b - z, z - d)));
+        }
+
         /** Distancia al eje del camino de acceso, que serpentea un poco. */
         public double lane(double x, double z) {
             double u = (x - ax) * ux + (z - az) * uz;
@@ -105,7 +112,7 @@ public final class Plants {
         }
 
         /** ¿Escribe algo en ese chunk? */
-        boolean touches(int cx, int cz) { return dist(cx * 16 + 8, cz * 16 + 8) <= APRON + 12 || lane(cx * 16 + 8, cz * 16 + 8) < 16; }
+        boolean touches(int cx, int cz) { return dist(cx * 16 + 8, cz * 16 + 8) <= APRON + 26 || lane(cx * 16 + 8, cz * 16 + 8) < 16; }
 
         /** Dónde aparece quien viaja hasta aquí: en el camino, delante de la puerta. */
         public BlockPos arrival() { int[] a = world(Nuclear.GATE, -6); return new BlockPos(a[0], g + 1, a[1]); }
@@ -126,17 +133,20 @@ public final class Plants {
         Site[] near = {w.siteAt(gx + 1, gz), w.siteAt(gx - 1, gz), w.siteAt(gx, gz + 1), w.siteAt(gx, gz - 1)};
         double best = 1e9;
         int bx = 0, bz = 0, bg = 0;
-        for (int c = 0; c < 70; c++) {
+        for (int c = 0; c < 170; c++) {
             double a = r.d(0, Math.PI * 2), q = s.R() * 1.12 + HALF * 1.2 + r.d(OUT, FAR - HALF * 1.2);
             int x = s.cx() + (int) (Math.cos(a) * q), z = s.cz() + (int) (Math.sin(a) * q), h = t.near(x, z);
             if (h < t.sea + 1) continue;
-            double sum = 0, lo = h, hi = h;
-            int n = 0;
-            for (int k = 0; k < 49 && hi - lo <= 22 && lo >= t.sea - 1; k++) { int o = k * 24 % 49, v = t.near(x + (o % 7 - 3) * 30, z + (o / 7 - 3) * 30); sum += v; n++; lo = Math.min(lo, v); hi = Math.max(hi, v); }
-            if (n < 49 || lo < t.sea - 1 || hi - lo > 22) continue;
+            double sum = 0, lo = h, hi = h, rough = 0;
+            int n = 0, wet = 0;
+            int[] v7 = new int[49];
+            // una orilla o una charca se rellenan; un lago o una ladera no valen
+            for (int k = 0; k < 49 && hi - lo <= 34 && wet < 7 && lo > t.sea - 9; k++) { int o = k * 24 % 49, v = t.near(x + (o % 7 - 3) * 30, z + (o / 7 - 3) * 30); sum += v7[k] = v; n++; lo = Math.min(lo, v); hi = Math.max(hi, v); if (v < t.sea - 1) wet++; }
+            if (n < 49 || hi - lo > 34 || wet > 6 || lo < t.sea - 8) continue;
+            for (int v : v7) rough += Math.abs(v - sum / 49) / 49;
             boolean water = false;
             for (int k = 0; k < 12 && !water; k++) water = t.near(x + (int) (Math.cos(k * Math.PI / 6) * 170), z + (int) (Math.sin(k * Math.PI / 6) * 170)) < t.sea - 1;
-            double v = hi - lo + (water ? 0 : 5) + q * .002;
+            double v = (hi - lo) * .5 + rough * 3 + wet + (water ? 0 : 5) + q * .002;
             for (Site o : near) if (o != null && along(x, z, s, o) < HALF + 40) v += 12; // por ahí irá la carretera
             if (v < best && !w.inCity(x, z, HALF + 70) && !w.railBlocks(x, z, HALF + 40)) { best = v; bx = x; bz = z; bg = Math.max(t.sea + 1, (int) Math.round(sum / n)); }
         }
@@ -153,7 +163,7 @@ public final class Plants {
 
     /** ¿Ninguna carretera ni teleférico pasa por el recinto? Puede planear carreteras. */
     private boolean clear(Plant p) {
-        for (Road o : w.roadsNear(p.x(), p.z(), HALF + 40)) {
+        for (Road o : w.mainRoads(p.x(), p.z(), HALF + 40)) {
             for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26) return false;
             for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 44) return false;
         }

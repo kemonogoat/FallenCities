@@ -313,7 +313,7 @@ public final class CityGen {
     }
 
     /** Medios bloques del mismo tono que el asfalto: las rampas no hacen franjas. */
-    private static final String HALF = "polished_deepslate_slab*5,deepslate_tile_slab*3,cobbled_deepslate_slab*2";
+    static final String HALF = "polished_deepslate_slab*5,deepslate_tile_slab*3,cobbled_deepslate_slab*2";
 
     private void road(int x, int z, int y, boolean half, int off, int aux, int along, double wear, double fine) {
         int o = Math.abs(off), q = aux >> 20;
@@ -432,6 +432,7 @@ public final class CityGen {
             Vox v = prev.vox();
             w.blit(v, prev.x0, prev.level - v.g, prev.z0, prev.type.equals("mill"));
         }
+        if (city != null) Spill.run(w, c, city);
     }
 
     /** Quita la hierba que se quedó sin tierra al colocar encima edificios, restos u objetos. */

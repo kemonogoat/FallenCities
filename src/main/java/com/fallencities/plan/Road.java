@@ -62,6 +62,9 @@ public final class Road {
         return r;
     }
 
+    /** Lo que suele costar avanzar una casilla en terreno corriente: con esto la búsqueda va derecha y no explora media comarca. */
+    private static final double AHEAD = 1.5;
+
     private static List<double[]> route(Terrain t, City a, City b, int[] ga, int[] gb) {
         int sx = Math.round((ga[0] + ga[3] * 72) / (float) G), sz = Math.round((ga[1] + ga[4] * 72) / (float) G), ex = Math.round((gb[0] + gb[3] * 72) / (float) G), ez = Math.round((gb[1] + gb[4] * 72) / (float) G);
         int m = MARGIN / G - 1, x0 = Math.min(sx, ex) - m, z0 = Math.min(sz, ez) - m, w = Math.max(sx, ex) + m - x0 + 1, h = Math.max(sz, ez) + m - z0 + 1;
@@ -70,6 +73,9 @@ public final class Road {
         Arrays.fill(cost, 1e18);
         PriorityQueue<double[]> q = new PriorityQueue<>((p, o) -> Double.compare(p[0], o[0]));
         int s = (sz - z0) * w + sx - x0, e = (ez - z0) * w + ex - x0;
+        // el terreno se pregunta por cuadros de 4 x 4 y entre varios hilos, solo donde llega la búsqueda
+        int cols = (w + 3) / 4;
+        boolean[] seen = new boolean[cols * ((h + 3) / 4)];
         cost[s] = 0; from[s] = -1;
         q.add(new double[]{0, s, 0});
         while (!q.isEmpty()) {
@@ -78,6 +84,13 @@ public final class Road {
             if (c[2] > cost[i]) continue;
             if (i == e) break;
             int cx = i % w, cz = i / w;
+            for (int oz = -1; oz <= 1; oz++) for (int ox = -1; ox <= 1; ox++) {
+                int nx = cx + ox, nz = cz + oz, k = nz / 4 * cols + nx / 4;
+                if (nx < 0 || nz < 0 || nx >= w || nz >= h || seen[k]) continue;
+                seen[k] = true;
+                int tx = nx / 4 * 4 + x0, tz = nz / 4 * 4 + z0;
+                java.util.stream.IntStream.range(0, 16).parallel().forEach(o -> t.node((tx + o % 4) * 2, (tz + o / 4) * 2));
+            }
             int hy = Math.max(t.node((cx + x0) * 2, (cz + z0) * 2), t.sea);
             for (int k = 0; k < 9; k++) {
                 int ox = k % 3 - 1, oz = k / 3 - 1, nx = cx + ox, nz = cz + oz;
@@ -87,7 +100,7 @@ public final class Road {
                 if (raw < t.sea - 1) v += d * (2.6 + Math.min(4, (t.sea - raw) * .06));
                 double px = (nx + x0) * G, pz = (nz + z0) * G;
                 if (a.dist(px, pz) < 1.1 || b.dist(px, pz) < 1.1) v += 12;
-                if (cost[i] + v < cost[j]) { cost[j] = cost[i] + v; from[j] = i; q.add(new double[]{cost[j] + Math.hypot(nx - ex + x0, nz - ez + z0), j, cost[j]}); }
+                if (cost[i] + v < cost[j]) { cost[j] = cost[i] + v; from[j] = i; q.add(new double[]{cost[j] + AHEAD * Math.hypot(nx - ex + x0, nz - ez + z0), j, cost[j]}); }
             }
         }
         if (cost[e] > 1e17) return null;

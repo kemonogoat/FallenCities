@@ -1,49 +1,46 @@
 # nombre x0 z0 x1 z1 frente usos botin [opciones]
-oficina_baja -70 -276 -39 -232 N city:4,shop:4 office
-quemado -223 -86 -200 -55 N shop:7,city:3 trash
-cafe_roto -181 -88 -145 -60 N shop:7 food
-crema_hundido -143 -87 -117 -57 N shop:7 shop_mix
-toldos_verdes -118 -90 -78 -58 N shop:7 food
-tejado_rojo -187 -31 -154 -3 N shop:6,ind:2 tools
-restaurante_curvo -30 -30 8 2 N shop:6 food
-supermercado 109 -80 143 -24 E shop:5,city:3 food
-inundado 192 -64 214 -29 E ind:5,shop:3 storage
-fundicion 192 -103 215 -72 E ind:9 industrial
-fabrica_ladrillo 225 -104 251 -60 E ind:9 industrial
-naves_sierra 227 -54 248 -23 E ind:9 industrial
-estacion -287 55 -245 73 S shop:4,city:4 office
-mercado -185 54 -160 76 E shop:5,ind:4 food
-invernadero -132 45 -88 75 W shop:4,ind:4 farm
-ruina_patio -68 44 -33 72 N city:6,shop:4,core:3 trash
-cubierta_verde -18 32 32 72 N city:4,shop:4 shop_mix sotano=0
-blanco_roto -50 112 -12 137 S shop:5,city:4 medicine
-impacto -8 111 36 139 S shop:5,city:4 police
-derrumbe_rio -155 157 -74 197 N city:4 trash
-caseta_ladrillo -40 162 -13 188 N shop:5,ind:3 tools
-galeria_rota 4 160 51 185 N shop:5,city:4 shop_mix
-biblioteca 36 115 72 138 S city:5,shop:4 office
-club 37 29 74 62 E shop:5,city:3 food
-ladrillo_estrecho 47 62 75 80 E shop:7,city:3 home
-pino_tejado 178 4 195 33 N shop:5,home:3 home
-sin_techo 190 71 210 100 W ind:4,shop:3 trash
-nave_alta 208 74 248 92 E ind:6,city:3 industrial
-bomberos 185 107 213 140 S city:4,shop:4 garage
-autoservicio 115 225 137 271 S shop:6 food sotano=0
-local_blanco 144 231 172 262 E shop:6,city:3 shop_mix
-hangar 287 60 317 81 W ind:8 garage
-deposito 291 143 325 176 W ind:8 industrial
-cobertizo 293 116 317 129 W ind:6,home:2 storage
-muelle_carga 277 317 314 349 E ind:7,shop:2 storage
-adobe 239 317 270 337 N shop:5,home:3 tools
-enterrado 283 377 315 398 E shop:5,home:3 trash
-diner 278 424 301 470 N shop:7 food
-monumento 248 467 264 493 W shop:4,city:4,home:2 trash
-desplome 344 326 371 370 W city:4,shop:4 trash
-contenedores_torre 431 345 489 381 S ind:5,city:3 camp
-contenedores_casa 393 392 433 408 S ind:4,home:4 camp
-contenedores_rojos 408 318 453 338 S ind:6 storage
-azul_nevado 497 336 525 373 E shop:5,ind:3 storage
-granja_grande 347 460 412 503 N ind:4 farm
-enredado 343 505 374 537 S shop:5,home:4 home
-caseta_negra -478 53 -459 82 W ind:5,home:3 tools sotano=0
-cochera -423 90 -402 128 S ind:6 garage
+oficina_baja -70 -276 -39 -232 N city:4,shop:4 office lana=no
+quemado -223 -86 -200 -55 N shop:7,city:3 trash lana=no
+cafe_roto -181 -88 -145 -60 N shop:7 food lana=no
+crema_hundido -143 -87 -117 -57 N shop:7 shop_mix lana=no
+toldos_verdes -118 -90 -78 -58 N shop:7 food lana=no
+tejado_rojo -187 -31 -154 -3 N shop:6,ind:2 tools lana=no
+restaurante_curvo -30 -30 8 2 N shop:6 food lana=no
+supermercado 109 -80 143 -24 E shop:5,city:3 food lana=no
+inundado 192 -64 214 -29 E ind:5,shop:3 storage lana=no
+fundicion 192 -103 215 -72 E ind:9 industrial lana=no
+fabrica_ladrillo 225 -104 251 -60 E ind:9 industrial lana=no
+naves_sierra 227 -54 248 -23 E ind:9 industrial lana=no
+estacion -287 55 -245 73 S shop:4,city:4 office lana=no
+mercado -185 54 -160 76 E shop:5,ind:4 food lana=no
+invernadero -132 45 -88 75 W shop:4,ind:4 farm lana=no
+ruina_patio -68 44 -33 72 N city:6,shop:4,core:3 trash lana=no
+cubierta_verde -18 32 32 72 N city:4,shop:4 shop_mix sotano=0 lana=no
+blanco_roto -50 112 -12 137 S shop:5,city:4 medicine lana=no
+impacto -8 111 36 139 S shop:5,city:4 police lana=no
+derrumbe_rio -155 157 -74 197 N city:4 trash lana=no
+caseta_ladrillo -40 162 -13 188 N shop:5,ind:3 tools lana=no
+galeria_rota 4 160 51 185 N shop:5,city:4 shop_mix lana=no
+biblioteca 36 115 72 138 S city:5,shop:4 office lana=no
+club 37 29 74 62 E shop:5,city:3 food lana=no
+ladrillo_estrecho 47 62 75 80 E shop:7,city:3 home lana=no
+pino_tejado 178 4 195 33 N shop:5,home:3 home lana=no
+nave_alta 208 74 248 92 E ind:6,city:3 industrial lana=no
+bomberos 185 107 213 140 S city:4,shop:4 garage lana=no
+autoservicio 115 225 137 271 S shop:6 food sotano=0 lana=no
+local_blanco 144 231 172 262 E shop:6,city:3 shop_mix lana=no
+hangar 287 60 317 81 W ind:8 garage lana=no
+deposito 291 143 325 176 W ind:8 industrial lana=no
+cobertizo 293 116 317 129 W ind:6,home:2 storage lana=no
+muelle_carga 277 317 314 349 E ind:7,shop:2 storage lana=no
+adobe 239 317 270 337 N shop:5,home:3 tools lana=no
+enterrado 283 377 315 398 E shop:5,home:3 trash lana=no
+diner 278 424 301 470 N shop:7 food lana=no
+antena 248 467 264 493 W shop:4,city:4,home:2 storage lana=no
+desplome 344 326 371 370 W city:4,shop:4 trash lana=no
+contenedores_torre 431 345 489 381 S ind:5,city:3 camp lana=no
+contenedores_casa 393 392 433 408 S ind:4,home:4 camp lana=no
+contenedores_rojos 408 318 453 338 S ind:6 storage lana=no
+granja_grande 347 460 412 503 N ind:4 farm lana=no
+enredado 343 505 374 537 S shop:5,home:4 home lana=no
+cochera -423 90 -402 128 S ind:6 garage lana=no

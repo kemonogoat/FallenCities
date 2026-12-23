@@ -192,9 +192,7 @@ public final class Pack {
         fill(v, r, name, loot);
         boolean open = it.use.containsKey("park") || it.use.containsKey("wild");
         if (!open) { hurt(v, r, decay); v = Masts.roofs(v, r.fork(0xA27)); }
-        Finish.weather(v, r, .3 + decay * .55);
-        if (!open) Finish.overgrow(v, r, (.4 + decay * .75) * FCConfig.GREEN.get(), th);
-        Finish.connect(v);
+        Finish.last(v, r, decay, th, !open, .3 + decay * .55, open ? 0 : (.5 + decay * .8) * FCConfig.GREEN.get());
         return v.facing(turn(it.front));
     }
 
@@ -226,7 +224,7 @@ public final class Pack {
         }
         // zombies: en suelos interiores despejados
         BlockState sp = Blocks.SPAWNER.defaultBlockState();
-        int want = (int) Math.round(v.sx * v.sz * v.sy / 9000.0 * r.d(.6, 1.3)), had = 0, kept = 0;
+        int want = (int) Math.round(v.sx * v.sz * v.sy / 6000.0 * r.d(.6, 1.3)), had = 0, kept = 0;
         for (int i = 0; i < v.a.length; i++) if (v.a[i] != 0 && v.get(i % v.sx, i / lay, i % lay / v.sx) == sp) had++;
         // los que trae el edificio ocupan como mucho la mitad del cupo
         for (int i = 0; i < v.a.length && had > 0; i++) {

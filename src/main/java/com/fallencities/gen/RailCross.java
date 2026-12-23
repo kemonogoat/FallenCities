@@ -91,7 +91,7 @@ public final class RailCross {
         for (int q = y + 1; q <= roof; q++) { BlockState s = w.get(x, q, z); if (!s.isAir() && !s.hasBlockEntity()) { w.set(x, q, z, B.AIR); dug = true; } }
         if (h2 != h0 || !W.ground(skin) || natural(skin)) {
             w.set(x, y, z, top);
-            if ((h2 & 1) != 0) w.set(x, y + 1, z, "smooth_stone_slab");
+            if ((h2 & 1) != 0) w.set(x, y + 1, z, c.kind[k] == Cols.WALK ? B.s("smooth_stone_slab") : c.kind[k] == Cols.ROAD && (c.aux[k] >>> 20) < 2 ? B.s("mud_brick_slab") : B.mix(CityGen.HALF).at(seed, x, y, z));
             dug = true;
         }
         if (under) { // la bóveda: siempre bajo la vía, y en el resto solo donde había terraplén
