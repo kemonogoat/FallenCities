@@ -13,7 +13,8 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue MAX_RADIUS;
     public static final ModConfigSpec.BooleanValue ROADS, POWER;
     public static final ModConfigSpec.IntValue MAST_SPACING;
-    public static final ModConfigSpec.DoubleValue MAST_CHANCE;
+    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR;
+    public static final ModConfigSpec.BooleanValue RADIATION;
     public static final ModConfigSpec.DoubleValue RUIN;
     public static final ModConfigSpec.DoubleValue MEGA;
     public static final ModConfigSpec.IntValue TOWN_MIN, TOWN_MAX;
@@ -43,6 +44,8 @@ public final class FCConfig {
         POWER = B.comment("Tendido eléctrico abandonado junto a las carreteras y las vías.").define("tendido_electrico", true);
         MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 1100, 400, 12000);
         MAST_CHANCE = B.comment("Probabilidad de que haya torre en cada celda con terreno apto. 0 = ninguna.").defineInRange("torres_probabilidad", .75, 0, 1);
+        NUCLEAR = B.comment("Parte de las metrópolis con una central nuclear abandonada en las afueras. 0 = ninguna.").defineInRange("nucleares_probabilidad", .34, 0, 1);
+        RADIATION = B.comment("Las zonas contaminadas de las centrales debilitan y envenenan un poco. Un casco, el traje de buzo de Create o la leche ayudan.").define("radiacion", true);
         B.pop().comment("Aspecto").push("aspecto");
         RUIN = B.comment("Cuánta destrucción (0 = casi intacta, 1 = normal, 2 = arrasada).").defineInRange("destruccion", 1.0, 0, 2);
         GREEN = B.comment("Cuánta vegetación invade la ciudad.").defineInRange("vegetacion", 1.0, 0, 2);

@@ -16,6 +16,8 @@ final class Outskirts {
         int x = w.x0 + 8, z = w.z0 + 8;
         for (Road r : p.roadsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         for (Rail r : p.railsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
+        com.fallencities.plan.Plants.Plant n = p.plants.touching(w.x0 >> 4, w.z0 >> 4);
+        if (n != null) PlantGen.run(w, n, p.t.sea);
         Mast m = p.mastNear(x, z);
         if (m != null) MastGen.run(w, m, p.t);
     }
