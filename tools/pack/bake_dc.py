@@ -1,4 +1,4 @@
-"""Uso: bake_dc.py <DCTweaks extraído> <salida.zip>. Convierte los edificios de DeceasedCraft del propio usuario en un paquete local."""
+"""Uso: bake_dc.py <carpeta de DeceasedCraft, DCTweaks .jar o su contenido extraído> [salida.zip o carpeta de Minecraft]. Convierte los edificios de DeceasedCraft del propio usuario en un paquete local."""
 import sys, os, re, random, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dc, subst, packfile
@@ -102,4 +102,25 @@ def main(src, out):
     for m, data, n, _ in sorted(done, key=lambda r: r[0]['name']):
         pk.add(m, data); print('%-34s %3dx%-3d h%3d g%3d %s loot %4d %s' % (m['name'], m['w'], m['d'], m['h'], m['g'], m['front'], n, m['use']))
     pk.close(); print('sin regla:', len(miss))
-if __name__ == '__main__': main(*sys.argv[1:3])
+
+def source(p, tmp):
+    """La carpeta con los datos de DCTweaks, saque lo que saque el usuario: ya extraída, el .jar o la instancia del modpack."""
+    import zipfile
+    if os.path.isdir(p):
+        if os.path.isdir(os.path.join(p, 'data', 'deceasedcraft')): return p
+        found = [os.path.join(r, f) for r, _, fs in os.walk(p) for f in fs if re.match(r'(?i)dctweaks.*\.jar$', f)]
+        if not found: sys.exit('No encuentro DCTweaks*.jar dentro de ' + p + '. Instala DeceasedCraft y pasa la carpeta de su instancia.')
+        p = max(found, key=os.path.getmtime)
+    if not zipfile.is_zipfile(p): sys.exit(p + ' no es un .jar')
+    print('Leyendo', p)
+    with zipfile.ZipFile(p) as z: z.extractall(tmp, [n for n in z.namelist() if n.startswith('data/')])
+    return tmp
+
+if __name__ == '__main__':
+    import tempfile
+    if len(sys.argv) < 2: sys.exit(__doc__)
+    out = sys.argv[2] if len(sys.argv) > 2 else 'deceasedcraft.zip'
+    if os.path.isdir(out):  # carpeta de Minecraft o del servidor
+        out = os.path.join(out, 'config', 'fallencities', 'packs', 'deceasedcraft.zip'); os.makedirs(os.path.dirname(out), exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp: main(source(sys.argv[1], tmp), out)
+    print('Listo:', os.path.abspath(out))

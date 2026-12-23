@@ -154,11 +154,11 @@ Al generar la primera ciudad, el log dice cuántos se han cargado: `edificios im
 Las herramientas para crearlos están en `tools/pack`:
 
 ```bash
-python3 tools/pack/bake_dc.py <carpeta de DCTweaks extraído> <salida.zip>
+python3 tools/pack/bake_dc.py <carpeta de la instancia de DeceasedCraft> <carpeta de Minecraft o del servidor>
 python3 -I tools/pack/bake_bedrock.py <mapa/db> <lista.txt> <salida.zip>
 ```
 
-La primera convierte los edificios de DeceasedCraft; la segunda recorta los de un mapa de Bedrock según una lista de coordenadas.
+La primera convierte los edificios de tu copia de DeceasedCraft y los deja en `config/fallencities/packs/` (en Windows, `py` en lugar de `python3`). Solo necesita Python 3 y es para uso personal: no repartas el resultado; la segunda recorta los de un mapa de Bedrock según una lista de coordenadas.
 
 ## Vehículos
 
