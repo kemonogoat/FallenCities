@@ -114,11 +114,21 @@ public final class Convoy {
         double fate = r.d();
         int n = k.size(), first = fate < .4 ? n : r.i(0, n - 1), last = Math.min(n - 1, first + r.i(0, 2)), u = a;
         boolean roll = fate > .68;
+        Pose[] how = new Pose[n];
+        int[] off = new int[n];
+        long[] own = new long[n];
         for (int i = 0; i < n; i++) {
-            Models.Car c = k.get(i);
             boolean out = i >= first && i <= last, tip = out && roll && (i == first || r.chance(.5));
             // el volcado queda junto a la vía; el que solo se salió, atravesado a medias
-            o.add(new Piece(c, tip ? Pose.TIPPED : out ? Pose.OFF : Pose.RAIL, u, tip ? s * r.i(4, 6) : out ? s * r.i(1, 3) : 0, r.next()));
+            how[i] = tip ? Pose.TIPPED : out ? Pose.OFF : Pose.RAIL;
+            off[i] = tip ? s * r.i(4, 6) : out ? s * r.i(1, 3) : 0;
+            own[i] = r.next();
+        }
+        // los que siguen en la vía van enganchados; las puntas del tren y las que se soltaron llevan mandos
+        for (int i = 0; i < n; i++) {
+            Models.Car c = k.get(i);
+            boolean on = how[i] == Pose.RAIL;
+            o.add(new Piece(Models.link(c, on && i > 0 && how[i - 1] == Pose.RAIL, on && i < n - 1 && how[i + 1] == Pose.RAIL), how[i], u, off[i], own[i]));
             u += c.len() + 1;
         }
         return o;

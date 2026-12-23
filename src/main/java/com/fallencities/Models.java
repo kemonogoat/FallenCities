@@ -313,7 +313,7 @@ public final class Models {
                 if (s == null || s.isAir()) continue;
                 Block b = s.getBlock();
                 String id = BuiltInRegistries.BLOCK.getKey(b).getPath();
-                if (b instanceof net.minecraft.world.level.block.DoorBlock || b instanceof net.minecraft.world.level.block.CarpetBlock || id.contains("door") || id.contains("lantern") || id.contains("controls")) continue;
+                if (b instanceof net.minecraft.world.level.block.DoorBlock || b instanceof net.minecraft.world.level.block.CarpetBlock || id.contains("door") || id.contains("lantern")) continue;
                 int a = y, c = v.sy - 1 - y;
                 int nx = alongX ? x : cw ? a : c, ny = alongX ? cw ? z : v.sz - 1 - z : cw ? v.sx - 1 - x : x, nz = alongX ? cw ? c : a : z;
                 if (bogey(s)) { o.set(nx, ny, nz, "create:industrial_iron_block"); continue; }
@@ -356,7 +356,7 @@ public final class Models {
     public static List<Part> train(Rand r, int max, boolean works) { return train(r, max, works, 1, MOST); }
 
     /**
-     * Tren de least a most vagones (menos si no caben en max bloques), con 1 de hueco entre ellos y el primer bogie en at = 0.
+     * Un solo tren de least a most vagones (menos si no caben en max bloques), unidos por fuelles de un bloque y con el primer bogie en at = 0.
      * works = tiene que poder circular en los dos sentidos: lleva mandos en ambos extremos. Vacía si no hay modelos o ninguno cabe.
      * No prueba combinaciones: elige el modelo de los extremos y va llenando el sitio que queda.
      */
@@ -388,7 +388,7 @@ public final class Models {
             List<Part> o = new ArrayList<>();
             int u = -l.get(0).first;
             for (Car q : l) { o.add(new Part(q, u)); u += q.len() + 1; }
-            return o;
+            return couple(o);
         }
         return List.of();
     }
@@ -426,7 +426,107 @@ public final class Models {
 
     private static ListTag vec(double x, double y, double z) { ListTag l = new ListTag(); l.add(DoubleTag.valueOf(x)); l.add(DoubleTag.valueOf(y)); l.add(DoubleTag.valueOf(z)); return l; }
 
-    static void clear() { cars = null; depot = null; VIEWS.clear(); }
+    /* ---------- enganche ---------- */
+
+    private static final Map<String, Vox> LINKED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * El vagón tal como va dentro de un tren. fore y aft = sigue otro por delante (u decreciente) o por detrás. Las puntas enganchadas
+     * pierden puerta, mandos y tabique, y la de atrás se alarga un bloque con el fuelle, que llega justo hasta el vagón siguiente.
+     * Las puntas libres llevan siempre mandos. No cambia dónde quedan los bogies.
+     */
+    public static Car link(Car c, boolean fore, boolean aft) {
+        boolean lo = c.flipped ? aft : fore, hi = c.flipped ? fore : aft; // en las coordenadas del modelo sin girar
+        int add = aft ? 1 : 0, sh = aft && c.flipped ? 1 : 0;
+        Vox v = LINKED.computeIfAbsent(c.name + "~" + (lo ? 1 : 0) + (hi ? 1 : 0) + add + sh, k -> {
+            Vox b = c.base, o = new Vox(b.sx + add, b.sy, b.sz, b.g);
+            for (int x = 0; x < b.sx; x++) for (int y = 0; y < b.sy; y++) for (int z = 0; z < b.sz; z++) {
+                BlockState s = b.get(x, y, z);
+                if (s == null) continue;
+                o.set(x + sh, y, z, s);
+                CompoundTag t = b.tagAt(x, y, z);
+                if (t != null) o.tag(x + sh, y, z, t);
+            }
+            int x0 = sh, x1 = sh + b.sx - 1;
+            if (lo) open(o, x0, 1, c.low); else cab(o, x0, 1, c.low);
+            if (hi) open(o, x1, -1, c.low); else cab(o, x1, -1, c.low);
+            if (aft) bellows(o, c.flipped ? 0 : o.sx - 1, c.low);
+            return o;
+        });
+        return new Car(c.name + "~" + (lo ? 1 : 0) + (hi ? 1 : 0) + add + sh, v, c.low, c.first, c.last, c.flipped ? !hi : !lo, c.flipped ? !lo : !hi, c.flipped);
+    }
+
+    /** Abre el paso en una punta. d = hacia dentro. */
+    private static void open(Vox v, int end, int d, int low) {
+        int mid = v.sz / 2;
+        for (int k = 0; k < 4; k++) {
+            int x = end + d * k;
+            for (int z = 0; z < v.sz; z++) for (int y = low; y < v.sy; y++) if (controls(v.get(x, y, z))) v.set(x, y, z, (BlockState) null);
+            if (!floor(v.get(x, low + 1, mid))) v.set(x, low + 1, mid, (BlockState) null);
+            v.set(x, low + 2, mid, (BlockState) null);
+        }
+        for (int z = mid - 1; z <= mid + 1; z++) { // topes y enganches: el fuelle ocupa su sitio
+            BlockState s = v.get(end, low, z);
+            String id = s == null ? "" : BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+            if (s == null || id.matches("shaft|knuckle|.*(headstock|buffer|coupler).*")) v.set(end, low, z, "create:industrial_iron_block");
+        }
+    }
+
+    /** ¿Es solo el suelo de su hueco, y se puede pisar? */
+    private static boolean floor(BlockState s) {
+        if (s == null || s.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock) return true;
+        for (var p : s.getProperties()) {
+            String n = p.getName(), q = s.getValue(p).toString();
+            if (n.equals("facing")) return q.equals("up");
+            if (q.equals("true") && (n.equals("north") || n.equals("south") || n.equals("east") || n.equals("west") || n.equals("up"))) return false;
+        }
+        return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("board");
+    }
+
+    private static boolean controls(BlockState s) { return s != null && s.is(com.simibubi.create.AllBlocks.TRAIN_CONTROLS.get()); }
+
+    private static boolean seat(BlockState s) {
+        if (s == null || s.isAir()) return true;
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        return id.endsWith("seat") || id.contains("chair");
+    }
+
+    /** Mandos en una punta que no los trae: en el primer hueco junto al pasillo, mirando hacia dentro y con un asiento detrás. */
+    private static void cab(Vox v, int end, int d, int low) {
+        Direction f = d > 0 ? Direction.EAST : Direction.WEST;
+        for (int k = 0; k < 4; k++) for (int z = 0; z < v.sz; z++) for (int y = low; y < v.sy; y++) {
+            BlockState s = v.get(end + d * k, y, z);
+            if (controls(s) && s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) == f) return;
+        }
+        int mid = v.sz / 2, y = low + 1;
+        for (int k = 1; k < 6; k++) for (int s = -1; s <= 1; s += 2) {
+            int x = end + d * k, z = mid + s * d;
+            BlockState under = v.get(x, low, z), up = v.get(x + d, y + 1, z);
+            if (under == null || under.isAir() || !seat(v.get(x, y, z)) || !seat(v.get(x + d, y, z)) || up != null && !up.isAir()) continue;
+            v.set(x, y, z, com.simibubi.create.AllBlocks.TRAIN_CONTROLS.getDefaultState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, f));
+            v.set(x + d, y, z, "create:gray_seat");
+            return;
+        }
+    }
+
+    /** Fuelle de un bloque con suelo, para pasar andando de un vagón a otro. */
+    private static void bellows(Vox v, int x, int low) {
+        int mid = v.sz / 2;
+        for (int z = mid - 1; z <= mid + 1; z++) {
+            v.set(x, low, z, "create:industrial_iron_block");
+            v.set(x, low + 3, z, "black_wool");
+            if (z != mid) for (int y = low + 1; y < low + 3; y++) v.set(x, y, z, "black_wool");
+        }
+    }
+
+    /** Engancha los vagones de una formación, que ya dejan un bloque entre ellos. */
+    private static List<Part> couple(List<Part> l) {
+        List<Part> o = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) o.add(new Part(link(l.get(i).car, i > 0, i < l.size() - 1), l.get(i).at));
+        return o;
+    }
+
+    static void clear() { cars = null; depot = null; VIEWS.clear(); LINKED.clear(); }
 
     private Models() {}
 }

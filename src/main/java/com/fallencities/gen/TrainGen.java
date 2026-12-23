@@ -73,11 +73,11 @@ final class TrainGen {
 
     private static boolean free(BlockState s) { return s.isAir() || s.is(net.minecraft.world.level.block.Blocks.COBWEB) || s.canBeReplaced() && s.getFluidState().isEmpty(); }
 
-    /** Lo que ya no está: cristales y puertas antes que la chapa. Los bogies aguantan. */
+    /** Lo que ya no está: cristales y puertas antes que la chapa. Los bogies y los mandos aguantan. */
     static boolean lost(BlockState s, long seed, int x, int y, int z, double ruin) {
-        if (Models.bogey(s)) return false;
+        if (Models.bogey(s) || s.is(com.simibubi.create.AllBlocks.TRAIN_CONTROLS.get())) return false;
         String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
-        boolean door = s.getBlock() instanceof DoorBlock || id.contains("door"), soft = door || id.contains("glass") || id.contains("window") || id.contains("controls");
+        boolean door = s.getBlock() instanceof DoorBlock || id.contains("door"), soft = door || id.contains("glass") || id.contains("window");
         return Rand.at(seed, x, door ? 0 : y, z) < (soft ? .3 : .07) * ruin;
     }
 
