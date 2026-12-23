@@ -6,7 +6,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 
 ## Qué genera
 
-- **Metrópolis.** De 520 a 800 bloques de radio: un centro de rascacielos, zona de oficinas y pisos, calles comerciales, barrios de casas, un sector industrial y una autopista elevada con tramos caídos.
+- **Metrópolis.** De 520 a 800 bloques de radio: un centro con varios rascacielos de más de 130 bloques, zona de oficinas y pisos, calles comerciales, barrios de casas, un sector industrial y una autopista elevada con tramos caídos.
 - **Pueblos.** De 120 a 220 bloques de radio, con casas, tiendas y edificios bajos. No tienen metro ni rascacielos.
 - **Calles llanas.** La ciudad sigue el relieve general, no cada loma. Las pocas cuestas suben con medias losas y las curvas mantienen el ancho.
 - **Cerca de 40 tipos de edificio y lugar** propios, con interiores amueblados: oficinas, pisos, hoteles, tiendas, casas, hospital, comisaría, escuela, iglesia, biblioteca, cine, centro comercial, fábricas, gasolineras, moteles, granjas... Unos enteros, otros quemados, cortados, inclinados o caídos.
@@ -16,8 +16,13 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Carreteras entre ciudades** con puentes y túneles donde hacen falta, coches abandonados, controles militares, gasolineras, moteles y aviones estrellados.
 - **Tendido eléctrico** junto a carreteras y vías, con torres oxidadas, partidas o caídas.
 - **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
+- **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
+- **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
+- **Minas a cielo abierto** en las afueras de los pueblos, con vetas a la vista.
+- **Refugios secretos** en laderas apartadas.
+- **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
-- **Vehículos de Create Aeronautics** ya ensamblados, si están sus mods ([más abajo](#vehículos)).
+- **Vehículos de Create Aeronautics** ya ensamblados y con alguna avería, si están sus mods ([más abajo](#vehículos)).
 - **Naturaleza** que invade calles, fachadas y azoteas según el bioma.
 - **Loot en barriles** con 31 tablas distintas según el lugar, y spawners de zombies.
 
@@ -74,7 +79,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | Opción | Normal | Rango | Qué hace |
 | --- | --- | --- | --- |
 | **`[ciudades]`** | | | |
-| `separacion` | 2800 | 1200 – 12000 | Bloques entre ciudades vecinas, de media |
+| `separacion` | 4200 | 1200 – 12000 | Bloques entre ciudades vecinas, de media |
 | `probabilidad` | 0.9 | 0 – 1 | Probabilidad de ciudad en cada zona con terreno apto |
 | `metropolis` | 0.6 | 0 – 1 | Qué parte de las ciudades intenta ser metrópolis; el resto son pueblos |
 | `metropolis_radio_min` | 520 | 300 – 1000 | Radio mínimo de las metrópolis, con los suburbios |
@@ -89,6 +94,14 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `nucleares_probabilidad` | 0.45 | 0 – 1 | Parte de las metrópolis que buscan sitio para una central nuclear. Sin un llano cerca no hay central |
 | `radiacion` | true | | Efectos de las zonas contaminadas |
 | `torres_probabilidad` | 0.75 | 0 – 1 | Probabilidad de torre en cada zona con terreno apto. 0 = ninguna |
+| `casas_separacion` | 900 | 300 – 12000 | Bloques entre casas de campo, de media |
+| `casas_probabilidad` | 0.8 | 0 – 1 | Probabilidad de casa de campo en cada zona con terreno apto |
+| `trenes_perdidos_separacion` | 1500 | 600 – 12000 | Bloques entre trenes abandonados en el campo, de media |
+| `trenes_perdidos_probabilidad` | 0.7 | 0 – 1 | Probabilidad de tren abandonado en cada zona con terreno apto |
+| `represas_probabilidad` | 1.0 | 0 – 1 | Probabilidad de represa en cada zona con un río donde quepa |
+| `minas_probabilidad` | 0.8 | 0 – 1 | Parte de los pueblos que buscan sitio para una mina |
+| `refugios_separacion` | 3600 | 1000 – 20000 | Bloques entre refugios secretos, de media |
+| `refugios_probabilidad` | 0.7 | 0 – 1 | Probabilidad de refugio en cada zona con una ladera apta |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
@@ -96,9 +109,9 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `loot` | 1.0 | 0 – 3 | Cantidad de barriles con loot. Por encima de 1 solo hay más en los edificios importados |
 | `spawners` | 1.0 | 0 – 3 | Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia |
 | `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
-| `vehiculos_proporcion` | 0.8 | 0 – 1 | Parte de los coches de la calle que son utilizables |
+| `vehiculos_proporcion` | 0.22 | 0 – 1 | Parte de los coches de la calle que son utilizables |
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
-| `vagabundos` | 7 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
+| `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
 
 En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `alcantarillas` y `laboratorios`), con el formato `"mod:mob*peso"`. Los mobs de mods ausentes se ignoran.
 
@@ -115,6 +128,11 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:towns` | Busca el pueblo más cercano |
 | `/locate fallencities:metropolis` | Busca la metrópolis más cercana |
 | `/locate fallencities:towers` | Busca la torre de comunicación más cercana, lejos de las ciudades |
+| `/locate fallencities:farms` | Busca la casa de campo más cercana |
+| `/locate fallencities:mines` | Busca la mina a cielo abierto más cercana |
+| `/locate fallencities:dams` | Busca la represa más cercana |
+| `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
+| `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
 
 La respuesta dice el nombre, las coordenadas y a cuántos bloques está. Al pulsar las coordenadas verdes se escribe el `/tp` en el chat, y tú decides si viajas. Se llega al primer cruce de la avenida principal.
 
@@ -143,11 +161,11 @@ La primera convierte los edificios de DeceasedCraft; la segunda recorta los de u
 
 ## Vehículos
 
-Unos 8 de cada 10 coches de la calle son vehículos de Create Aeronautics listos para usar (`vehiculos_proporcion`), con pintura variada, poco combustible y loot en sus barriles. Donde no cabe ninguno queda un coche de adorno.
+Unos 22 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Llevan pintura variada, poco combustible, loot en sus barriles y casi siempre una avería fácil de arreglar; los demás son restos de adorno.
 
 Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 
-Salen de los esquemas `.nbt` de `config/fallencities/vehicles/`. Esa carpeta empieza vacía, porque el mod no incluye ninguno, y solo hace falta en el servidor. Los mods de los vehículos sí van en el servidor y en los clientes:
+Vienen dentro del mod. Para añadir otros o cambiar uno, pon su esquema `.nbt` en `config/fallencities/vehicles/` del servidor: si el nombre coincide, manda el tuyo. Los mods de los vehículos van en el servidor y en los clientes:
 
 - **Create Aeronautics** (incluye Simulated y Offroad) y **Sable**. Con las versiones probadas (1.3.3 y 2.0.7) hacen falta NeoForge 21.1.247 y Create 6.0.10, o posteriores.
 - Los que use cada esquema, por ejemplo Create: Copycats+, Create: Connected o Drive By Wire.
@@ -179,14 +197,14 @@ Los cambios se leen al reiniciar el juego o el servidor. Un vehículo solo apare
 
 ## Trenes
 
-El metro y la estación de tren pueden usar esquemas `.nbt` de Create. El mod no incluye ninguno: sin ellos, los vagones y la estación son los propios.
+El metro, la estación y los trenes abandonados usan modelos de Create que vienen dentro del mod. Para añadir otros o cambiarlos, pon sus esquemas `.nbt` en el servidor; si el nombre coincide, manda el tuyo.
 
 | Carpeta | Qué va |
 | --- | --- |
 | `config/fallencities/trains/` | Un tren por archivo |
 | `config/fallencities/stations/` | La estación de cuatro andenes, con el nombre `unloading_depo.nbt` |
 
-Solo hacen falta en el servidor. Los mods de sus bloques van en el servidor y en los clientes; están en [MODS.md](MODS.md#trenes-y-estación).
+Los mods de sus bloques van en el servidor y en los clientes; están en [MODS.md](MODS.md#trenes-y-estación).
 
 Con **Railways Untold** instalado, la vía de la estación llega entera hasta el campo y el mod intenta unirla a su red. **Infinite Railways** añade trenes que la recorren. Es experimental: aún no se ha confirmado que lleguen a la estación. Sin ellos, la vía se pierde a lo lejos.
 
