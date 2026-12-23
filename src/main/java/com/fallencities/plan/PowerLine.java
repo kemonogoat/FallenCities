@@ -96,7 +96,7 @@ public final class PowerLine {
      * @param x,z   puntos del recorrido, a un bloque más o menos uno de otro
      * @param y     altura de la calzada o de la vía en cada punto, en bloques
      * @param side  1 o -1: a qué lado va (izquierda o derecha según se avanza)
-     * @param extra bloques de más entre el recorrido y los apoyos (0 basta para una calzada de medio ancho 5)
+     * @param extra bloques de más entre el recorrido y los apoyos (0 basta para una vía de medio ancho 5; una carretera pide 2)
      * @param place suelo y obstáculos
      * @param seed  semilla propia de la línea
      */
@@ -186,7 +186,7 @@ public final class PowerLine {
                 double w = Math.abs(place.ground(px + (alongX ? k * h : 0), pz + (alongX ? 0 : k * h), i) - g) + r.d(0, 3);
                 boolean ok = true;
                 for (int c = 8; c <= h + 7 && ok; c += 8) ok = place.free(px + (alongX ? k * c : 0), pz + (alongX ? 0 : k * c), m.pad, i);
-                for (int c = 4; c <= h && ok && !solo; c += 4) for (int j = Math.max(0, i - 60); j < Math.min(x.length, i + 60) && ok; j += 2) ok = Math.hypot(x[j] - px - (alongX ? k * c : 0), z[j] - pz - (alongX ? 0 : k * c)) > (m == Model.LATTICE ? 13 : m.off - 1);
+                for (int c = 4; c <= h && ok && !solo; c += 4) for (int j = Math.max(0, i - 60); j < Math.min(x.length, i + 60) && ok; j += 2) ok = Math.hypot(x[j] - px - (alongX ? k * c : 0), z[j] - pz - (alongX ? 0 : k * c)) > (m == Model.LATTICE ? 13 : m.off - 1) + extra;
                 if (ok && w < best) { best = w; d = k; }
             }
             if (d == 0 || best > h * .7) st = State.UP; else if (alongX) fx = d; else fz = d;
@@ -207,7 +207,7 @@ public final class PowerLine {
             Rand o = r.fork(k);
             if (up && on && u < 1.12 - rot * .75) {
                 Wire w = new Wire(p[0], p[1], p[2], q[0], q[1], q[2], sag * (1 + (k & 1) * .12), 0);
-                if (clear(w, t, x, z, y, ia, ib)) wires.add(w);
+                if (clear(w, t, x, z, y, ia, ib, 6.5 + extra)) wires.add(w);
                 continue;
             }
             for (int e = 0; e < 2; e++) {
@@ -222,13 +222,13 @@ public final class PowerLine {
     }
 
     /** Ni roza el terreno ni cruza la calzada o un puente a poca altura. */
-    private static boolean clear(Wire w, Terrain t, float[] x, float[] z, double[] y, int ia, int ib) {
+    private static boolean clear(Wire w, Terrain t, float[] x, float[] z, double[] y, int ia, int ib, double wide) {
         for (int k = 1; k < 10; k++) { double f = k / 10.0; if (t.at(w.x0 + (w.x1 - w.x0) * f, w.z0 + (w.z1 - w.z0) * f) + 3 > w.y(f)) return false; }
         if (y == null) return true;
         double dx = w.x1 - w.x0, dz = w.z1 - w.z0, q = dx * dx + dz * dz;
         for (int i = ia; i <= ib; i += 2) {
             double f = ((x[i] - w.x0) * dx + (z[i] - w.z0) * dz) / q;
-            if (f < 0 || f > 1 || Math.hypot(w.x0 + dx * f - x[i], w.z0 + dz * f - z[i]) > 6.5) continue;
+            if (f < 0 || f > 1 || Math.hypot(w.x0 + dx * f - x[i], w.z0 + dz * f - z[i]) > wide) continue;
             double h = w.y(f) - y[i];
             if (h < 7 && h > -4) return false;
         }
@@ -271,7 +271,7 @@ public final class PowerLine {
             @Override public boolean free(int x, int z, int m, int i) {
                 if (r.city.dist(x, z) < 1.04 || t.near(x, z) < t.sea - 1) return false;
                 if (r.h.f(x, z) - m < Terminal.DEPTH + 44) return false;
-                for (Road q : roads) for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 9 && Math.abs(q.z[k] - z) < m + 9) return false;
+                for (Road q : roads) for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 11 && Math.abs(q.z[k] - z) < m + 11) return false;
                 return true;
             }
         }, Rand.hash(r.seed, 0x7E1D, 1));
@@ -282,11 +282,11 @@ public final class PowerLine {
         Terrain t = w.t;
         double[] y = new double[r.n];
         for (int i = 0; i < r.n; i++) y[i] = r.h2[i] / 2.0;
-        return along(t, r.x, r.z, y, Rand.at(r.seed, 3, 7) < .5 ? 1 : -1, 0, new Place() {
+        return along(t, r.x, r.z, y, Rand.at(r.seed, 3, 7) < .5 ? 1 : -1, 2, new Place() {
             @Override public double ground(double x, double z, int i) {
                 double g = t.at(x, z) + a.shift((int) x, (int) z) + b.shift((int) x, (int) z);
                 if (r.mode[i] != City.ROAD) return g;
-                double s = Math.max(0, Math.hypot(x - r.x[i], z - r.z[i]) - 5) * .8;
+                double s = Math.max(0, Math.hypot(x - r.x[i], z - r.z[i]) - Road.HW) * .8;
                 return Math.max(y[i] - s, Math.min(y[i] + s, g)); // talud de la calzada
             }
 

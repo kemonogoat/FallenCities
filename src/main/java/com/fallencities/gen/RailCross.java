@@ -65,10 +65,10 @@ public final class RailCross {
         return diff > 0 ? Math.min(h2, 2 * (t - UNDER) + ramp) : Math.max(h2, 2 * (t + OVER) - ramp);
     }
 
-    private static int lateral(Cols c, int k) { return c.kind[k] == Cols.ROAD || c.kind[k] == Cols.LANE ? Math.abs((c.aux[k] & 255) - 64) : 6; }
+    private static int lateral(Cols c, int k) { return c.kind[k] == Cols.ROAD || c.kind[k] == Cols.LANE ? Math.abs((c.aux[k] & 255) - 64) : 8; }
 
     /** Altura libre de la bóveda sobre la calzada según lo lejos que se esté del centro. */
-    private static int crown(int lat, int y, int t) { return Math.min(t - 3, y + 7) - (lat <= 2 ? 0 : lat <= 4 ? 1 : 2); }
+    private static int crown(int lat, int y, int t) { return Math.min(t - 3, y + 7) - (lat <= 3 ? 0 : lat <= 6 ? 1 : 2); }
 
     private static boolean column(W w, Cols c, int k, int x, int z, List<int[]> rails, long seed) {
         double[] r = near(x, z, rails);
@@ -121,7 +121,7 @@ public final class RailCross {
         int t = (int) r[1], h2 = grade(c.h2[side], r[0], t), y = Math.floorDiv(h2, 2), was = Math.floorDiv(c.h2[side], 2), diff = t - 1 - was;
         if (diff > 40 || diff < -14 || Math.abs(diff) <= 3) return false;
         boolean deck = r[0] <= DECK + .3, any = false;
-        int up = diff > 0 ? deck ? t - 2 : crown(6, y, t) + 2 : y + 1;
+        int up = diff > 0 ? deck ? t - 2 : crown(8, y, t) + 2 : y + 1;
         for (int q = y - 2; q <= up; q++) {
             BlockState s = w.get(x, q, z);
             if (rail(s) || s.hasBlockEntity()) continue;

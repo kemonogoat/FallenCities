@@ -282,7 +282,7 @@ public final class Grid {
                 Convoy c = w.convoyNear(x, z);
                 if (c != null && Math.abs(c.v(x, z)) < 14 + m && c.u(x, z) > c.from - 8 - m && c.u(x, z) < c.to + 8 + m) return false;
                 for (Road q : roads) {
-                    for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 9 && Math.abs(q.z[k] - z) < m + 9) return false;
+                    for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 11 && Math.abs(q.z[k] - z) < m + 11) return false;
                     for (Lot o : q.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
                 }
                 return true;

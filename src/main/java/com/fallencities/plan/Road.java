@@ -14,7 +14,9 @@ import net.minecraft.core.Direction;
 
 /** Carretera entre dos ciudades: busca el paso más suave, con puentes y túneles solo donde hacen falta. */
 public final class Road {
-    public static final int MARGIN = 420, HW = 4;
+    public static final int MARGIN = 420;
+    /** Del eje al arcén, que mide un bloque: la calzada tiene 13. */
+    public static final int HW = 7;
     private static final int G = 32;
     public final long seed;
     public int n;
@@ -233,9 +235,9 @@ public final class Road {
             long own = r.next();
             com.fallencities.Vehicles.Spec sp = len == 6 && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, ns, ns ? 7 : 20, ns ? 20 : 7) : null;
             double at = r.d(), nx = -tz / Math.hypot(tx, tz), nz = tx / Math.hypot(tx, tz);
-            if (sp != null && put(sp.type(), i, nx, nz, qr.d(-2.5, 2.5), ns ? sp.w() : sp.d(), ns ? sp.d() : sp.w(), ns, d, own)) continue; // si no cabe, queda el de adorno
+            if (sp != null && put(sp.type(), i, nx, nz, qr.d(-4.5, 4.5), ns ? sp.w() : sp.d(), ns ? sp.d() : sp.w(), ns, d, own)) continue; // si no cabe, queda el de adorno
             if (ty.equals("barricade")) d = ns ? Direction.NORTH : Direction.EAST;
-            put(ty, i, nx, nz, ty.equals("roadsign") ? at < .5 ? -5 : 5 : ty.equals("barricade") ? 0 : at * 5 - 2.5, wd, len, ns, d, own);
+            put(ty, i, nx, nz, ty.equals("roadsign") ? at < .5 ? -HW : HW : ty.equals("barricade") ? 0 : at * 9 - 4.5, wd, len, ns, d, own);
         }
     }
 
@@ -260,7 +262,7 @@ public final class Road {
     /** Punto del recorrido, cerca de i, sobre el que cae la columna; -1 si queda fuera de la carretera. */
     private int over(int px, int pz, int i) {
         int b = -1;
-        double best = 5.4 * 5.4;
+        double best = 7.4 * 7.4;
         for (int k = Math.max(0, i - 24); k <= Math.min(n - 1, i + 24); k++) { double q = (px - x[k]) * (px - x[k]) + (pz - z[k]) * (pz - z[k]); if (q < best) { best = q; b = k; } }
         return b;
     }
@@ -271,11 +273,11 @@ public final class Road {
         int side = r.pick(-1, 1);
         for (int k = 0; k < 2; k++, side = -side) {
             int lx = ns ? d : w, lz = ns ? w : d;
-            for (int gap = 6; gap <= 16; gap += 5) {
+            for (int gap = 8; gap <= 18; gap += 5) {
                 int x0 = ns ? (int) (side > 0 ? x[i] + gap : x[i] - gap - lx) : (int) x[i] - lx / 2, z0 = ns ? (int) z[i] - lz / 2 : (int) (side > 0 ? z[i] + gap : z[i] - gap - lz);
                 int x1 = x0 + lx - 1, z1 = z0 + lz - 1;
                 boolean hit = false;
-                for (int q = Math.max(0, i - 90); q < Math.min(n, i + 90) && !hit; q++) hit = x[q] > x0 - 6 && x[q] < x1 + 6 && z[q] > z0 - 6 && z[q] < z1 + 6;
+                for (int q = Math.max(0, i - 90); q < Math.min(n, i + 90) && !hit; q++) hit = x[q] > x0 - 8 && x[q] < x1 + 8 && z[q] > z0 - 8 && z[q] < z1 + 8;
                 if (hit) continue;
                 double lo = 999, hi = -999, sum = 0;
                 for (int p = 0; p <= 2; p++) for (int q = 0; q <= 2; q++) { double g = t.at(x0 + lx * p / 2.0, z0 + lz * q / 2.0); lo = Math.min(lo, g); hi = Math.max(hi, g); sum += g; }
@@ -315,10 +317,10 @@ public final class Road {
         Arrays.fill(best, 1e9);
         for (int s : b) for (int i = s; i < Math.min(n, s + 4); i++) {
             int px = Math.round(x[i]), pz = Math.round(z[i]);
-            int end = Math.min(i, n - 1 - i), rad = end < TAPER ? 11 : 7;
+            int end = Math.min(i, n - 1 - i), rad = end < TAPER ? 13 : 9;
             if (px < c.x0 - rad || pz < c.z0 - rad || px >= c.x0 + Cols.N + rad || pz >= c.z0 + Cols.N + rad) continue;
-            // calzada de 9 y arcén de 1 a cada lado; al salir de la ciudad, la calzada y las aceras de la avenida menguan poco a poco
-            double wide = end < 5 ? 8.49 : end < 10 ? 7.49 : end < 14 ? 6.49 : HALF, lane = end < 8 ? 5.5 : 4.5;
+            // calzada de 13 y arcén de 1 a cada lado; al salir de la ciudad, la calzada y las aceras de la avenida menguan poco a poco
+            double wide = end < 5 ? 10.49 : end < 10 ? 9.49 : end < 14 ? 8.49 : HALF, lane = end < 8 ? 7.5 : 6.5;
             int i0 = Math.max(0, i - 2), i1 = Math.min(n - 1, i + 2);
             double tx = x[i1] - x[i0], tz = z[i1] - z[i0], l = Math.hypot(tx, tz);
             tx /= l; tz /= l;
@@ -332,20 +334,20 @@ public final class Road {
                 // medido de través: el ancho no cambia en las curvas
                 if (Math.abs(lat) > wide && !open || d >= best[k] || Math.abs(fwd) > 1.2 || c.kind[k] != Cols.NONE && c.ref[k] != this) continue;
                 best[k] = d;
-                int o = (int) Math.round(lat), aux = 5 << 8 | quality[i] << 20, edge = end < 8 ? 5 : 4;
+                int o = (int) Math.round(lat), aux = HW << 8 | quality[i] << 20, edge = end < 8 ? 7 : 6;
                 double main = Math.max(Math.abs(tx), Math.abs(tz));
                 o = City.trace(lat, o, 0, main);
                 if (o == 0) aux |= CENTER;
                 if (Math.abs(Math.abs(lat) - edge) < .5 * main) aux |= EDGE;
                 boolean walk = end < TAPER && Math.abs(lat) > lane && !open;
-                o = Math.max(-5, Math.min(5, o));
-                if (end < TAPER && !walk) o = Math.max(-4, Math.min(4, o));
+                o = Math.max(-HW, Math.min(HW, o));
+                if (end < TAPER && !walk) o = Math.max(1 - HW, Math.min(HW - 1, o));
                 c.set(p, q, walk ? Cols.WALK : mode[i] == City.BRIDGE ? Cols.BRIDGE : mode[i] == City.TUNNEL ? Cols.TUNNEL : Cols.ROAD, height(i, fwd, 1 - lat * turn[i]), (o + 64) | aux, i, this);
             }
         }
     }
 
-    private static final double HALF = 5.49;
+    private static final double HALF = HW + .49;
     /** Marcas de aux: por aquí pasan la línea central y la del borde. */
     public static final int CENTER = 1 << 17, EDGE = 1 << 18;
 
