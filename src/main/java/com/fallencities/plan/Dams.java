@@ -180,7 +180,7 @@ public final class Dams {
 
     /** ¿Ninguna carretera le pasa por encima? Puede planear las cercanas. */
     private boolean clear(Site d) {
-        for (Road o : w.roadsNear(d.x, d.z, REACH)) {
+        for (Road o : w.mainRoads(d.x, d.z, REACH)) {
             for (int i = 0; i < o.n; i += 4) if (d.near((int) o.x[i], (int) o.z[i], 10)) return false;
             for (Lot l : o.lots) if (d.near((l.x0 + l.x1) / 2, (l.z0 + l.z1) / 2, 34)) return false;
         }
