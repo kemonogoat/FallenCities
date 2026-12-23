@@ -52,7 +52,7 @@ public final class Nuclear {
     public static double[] zone(Part p) {
         double x = p.x + p.w / 2., z = p.z + p.d / 2.;
         return switch (p.kind) {
-            case REACTOR -> (p.state & 1) == 1 ? new double[]{x, 0, z, 34, 15} : new double[]{x, -2, z, 15, 7};
+            case REACTOR -> (p.state & 1) == 1 ? new double[]{x, 0, z, 34, 15} : new double[]{x, 0, z, 16, 9.5};
             case POOL -> new double[]{x, -4, z, 11, 6};
             case DRUMS -> new double[]{x, 0, z, 9, 0};
             default -> null;
