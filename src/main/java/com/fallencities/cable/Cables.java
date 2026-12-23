@@ -169,6 +169,13 @@ public final class Cables {
         PacketDistributor.sendToPlayersNear(l, null, v.x, v.y, v.z, 192, new Snap(c.getBlockPos(), pack(k), (float) t, free));
     }
 
+    /** Quita los cables de un conector sin soltar nada, porque se va a retirar con su torre. */
+    public static void forget(ServerLevel l, BlockPos p) {
+        if (!(l.getBlockEntity(p) instanceof ConnectorEntity c)) return;
+        for (Link k : List.copyOf(c.links)) { ConnectorEntity o = other(l, c, k); if (o != null && o.links.removeIf(k.back()::same)) o.sync(); }
+        c.links.clear();
+    }
+
     /* ---------- conectores cargados ---------- */
 
     private static final Map<Level, Set<ConnectorEntity>> LIVE = new WeakHashMap<>();

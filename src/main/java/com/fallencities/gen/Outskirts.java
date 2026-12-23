@@ -41,7 +41,7 @@ final class Outskirts {
     }
 
     /** Lienzo sobre el terreno de este chunk. Mide el suelo al crearse: hay que hacerlo antes de dibujar nada encima. */
-    static final class Land implements Pen {
+    static class Land implements Pen {
         final W w;
         final int[] top = new int[256];
 
