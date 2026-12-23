@@ -314,12 +314,14 @@ final class World {
                 int top = 0, hole = 0; for (int y = 1; y < m.h(); y++) for (int b = 1; b <= 2; b++) if (l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).is(net.minecraft.world.level.block.Blocks.LADDER)) { if (y != top + 1) hole++; top = y; if (!l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).canSurvive(l, new BlockPos(m.x(), m.g() + y, m.z() - b))) hole += 100; break; }
                 System.out.println("DEV escalera hasta " + top + " de " + m.h() + ", cortes " + hole);
             }
-            case "tendido" -> { // tendido salida MODELO ESTADO [k] : apoyo k de ese modelo y estado junto a una carretera cercana
+            case "tendido" -> { // tendido salida MODELO ESTADO [k] [via] : apoyo k de ese modelo y estado junto a una carretera cercana o a la vía de la última estación
                 int k = a.length > 4 ? Integer.parseInt(a[4]) : 0; Map<String, Integer> n = new TreeMap<>(); PowerLine.Support f = null; PowerLine line = null;
                 Set<Road> rs = new LinkedHashSet<>();
                 for (int gx = -1; gx <= 0; gx++) for (int gz = -1; gz <= 0; gz++) { Site o = p.siteAt(gx, gz); if (o != null) rs.addAll(p.roadsNear(o.cx() + o.R() + 200, o.cz(), 0)); }
-                for (Road r : rs) for (PowerLine.Support o : r.power.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r.power; } }
-                System.out.println("DEV tendido " + rs.size() + " carreteras " + n);
+                List<PowerLine> ls = new ArrayList<>();
+                if (a.length > 5) ls.add(rail.power); else for (Road r : rs) ls.add(r.power);
+                for (PowerLine r : ls) if (r != null) for (PowerLine.Support o : r.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r; } }
+                System.out.println("DEV tendido " + ls.size() + " lineas " + n);
                 if (f == null) return;
                 System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size());
                 C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "5"});
