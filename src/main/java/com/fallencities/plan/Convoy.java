@@ -93,6 +93,9 @@ public final class Convoy {
         return new Convoy(x, z, g, alongX, Math.max(-half, a - r.i(4, 14)), Math.min(half, a + len + r.i(4, 14)), seed, pose(r, k, a, side));
     }
 
+    /** ¿Lejos de toda ciudad, estación nuestra y su vía? Para dejar un tren muerto en plena vía ajena sin tapar el enlace con la red. */
+    public static boolean apart(WorldPlan w, int x, int z) { return com.fallencities.Struct.LOST_TRAIN.on() && !w.inCity(x, z, 200) && !w.railBlocks(x, z, 300); }
+
     /** De 1 a 6 vagones, casi siempre del mismo modelo. Los que tienen cabina, en las puntas y mirando hacia fuera. */
     private static List<Models.Car> cars(Rand r) {
         List<Models.Car> all = new ArrayList<>(Models.cars().values());

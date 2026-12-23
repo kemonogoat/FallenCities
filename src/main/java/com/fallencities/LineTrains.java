@@ -181,8 +181,13 @@ final class LineTrains {
         }
         if (best == null) return null;
         Vec3 v = best.getPosition(out[0]);
-        for (Train t : Create.RAILWAYS.trains.values()) for (Carriage c : t.carriages) if (c.getLeadingPoint().edge != null && t.graph != null && c.getLeadingPoint().getPosition(t.graph).distanceTo(v) < 320) return null;
-        return best;
+        return anyNear(v, 320) ? null : best;
+    }
+
+    /** ¿Hay algún tren montado a menos de d? */
+    static boolean anyNear(Vec3 v, double d) {
+        for (Train t : Create.RAILWAYS.trains.values()) for (Carriage c : t.carriages) if (c.getLeadingPoint().edge != null && t.graph != null && c.getLeadingPoint().getPosition(t.graph).distanceTo(v) < d) return true;
+        return false;
     }
 
     /* ---------- conducción ---------- */

@@ -184,6 +184,9 @@ public class DevHook {
     /** Lo hecho junto a la vía de otros mods. */
     public static void lines(net.minecraft.server.level.ServerLevel l) { System.out.println("DEV lineas: " + Lines.state(l)); for (String s : Lines.LOG) System.out.println("DEV   " + s); }
 
+    /** Más o menos trenes varados en la vía ajena que se genere desde ahora. */
+    public static void stray(double p) { Lines.stray = p; }
+
     public static java.util.List<String> done() { return Lines.LOG; }
 
     /** Cuánto ha costado buscar y unir la vía, y si ya está unida. */

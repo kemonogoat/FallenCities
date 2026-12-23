@@ -243,7 +243,7 @@ public final class Rail {
         while (Terminal.BAYS[k] != Terminal.MAIN) k++;
         Rand r = new Rand(seed ^ 0x7E1);
         r.i(3); // lo mismo que RailGen.trains, para que dé el mismo tren
-        return com.fallencities.Models.train(r.fork(k + 1), 62, true);
+        return com.fallencities.Models.train(r.fork(k + 1), 62, true, 2, com.fallencities.Models.MOST);
     }
 
     public Direction out() { return Direction.fromDelta(h.dx(), 0, h.dz()); }
