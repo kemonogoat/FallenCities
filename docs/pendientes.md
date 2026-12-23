@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar. Sale de las notas del proyecto y de la lectura del código de la 2.0.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar. Sale de las notas del proyecto y de la lectura del código. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -15,7 +15,10 @@ Lo que falta por probar y por mejorar. Sale de las notas del proyecto y de la le
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
 | Media | Juego completo con todos los mods del pack | En el equipo de desarrollo no hay memoria suficiente. Se probó sin los de contenido pesado |
 | Media | Shaders | Sobre todo vehículos y tren en marcha |
-| Baja | Rendimiento de generación de la 2.0 | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
+| Alta | Unión de la estación con la red de Infinite Railways | La red reconoce la parada, pero en las pruebas cortas aún no había trazado ninguna línea hasta ella. Esperar a que termine los ramales y mirar `enlace` |
+| Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
+| Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
+| Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
 
 ## Fallos y límites conocidos
 

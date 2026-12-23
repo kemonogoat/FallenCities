@@ -136,6 +136,16 @@ public final class Vox {
         return o;
     }
 
+    /** Copia con n capas más por arriba. */
+    Vox taller(int n) {
+        Vox o = new Vox(sx, sy + n, sz, g);
+        for (int k = 1; k < pal.size(); k++) o.id(pal.get(k));
+        System.arraycopy(a, 0, o.a, 0, a.length);
+        o.tags.putAll(tags);
+        o.ents.addAll(ents);
+        return o;
+    }
+
     private int rx(Rotation r, int x, int z) {
         return switch (r) { case CLOCKWISE_90 -> sz - 1 - z; case CLOCKWISE_180 -> sx - 1 - x; default -> z; };
     }

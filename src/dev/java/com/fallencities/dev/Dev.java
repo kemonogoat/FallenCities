@@ -28,7 +28,8 @@ public class Dev {
     /** Una orden por tick; "wait n" deja pasar n ticks. */
     @SubscribeEvent
     static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
-        if (q == null || --wait > 0) return;
+        com.fallencities.DevHook.drive();
+        if (q == null || com.fallencities.DevHook.busy() || --wait > 0) return;
         if (q.isEmpty()) { System.out.println("DEV FIN"); Runtime.getRuntime().halt(0); }
         String l = q.remove(0).trim();
         if (l.isEmpty() || l.startsWith("#")) return;

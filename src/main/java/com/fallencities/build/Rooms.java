@@ -128,7 +128,7 @@ public final class Rooms {
         for (int i = 0; i < n; i++) {
             int x = r.i(x0, x1), z = r.i(z0, z1);
             if (!free(x, y, z) || doorAt(x, y, z)) continue;
-            v.set(x, y, z, r.pick("cobblestone_slab", "stone_button[face=floor]", "light_gray_carpet", "cobweb", "white_carpet", "brown_carpet", "dead_bush", "gravel",
+            v.set(x, y, z, r.pick("cobblestone_slab", "stone_button[face=floor]", "light_gray_carpet", "cobweb", "white_carpet", "brown_carpet", "gray_carpet", "gravel",
                     wood + "_trapdoor[half=bottom]", "red_carpet", wood + "_pressure_plate"));
         }
     }
@@ -297,7 +297,7 @@ public final class Rooms {
             case "lobby" -> {
                 if (free(cx, y, cz + 1)) for (int x = cx - 2; x <= cx + 2; x++) if (free(x, y, cz + 1)) { v.set(x, y, cz + 1, r.pick("polished_andesite", "smooth_quartz")); if (x == cx) v.set(x, y + 1, cz + 1, "another_furniture:service_bell|bell"); }
                 along(x0, z0, x1, z1, y, false, 3, (x, yy, z, f) -> sofa(x, yy, z, f));
-                along(x0, z0, x1, z1, y, false, 3, (x, yy, z, f) -> { v.set(x, yy, z, "composter"); if (v.empty(x, yy + 1, z)) v.set(x, yy + 1, z, r.pick("azalea", "dead_bush", "fern")); });
+                along(x0, z0, x1, z1, y, false, 3, (x, yy, z, f) -> { v.set(x, yy, z, "composter"); if (v.empty(x, yy + 1, z)) v.set(x, yy + 1, z, r.pick("azalea_leaves[persistent=true]", "flowering_azalea_leaves[persistent=true]", "oak_leaves[persistent=true]")); });
                 along(x0, z0, x1, z1, y, false, 1, (x, yy, z, f) -> loot(x, yy, z, "office"));
                 if (A > 90) hall(x0 + 2, z0 + 3, x1 - 2, z1 - 2, y, h);
             }

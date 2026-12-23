@@ -1,1 +1,1 @@
-{"required":true,"minVersion":"0.8","package":"com.fallencities.mixin","compatibilityLevel":"JAVA_21","mixins":["ChunkGeneratorMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"minVersion":"0.8","package":"com.fallencities.mixin","compatibilityLevel":"JAVA_21","mixins":["ChunkGeneratorMixin", "StructurePlacementMixin"],"injectors":{"defaultRequire":1}}

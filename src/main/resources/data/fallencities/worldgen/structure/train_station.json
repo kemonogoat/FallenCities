@@ -1,0 +1,8 @@
+{
+  "type": "fallencities:marker",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "width": 24,
+  "height": 6
+}

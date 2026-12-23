@@ -2,6 +2,7 @@ package com.fallencities;
 
 import com.fallencities.build.Mobs;
 import com.fallencities.plan.City;
+import com.fallencities.plan.Mast;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Rand;
 import java.util.concurrent.CompletableFuture;
@@ -47,16 +48,26 @@ public final class Events {
     private static long n;
 
     @SubscribeEvent
-    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); Vehicles.clear(); }
+    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); RailLink.clear(); Vehicles.clear(); Models.clear(); }
+
+    /** Otro mod va a preguntar por las estaciones en cuanto entre alguien: que ya estén situadas. */
+    @SubscribeEvent
+    static void started(net.neoforged.neoforge.event.server.ServerStartedEvent e) {
+        ServerLevel l = e.getServer().overworld();
+        WorldPlan plan = com.fallencities.plan.Rail.LIVE ? WorldPlan.of(l) : null;
+        if (plan != null) plan.warm(l.getSharedSpawnPos().getX(), l.getSharedSpawnPos().getZ(), 5);
+    }
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post e) {
         ServerLevel l = e.getServer().overworld();
         if (++n % 10 == 5) Vehicles.tick(l);
+        RailLink.work(l);
         if (n % 20 != 0 || l.players().isEmpty()) return;
         WorldPlan plan = WorldPlan.of(l);
         if (plan == null) return;
         if (n % 40 == 0) Trains.tick(l, plan);
+        if (com.fallencities.plan.Rail.LIVE && FCConfig.TRAINS.get()) RailLink.tick(l, plan);
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
             City c = plan.cityReady(p.getBlockX(), p.getBlockZ(), 0);
@@ -117,24 +128,36 @@ public final class Events {
     static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("locate").requires(s -> s.hasPermission(2))
                 .then(Commands.literal(FallenCities.ID + ":towns").executes(c -> locate(c.getSource(), WorldPlan.Kind.TOWN)))
-                .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS))));
+                .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS)))
+                .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource()))));
     }
 
-    /** Buscar y planear la ciudad puede llevar segundos: se hace aparte y se contesta desde el hilo del servidor. */
+    /** Lo encontrado: nombre, dónde aparece quien viaja y hacia dónde mira. */
+    private record Found(Component name, BlockPos to, int yaw) {}
+
     private static int locate(CommandSourceStack s, WorldPlan.Kind kind) {
+        return search(s, "", (p, at) -> { City k = p.cityAt(p.nearest(at.getX(), at.getZ(), 7, kind)); return k == null ? null : new Found(Component.literal(k.name), k.arrival(), -90); }); // mirando a la ciudad
+    }
+
+    private static int towers(CommandSourceStack s) {
+        return search(s, "_tower", (p, at) -> { Mast m = p.nearestMast(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.tower"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
+    }
+
+    /** Buscar puede llevar segundos: se hace aparte y se contesta desde el hilo del servidor. key = final de los textos de búsqueda. */
+    private static int search(CommandSourceStack s, String key, java.util.function.BiFunction<WorldPlan, BlockPos, Found> find) {
         ServerLevel l = s.getServer().overworld();
         WorldPlan p = s.getLevel() == l ? WorldPlan.of(l) : null;
-        if (p == null) { s.sendFailure(Component.translatable("fallencities.none")); return 0; }
+        if (p == null) { s.sendFailure(Component.translatable("fallencities.none" + key)); return 0; }
         BlockPos at = BlockPos.containing(s.getPosition());
-        s.sendSuccess(() -> Component.translatable("fallencities.searching").withStyle(ChatFormatting.GRAY), false);
-        CompletableFuture.supplyAsync(() -> p.cityAt(p.nearest(at.getX(), at.getZ(), 7, kind)), Util.backgroundExecutor()).whenCompleteAsync((k, x) -> {
-            if (x != null) FallenCities.LOG.warn("[FallenCities] falló la búsqueda de ciudades", x);
-            if (k == null) { s.sendFailure(Component.translatable("fallencities.none")); return; }
-            BlockPos to = k.arrival();
+        s.sendSuccess(() -> Component.translatable("fallencities.searching" + key).withStyle(ChatFormatting.GRAY), false);
+        CompletableFuture.supplyAsync(() -> find.apply(p, at), Util.backgroundExecutor()).whenCompleteAsync((k, x) -> {
+            if (x != null) FallenCities.LOG.warn("[FallenCities] falló la búsqueda", x);
+            if (k == null) { s.sendFailure(Component.translatable("fallencities.none" + key)); return; }
+            BlockPos to = k.to;
             // adelanta el destino por si se acepta el viaje; caduca solo
             l.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(to), 3, to);
             Component where = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", to.getX(), to.getY(), to.getZ())).withStyle(st -> st.withColor(ChatFormatting.GREEN)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + to.getX() + " " + to.getY() + " " + to.getZ() + " -90 0")) // mirando a la ciudad
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + to.getX() + " " + to.getY() + " " + to.getZ() + " " + k.yaw + " 0"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip"))));
             s.sendSuccess(() -> Component.translatable("fallencities.found", k.name, where, (int) Math.hypot(to.getX() - at.getX(), to.getZ() - at.getZ())), false);
         }, s.getServer());

@@ -83,14 +83,30 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `map salida x z lado paso` | Plano de calles y parcelas |
 | `wmap salida lado` | Relieve, ciudades y carreteras de una zona grande |
 | `gen x z radio` | Genera chunks reales. Da tiempos, memoria y estructuras coladas en la ciudad |
+| `apoyo [detalle]` | Recorre lo generado con `gen` (y con las órdenes que generan) y cuenta, en calles y carreteras, bloques sobre una losa baja, bloques en el aire, muros y rejas mal unidos y escalones de bloque entero. En las parcelas separa edificios propios y de paquetes. Con cualquier argumento da ejemplos con coordenadas. Debe quedar cerca de cero |
+| `olvida` | Suelta los chunks generados: la siguiente vista o cuenta empieza de nuevo |
+| `codo salida k`, `cuesta salida k` | Genera y dibuja la calle en curva número `k`, o la calle número `k` por desnivel |
+| `objeto salida tipo k` | El objeto número `k` de ese tipo (`lamp`, `busstop`, `tree`…) desde el centro, a la altura de los ojos |
+| `columnas [n]` | Tiempo de procesador por chunk de consultar el plano (`WorldPlan.cols`) |
+| `curva salida k` | Curva número `k` de las carreteras de la ciudad, de más cerrada a más abierta, con su radio |
 | `shot salida x y z yaw pitch [fov]` | Vista de lo generado. `~N` en `y` cuenta desde la calle |
 | `zone salida distrito k [altura]` | Genera y dibuja una manzana: `CORE`, `CITY`, `SHOP`, `HOME`, `IND`, o `EDGE` para las más alejadas |
 | `lot salida tipo` | Genera y dibuja la primera parcela de ese tipo |
-| `metro salida línea estación` | Tres vistas de una estación |
+| `metro lista`, `metro plano salida lado paso` | Líneas, estaciones, bocas y curvas de la ciudad; las líneas sobre el plano de calles |
+| `metro est salida k [abcde]`, `metro boca salida k [j]`, `metro bocas salida [estilos]` | Vistas de una estación, de una boca y de una boca de cada estilo |
+| `metro roto salida`, `metro tunel salida tramo u`, `metro curva salida k` | Vistas del derrumbe junto a una estación, de un punto del túnel y de una curva |
+| `metro todas [s]` | Monta las estaciones de las metrópolis cercanas y comprueba el recorrido y los huecos hacia la tierra |
+| `metro baja desde hasta` | Baja andando de la acera al andén por todas las bocas en el mundo generado: 4 de ancho, 3 de alto, macizo bajo los peldaños, nada flotando ni sobre la calzada |
+| `metro fuerza k`, `metro monta k`, `metro viaja`, `metro donde` | Prueba el tren k: carga sus chunks, lo monta, lo manda a la otra estación y dice dónde va. Con un `wait` entre cada una |
 | `sewer salida` | Alcantarilla del centro |
 | `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
+| `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`), qué pisos se alcanzan a pie desde la entrada y cuántos cables quedan sin unión |
+| `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`), recuento de todos y cables sin unión |
+| `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
+| `libres [n]` | Apoyos de carretera y torres que pisan una estación de tren o su vía, en `n` celdas a la redonda. Tiene que dar 0 |
+| `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
 | `at x y z` | Bloque en esa posición |
 
@@ -101,6 +117,13 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `loot` | Tira cada tabla 200 veces: media de objetos y los que no son vanilla |
 | `mobs` | Crea uno de cada mob configurado y dice cuáles faltan |
 | `fmetro línea`, `train línea` | Mantiene cargada la primera estación; monta su tren y explica el fallo si lo hay. Entre ambas hace falta un `wait` |
+| `terminal [k]` | Va a la estación de superficie `k`, de cerca a lejos del origen, y dice su altura y su vía |
+| `rmap salida f lado paso`, `rgen f radio`, `rforce f0 f1 radio` | `map`, `gen` y `force` en coordenadas de esa estación |
+| `rshot salida f alto q giro cabeceo` | Vista desde ella. Giro 0 mira hacia fuera. Las curvas se marcan con raíles |
+| `rtrain`, `drive ticks sentido`, `trains` | Monta su tren, conduce todos los trenes (1 o -1) y dice dónde están |
+| `vias` | Coloca, monta y conduce cada modelo de tren en el metro. Una línea `TREN` por modelo |
+| `player x z [y]`, `rplayer f alto`, `cmd orden` | Pone un jugador de mentira y ejecuta una orden en su nombre |
+| `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
