@@ -326,7 +326,7 @@ final class MetroPlan {
 
     /** Edificios únicos de la ciudad, que no se quitan para abrir una boca. */
     private static boolean keep(String t) {
-        if (t.equals("metro")) return true;
+        if (t.equals("metro") || City.OWN.contains(t)) return true;
         if (t.equals("crater") || t.equals("camp")) return false;
         for (Pool.Special s : Pool.get().civic) if (s.c().type().equals(t)) return true;
         return false;
@@ -385,8 +385,9 @@ final class MetroPlan {
             }
             int H = Metro.HALF + 6;
             boolean f = g == from.leg, t = g == to.leg;
-            if (f && t) m.keep(Math.min(from.u, to.u) - H, Math.max(from.u, to.u) + H);
-            else if (f || t) { int u = (f ? from : to).u; boolean up = (q.legs.indexOf(f ? to.leg : from.leg) > q.legs.indexOf(g)) == g.d > 0; if (up) m.keep(u - H, g.b); else m.keep(g.a, u + H); } // sigue por la curva
+            // el tren para con la cabeza al principio del andén y lo que no cabe asoma por el túnel, hacia u creciente
+            if (f && t) m.keep(Math.min(from.u, to.u) - H, tail(g, Math.max(from.u, to.u)));
+            else if (f || t) { int u = (f ? from : to).u; boolean up = (q.legs.indexOf(f ? to.leg : from.leg) > q.legs.indexOf(g)) == g.d > 0; if (up) m.keep(u - H, g.b); else m.keep(g.a, tail(g, u)); } // sigue por la curva
             if (m.intact(m.first())) for (int u = m.first() - 3 >> 4; u <= m.last() + 3 >> 4; u++) for (int o = -4; o <= 4; o += 8) rails.add(g.x ? new long[]{u, g.line + o >> 4} : new long[]{g.line + o >> 4, u});
             m.rails = rails;
             mine.add(m);
@@ -401,6 +402,13 @@ final class MetroPlan {
             for (int[] p : o.rails) if (s.add(Memo.key(p[0] >> 4, p[1] >> 4))) rails.add(new long[]{p[0] >> 4, p[1] >> 4});
             for (Bend.Arc p : o.arcs) for (int x = Math.min(p.x1(), p.x2()) >> 4; x <= Math.max(p.x1(), p.x2()) >> 4; x++) for (int z = Math.min(p.z1(), p.z2()) >> 4; z <= Math.max(p.z1(), p.z2()) >> 4; z++) if (s.add(Memo.key(x, z))) rails.add(new long[]{x, z});
         }
+    }
+
+    /** Hasta dónde sigue intacta la vía pasada la última estación en servicio: lo que ocupa el tren más largo, sin llegar a la siguiente. */
+    private static int tail(Leg g, int u) {
+        int e = Math.min(u + 100, g.b - 3);
+        for (Stop s : g.stops) if (s.u > u) e = Math.min(e, s.u - Metro.HALF - 6);
+        return Math.max(u + Metro.HALF + 6, e);
     }
 
     private String center;

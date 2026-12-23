@@ -7,7 +7,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Qué se construye en cada distrito: edificios propios y, si hay paquetes locales, también los importados. */
+/** Qué se construye en cada distrito: los edificios importados, cada uno una vez por ciudad mientras queden, y los propios como relleno. */
 final class Pool {
     enum Zone { CORE, CITY, SHOP, HOME, IND, ARMY }
 
@@ -19,6 +19,8 @@ final class Pool {
 
     private static volatile Pool cur;
     private final Map<Zone, List<Choice>> zones = new EnumMap<>(Zone.class);
+    /** Importados de cada distrito y, por si se acaban, los de distritos parecidos. */
+    private final Map<Zone, List<Choice>> packs = new EnumMap<>(Zone.class), spare = new EnumMap<>(Zone.class);
     private final Map<Zone, List<Choice>> parks = new EnumMap<>(Zone.class);
     final List<Special> big = new ArrayList<>(), civic = new ArrayList<>();
     final List<Choice> wild = new ArrayList<>();
@@ -47,20 +49,14 @@ final class Pool {
             };
             zones.put(z, new ArrayList<>(own));
         }
-        // parte de lo propio frente a lo importado en cada distrito
-        double[] share = {.2, .26, .5, .34, .42, .5};
-        for (Zone z : Zone.values()) {
-            List<Choice> l = new ArrayList<>();
-            double sum = 0;
-            for (Pack.Item it : Pack.items().values()) {
-                double k = it.use(z.name().toLowerCase(java.util.Locale.ROOT));
-                if (k <= 0 || it.width() > 48 || it.depth() > 48) continue;
-                l.add(of(it, k)); sum += k;
+        for (Pack.Item it : Pack.items().values()) {
+            if (it.width() > 48 || it.depth() > 48) continue;
+            for (Zone z : Zone.values()) {
+                double k = it.use(z.name().toLowerCase(java.util.Locale.ROOT)), n = 0;
+                for (Zone q : near(z)) n = Math.max(n, it.use(q.name().toLowerCase(java.util.Locale.ROOT)));
+                if (k > 0) packs.computeIfAbsent(z, q -> new ArrayList<>()).add(of(it, k));
+                else if (n > 0 && (z != Zone.HOME || it.h() <= 24)) spare.computeIfAbsent(z, q -> new ArrayList<>()).add(of(it, n));
             }
-            if (l.isEmpty()) continue;
-            double mine = zones.get(z).stream().mapToDouble(Choice::weight).sum(), f = sum * share[z.ordinal()] / (1 - share[z.ordinal()]) / mine;
-            for (Choice c : zones.get(z)) l.add(new Choice(c.type, c.w, c.d, c.weight * f, c.f0, c.f1, 0, 0));
-            zones.put(z, l);
         }
         for (Pack.Item it : Pack.items().values()) {
             boolean large = it.width() > 48 || it.depth() > 48;
@@ -92,15 +88,63 @@ final class Pool {
 
     private static Choice of(Pack.Item it, double k) { return new Choice("pack:" + it.name(), it.width(), it.depth(), k, 1, 1, it.g(), it.h()); }
 
-    /** Elige uno que quepa; los usados hace poco casi no salen. null si nada cabe. */
-    Choice pick(Zone z, Rand r, java.util.function.Predicate<Choice> fits, java.util.Collection<String> recent) {
-        List<Choice> l = zones.get(z), ok = new ArrayList<>();
+    private static Zone[] near(Zone z) {
+        return switch (z) {
+            case CORE -> new Zone[]{Zone.CITY};
+            case CITY -> new Zone[]{Zone.CORE, Zone.SHOP};
+            case SHOP -> new Zone[]{Zone.CITY, Zone.HOME};
+            case HOME -> new Zone[]{Zone.SHOP};
+            default -> new Zone[0];
+        };
+    }
+
+    /** Dónde se ha puesto ya cada edificio importado de una ciudad. */
+    static final class Used {
+        private final Map<String, List<int[]>> at = new java.util.HashMap<>();
+
+        void add(String type, int x, int z) { if (type.startsWith("pack:")) at.computeIfAbsent(base(type), k -> new ArrayList<>(2)).add(new int[]{x, z}); }
+
+        boolean has(String type) { return at.containsKey(base(type)); }
+
+        /** Distancia a la copia más cercana. */
+        double far(String type, int x, int z) {
+            double d = 1e9;
+            for (int[] p : at.getOrDefault(base(type), List.of())) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z));
+            return d;
+        }
+    }
+
+    /** Una copia más cerca que esto deja paso a un edificio propio, que al menos no sale igual dos veces. */
+    private static final double APART = 260;
+
+    /**
+     * Elige uno que quepa en un hueco de `room` bloques de calle. Primero los importados que falten por salir, luego los de
+     * distritos parecidos y, si no queda ninguno, el que tenga su copia más lejos. Los propios son relleno. null si nada cabe.
+     */
+    Choice pick(Zone z, Rand r, java.util.function.Predicate<Choice> fits, Used used, int x, int zz, int room) {
+        List<Choice> all = new ArrayList<>();
+        if (!r.chance(z == Zone.IND || z == Zone.ARMY ? .2 : .07)) for (var m : List.of(packs, spare)) {
+            List<Choice> ok = new ArrayList<>();
+            for (Choice c : m.getOrDefault(z, List.of())) if (fits.test(c)) { all.add(c); if (!used.has(c.type)) ok.add(c); }
+            if (!ok.isEmpty()) return weighed(ok, r, room);
+        }
+        Choice best = null;
+        double far = APART;
+        for (Choice c : all) { double d = used.far(c.type, x, zz); if (d > far) { far = d; best = c; } }
+        if (best != null) return best;
+        List<Choice> own = new ArrayList<>();
+        for (Choice c : zones.get(z)) if (fits.test(c)) own.add(c);
+        return own.isEmpty() ? null : weighed(own, r, room);
+    }
+
+    /** Al azar según su peso; los que dejarían al lado un solar inservible salen menos. */
+    private static Choice weighed(List<Choice> l, Rand r, int room) {
         double sum = 0;
         double[] w = new double[l.size()];
-        for (Choice c : l) if (fits.test(c)) { w[ok.size()] = c.weight * (recent.contains(base(c.type)) ? .03 : 1); sum += w[ok.size()]; ok.add(c); }
+        for (int i = 0; i < w.length; i++) { int rest = room - l.get(i).w; sum += w[i] = l.get(i).weight * (rest > 4 && rest < 16 ? .25 : 1); }
         double q = r.d() * sum;
-        for (int i = 0; i < ok.size(); i++) if ((q -= w[i]) < 0) return ok.get(i);
-        return ok.isEmpty() ? null : ok.get(ok.size() - 1);
+        for (int i = 0; i < w.length; i++) if ((q -= w[i]) < 0) return l.get(i);
+        return l.get(w.length - 1);
     }
 
     /** Las variantes de altura cuentan como el mismo edificio. */

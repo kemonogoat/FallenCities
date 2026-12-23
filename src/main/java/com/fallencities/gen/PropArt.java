@@ -27,6 +27,7 @@ final class PropArt {
             case "busstop" -> busstop(r);
             case "kiosk" -> kiosk(r);
             case "roadsign" -> roadsign(r);
+            case "statue" -> Buildings.ALL.contains("statue") ? Buildings.make("statue", p.w(), p.d(), 1, p.seed(), 0, th) : new Vox(p.w(), 1, p.d(), 0);
             default -> small(r, p.type());
         };
         boolean car = v.sx == 3 && v.sz >= 6;

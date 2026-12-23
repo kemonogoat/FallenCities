@@ -26,7 +26,7 @@ public final class Dams {
     public final int cell;
     private final Memo<Site> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), dams = new Memo<>(k -> { Site d = this.spots.get(k); return d != null && clear(d) ? d : null; });
 
-    Dams(WorldPlan w) { this.w = w; cell = w.spacing * 5 / 4; }
+    Dams(WorldPlan w) { this.w = w; cell = FCConfig.SPACING.get() * 5 / 4; }
 
     public enum Kind { WHOLE, CRACKED, BROKEN }
 
@@ -107,7 +107,7 @@ public final class Dams {
                 if (q != null && (b == null || q[0] > b[0])) b = q;
             }
             if (b == null) continue;
-            if (w.inCity((int) b[1], (int) b[2], 200) || w.railBlocks((int) b[1], (int) b[2], 90)) continue;
+            if (w.inCity((int) b[1], (int) b[2], 200) || w.railBlocks((int) b[1], (int) b[2], 90) || w.plants.near((int) b[1], (int) b[2], REACH + Plants.APRON)) continue;
             tried++;
             if (best == null || b[0] > best[0]) best = b;
         }

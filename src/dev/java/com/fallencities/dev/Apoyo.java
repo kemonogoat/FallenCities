@@ -58,7 +58,7 @@ final class Apoyo {
 
     private BlockState at(int x, int y, int z) { return l.getBlockState(m.set(x, y, z)); }
 
-    private static boolean street(byte k) { return k != 0 && k != Cols.LOT && k != Cols.GREEN && k != Cols.PLAZA; }
+    private static boolean street(byte k) { return k != 0 && k != Cols.LOT && k != Cols.GREEN && k != Cols.PLAZA && k != Cols.LAWN; }
 
     private static boolean drive(byte k) { return k == Cols.LANE || k == Cols.ROAD || k == Cols.BRIDGE || k == Cols.TUNNEL; }
 

@@ -15,15 +15,15 @@ final class Presa {
 
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         switch (a[1]) {
-            case "lista" -> { // presa lista n [celdas ya vistas]: represas en n celdas a la redonda, y tiempo de buscarlas
+            case "lista" -> { // presa lista n: represas en n celdas a la redonda, y tiempo de buscarlas
                 int n = Integer.parseInt(a[2]), c = 0, mega = 0; long t = System.nanoTime(), worst = 0; Map<String, Integer> k = new TreeMap<>();
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
                     long q = System.nanoTime(); Dams.Site o = p.dams.spotAt(i, j); worst = Math.max(worst, System.nanoTime() - q);
                     if (o == null) continue;
                     c++; k.merge(o.s.kind() + (o.s.arch() ? " boveda" : " gravedad"), 1, Integer::sum);
-                    System.out.println("DEV presa " + i + "," + j + " en " + o.x + " " + o.z + " alto " + (o.s.crown() - o.s.sea()) + " largo " + (o.s.la() + o.s.ra()) + " foso " + 2 * o.s.apron() + " fondo " + (o.s.sea() - o.s.floor()) + " " + o.s.kind() + (o.s.arch() ? " boveda" : " gravedad") + " " + o.up + (p.dams.at(i, j) == null ? " (la pisa una carretera)" : ""));
+                    System.out.println("DEV presa " + i + "," + j + " en " + o.x + " " + o.z + " alto " + (o.s.crown() - o.s.sea()) + " largo " + (o.s.la() + o.s.ra()) + " foso " + 2 * o.s.apron() + " fondo " + (o.s.sea() - o.s.floor()) + " " + o.s.kind() + (o.s.arch() ? " boveda" : " gravedad") + " " + o.up );
                 }
-                System.out.printf(Locale.ROOT, "DEV presas %d en %d celdas %s, %.0f ms (con carreteras y ciudades), peor celda %.0f ms%n", c, 4 * n * n, k, (System.nanoTime() - t) / 1e6, worst / 1e6);
+                System.out.printf(Locale.ROOT, "DEV presas %d en %d celdas %s, %.0f ms de buscar, peor celda %.0f ms%n", c, 4 * n * n, k, (System.nanoTime() - t) / 1e6, worst / 1e6);
                 int m = n * p.dams.cell / p.spacing;
                 for (int i = -m; i < m; i++) for (int j = -m; j < m; j++) { Site o = p.siteAt(i, j); if (o != null && o.mega()) mega++; }
                 System.out.println("DEV metropolis en la misma zona: " + mega);

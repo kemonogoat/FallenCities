@@ -50,7 +50,22 @@ public final class Grid {
     private final List<Source> sources = new ArrayList<>();
     private final ConcurrentHashMap<Long, Line> lines = new ConcurrentHashMap<>();
 
-    Grid(WorldPlan w, Source... s) { this.w = w; sources.addAll(List.of(s)); }
+    Grid(WorldPlan w) { this.w = w; sources.add(w.dams::outs); sources.add(this::nuclear); }
+
+    private final ConcurrentHashMap<Long, Out> atoms = new ConcurrentHashMap<>();
+
+    /** Centrales nucleares: los cables salen de los aisladores del pórtico, tres bloques por debajo de su viga. */
+    private List<Out> nuclear(int x, int z, int m) {
+        List<Out> l = new ArrayList<>(2);
+        int s = w.spacing, q = m + s; // una central puede salirse de la celda de su ciudad
+        for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
+            Plants.Plant p = w.plants.spotAt(i, j);
+            if (p == null || Math.abs(p.x() - x) > m || Math.abs(p.z() - z) > m) continue;
+            int a = i, b = j;
+            l.add(atoms.computeIfAbsent(Memo.key(i, j), k -> Out.of(p.outlet.pos().below(3), p.outlet.dir(), 12, Rand.hash(p.seed, 0x6D, 2), () -> w.plants.at(a, b) != null)));
+        }
+        return l;
+    }
 
     /** Subestación al final de la línea, junto a la ciudad. */
     public final class Station {
@@ -226,7 +241,7 @@ public final class Grid {
     private static final int[][] STEPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 1}, {2, -1}, {-2, 1}, {-2, -1}, {1, 2}, {1, -2}, {-1, 2}, {-1, -2}};
 
     private boolean blocked(Line l, int x, int z) {
-        if (w.railBlocks(x, z, 40)) return true;
+        if (w.railBlocks(x, z, 40) || w.plants.near(x, z, 20)) return true;
         if (Math.hypot(x - l.out.x, z - l.out.z) > 130 && w.dams.near(x, z, 30) != null) return true;
         return w.inCity(x, z, 40) && (l.to == null || Math.hypot(x - l.to.cx(), z - l.to.cz()) > l.to.R() * 1.12 + 40);
     }
@@ -259,6 +274,13 @@ public final class Grid {
                 if (city != null && city.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
                 if (l.to != null && Math.hypot(x - l.to.cx(), z - l.to.cz()) < l.to.R() * 1.2 + 60 ? false : w.inCity(x, z, 16)) return false;
                 if (w.dams.near(x, z, m + 2) != null || w.railBlocks(x, z, m)) return false;
+                if (w.plants.near(x, z, m + 2)) return false;
+                Plants.Plant a = w.plants.touching(x >> 4, z >> 4);
+                if (a != null && a.lane(x, z) < m + 6) return false;
+                Mast k0 = w.mastNear(x, z);
+                if (k0 != null && Math.hypot(x - k0.x(), z - k0.z()) < 44 + m) return false;
+                Convoy c = w.convoyNear(x, z);
+                if (c != null && Math.abs(c.v(x, z)) < 14 + m && c.u(x, z) > c.from - 8 - m && c.u(x, z) < c.to + 8 + m) return false;
                 for (Road q : roads) {
                     for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 9 && Math.abs(q.z[k] - z) < m + 9) return false;
                     for (Lot o : q.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
@@ -277,9 +299,9 @@ public final class Grid {
         double[][] to = null;
         String end = l.to == null ? "sin ciudad" : "sin sitio para la subestación";
         if (join != null) {
-            int[][] q = PowerLine.slots(join.model(), join.h());
-            to = new double[Math.min(3, q.length)][];
-            for (int k = 0; k < to.length; k++) to[k] = join.at(q[q.length > 3 ? 2 * k : k]);
+            int[][] q = PowerLine.taps(join.model(), join.h());
+            to = new double[q.length][];
+            for (int k = 0; k < to.length; k++) to[k] = join.at(q[k]);
             cut = Math.max(24, cut - 20);
             end = "unida a una carretera en " + join.x() + " " + join.z();
         } else if (city != null) for (int i = n - 1; i > Math.max(60, n - 400) && st == null; i -= 6) for (int side = -1; side <= 1 && st == null; side++) {

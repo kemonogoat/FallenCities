@@ -2,18 +2,22 @@ package com.fallencities.build;
 
 import com.fallencities.FCConfig;
 import com.fallencities.FallenCities;
+import com.fallencities.Incluido;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.zip.ZipFile;
+import java.util.zip.Inflater;
+import java.util.zip.InflaterInputStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,15 +28,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * Edificios de paquetes locales (config/fallencities/packs/*.zip), hechos con las herramientas de tools/pack.
- * El mod funciona sin ellos; si están, se mezclan con los propios.
+ * Edificios importados, hechos con las herramientas de tools/pack: los zips de dentro del jar (/incluido/packs) y los de
+ * config/fallencities/packs, que mandan si se llaman igual. El mod funciona sin ellos; si están, casi todo sale de aquí.
  */
 public final class Pack {
     /** w = ancho y d = fondo tal como están guardados; g = capas de sótano; front = lado de la entrada; use = peso por distrito. */
-    public record Item(String name, int w, int d, int h, int g, Direction front, Map<String, Double> use, Path zip) {
+    public record Item(String name, int w, int d, int h, int g, Direction front, Map<String, Double> use, Zip zip) {
         /** Ancho visto desde la calle. */
         public int width() { return front.getAxis() == Direction.Axis.Z ? w : d; }
 
@@ -53,27 +56,51 @@ public final class Pack {
         synchronized (Pack.class) {
             if (items != null) return items;
             m = new TreeMap<>();
-            Path dir = FMLPaths.CONFIGDIR.get().resolve("fallencities/packs");
-            try {
-                Files.createDirectories(dir);
-                List<Path> l;
-                try (var s = Files.list(dir)) { l = s.filter(p -> p.toString().endsWith(".zip")).sorted().toList(); }
-                for (Path p : l) read(p, m);
-            } catch (Exception e) { FallenCities.LOG.error("[FallenCities] no se pudo leer {}", dir, e); }
-            FallenCities.LOG.info("[FallenCities] {} edificios de paquetes locales", m.size());
+            try { Files.createDirectories(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("fallencities/packs")); } catch (java.io.IOException e) { FallenCities.LOG.warn("[FallenCities] no se pudo crear la carpeta de paquetes", e); }
+            for (Path p : Incluido.files("packs", ".zip").values()) read(p, m);
+            FallenCities.LOG.info("[FallenCities] {} edificios importados", m.size());
             return items = Collections.unmodifiableMap(m);
         }
     }
 
+    /** Zip en memoria, sin descomprimir: ocupa lo que en disco (unos 5 MB entre todos) y sirve igual dentro del jar. Cada edificio se descomprime al usarlo. */
+    record Zip(byte[] b, Map<String, int[]> at) {
+        static Zip open(byte[] b) {
+            var q = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            int e = b.length - 22;
+            while (q.getInt(e) != 0x06054b50) e--;
+            Map<String, int[]> m = new HashMap<>();
+            for (int n = q.getShort(e + 10) & 0xffff, p = q.getInt(e + 16); n > 0; n--) {
+                int len = q.getShort(p + 28) & 0xffff, o = q.getInt(p + 42);
+                m.put(new String(b, p + 46, len, StandardCharsets.UTF_8), new int[]{o + 30 + (q.getShort(o + 26) & 0xffff) + (q.getShort(o + 28) & 0xffff), q.getInt(p + 20), q.getShort(p + 10)});
+                p += 46 + len + (q.getShort(p + 30) & 0xffff) + (q.getShort(p + 32) & 0xffff);
+            }
+            return new Zip(b, m);
+        }
+
+        InputStream in(String name) throws java.io.IOException {
+            int[] a = at.get(name);
+            if (a == null) throw new java.io.FileNotFoundException(name);
+            InputStream s = new ByteArrayInputStream(b, a[0], a[1]);
+            if (a[2] == 0) return s;
+            Inflater f = new Inflater(true);
+            return new InflaterInputStream(s, f, 8192) {
+                @Override public void close() throws java.io.IOException { super.close(); f.end(); }
+            };
+        }
+    }
+
     private static void read(Path p, Map<String, Item> out) {
-        try (ZipFile z = new ZipFile(p.toFile()); var r = new InputStreamReader(z.getInputStream(z.getEntry("index.json")), StandardCharsets.UTF_8)) {
+        try {
+            Zip z = Zip.open(Files.readAllBytes(p));
+            var r = new InputStreamReader(z.in("index.json"), StandardCharsets.UTF_8);
             for (var e : JsonParser.parseReader(r).getAsJsonObject().getAsJsonArray("items")) {
                 JsonObject o = e.getAsJsonObject();
                 Map<String, Double> use = new HashMap<>();
                 for (var u : o.getAsJsonObject("use").entrySet()) use.put(u.getKey(), u.getValue().getAsDouble());
                 Direction f = switch (o.get("front").getAsString()) { case "E" -> Direction.EAST; case "S" -> Direction.SOUTH; case "W" -> Direction.WEST; default -> Direction.NORTH; };
                 String n = o.get("name").getAsString();
-                out.put(n, new Item(n, o.get("w").getAsInt(), o.get("d").getAsInt(), o.get("h").getAsInt(), o.get("g").getAsInt(), f, use, p));
+                out.put(n, new Item(n, o.get("w").getAsInt(), o.get("d").getAsInt(), o.get("h").getAsInt(), o.get("g").getAsInt(), f, use, z));
             }
         } catch (Exception e) { FallenCities.LOG.error("[FallenCities] paquete ilegible {}", p, e); }
     }
@@ -145,7 +172,7 @@ public final class Pack {
         Rand r = new Rand(seed);
         Vox v;
         Map<Integer, String> loot = new TreeMap<>();
-        try (ZipFile z = new ZipFile(it.zip.toFile()); DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(z.getInputStream(z.getEntry("b/" + name + ".bin")), 1 << 16))) {
+        try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(it.zip.in("b/" + name + ".bin"), 1 << 16))) {
             int sx = in.readUnsignedShort(), sy = in.readUnsignedShort(), sz = in.readUnsignedShort(), g = in.readUnsignedShort(), n = in.readUnsignedShort();
             boolean big = sx * sz > 48 * 48;
             v = new Vox(sx, sy + 6, sz, g);

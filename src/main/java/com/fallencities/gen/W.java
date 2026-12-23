@@ -28,7 +28,7 @@ final class W {
 
     void set(int x, int y, int z, BlockState s) {
         set(x, y, z, s, null);
-        if (joins(s) && y > min && y < max && in(x, z)) chunk.markPosForPostprocessing(new BlockPos(x, y, z)); // se une a sus vecinos al activarse el chunk
+        if (joins(s) && y > min && y < max && in(x, z) && !(chunk instanceof net.minecraft.world.level.chunk.LevelChunk)) chunk.markPosForPostprocessing(new BlockPos(x, y, z)); // se une a sus vecinos al activarse el chunk
     }
 
     void set(int x, int y, int z, String s) { set(x, y, z, B.s(s)); }
@@ -38,6 +38,7 @@ final class W {
     void set(int x, int y, int z, BlockState s, CompoundTag t) {
         if (y <= min || y >= max || !in(x, z)) return;
         p.set(x, y, z);
+        if (chunk instanceof net.minecraft.world.level.chunk.LevelChunk) { live(p, s, t); return; }
         BlockState old = chunk.setBlockState(p, s, false);
         if (old != null && old.hasBlockEntity()) chunk.removeBlockEntity(p);
         if (!s.hasBlockEntity() || t == null && !needs(s, p)) return;
@@ -45,6 +46,14 @@ final class W {
         if (t == null || !n.contains("id")) n.putString("id", "DUMMY");
         n.putInt("x", x); n.putInt("y", y); n.putInt("z", z);
         chunk.setBlockEntityNbt(n);
+    }
+
+    /** En un chunk ya activo hay que avisar a la luz y a los jugadores, sin mover a los vecinos. */
+    private void live(BlockPos p, BlockState s, CompoundTag t) {
+        if (joins(s)) { level.setBlock(p, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(s, level, p), net.minecraft.world.level.block.Block.UPDATE_CLIENTS); return; }
+        level.setBlock(p, s, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        var be = t == null ? null : level.getBlockEntity(p);
+        if (be != null) be.loadWithComponents(t, level.registryAccess());
     }
 
     /** Algunos bloques (vías rectas) solo llevan datos en ciertos estados. */
