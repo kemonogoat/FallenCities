@@ -20,6 +20,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -172,6 +173,7 @@ public final class CraterGen {
         double t = at[k];
         if (t >= 1) { // borde levantado: tierra y roca expulsadas encima de lo que hubiera
             int top = ground(x, z, y);
+            if (top < y && w.get(x, top, z).getBlock() instanceof SlabBlock) top--; // que no quede media altura de aire debajo
             for (int j = top + 1; j <= y; j++) w.set(x, j, z, LIP.at(seed, x, j, z));
             return;
         }
@@ -208,6 +210,7 @@ public final class CraterGen {
         int y = ground(x, z, Math.max(floor[k], s + 1));
         if (y > s + 9 || y < s - 3 || limit[k] - s > 14 && y != s && y != s + 1) return;
         BlockState b = w.get(x, y, z);
+        if (heap > 0 && b.getBlock() instanceof SlabBlock) w.set(x, y, z, RUBBLE.at(seed, x, y, z)); // que no quede media altura de aire debajo
         for (int j = 1; j <= heap; j++) { BlockState o = w.get(x, y + j, z); if (!o.isAir() && !o.canBeReplaced()) break; w.set(x, y + j, z, RUBBLE.at(seed, x, y + j, z)); }
         if (heap > 0) { if (heap > 2 && Rand.at(seed ^ 8, x, z) < .08 && w.get(x, y + heap + 1, z).isAir()) w.set(x, y + heap + 1, z, "createdeco:industrial_iron_support|iron_bars"); return; }
         if (b.is(BlockTags.DIRT) || b.is(BlockTags.SAND)) { w.set(x, y, z, Rand.at(seed ^ 9, x, z) < .7 ? "coarse_dirt" : "gravel"); if (w.get(x, y + 1, z).canBeReplaced()) w.set(x, y + 1, z, B.AIR); }

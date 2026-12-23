@@ -267,7 +267,7 @@ public final class Models {
             for (String k : List.copyOf(c.getAllKeys())) {
                 Tag v = c.get(k);
                 if (v instanceof CompoundTag m && m.contains("id", Tag.TAG_STRING) && (k.equals("Item") || k.equals("Consumed") || k.equals("consumedItem"))) {
-                    if (!known(m.getString("id"))) c.put(k, new CompoundTag()); // al romperlo no devuelve nada
+                    if (!known(m.getString("id")) || m.getString("id").equals("minecraft:air")) c.put(k, new CompoundTag()); // al romperlo no devuelve nada; el aire como objeto llena el registro de avisos
                 } else materials(v);
             }
         } else if (t instanceof ListTag l) for (Tag q : l) materials(q);

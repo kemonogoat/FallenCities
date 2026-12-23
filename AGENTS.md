@@ -63,6 +63,7 @@ semilla + terreno + configuración  →  plan/  →  gen/ + build/  →  chunk  
 | --- | --- | --- |
 | Un edificio | `build/`, `Buildings`, `plan/Pool` | [Un edificio](docs/desarrollo.md#un-edificio) |
 | Una sala, tienda, distrito u objeto de calle | `Rooms`, `Urban`, `Pool`, `PropArt` | [Un tipo de lugar](docs/desarrollo.md#un-tipo-de-lugar) |
+| Estadio, centro comercial, Torre Eiffel, cráter y estructuras grandes | `plan/Landmarks`, `plan/Crater` y su clase en `gen/` | [Una construcción fuera de la ciudad](docs/desarrollo.md#una-construcción-fuera-de-la-ciudad) |
 | Una construcción aislada en el campo | Una clase en `plan/`, otra en `gen/` y `WorldPlan` | [Una construcción fuera de la ciudad](docs/desarrollo.md#una-construcción-fuera-de-la-ciudad) |
 | El trazado de las ciudades | `plan/City`, `plan/Ways` | [Ciudad](docs/arquitectura.md#ciudad) |
 | Las carreteras | `plan/Road`, `plan/Levels` | [Carretera](docs/arquitectura.md#carretera) |

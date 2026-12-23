@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [2.3.0] - Sin publicar
+## [2.3.0] - 2026-12-23
 
 **Hay que empezar un mundo nuevo.** Las ciudades cambian de trazado y aparecen estructuras grandes entre ellas.
 
@@ -35,6 +35,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Torres, postes y pilares del teleférico sobre los raíles: si otro mod pasa su vía por debajo, se retiran enteros.
 - Lianas y hojas mal puestas en los trenes dañados.
 - Montones de piedra que cortaban los túneles del metro: los escombros quedan junto a la pared.
+- Cientos de avisos «invalid item» en el registro al montar trenes.
 
 ## [2.2.0] - 2026-12-23
 
