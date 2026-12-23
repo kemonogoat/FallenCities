@@ -153,6 +153,11 @@ public class Dev {
         if (k.equals("refugio")) return com.fallencities.build.Bunker.make(new com.fallencities.util.Rand(seed), new int[]{6, 26});
         if (k.startsWith("aero_")) return com.fallencities.build.Yard.piece(k.substring(5), seed, t);
         if (k.startsWith("mina")) return com.fallencities.build.Pit.piece(Integer.parseInt(k.substring(4)), new com.fallencities.util.Rand(seed));
+        if (k.startsWith("base_")) { // base_puerta, base_torre o base_<sector>; plantas 2 = bombardeado
+            String q = k.substring(5);
+            return q.equals("puerta") ? com.fallencities.build.Military.gate(seed, t) : q.equals("torre") ? com.fallencities.build.Military.tower(seed, t) : com.fallencities.build.Military.sector(com.fallencities.build.Military.Sector.valueOf(q), f == 2, seed, t);
+        }
+        if (k.equals("petrolera")) return com.fallencities.build.OilRig.make(seed, t);
         return Buildings.make(k, w, d, f, seed, decay, t);
     }
 
