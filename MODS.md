@@ -59,7 +59,7 @@ Opcionales. Aportan zombies especiales y botín.
 | [GeckoLib](https://modrinth.com/mod/geckolib) | 4.9.3 | Lo pide The Undead Revamped |
 | [TaCZ](https://modrinth.com/mod/timeless-and-classics-zero) | 1.2.0-hotfix2 | Armas y munición |
 
-## 4. Los nuestros
+## 4. Complementos de los mismos autores
 
 Opcionales.
 
@@ -81,5 +81,5 @@ Opcionales. **No van en el servidor:** con Sodium no arranca.
 ## Archivos del servidor
 
 - `config/fallencities/packs/` (edificios importados) y `config/fallencities/vehicles/` (vehículos): solo en el servidor y **antes de crear el mundo**.
-- No son nuestros: no se pueden publicar ni repartir sin permiso de sus autores.
+- Son de otros autores: no se pueden publicar ni repartir sin permiso de sus autores.
 - `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide cuántos coches de la calle son utilizables (0.22 de serie).

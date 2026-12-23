@@ -24,7 +24,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
 - **Vehículos de Create Aeronautics** ya ensamblados y con alguna avería, si están sus mods ([más abajo](#vehículos)).
 - **Naturaleza** que invade calles, fachadas y azoteas según el bioma.
-- **Loot en barriles** con 31 tablas distintas según el lugar, y spawners de zombies.
+- **Loot en barriles** con 42 tablas distintas según el lugar, y spawners de zombies.
 
 Dentro de las ciudades no aparecen aldeas ni otras estructuras.
 
@@ -233,7 +233,9 @@ Create Deco 2.1.3 no pide cargarse después de Create y a veces el juego se cier
 ./gradlew build
 ```
 
-El jar queda en `build/libs/`. Las tablas de loot se generan con `python3 tools/loot.py`.
+El jar queda en `build/libs/`. Un clon del repositorio no trae los trenes, vehículos ni edificios de otros autores: ver [modelos incluidos](docs/desarrollo.md#modelos-incluidos). Las tablas de loot se generan con `python3 tools/loot.py`.
+
+La documentación para modificar el mod empieza en [AGENTS.md](AGENTS.md).
 
 En `src/dev` hay un visor que dibuja edificios y ciudades a PNG sin abrir el juego (`tools/run.sh`). No entra en el jar.
 

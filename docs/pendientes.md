@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar. Sale de las notas del proyecto y de la lectura del código. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -9,12 +9,14 @@ Lo que falta por probar y por mejorar. Sale de las notas del proyecto y de la le
 | Prioridad | Qué | Cómo |
 | --- | --- | --- |
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
-| Alta | El servidor donde se va a jugar, con el pack completo | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
-| Alta | Rendimiento con `vehiculos_proporcion` en 0.8 | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
+| Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
+| Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
 | Media | Conducir los cinco vehículos cuyo nombre no empieza por `ats_` | Subir, girar, marcha atrás y repostar |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
-| Media | Juego completo con todos los mods del pack | En el equipo de desarrollo no hay memoria suficiente. Se probó sin los de contenido pesado |
-| Media | Shaders | Sobre todo vehículos y tren en marcha |
+| Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |
+| Media | Create Deco 2.2.0 con NeoForge 21.1.268 | Lo probado es Create Deco 2.1.3 con NeoForge 21.1.265. Comprobar el arranque y que `mixin/load` se aplica |
+| Media | Partida sin Steam 'n' Rails | Comprobar que los trenes con sus piezas se sustituyen o se descartan sin errores |
+| Media | Shaders con vehículos y trenes en marcha | Los cables ya están comprobados con Sodium e Iris |
 | Alta | Unión de la estación con la red de Infinite Railways | La red reconoce la parada, pero en las pruebas cortas aún no había trazado ninguna línea hasta ella. Esperar a que termine los ramales y mirar `enlace` |
 | Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
@@ -34,12 +36,16 @@ Lo que falta por probar y por mejorar. Sale de las notas del proyecto y de la le
 - **El ensamblado de vehículos depende de clases internas** de Simulated y Drive By Wire. Cada actualización de esos mods hay que probarla con las órdenes `aero`.
 - **No hay pruebas automáticas.** Los guiones de `src/dev` imprimen resultados, pero alguien tiene que leerlos. Un primer paso sería que `todo` y `walk` terminaran con error si algo falla.
 
+- **Autores sin identificar** en [CREDITOS.md](../CREDITOS.md), y casi todas las licencias sin confirmar.
+- **Los barriles del vestíbulo del metro** pueden quedar en la zona de paso. Se colocan en `MetroStation`: deberían ir contra la pared y lejos de las escaleras.
+
 ### Baja
 
+- **Imágenes de `docs/` anticuadas.** Las del barrio y del tren son de la 1.0.
 - **La versión se escribe en dos archivos.** Gradle podría rellenar la de `neoforge.mods.toml`.
 - **Contenido escrito que nunca sale:** los objetos `kiosk`, `bench` y `post` de `PropArt`, y la lista propia del distrito `ARMY`. Usarlo o borrarlo.
 - **Un tipo de edificio mal escrito** sale como solar en ruinas sin avisar. Convendría un aviso en el log.
-- **`tools/client.sh` necesita una biblioteca** que está en otro proyecto.
+- **`tools/client.sh` necesita una biblioteca** (`shim.so`) cuyo código no está en este repositorio ni es público. Sin ella, el juego se prueba con `runClient`.
 
 ## Ideas
 

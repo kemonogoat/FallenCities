@@ -104,7 +104,7 @@ def main(src, out):
     pk.close(); print('sin regla:', len(miss))
 
 def source(p, tmp):
-    """La carpeta con los datos de DCTweaks, saque lo que saque el usuario: ya extraída, el .jar o la instancia del modpack."""
+    """La carpeta con los datos de DCTweaks, venga como venga: ya extraída, el .jar o la instancia del modpack."""
     import zipfile
     if os.path.isdir(p):
         if os.path.isdir(os.path.join(p, 'data', 'deceasedcraft')): return p

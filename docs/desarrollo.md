@@ -6,8 +6,8 @@ Compilar, probar, ampliar y publicar. Conviene leer antes las [reglas de la arqu
 
 - **JDK 17** para lanzar Gradle. El 21 con el que se compila lo descarga Gradle solo.
 - **Python 3** para las tablas de loot y los paquetes. No usan bibliotecas externas.
-- Los scripts de `tools/` son para Linux. `tools/build.sh` espera el JDK 17 en `/usr/lib/jvm/java-17-openjdk`; si está en otro sitio, cambia esa línea en tu copia.
-- `run.sh` y `client.sh` usan el Java 21 que descarga Gradle, en `~/.gradle/jdks/eclipse_adoptium-21*`. Si ya tenías otro JDK 21, Gradle puede no descargarlo y los scripts no lo encontrarán.
+- Los scripts de `tools/` son para Linux. `tools/build.sh` espera el JDK 17 en `/usr/lib/jvm/java-17-openjdk`; si está en otro sitio, hay que cambiar esa línea.
+- `run.sh` y `client.sh` usan el Java 21 que descarga Gradle, en `~/.gradle/jdks/eclipse_adoptium-21*`. Si ya hay otro JDK 21 instalado, Gradle puede no descargarlo y los scripts no lo encontrarán.
 
 El servidor y el juego de desarrollo no incluyen los mods obligatorios. Hay que preparar dos carpetas:
 
@@ -15,6 +15,25 @@ El servidor y el juego de desarrollo no incluyen los mods obligatorios. Hay que 
 | --- | --- |
 | `run/mods/` | Los jars de Create, Create Deco y Another Furniture. El mod se carga desde las clases compiladas, sin copiar su jar |
 | `../devmods/` (junto al repositorio) | Jars de los que el visor saca las texturas. Puede estar vacía; `tools/run.sh` la crea si falta |
+
+### Modelos incluidos
+
+El jar lleva trenes, vehículos, una estación y edificios de otros autores. Salen de `incluido/`, una carpeta local que git ignora:
+
+| Carpeta | Contenido |
+| --- | --- |
+| `incluido/trains/` | Un `.nbt` por tren |
+| `incluido/stations/` | `unloading_depo.nbt` |
+| `incluido/vehicles/` | Un `.nbt` por vehículo y `vehicles.json` |
+| `incluido/packs/` | Un `.zip` por paquete de edificios |
+
+**Un clon nuevo no la trae.** Se recupera del jar publicado, desde la raíz del repositorio:
+
+```bash
+unzip FallenCities-1.21.1-<versión>.jar 'incluido/*' -d .
+```
+
+Sin ella el mod compila y funciona, pero solo usa sus propios edificios y vagones, y no aparecen vehículos. **No se debe publicar un jar compilado así.**
 
 ## Compilar
 
@@ -39,7 +58,7 @@ El guion es un texto con una orden por línea. Se ejecuta una por tick y, al aca
 
 - **La ruta del guion debe ser absoluta**, porque el script entra antes en la carpeta de ejecución. Las imágenes con ruta relativa se guardan en esa carpeta.
 - Sin carpeta se usa `run/`. La memoria normal es `1800m`.
-- El proceso se corta a los 110 segundos. Para pruebas largas: `T=600 tools/run.sh …`.
+- El proceso se corta a los 170 segundos. Para pruebas largas: `T=600 tools/run.sh …`.
 - `JOPT` añade opciones de Java, por ejemplo `JOPT="-Dfc.w=1600 -Dfc.h=900"`.
 - Los resultados salen por consola con el prefijo `DEV`. Un `DEV FALLO` no detiene el guion.
 
@@ -109,6 +128,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `metro perdidos salida [n]` | Trenes abandonados en los túneles y vistas de los `n` primeros |
 | `metro tren n`, `metro foto salida`, `metro ms` | Lleva un jugador de mentira a la estación cuyo tren tiene `n` vagones; vistas de ese tren; ms por tick |
 | `metro fuerza k`, `metro monta k`, `metro viaja`, `metro donde` | Prueba el tren k: carga sus chunks, lo monta, lo manda a la otra estación y dice dónde va. Con un `wait` entre cada una |
+| `metro anchos`, `metro falsas` | Bocas según el ancho de su escalera; bloques de curva de Create en el tramo intacto |
 | `sewer salida` | Alcantarilla del centro |
 | `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
@@ -125,6 +145,14 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `central [x z] [radio]` | Va a la más cercana, la genera entera y da tiempos |
 | `cshot salida x alto z giro cabeceo [fov]`, `cjugador x alto z`, `cefectos` | Vista, jugador de mentira y efectos, en el plano de la central (frente al norte) |
 | `pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ]` | Un edificio de la central suelto; no necesita mundo |
+| `presa lista n` | Represas en `n` celdas a la redonda y tiempo de buscarlas |
+| `presa ir i j`, `presa ir TIPO` | Elige una represa. Las órdenes siguientes actúan sobre ella |
+| `presa gen`, `presa vistas prefijo`, `presa sala prefijo` | La genera; vistas de fuera y de la central |
+| `presa ver salida u y v u y v [fov]` | Vista entre dos puntos en coordenadas de la represa |
+| `presa anda`, `presa agua` | Recorrido a pie; la segunda vez, `agua` dice qué agua ha cambiado (`presa nueva` olvida la primera) |
+| `presa linea [prefijo]`, `presa nuclear [prefijo]` | Línea de alta tensión de la represa o de la primera central nuclear |
+| `presa suelta prefijo TIPO bóveda apron alto semilla` | El volumen suelto, sin generar mundo |
+| `cruce salida k alto [terraplen\|puente]` | Pone una vía ajena atravesada sobre una carretera y dibuja el paso resultante |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
 | `at x y z` | Bloque en esa posición |
@@ -147,6 +175,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `perdido salida k [vagones]` | Tres vistas del tren abandonado número `k` con al menos esos vagones, y cuántos hay |
 | `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
 | `zombis` | Hostiles cerca del jugador de mentira y duración media del tick |
+| `rotulo` | Texto del cartel de la estación de superficie, que el visor no dibuja |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
@@ -173,7 +202,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 SHIM=/ruta/shim.so tools/client.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 ```
 
-- `SHIM` es una biblioteca que permite dibujar sin pantalla. **No está en este repositorio**: se compila de `handoff/probe/shim.c`, del proyecto QoL & Skills.
+- `SHIM` es una biblioteca que permite dibujar sin pantalla. **Su código no está en este repositorio ni es público.** Sin ella se puede usar `./gradlew runClient`, que abre una ventana normal.
 - `RD` es la distancia de dibujado (9) y `T` el límite de tiempo (200 segundos).
 - Borra `saves/prueba` de la carpeta de ejecución cada vez.
 
@@ -274,6 +303,25 @@ Añadir un tipo cambia el reparto en los mundos nuevos y corta las ciudades a me
   En los paquetes, el uso se llama igual que el distrito, en minúsculas.
 - **Objeto de calle**: un `case` en `PropArt.make`, su margen en `PropArt.pad` si sobresale y la colocación en `City.segment` o `Road.dress`.
 
+### Una construcción fuera de la ciudad
+
+`plan/Farms` y `gen/FarmGen` son el ejemplo más corto.
+
+1. **Plano**, en `plan/`: una clase con dos `Memo`, `spot` (elige el sitio) y otro que lo confirma con `clear`. El azar sale de la semilla del mundo y de la celda.
+2. **Prioridad**: decidir su puesto en el [orden entre estructuras](arquitectura.md#orden-entre-estructuras) y consultar solo a las superiores. Las inferiores deben pasar a evitarla.
+3. **`WorldPlan`**: un campo público para la clase nueva y, si no debe haber estructuras ajenas encima, una línea en `reserved`.
+4. **Dibujo**, en `gen/`: un método `run` que solo escriba con `W`, llamado desde `Outskirts.run`.
+5. **Edificios**, en `build/`, como `Vox` con el frente al norte. Terminan en `Finish.last`.
+6. **Opciones** en `FCConfig`: separación y probabilidad, donde 0 significa ninguna.
+7. **`/locate`** en `Events`, con sus textos en todos los archivos de `lang/`.
+8. **Prueba** en `src/dev`: contar cuántas salen, medir el tiempo por chunk y sacar vistas.
+
+### Una opción de configuración
+
+1. Añadirla en `FCConfig`, en su sección, con comentario, valor normal y rango.
+2. Documentarla en la tabla del [README](../README.md#configuración).
+3. Si cambia el valor normal de una opción existente, los archivos ya creados conservan el antiguo. `FCConfig.loaded` es el sitio para actualizarlos: solo si siguen con el valor normal anterior, y subiendo `revision`.
+
 ### Una tabla de loot
 
 **No edites los JSON a mano.** `tools/loot.py` borra y vuelve a crear `chests`, `tacz`, las etiquetas y los modificadores.
@@ -332,7 +380,7 @@ Añadir o quitar vehículos cambia el plano, así que conviene hacerlo antes de 
 
 | Origen | Herramienta |
 | --- | --- |
-| DeceasedCraft (DCTweaks extraído) | `python3 tools/pack/bake_dc.py <carpeta> <salida.zip>` |
+| DeceasedCraft: carpeta de la instancia, `DCTweaks*.jar` o su contenido extraído | `python3 tools/pack/bake_dc.py <origen> <salida.zip o carpeta de Minecraft>` |
 | Mapa de Bedrock | `python3 -I tools/pack/bake_bedrock.py <mapa/db> <lista.txt> <salida.zip>` |
 | Mapa de Java anterior a 1.18 | `mapa abre` y `mapa saca` |
 | Mapa de Java 1.18 o posterior, también más nuevo que 1.21.1 | `python -I tools/pack/bake_java.py laminas` y `saca` (numpy, scipy y pillow) |
@@ -381,10 +429,12 @@ Los bloques de otros mods se escriben con alternativas (`mod:bloque|minecraft:bl
 2. Actualiza `CHANGELOG.md`, y si hace falta `README.md` y `MODS.md` (opciones, órdenes, requisitos). Di si hay que empezar un mundo nuevo.
 3. Si tocaste `tools/loot.py`, ejecútalo y revisa los JSON.
 4. Pasa las pruebas de [otros mods](#probar-con-otros-mods).
-5. Compila y revisa el jar. Este filtro no debe mostrar nada:
+5. Compila con `incluido/` completa y revisa el jar:
 
    ```bash
-   unzip -l build/libs/FallenCities-1.21.1-<versión>.jar | grep -E '\.(nbt|zip)|fallencities/dev/'
+   J=build/libs/FallenCities-1.21.1-<versión>.jar
+   unzip -l "$J" | grep -E 'deceasedcraft|fallencities/dev/'   # no debe mostrar nada
+   unzip -l "$J" | grep -E 'incluido/.*\.(nbt|zip)'            # todo debe figurar en CREDITOS.md
    ```
 
 6. Revisa `git status`: que no entre nada de la sección siguiente ni falte ningún archivo.
@@ -396,17 +446,21 @@ Los bloques de otros mods se escriben con alternativas (`mod:bloque|minecraft:bl
    gh release create v<versión> build/libs/FallenCities-1.21.1-<versión>.jar --title "Fallen Cities <versión>" --notes-file <notas.md>
    ```
 
-8. Instálala en el servidor y en todos los clientes. Los paquetes y los esquemas solo van en el servidor.
+8. Instálala en el servidor y en todos los clientes. Los archivos añadidos en `config/fallencities/` solo van en el servidor.
 
-## Qué no se puede subir
+## Contenido de otros autores
 
-Ni al repositorio, ni al jar, ni a una release, **aunque el repositorio sea privado**:
+| Contenido | Repositorio | Jar publicado |
+| --- | --- | --- |
+| Trenes, estación, vehículos y edificios de `CREDITOS.md` | No | Sí, con sus créditos |
+| Edificios de DeceasedCraft | No | **No.** DCTweaks es «All rights reserved» |
+| Mapas y modpacks de origen | No | No |
+| Jars de otros mods | No | No |
+| Herramientas, listas de coordenadas (`tools/pack/*.txt`) y `vehicles.json` | Sí | No hace falta |
 
-- **Paquetes de edificios** (`.zip` de `config/fallencities/packs/`). DCTweaks es «All rights reserved», y los mapas pertenecen a sus autores.
-- **Esquemas de vehículos** (`.nbt`).
-- **Mapas y modpacks de origen**, enteros o en parte.
-- **Jars de otros mods.**
+- **Licencias.** La mayoría están sin confirmar: [CREDITOS.md](../CREDITOS.md) dice cuáles. No se inventan autores ni licencias.
+- **Retirada.** Si un autor lo pide, su modelo se quita de `incluido/` y de `CREDITOS.md`, o se rehace desde cero, y se publica una versión nueva.
+- **DeceasedCraft.** La tarea `jar` de `build.gradle` excluye `deceasedcraft.zip` aunque esté en `incluido/packs/`. Cada persona puede generarlo para su uso con `bake_dc.py`.
+- **Archivos descargados.** No son de confianza. Los scripts que los leen se ejecutan con `python3 -I`.
 
-Sí pueden estar las herramientas, las listas de coordenadas de `tools/pack/*.txt` y `vehicles.json`, porque no contienen obra ajena.
-
-`.gitignore` excluye `run/`, `run_*/`, `.nbt`, `.zip`, `.schem` y `.litematic`. Aun así, guarda esos archivos fuera del repositorio.
+`.gitignore` excluye `incluido/`, `run/`, `run_*/`, `.nbt`, `.zip`, `.schem` y `.litematic`.

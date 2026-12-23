@@ -1,6 +1,6 @@
 # Arquitectura
 
-Cómo funciona Fallen Cities por dentro. Para compilar, probar y ampliar, ver [desarrollo.md](desarrollo.md). Lo que falta está en [pendientes.md](pendientes.md).
+Cómo funciona Fallen Cities por dentro. La guía de entrada es [AGENTS.md](../AGENTS.md). Para compilar, probar y ampliar, ver [desarrollo.md](desarrollo.md). Lo que falta está en [pendientes.md](pendientes.md).
 
 ## Idea general
 
@@ -14,7 +14,9 @@ WorldPlan   divide el mundo en celdas de `separacion` bloques
         ├─ Site    dónde va la ciudad de la celda y con qué radio (o ninguna)
         ├─ City    plano completo: calles, manzanas, parcelas, metro, mobiliario
         ├─ Road    carretera hacia la ciudad vecina del este o del sur
-        └─ Cable   teleférico hasta una montaña cercana
+        ├─ Cable   teleférico hasta una montaña cercana
+        └─ Plants, Dams, Quarry, Bunkers, Mast, Convoy, Farms, Grid
+                   lo que hay fuera de las ciudades
         │
         ▼
 Cols        qué hay planeado en cada columna alrededor de un chunk
@@ -42,16 +44,48 @@ Todo edificio, propio o importado, termina en `Finish.last`: cicatrices, desgast
 3. **El azar va separado.** `util/Rand` es determinista. Cada fase usa su propia rama con `r.fork(n)`, que no hace avanzar a `r`: una fase nueva con un número libre no mueve las demás. En cambio, añadir una tirada directa de `r` cambia todo lo que venga detrás.
 4. **Sin bloqueos en el hilo del servidor.** Planear una ciudad puede costar más de un segundo. En ese hilo se usan `cityReady` y `known`, que nunca calculan nada, y no `cityNear`, `cityAt`, `cols` ni `roadsNear`.
 5. **Un mod opcional ausente nunca rompe la generación.** Los bloques se piden por texto con alternativas (`"createdeco:…|iron_bars"`) y los objetos de loot van en etiquetas con `required: false`.
-6. **Nada de terceros en el repositorio ni en el jar.** Ver [qué no se puede subir](desarrollo.md#qué-no-se-puede-subir).
+6. **Una estructura solo consulta a las de mayor prioridad.** Ver [orden entre estructuras](#orden-entre-estructuras).
+7. **Las vías no programan ticks al generarse.** Create recorre toda la vía unida y genera en el hilo del servidor los chunks que falten. Ver [trenes](#trenes).
+8. **Sin contenido de otros autores en el repositorio.** El jar sí lleva modelos ajenos, con sus créditos y salvo los de DeceasedCraft. Ver [contenido de otros autores](desarrollo.md#contenido-de-otros-autores).
 
 Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de los mundos existentes. Si no hay otro remedio, hay que avisar en el `CHANGELOG.md`.
+
+### Orden entre estructuras
+
+De mayor a menor prioridad:
+
+1. Ciudades, carreteras y vías
+2. `Plants` (centrales nucleares)
+3. `Dams` (represas)
+4. `Quarry` (minas)
+5. `Bunkers` (refugios)
+6. `Mast` (torres) y `Convoy` (trenes abandonados)
+7. `Farms` (casas de campo)
+8. `Grid` (líneas de alta tensión)
+
+Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
+
+Casi todas se resuelven en dos pasos, cada uno con su `Memo`:
+
+- **`spot`** elige el sitio mirando el terreno y las estructuras superiores, sin planear carreteras.
+- **`clear`** lo confirma después, cuando ya se pueden consultar las carreteras.
+
+Para evitar el sitio de otra basta con preguntar por su `spot`, que es barato: es lo que hacen `plants.near` y `bunkers.spotNear`.
+
+Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte:
+
+| Método | Incluye | Quién lo usa |
+| --- | --- | --- |
+| `highways` | Carreteras entre ciudades | Refugios y líneas de alta tensión |
+| `mainRoads` | Lo anterior y las calles de las estaciones | Centrales, represas y minas |
+| `roadsNear` | Lo anterior y los caminos de las minas | Las estructuras de menor prioridad y la construcción de chunks |
 
 ## Hilos
 
 | Hilo | Qué corre ahí |
 | --- | --- |
 | Generación de chunks (varios a la vez) | `ChunkGeneratorMixin`, `CityGen` y casi toda la planificación: el primer chunk que necesita una ciudad la calcula |
-| Servidor | `Events`: cartel, errantes, trenes y vehículos |
+| Servidor | `Events`: cartel, errantes, trenes y vehículos. También `Fallout`, `Lines`, `RailLink` y `Cables` |
 | Segundo plano (`Util.backgroundExecutor`) | Ciudades que pide el hilo del servidor y aún no están planeadas, y la búsqueda de `/locate` |
 | Carga de mods | `LoadOrder` |
 
@@ -69,8 +103,10 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `FCConfig` | `config/fallencities-common.toml` |
 | `Events` | Cartel al entrar en una ciudad, errantes, avisos a `Trains` y `Vehicles`, y órdenes |
 | `Trains` | Monta una sola vez el tren de la primera estación de cada línea de metro y el de cada estación de superficie |
+| `Incluido` | Busca los modelos y paquetes en `config/fallencities/` y dentro del jar (`/incluido/`). Si el nombre coincide, manda `config` |
+| `Fallout` | Radiación de las centrales y zombies de su recinto |
 | `Models` | Lee los trenes y la estación de otros autores, sustituye lo que falta, los gira y compone los convoyes |
-| `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para nuestras carreteras, trenes muertos en apartaderos y trenes que circulan |
+| `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para las carreteras del mod, trenes muertos en apartaderos y trenes que circulan |
 | `LineTrains` | Monta un tren sobre una vía ajena y lo conduce |
 | `RailLink` | Une la vía de una estación con la que otro mod ponga cerca de su final |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
@@ -102,6 +138,11 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Mast` | Torre de comunicación en un sitio remoto |
 | `Convoy` | Tren abandonado en el campo: sitio, vagones y postura de cada uno |
 | `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
+| `Dams` | Represas: tramo de río, forma y foso de la central |
+| `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
+| `Bunkers` | Refugios secretos en laderas |
+| `Farms` | Casas de campo aisladas, por piezas |
+| `Grid` | Líneas de alta tensión desde cada central hasta la ciudad más cercana |
 | `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
@@ -118,6 +159,8 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `ConvoyGen`, `Rust` | Tren abandonado en el campo: plataforma, vía perdida, óxido y maleza |
 | `RailCross` | Paso a nivel, arco o puente donde una carretera se topa con la vía de otro mod |
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
+| `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
+| `Spill` | Parte de un edificio volcado que cae sobre la calle |
 | `RailGen`, `TrainGen` | Vía de superficie con su explanada, y trenes enteros o en ruinas |
 | `PropArt` | Dibuja cada `Prop` |
 
@@ -130,13 +173,27 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
 | `Rooms` | Muebles, barriles y spawners por tipo de sala |
 | `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |
-| `Nuclear` | Los edificios de la central, cada uno en su `Vox` |
+| `Skyline` | Rascacielos del centro, de 30 a 45 plantas |
+| `Parks`, `Statues` | Jardines cuidados, plazas y biblioteca; monumentos y fuentes |
+| `Toppled` | Edificios volcados, desplomados o partidos |
+| `Depot` | Nave de la estación de tren |
+| `Homestead` | Piezas de las casas de campo |
+| `Nuclear`, `Dam`, `Pit`, `Bunker` | Centrales nucleares, represas, restos de las minas y refugios |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
 | `Vox` | Volumen de bloques |
 | `B` | Bloques por texto, con alternativas y mezclas con pesos |
 | `Mobs` | Contenido de los spawners y elección de mobs |
 | `Theme` | Clima de la zona: templado, frondoso, seco o frío |
+
+### `cable` y `compat`
+
+| Clase | Papel |
+| --- | --- |
+| `Cables` | Registro y lo que decide el servidor: tender, cortar y explosiones |
+| `ConnectorBlock`, `ConnectorEntity`, `CableItem`, `Link` | Conector, sus datos, el objeto que tiende el cable y un cable visto desde un extremo |
+| `client/` | Dibujo y movimiento de los cables |
+| `RailStructures`, `RailPlacement` | Estructuras vacías que señalan estaciones y ciudades a los mods de vías |
 
 ### `util` y `mixin`
 
@@ -203,8 +260,9 @@ La orden `apoyo` de `src/dev` cuenta los fallos ([desarrollo.md](desarrollo.md#c
 6. `details` y `props`: árboles y objetos sueltos.
 7. `viaduct`: autopista elevada.
 8. `under`: alcantarillas y metro.
-9. `Outskirts`: tendidos eléctricos y torres remotas.
+9. `Outskirts`: todo lo de fuera de la ciudad (tendidos, centrales, torres, trenes abandonados, minas, refugios, represas y casas de campo).
 10. `CableGen`: pilares y andenes del teleférico.
+11. `RailGen`: vía de superficie de las estaciones.
 
 ### Edificios
 
@@ -267,6 +325,20 @@ La celosía (`Masts.Art.lattice`) calcula el medio ancho de cada altura y de ah�
 
 El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada edificio es un `Vox` aparte que se construye cuando lo pide el primer chunk que lo toca y queda en una `SoftReference`. `Fallout` mira cada dos segundos si algún jugador está cerca de una central ya calculada; nunca planea nada en el hilo del servidor.
 
+### Represas y red eléctrica
+
+El agua de Minecraft está a la misma altura a los dos lados de un río, y un embalse más alto inundaría el cauce sin fin. Por eso el embalse queda a la altura del río y, aguas abajo, un dique deja en seco el foso donde está la central.
+
+`Dams`, `Dam` y `DamGen` usan coordenadas propias: `u` a lo largo de la coronación, `v` aguas abajo y (0, 0) en el centro del cauce.
+
+`Grid` une cada central, nuclear o hidroeléctrica, con la ciudad más cercana. Si por el camino hay una carretera con tendido, la línea se une a él y acaba ahí.
+
+### Minas, refugios y casas de campo
+
+- **`Quarry`:** como mucho una por pueblo. El suelo del cráter baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo.
+- **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores.
+- **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
+
 ## Terreno
 
 Planear exige miles de alturas, y `getBaseHeight` monta un `NoiseChunk` entero en cada consulta: varios milisegundos. `Terrain` evalúa solo la columna con la función de densidad del generador, unas 70 veces más rápido. Así funciona con cualquier mod que use el generador de ruido estándar, como Terralith, Tectonic o Epic Terrain.
@@ -294,7 +366,7 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 - **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`. IR usa la misma lista.
 - **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Preguntan `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simulan la estructura sin generarla y toman su caja como «el pueblo».
-- **Ponen su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que les conviene. No hay forma de decirles que usen una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación nuestra saldría también en las aldeas.
+- **Ponen su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que les conviene. No hay forma de decirles que usen una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación del mod saldría también en las aldeas.
 - **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo miran conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la verían.
 - **Aldeas fantasma.** Predicen las aldeas con las cuentas de Minecraft, así que contarían también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
 - **Versiones.** IR 0.3.1 exige RU 1.2.2: con la 1.2.4.2 el servidor no arranca (fallo entre ellos, también sin Fallen Cities). RU 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
@@ -311,8 +383,8 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 1. `fallencities:train_station` es una estructura vacía, 150 bloques más allá del final de la vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
 2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
-3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1500 bloques de una parada nuestra: IR separa sus paradas 1000 bloques o más (1500 con los ajustes recomendados) y podía quedarse con la aldea.
-4. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
+3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1500 bloques de una parada del mod: IR separa sus paradas 1000 bloques o más (1500 con los ajustes recomendados) y podía quedarse con la aldea.
+4. Cuando su vía aparece cerca del final de la vía del mod, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
 
 Los conjuntos de estructuras de 1 y 2 solo se cargan si está `railwaysuntold` (`neoforge:conditions`), y `RailLink` solo trabaja en ese caso.
 
@@ -324,9 +396,9 @@ En el hilo del servidor las preguntas se contestan con lo ya calculado; lo demá
 
 Una ruta se descarta si en todo el ancho de la obra hay un bloque con datos (cofres, máquinas, camas), más de 6 bloques puestos a mano u otra vía, o si entra en una ciudad. Se vuelve a comprobar justo antes de empezar, y la obra nunca quita un bloque con datos. Al acabar lo apunta en `fallencities_links`, dentro de los datos del mundo.
 
-### Trenes nuestros en la vía de otros mods
+### Trenes del mod en la vía de otros mods
 
-RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), pero solo para el tren inicial que deja en el punto de aparición: es la copia de un tren ya montado y no hay más. Tampoco pone bloques de estación. Por eso `Lines` pone los nuestros:
+RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), pero solo para el tren inicial que deja en el punto de aparición: es la copia de un tren ya montado y no hay más. Tampoco pone bloques de estación. Por eso `Lines` pone los suyos:
 
 1. Esos mods colocan la vía después de que el chunk se genere. `Lines` apunta cada chunk nuevo, espera a que esté puesta y guarda en `fallencities_lines` cuáles tienen vía ajena. Los chunks viejos no se miran nunca.
 2. Una casilla de 1024 bloques da como mucho un tren, y hay 6 a la vez en todo el mundo. `LineTrains.place` recorre la red desde la vía hallada alejándose del jugador y lo deja lejos.
@@ -403,7 +475,7 @@ El mismo código monta el tren de cada estación de superficie. Create solo mont
 
 ### Modelos
 
-`Models` lee `config/fallencities/trains/*.nbt`: vagones de hasta 5 de ancho y 60 de largo, tendidos a lo largo de X, con uno o dos bogies en la fila central. Los archivos no son de confianza: se tiran las entidades, los carteles, los bloques de órdenes y los datos de todo bloque que no esté en una lista corta.
+`Models` lee los `.nbt` de la carpeta `trains`, del jar o de `config/fallencities/`: vagones de hasta 5 de ancho y 60 de largo, tendidos a lo largo de X, con uno o dos bogies en la fila central. Los archivos no son de confianza: se tiran las entidades, los carteles, los bloques de órdenes y los datos de todo bloque que no esté en una lista corta.
 
 - Lo que falta se cambia según `SUB`, también el material que imitan los copycats y los framed blocks. `"-"` quita la pieza. Si no hay sustituto, el modelo se descarta con un aviso.
 - `Models.turn` gira con las clases de Create, porque los copycats guardan direcciones en sus datos.
@@ -412,9 +484,9 @@ El mismo código monta el tren de cada estación de superficie. Create solo mont
 
 ## Vehículos
 
-Los esquemas `.nbt` se leen de `config/fallencities/vehicles/`, y solo si están Sable y Simulated.
+Los esquemas `.nbt` se leen de la carpeta `vehicles`, del jar o de `config/fallencities/`, y solo si están Sable y Simulated.
 
-1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.8 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno.
+1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.22 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno.
 2. Al generar el chunk solo se guarda un marcador invisible (`minecraft:marker`) con el nombre y la semilla.
 3. Cuando se acerca un jugador, se coloca el esquema con pintura variada, poco combustible y loot. De lejos son bloques quietos; al acercarse más se ensambla y empieza a tener física. Se montan **de uno en uno** para no parar el servidor.
 
@@ -424,7 +496,7 @@ Sable, Simulated y Drive By Wire se usan por reflexión: el mod compila y arranc
 
 ## Loot
 
-Los barriles guardan `LootTable` y una semilla; el contenido se decide al abrirlos. Hay 31 tablas en `loot_table/chests`, generadas por `tools/loot.py`.
+Los barriles guardan `LootTable` y una semilla; el contenido se decide al abrirlos. Hay 42 tablas en `loot_table/chests`, generadas por `tools/loot.py`.
 
 - Los objetos de mods opcionales van en etiquetas (`tags/item/loot`) con `required: false`.
 - Las armas de TaCZ llevan datos propios, así que están en tablas aparte (`loot_table/tacz`). Se suman con modificadores globales que solo se cargan si TaCZ está instalado.
@@ -445,6 +517,7 @@ Se suman al `/locate` de Minecraft, con el mismo permiso (nivel 2):
 - `/locate fallencities:towns`: el pueblo más cercano.
 - `/locate fallencities:metropolis`: la metrópolis más cercana.
 - `/locate fallencities:towers`: la torre de comunicación más cercana, fuera de las ciudades.
+- `/locate fallencities:farms`, `:mines`, `:dams`, `:nuclear` y `:bunkers`: la casa de campo, mina, represa, central nuclear o refugio más cercano.
 
 La respuesta dice a cuántos bloques está. Al pulsar las coordenadas verdes se prepara el `/tp` en el chat, sin ejecutarlo. La búsqueda va en segundo plano para no parar el servidor.
 
@@ -454,6 +527,8 @@ La respuesta dice a cuántos bloques está. Al pulsar las coordenadas verdes se 
 | --- | --- |
 | Bloques, barriles, spawners y marcadores | En los chunks |
 | Trenes ya montados | `fallencities_trains`, en los datos del mundo |
+| Enlaces de vía terminados | `fallencities_links`, en los datos del mundo |
+| Chunks con vía de otros mods | `fallencities_lines`, en los datos del mundo |
 | Última ciudad visitada, para el cartel | Datos persistentes del jugador |
 | Plano de ciudades y carreteras | No se guarda: se recalcula |
 | Configuración con la que se creó el mundo | No se guarda. Cambiar `[ciudades]` a mitad de partida mueve las ciudades |

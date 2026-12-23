@@ -393,7 +393,7 @@ public final class Models {
         return List.of();
     }
 
-    /** Preferidos del usuario: salen el triple que los demás. */
+    /** Modelos con más peso: salen el triple que los demás. */
     private static double weight(Car c) { return c.name.startsWith("mitsubishi_eidan") || c.name.startsWith("ej_3") ? 3 : 1; }
 
     private static Car pick(Rand r, List<Car> all, java.util.function.Predicate<Car> ok) {
