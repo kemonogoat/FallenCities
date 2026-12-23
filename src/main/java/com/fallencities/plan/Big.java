@@ -64,6 +64,7 @@ public final class Big {
         List<Piece> l = switch (k.type) {
             case STADIUM -> com.fallencities.build.Stadium.pieces();
             case MALL -> com.fallencities.build.Mall.pieces();
+            case EIFFEL -> com.fallencities.build.Eiffel.pieces(roof - 4 - level);
             default -> List.of();
         };
         for (Piece p : l) parts.add(new Part(p));
