@@ -67,7 +67,7 @@ ladrillo_alto -83 -50 -35 -14 S core:4,city:6 home suelo=68
 balcones_negro -74 -7 -34 33 S core:4,city:6 home suelo=68
 azotea_larga -65 46 -35 101 S city:6 office suelo=68
 torre_blanca -21 45 5 79 W core:9,city:2 office suelo=68
-azotea_piscina -21 80 5 124 W city:5,core:2 bank suelo=68
+azotea_piscina -21 80 5 124 W city:5,core:2 bank suelo=68 borrar=-21,80,5,84,93
 gris_largo 13 11 39 76 W city:6 office suelo=68
 tiendas_mixtas 25 80 41 136 E shop:5,city:4 shop_mix suelo=68
 ladrillo_morado -5 -48 40 -29 S city:6,shop:2 home suelo=68
