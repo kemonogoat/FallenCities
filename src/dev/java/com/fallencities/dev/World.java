@@ -142,12 +142,7 @@ final class World {
                 shotAt(l, a[1] + "_b.png", g[0] - 5, g[4] + 3.2, g[1] - 5, -20, 2, 85, p);
                 C.clear();
             }
-            case "metro" -> { // metro salida linea estacion : tres vistas de la estación
-                Metro m = city.metro.get(Integer.parseInt(a[2])); Metro.Station st = m.stations.get(Integer.parseInt(a[3]));
-                int u = st.u();
-                if (m.alongX) { run(s, new String[]{"gen", "" + u, "" + m.line, "2"}); shotAt(l, a[1] + "_a.png", u + 20, m.y + 5.5, m.line + 10, 90, 8, 80, p); shotAt(l, a[1] + "_b.png", u + 5, m.y + 5.2, m.line + 9, 130, 12, 85, p); shotAt(l, a[1] + "_c.png", u + 8, st.works() ? m.city.surf(u, m.line) + 9 : m.city.surf(u, m.line) + 9, m.line + 1, -40, 35, 80, p); }
-                else { run(s, new String[]{"gen", "" + m.line, "" + u, "2"}); shotAt(l, a[1] + "_a.png", m.line + 10, m.y + 5.5, u + 20, 180, 8, 80, p); shotAt(l, a[1] + "_b.png", m.line + 9, m.y + 5.2, u + 5, 140, 12, 85, p); shotAt(l, a[1] + "_c.png", m.line + 1, m.city.surf(m.line, u) + 9, u + 8, -40, 35, 80, p); }
-            }
+            case "metro" -> Tube.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
             }

@@ -85,7 +85,7 @@ public final class CityGen {
         sandy = dune > 18;
         boolean below = false;
         for (int k = 0; k < 256 && !below; k += 3) below = c.kind[i(x0 + k % 16, z0 + k / 16)] == Cols.TUNNEL;
-        if (city != null) for (var m : city.metro) { int o = (m.alongX ? z0 : x0) + 8 - m.line, u = (m.alongX ? x0 : z0) + 8; below |= Math.abs(o) < 22 && u > m.u0 - 12 && u < m.u1 + 12; }
+        below |= city != null && city.metroNear(x0 >> 4, z0 >> 4);
         SKIP.set((own > 0 ? WATER : 0) | (near > 70 ? NATURE : 0) | (below ? UNDER : 0));
         apron();
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) column(x, z);
@@ -383,7 +383,7 @@ public final class CityGen {
             int x = gx * S + r.i(1, S - 2), z = gz * S + r.i(1, S - 2);
             if (x < c.x0 || z < c.z0 || x >= c.x0 + Cols.N || z >= c.z0 + Cols.N) continue;
             int k = i(x, z);
-            boolean green = c.kind[k] == Cols.GREEN || c.kind[k] == Cols.LOT && ((Lot) c.ref[k]).empty();
+            boolean green = c.kind[k] == Cols.GREEN || c.kind[k] == Cols.LOT && ((Lot) c.ref[k]).type.equals("green");
             if (!green || !r.chance(Math.min(.85, .5 * theme.green + .12) * Math.min(1.3, FCConfig.GREEN.get()))) continue;
             Vox t = Homes.streetTree(r, theme);
             soft(t, x - 5, c.h2[k] / 2, z - 5);
@@ -456,6 +456,6 @@ public final class CityGen {
     private void under() {
         if (theme == null) theme = city.theme;
         SewerGen.run(w, city, seed);
-        for (Metro m : city.metro) MetroGen.run(w, m);
+        MetroGen.run(w, city);
     }
 }

@@ -44,6 +44,10 @@ public final class City {
     private final Map<Long, List<Prop>> propAt = new HashMap<>();
     public final List<Metro> metro = new ArrayList<>();
     public Viaduct viaduct;
+    /** Trazado del metro; null en los pueblos. */
+    private MetroPlan tube;
+    /** Parcelas con sótano profundo: el metro las rodea. */
+    final List<Lot> cellars = new ArrayList<>();
 
     /** Manzana, o varias unidas para un edificio grande. i1 y j1 inclusive. */
     private static final class Region {
@@ -446,6 +450,7 @@ public final class City {
         double decay = Math.max(.1, Math.min(.9, .22 + .6 * Noise.fbm(seed ^ 0x33, a0 / 90.0, b0 / 90.0) + r.d(-.12, .12)));
         Lot q = new Lot(a0, b0, a1, b1, f, c.type(), r.i(c.f0(), c.f1()), r.next(), decay, theme, level);
         g.lots.add(q);
+        if (c.g() > 12) cellars.add(q);
         return q;
     }
 
@@ -501,10 +506,8 @@ public final class City {
 
     private void transit(Rand r) {
         if (mega) {
-            int cj = nearest(zs, zw, cz), ci = nearest(xs, xw, cx);
-            Metro a = line(r, true, cj, 0);
-            if (a != null) metro.add(a);
-            { Metro b = line(r, false, ci, a == null ? 0 : a.y - 10); if (b != null) metro.add(b); }
+            tube = new MetroPlan(this, r.fork(31), nearest(xs, xw, cx), nearest(zs, zw, cz));
+            for (Metro m : tube.legs) if (!m.stations.isEmpty()) metro.add(m);
         }
         if (mega) {
             List<int[]> c = new ArrayList<>();
@@ -528,26 +531,6 @@ public final class City {
         while (a > 0 && (alongX ? h[a - 1][k] : v[k][a - 1]) == ROAD) a--;
         while (b < n - 1 && (alongX ? h[b][k] : v[k][b]) == ROAD) b++;
         return new int[]{a, b};
-    }
-
-    private Metro line(Rand r, boolean alongX, int k, int maxY) {
-        int[] s = span(alongX, k);
-        if (s[1] - s[0] < 3) return null;
-        int u0 = alongX ? mx(s[0]) : mz(s[0]), u1 = alongX ? mx(s[1]) : mz(s[1]), min = 999;
-        for (int i = s[0]; i <= s[1]; i++) min = Math.min(min, alongX ? node[i][k] : node[k][i]);
-        int y = min - 22;
-        if (maxY != 0) y = Math.min(y, maxY);
-        if (y < -40) return null;
-        Metro m = new Metro(this, alongX, alongX ? mz(k) : mx(k), u0, u1, y, r.next());
-        // estaciones centradas en manzanas, separadas al menos 120
-        int last = -999;
-        for (int i = s[0]; i < s[1]; i++) {
-            int a = alongX ? xs[i] + xw[i] : zs[i] + zw[i], b = alongX ? xs[i + 1] : zs[i + 1], mid = (a + b) / 2;
-            if (mid - last < 120 || mid - u0 < 24 || u1 - mid < 24) continue;
-            m.add(mid, Names.station(r));
-            last = mid;
-        }
-        return m.stations.isEmpty() ? null : m;
     }
 
     private Viaduct viaduct(int[] c, Rand r) {
@@ -641,17 +624,8 @@ public final class City {
         return true;
     }
 
-    /** ¿Tapa la escalera de una estación de metro? */
-    private boolean mouth(int x, int z, int w, int d) {
-        for (Metro m : metro) {
-            int o0 = (m.alongX ? z : x) - m.line, o1 = o0 + (m.alongX ? d : w) - 1, u0 = m.alongX ? x : z, u1 = u0 + (m.alongX ? w : d) - 1;
-            for (Metro.Station st : m.stations) for (int s = -1; s <= 1; s += 2) {
-                int from = st.u() - s * 17, a = Math.min(from - s * 3, from + s * 45), b = Math.max(from - s * 3, from + s * 45);
-                if (Math.max(o0 * s, o1 * s) >= 5 && Math.min(o0 * s, o1 * s) <= 10 && u1 >= a && u0 <= b) return true;
-            }
-        }
-        return false;
-    }
+    /** ¿Estorba en la entrada de una boca de metro? */
+    private boolean mouth(int x, int z, int w, int d) { return tube != null && tube.mouth(x, z, w, d); }
 
     /** Altura planeada en medios bloques o MIN si no hay calle. */
     private int at(int x, int z) {
@@ -760,6 +734,32 @@ public final class City {
     /** Cruces con alcantarilla debajo. */
     public boolean sewer(boolean vert, int i, int j) {
         return (vert ? v[i][j] : h[i][j]) == ROAD && dist(vert ? mx(i) : (mx(i) + mx(i + 1)) / 2.0, vert ? (mz(j) + mz(j + 1)) / 2.0 : mz(j)) < .72;
+    }
+
+    /** Lo que hay de metro en un chunk: {@link Metro}, {@link Bend} y {@link Stand}. */
+    public List<Object> metroIn(int chunkX, int chunkZ) { return tube == null ? List.of() : tube.in(chunkX, chunkZ); }
+
+    /** ¿Pasa el metro por debajo o justo al lado? */
+    public boolean metroNear(int chunkX, int chunkZ) { return tube != null && tube.near(chunkX, chunkZ); }
+
+    /** Curvas del metro. */
+    public List<Bend> curves() { return tube == null ? List.of() : tube.bends; }
+
+    /** Altura de la calzada de una avenida en medios bloques; la acera queda un medio bloque más arriba. */
+    int axis2(boolean alongX, int line, int u) {
+        int q = alongX ? iz(line) : ix(line), c = alongX ? ix(u) : iz(u);
+        if (q < 0 || c == Short.MIN_VALUE) return 2 * (int) surf(alongX ? u : line, alongX ? line : u);
+        if (c >= 0) return 2 * (alongX ? node[c][q] : node[q][c]);
+        return alongX ? streetH2(false, ~c, q, u) : streetH2(true, q, ~c, u);
+    }
+
+    /** Suelo natural ya acercado a la altura de la ciudad. */
+    double ground(int x, int z) { return t.at(x, z) + shift(x, z); }
+
+    /** Cambia una parcela por otra más pequeña dentro de ella; el resto queda como patio. */
+    void replace(Lot old, Lot now) {
+        lots.set(lots.indexOf(old), now);
+        for (Region[] a : blk) for (Region g : a) if (g != null) { int k = g.lots.indexOf(old); if (k >= 0) { g.lots.set(k, now); return; } }
     }
 
     public short ix(int x) { int o = x - bx; return o < 0 || o >= size ? Short.MIN_VALUE : colX[o]; }
