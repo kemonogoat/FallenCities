@@ -30,6 +30,8 @@ Dentro de las ciudades no aparecen aldeas ni otras estructuras.
 | ![Rascacielos](docs/rascacielos.jpg) | ![Puente](docs/puente.jpg) |
 | **Camino de tierra con un campamento** | **Interior del tren que funciona** |
 | ![Camino](docs/camino.jpg) | ![Tren](docs/tren.jpg) |
+| **Torre de comunicación** | **Túnel de metro derrumbado** |
+| ![Torre](docs/torre.jpg) | ![Túnel](docs/tunel.jpg) |
 
 Las ciudades de las imágenes solo usan los edificios incluidos en el mod. Todas salen del visor de `src/dev`, salvo la del tren, que es del juego y de la versión 1.0. La del barrio también es de la 1.0.
 
