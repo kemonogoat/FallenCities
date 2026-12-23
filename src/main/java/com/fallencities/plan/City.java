@@ -47,6 +47,8 @@ public final class City {
     private final Map<Long, List<Prop>> propAt = new HashMap<>();
     public final List<Metro> metro = new ArrayList<>();
     public Viaduct viaduct;
+    /** Estadio, centro comercial y torre. */
+    public final List<Big> bigs = new ArrayList<>();
     /** Trazado del metro; null en los pueblos. */
     private MetroPlan tube;
     /** Parcelas con sótano profundo: el metro las rodea. */
@@ -101,6 +103,7 @@ public final class City {
         blocks(r.fork(4));
         ways = new Ways(bx, bz, size);
         open(r.fork(12));
+        grand(r.fork(16));
         merge(r.fork(13));
         blend = blending();
         towers(r.fork(14));
@@ -1020,7 +1023,7 @@ public final class City {
 
     /** Columna dentro de una manzana: edificio, o patio entre edificios. */
     private void inside(Cell c, Region g, int x, int z) {
-        for (Lot q : g.lots) if (q.has(x, z)) { c.set(Cols.LOT, q.level * 2, 0, 0, q); return; }
+        for (Lot q : g.lots) if (q.has(x, z)) { c.set(Cols.LOT, (q.big == null ? q.level : q.big.y(x, z)) * 2, 0, 0, q); return; }
         c.in = g;
         c.set(g.zone == Pool.Zone.HOME || !mega ? Cols.GREEN : Cols.PLAZA, yard(g, x, z) * 2, 0, 0, this);
     }
