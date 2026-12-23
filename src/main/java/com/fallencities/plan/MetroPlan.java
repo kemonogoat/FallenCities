@@ -365,11 +365,12 @@ final class MetroPlan {
             if (b - a > 1) continue;
             int[] w = b > a ? q.bends.get(a) : null;
             if (w != null && w[2] != w[3]) continue;
-            double v = (w != null ? 10 : 2) + all.get(k).mouths.size() + all.get(k + 1).mouths.size() + r.d();
+            double v = (w == null ? 2 : w[2] < 0 ? 10 : -4) + all.get(k).mouths.size() + all.get(k + 1).mouths.size() + r.d();
             if (v > top) { top = v; at = k; turn = w == null ? -1 : a; }
         }
         Stop from = all.get(Math.max(0, at)), to = at < 0 ? from : all.get(at + 1);
-        if (at >= 0 && to.mouths.size() > from.mouths.size()) { Stop t = from; from = to; to = t; }
+        // a una estación de Create solo se llega en un sentido: el tren vuelve a la suya si la otra queda hacia u creciente
+        if (at >= 0 && (from.leg == to.leg ? from.u > to.u : to.mouths.size() > from.mouths.size())) { Stop t = from; from = to; to = t; }
         int style = r.i(4);
         List<long[]> rails = new ArrayList<>();
         List<Metro> mine = new ArrayList<>();
@@ -386,10 +387,11 @@ final class MetroPlan {
             int H = Metro.HALF + 6;
             boolean f = g == from.leg, t = g == to.leg;
             // el tren para con la cabeza al principio del andén y lo que no cabe asoma por el túnel, hacia u creciente
-            if (f && t) m.keep(Math.min(from.u, to.u) - H, tail(g, Math.max(from.u, to.u)));
+            if (f && t) m.keep(from.u - H, from == to ? tail(g, from.u) : to.u + H);
             else if (f || t) { int u = (f ? from : to).u; boolean up = (q.legs.indexOf(f ? to.leg : from.leg) > q.legs.indexOf(g)) == g.d > 0; if (up) m.keep(u - H, g.b); else m.keep(g.a, tail(g, u)); } // sigue por la curva
             if (m.intact(m.first())) for (int u = m.first() - 3 >> 4; u <= m.last() + 3 >> 4; u++) for (int o = -4; o <= 4; o += 8) rails.add(g.x ? new long[]{u, g.line + o >> 4} : new long[]{g.line + o >> 4, u});
             m.rails = rails;
+            if (f && to != from) { int e = to.u + (t ? Metro.HALF - 8 : 8 - Metro.HALF), o = to.leg.line + 7; m.end = to.leg.x ? new int[]{e, o} : new int[]{o, e}; }
             mine.add(m);
         }
         legs.addAll(mine);

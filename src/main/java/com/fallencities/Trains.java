@@ -27,9 +27,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 final class Trains extends SavedData {
     /**
      * Un tren por montar. at = bloque de estación; el tren sale de él hacia dir y ocupa len bloques; name = nombre de la parada.
-     * chunks = los de toda la vía unida; tracks = un bloque de cada vía que hay que apuntar en la red.
+     * chunks = los de toda la vía unida; tracks = un bloque de cada vía que hay que apuntar en la red; end = estación de destino, o null.
      */
-    record Stop(BlockPos at, Direction dir, int len, String name, List<ChunkPos> chunks, List<BlockPos> tracks) {}
+    record Stop(BlockPos at, Direction dir, int len, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end) {}
 
     private final CompoundTag done;
     private static final Map<BlockPos, Integer> TRIES = new HashMap<>();
@@ -76,10 +76,10 @@ final class Trains extends SavedData {
         int u = m.stations.get(0).u();
         List<BlockPos> t = new ArrayList<>();
         for (int o = -3; o <= 3; o += 6) t.add(m.alongX ? new BlockPos(u, m.y, m.line + o) : new BlockPos(m.line + o, m.y, u));
-        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(MetroGen.parts(m, m.stations.get(0))), m.stations.get(0).name(), l, t);
+        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(MetroGen.parts(m, m.stations.get(0))), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]));
     }
 
-    static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.city.name, r.chunks(), List.of(r.first())); }
+    static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.city.name, r.chunks(), List.of(r.first()), null); }
 
     /**
      * Apunta las vías en la red de Create, que las recorre enteras: si faltara algún chunk lo generaría en el acto y
@@ -112,6 +112,8 @@ final class Trains extends SavedData {
             here = false;
             if (i > 0) l.getChunkSource().addRegionTicket(RAILS, new ChunkPos(p), 2, new ChunkPos(p));
         }
+        // una estación solo se apunta en la red con su chunk activo: sin esto el tren no tendría adónde ir hasta que alguien pasara por allí
+        if (k.end != null && !l.isPositionEntityTicking(k.end)) { here = false; l.getChunkSource().addRegionTicket(RAILS, new ChunkPos(k.end), 2, new ChunkPos(k.end)); }
         if (!here) return false;
         if (!(l.getBlockEntity(at) instanceof StationBlockEntity s)) return false;
         if (!TRIES.containsKey(at) && !rails(l, k.chunks, k.tracks)) return false;
@@ -129,6 +131,7 @@ final class Trains extends SavedData {
             }
         } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo montar el tren en {}", at, e); n = 99; }
         if (!ok && n < 12) return false;
+        if (!ok) FallenCities.LOG.warn("[FallenCities] tren de {}: vía {}, estación {}, {}", k.name, s.edgePoint.hasValidTrack(), s.getStation() != null, s.saveWithoutMetadata(l.registryAccess()).get("LastException"));
         data.done.putBoolean(key, ok);
         data.setDirty();
         TRIES.remove(at);
