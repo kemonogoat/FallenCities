@@ -175,10 +175,11 @@ public final class Models {
     /** Sustituye lo que falta y borra datos del mundo de origen. Devuelve el bloque imprescindible ausente, o null. */
     private static String clean(CompoundTag t, boolean train) {
         ListTag pal = t.getList("palette", Tag.TAG_COMPOUND), keep = new ListTag();
-        BitSet gone = new BitSet(), other = new BitSet();
+        BitSet gone = new BitSet(), other = new BitSet(), cat = new BitSet();
         for (int i = 0; i < pal.size(); i++) {
             CompoundTag p = pal.getCompound(i);
             String n = p.getString("Name"), q = swap(n);
+            if (n.startsWith("copycats:") && !known(n)) { cat.set(i); continue; }
             if (q == null) return n;
             if (n.matches("minecraft:(.*command_block|structure_.*|jigsaw|.*spawner|barrier|tnt|.*sign|air|.*portal.*)")) q = "-";
             if (q.equals("-")) { gone.set(i); continue; }
@@ -190,6 +191,7 @@ public final class Models {
             CompoundTag c = (CompoundTag) b;
             int k = c.getInt("state");
             if (gone.get(k) || k < 0 || k >= pal.size()) continue;
+            if (cat.get(k)) { plain(c, pal, pal.getCompound(k)); keep.add(c); continue; }
             String name = pal.getCompound(k).getString("Name");
             if (c.contains("nbt")) {
                 CompoundTag n = c.getCompound("nbt");
@@ -206,6 +208,51 @@ public final class Models {
         }
         t.put("blocks", keep);
         return null;
+    }
+
+    /**
+     * Sin Copycats+: cada pieza pasa a ser un panel de Create con el mismo material y pegado al mismo lado; las gruesas, un bloque
+     * entero, y las puertas, puertas correderas de Create.
+     */
+    private static void plain(CompoundTag c, ListTag pal, CompoundTag old) {
+        String kind = old.getString("Name").substring("copycats:copycat_".length());
+        CompoundTag p = old.getCompound("Properties"), n = c.getCompound("nbt"), mat = n.getCompound("Material"), st = new CompoundTag(), q = new CompoundTag();
+        CompoundTag parts = n.getCompound("material_data");
+        Map<String, Integer> times = new HashMap<>(); // de varias piezas en un bloque, el material que más se repite
+        for (String k : new TreeSet<>(parts.getAllKeys())) {
+            CompoundTag m = parts.getCompound(k).getCompound("material");
+            String id = m.getString("Name");
+            if (!id.isEmpty() && !id.equals("create:copycat_base") && times.merge(id, 1, Integer::sum) > times.getOrDefault(mat.getString("Name"), 0)) mat = m;
+        }
+        mat = mat.copy();
+        if (!mat.contains("Name") || mat.getString("Name").equals("create:copycat_base")) mat.putString("Name", "create:industrial_iron_block");
+        materials(mat);
+        c.remove("nbt");
+        String f = p.getString("facing");
+        int on = 0;
+        for (String k : p.getAllKeys()) if (p.getString(k).equals("true") && k.contains("_")) on++;
+        boolean whole = kind.equals("stairs") || kind.equals("byte") && on > 2 || p.getString("type").equals("double");
+        for (String k : new String[]{"layers", "negative_layers", "positive_layers"}) if (p.contains(k) && Integer.parseInt(p.getString(k)) > 4) whole = true;
+        if (kind.endsWith("door") && !kind.endsWith("trapdoor")) {
+            st.putString("Name", "create:framed_glass_door");
+            for (String k : new String[]{"facing", "hinge", "half"}) q.putString(k, p.getString(k));
+            q.putString("open", "false");
+        } else if (whole) st = mat;
+        else {
+            if (kind.equals("board")) { f = "up"; for (Direction d : Direction.values()) if (p.getString(d.getName()).equals("true")) f = d.getOpposite().getName(); }
+            else if (kind.equals("slab")) { boolean top = p.getString("type").equals("top"); f = p.getString("axis").equals("x") ? top ? "west" : "east" : p.getString("axis").equals("z") ? top ? "north" : "south" : top ? "down" : "up"; }
+            else if (Direction.byName(f) == null || kind.equals("half_layer") || kind.equals("slope_layer")) f = p.getString("half").equals("top") || p.getString("top_northeast").equals("true") || p.getString("top_southwest").equals("true") ? "down" : "up";
+            else if (!kind.equals("layer")) f = Direction.byName(f).getOpposite().getName(); // estas miran hacia el lado al que se pegan; los paneles, al contrario
+            st.putString("Name", "create:copycat_panel");
+            q.putString("facing", f);
+            CompoundTag t = new CompoundTag();
+            t.putString("id", "create:copycat"); t.put("Material", mat); t.put("Item", new CompoundTag()); t.putBoolean("EnableCT", true);
+            c.put("nbt", t);
+        }
+        if (!q.isEmpty()) st.put("Properties", q);
+        int k = pal.indexOf(st);
+        if (k < 0) { k = pal.size(); pal.add(st); }
+        c.putInt("state", k);
     }
 
     /** Bloques imitados por copycats y framed blocks: {"Name": id, "Properties": …} y su objeto {"id": id, "count": 1}. */

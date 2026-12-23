@@ -61,6 +61,21 @@ public class Dev {
                 double[] eye = {v.sx / 2.0 + sy * cp * R, v.g + (top - v.g) * .45 + sp * R, v.sz / 2.0 - cy * cp * R};
                 Shot.render(g, new int[]{-6, 0, -6}, new int[]{v.sx + 6, v.sy, v.sz + 6}, eye, yaw, pitch, 50, size == null ? 520 : size[0], size == null ? 440 : size[1], new File(a[1]));
             }
+            // vagones salida : cada modelo de tren, por los dos lados, con lo que imitan sus copycats
+            case "vagones" -> {
+                var all = java.util.List.copyOf(com.fallencities.Models.cars().values()); int w = 640, h = 330;
+                var img = new java.awt.image.BufferedImage(w * 2, h * Math.max(1, all.size()), java.awt.image.BufferedImage.TYPE_INT_RGB); var q = img.createGraphics();
+                for (int k = 0; k < all.size(); k++) for (int e = 0; e < 2; e++) {
+                    Vox v = all.get(k).base(); File f = new File(a[1] + ".tmp.png");
+                    Shot.Grid g = new Shot.Grid() {
+                        public BlockState at(int x, int y, int z) { return v.get(x, y, z); }
+                        public Tex.Box[] boxes(BlockState b, int x, int y, int z) { var t = v.tagAt(x, y, z); BlockState m = t == null || !t.contains("Material") && !t.contains("material_data") ? b : World.camo(t, b); return m == b ? Tex.boxes(b) : Tex.boxes(b, m); }
+                    };
+                    Shot.render(g, new int[]{0, 0, 0}, new int[]{v.sx, v.sy, v.sz}, new double[]{e == 0 ? -7 : v.sx + 5, 6, e == 0 ? -11 : v.sz + 11}, e == 0 ? -40 : 140, 12, 62, w, h, f);
+                    q.drawImage(javax.imageio.ImageIO.read(f), e * w, k * h, null); q.setColor(java.awt.Color.RED); q.drawString(all.get(k).name(), e * w + 6, k * h + 14); f.delete();
+                }
+                javax.imageio.ImageIO.write(img, "png", new File(a[1]));
+            }
             // cat salida columnas yaw pitch tipo[/ancho/fondo/plantas] ... : lámina con varios edificios
             case "cat" -> {
                 int cols = n(a[2]), N = a.length - 5, w = 380, h = 340;

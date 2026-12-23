@@ -92,7 +92,9 @@ final class Trains extends SavedData {
             all &= l.getChunkSource().getChunkNow(p.x, p.z) != null;
         }
         if (!all) return false;
+        long t = System.nanoTime();
         for (BlockPos p : tracks) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
+        FallenCities.LOG.info("[FallenCities] vía unida en {} ms", (System.nanoTime() - t) / 1000000);
         return true;
     }
 
@@ -116,6 +118,7 @@ final class Trains extends SavedData {
         int n = TRIES.merge(at, 1, Integer::sum);
         if (n < 3) return false; // deja que la estación encuentre su vía
         boolean ok = false;
+        long t = System.nanoTime();
         try {
             if (s.edgePoint.hasValidTrack() && s.getStation() != null) {
                 s.getStation().name = k.name;
@@ -129,7 +132,7 @@ final class Trains extends SavedData {
         data.done.putBoolean(key, ok);
         data.setDirty();
         TRIES.remove(at);
-        FallenCities.LOG.info("[FallenCities] tren de {} en {}: {}", k.name, at.toShortString(), ok ? "en servicio" : "averiado");
+        FallenCities.LOG.info("[FallenCities] tren de {} en {}: {} ({} bloques, {} ms)", k.name, at.toShortString(), ok ? "en servicio" : "averiado", k.len, (System.nanoTime() - t) / 1000000);
         return ok;
     }
 }

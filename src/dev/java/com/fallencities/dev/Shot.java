@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Trazador de rayos sobre una rejilla de bloques. */
 final class Shot {
-    interface Grid { BlockState at(int x, int y, int z); }
+    interface Grid { BlockState at(int x, int y, int z); default Tex.Box[] boxes(BlockState s, int x, int y, int z) { return Tex.boxes(s); } }
 
     static void render(Grid g, int[] min, int[] max, double[] eye, double yaw, double pitch, double fov, int W, int H, File out) throws Exception {
         int[] px = new int[W * H];
@@ -77,7 +77,7 @@ final class Shot {
         }
         while (t < tf) {
             BlockState s = g.at(c[0], c[1], c[2]);
-            if (s != null && !s.isAir() && cell(Tex.boxes(s), c, o, d, t0, hit)) return true;
+            if (s != null && !s.isAir() && cell(g.boxes(s, c[0], c[1], c[2]), c, o, d, t0, hit)) return true;
             int k = nx[0] < nx[1] ? nx[0] < nx[2] ? 0 : 2 : nx[1] < nx[2] ? 1 : 2;
             t = nx[k]; nx[k] += dt[k]; c[k] += st[k];
         }

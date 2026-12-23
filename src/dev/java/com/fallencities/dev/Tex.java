@@ -65,6 +65,19 @@ final class Tex {
         });
     }
 
+    private static final Map<String, Box[]> WORN = new ConcurrentHashMap<>();
+
+    /** La forma de un copycat con la textura de lo que imita. */
+    static Box[] boxes(BlockState s, BlockState like) {
+        return WORN.computeIfAbsent(s + "|" + like, k -> {
+            Box[] a = boxes(s), b = boxes(like);
+            if (b.length == 0) return a;
+            Box[] o = new Box[a.length];
+            for (int i = 0; i < a.length; i++) { Box q = o[i] = new Box(); q.a = a[i].a; q.b = a[i].b; q.uv = a[i].uv; q.rot = a[i].rot; q.cross = a[i].cross; q.t = new Img[6]; q.tint = b[0].tint; for (int f = 0; f < 6; f++) q.t[f] = b[0].t[f]; }
+            return o;
+        });
+    }
+
     static Box[] boxes(BlockState s) { return CACHE.computeIfAbsent(s, Tex::build); }
 
     private static Box[] build(BlockState s) {
