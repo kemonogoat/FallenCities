@@ -47,6 +47,7 @@ public final class Convoy {
         Rand r = new Rand(seed);
         if (!FCConfig.TRAINS.get() || !r.chance(FCConfig.CONVOY_CHANCE.get())) return null;
         List<Models.Car> k = cars(r);
+        if (k.isEmpty()) return null;
         int len = k.size() - 1;
         for (Models.Car c : k) len += c.len();
         int a = -len / 2, from = a - r.i(14, 44), to = a + len + r.i(14, 44), s = FCConfig.CONVOY_SPACING.get(), bx = 0, bz = 0;
@@ -83,6 +84,7 @@ public final class Convoy {
         Rand r = new Rand(seed ^ 0x77);
         if (w.inCity(x, z, 60)) return null;
         List<Models.Car> k = cars(r);
+        if (k.isEmpty()) return null;
         int len = k.size() - 1;
         for (Models.Car c : k) len += c.len();
         while (len > 2 * half - 8 && k.size() > 1) len -= k.remove(k.size() - 1).len() + 1;
@@ -94,7 +96,7 @@ public final class Convoy {
     /** De 1 a 6 vagones, casi siempre del mismo modelo. Los que tienen cabina, en las puntas y mirando hacia fuera. */
     private static List<Models.Car> cars(Rand r) {
         List<Models.Car> all = new ArrayList<>(Models.cars().values());
-        if (all.isEmpty()) all.add(Models.own(r.pick("red", "blue", "green", "orange", "brown"), false));
+        if (all.isEmpty()) return new ArrayList<>();
         Models.Car head = r.pick(all), other = r.pick(all);
         int n = r.i(1, 6);
         List<Models.Car> k = new ArrayList<>();

@@ -260,7 +260,8 @@ final class Lines extends SavedData {
             if (n % 8 != 1) continue; // cada 16 s
             Rand r = new Rand(Rand.hash(l.getSeed() ^ 0x11E, Memo.a(cell), Memo.b(cell)));
             if (!r.chance(.6)) { used.add(cell); anchors.remove(cell); setDirty(); return; }
-            List<Models.Part> parts = Models.train(r, r.i(24, 132), true, Models.own(r.pick("red", "blue", "green", "orange"), true));
+            List<Models.Part> parts = Models.train(r, Models.LONGEST, true, 1, 6);
+            if (parts.isEmpty()) return;
             Models.Part last = parts.get(parts.size() - 1);
             BlockState s = l.getBlockState(at);
             if (!s.hasProperty(TrackBlock.SHAPE)) { anchors.remove(cell); return; }
