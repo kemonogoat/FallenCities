@@ -49,6 +49,23 @@ final class MetroTunnel {
         return Math.floorMod(u, 48) > 1 && Noise.n2(m.seed ^ o, u / 7.0, 2) <= .7 && Rand.at(m.seed ^ 3, u, o) >= .05;
     }
 
+    /** Derrumbe a la salida de una estación fuera de servicio, para que se vea desde el andén. */
+    private Hurt gate(int u) {
+        for (Metro.Station s : m.stations) {
+            int d = Math.abs(u - s.u()), side = u > s.u() ? 1 : -1, mid = s.u() + side * (Metro.HALF + 13);
+            if (d <= Metro.HALF + 1 || d > Metro.HALF + 28 || mid - 14 < m.u0 && side < 0 || mid + 14 > m.u1 && side > 0) continue;
+            for (int k = -18; k <= 18; k += 3) if (m.intact(mid + k)) return NONE;
+            Rand r = new Rand(Rand.hash(m.seed ^ 0x3B, s.u(), side));
+            double q = r.d() / Math.max(.05, FCConfig.RUIN.get());
+            int kind = q < .62 ? CAVE : q < .8 ? FLOOD : q < .9 ? HEAP : 0;
+            return kind == 0 ? NONE : new Hurt(kind == CAVE && m.crossed(mid, 28) ? HEAP : kind, mid, r.d(-2, 2), r.next());
+        }
+        return NONE;
+    }
+
+    /** ¿Está hundido el techo a la salida de la estación? Para las pruebas. */
+    static boolean caved(Metro m, int u) { return new MetroTunnel(null, m).gate(u).kind == CAVE; }
+
     private Hurt hurt(int u) {
         int k = Math.floorDiv(u, LONG);
         if (k == last) return hurt;
@@ -69,7 +86,8 @@ final class MetroTunnel {
         int x = m.alongX ? u : m.line + o, z = m.alongX ? m.line + o : u, a = Math.abs(o), y = m.y;
         boolean ok = m.intact(u);
         if (!m.open0 && u < m.u0 + 2 || !m.open1 && u > m.u1 - 2) { for (int q = y - 1; q <= y + 7; q++) w.set(x, q, z, B.mix(BRICK).at(m.seed, x, q, z)); return; }
-        Hurt h = hurt(u);
+        Hurt h = gate(u);
+        if (h.kind == 0) h = hurt(u);
         boolean gone = cell(w, x, z, y, u, o, a == 7, ok, m.seed, h);
         if (a == 6) {
             Direction in = o > 0 ? dv.getOpposite() : dv;
@@ -118,6 +136,7 @@ final class MetroTunnel {
                 else if (up == 0 && fine < .4) w.set(x, y + 7, z, B.mix(BRICK).at(seed, x, y, z));
                 boolean g = pile(w, x, z, y, e < 1 ? (1 - e * e) * 5.4 : e < 1.2 && fine < .35 ? .6 : 0, seed);
                 beams(w, x, z, y, ds, o, h.seed, up);
+                if (!g && a < 6 && e > 1.05 && n > .5) { w.set(x, y - 1, z, "water"); w.set(x, y - 2, z, "mud"); w.set(x, y - 3, z, "stone"); return true; } // charcos de lo que se filtra
                 return g;
             }
             case HEAP -> { double e = Math.hypot(ds / 7.0, (o - h.oc * 1.6) / 5.0) + (n - .5) * .5; return e < 1 && pile(w, x, z, y, (1 - e * e) * 3.6, seed); }

@@ -33,6 +33,8 @@ public final class MetroProbe {
         return st == null ? "sin indice" : new MetroProbe(l, st).all();
     }
 
+    public static boolean cave(Metro m, int u) { return MetroTunnel.caved(m, u); }
+
     private MetroProbe(ServerLevel l, Stand t) {
         m = t.m(); s = t.s(); world = l != null;
         v = MetroStation.of(t, m.city.theme); base = MetroStation.base(t); lo = t.lo(); hi = t.hi(); top = base + v.sy;

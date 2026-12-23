@@ -61,12 +61,12 @@ final class MetroMouth {
     /** Los dos tramos y el descansillo, forrados y sin huecos hacia la tierra. */
     private void shaft() {
         int lo = Math.min(f1, f2) - 1, hi = Math.max(f1, f2) + w, mid = Math.max(f1, f2) - 1;
-        // tramo que baja desde la calle
+        // tramo que baja desde la calle; el pasamanos va empotrado en la pared para no quitar ancho
         for (int q = 0; q < m.n1(); q++) {
             int a = top + q, y = n - q;
             for (int c = f1 - 1; c <= f1 + w; c++) {
                 boolean side = c < f1 || c == f1 + w;
-                if (side) { for (int h = y - 2; h <= n; h++) mix(c, a, h, h == n ? "polished_andesite" : wall()); continue; }
+                if (side) { for (int h = y - 2; h <= n; h++) mix(c, a, h, h == n ? "polished_andesite" : h == y + 2 ? t.k.rib() : wall()); continue; }
                 set(c, a, y - 2, "stone_bricks"); set(c, a, y - 1, "stone_bricks");
                 t.set(c, a * sd, y, B.f("stone_brick_stairs", in));
                 for (int h = y + 1; h <= n + 4; h++) t.set(c, a * sd, h, B.AIR);
@@ -82,7 +82,7 @@ final class MetroMouth {
             int a = back - q, y = land - q;
             for (int c = f2 - 1; c <= f2 + w; c++) {
                 boolean side = c < f2 || c == f2 + w;
-                if (side) { if (a >= 14) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); if (y < F + 5) set(c, a, y + 1, t.k.fence()); else mix(c, a, y + 1, wall()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
+                if (side) { if (a >= 14) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, h == y + 2 ? t.k.rib() : wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); if (y < F + 5) set(c, a, y + 1, t.k.fence()); else mix(c, a, y + 1, wall()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
                 for (int h = y - 1; h >= Math.max(F + 1, y - 2); h--) set(c, a, h, "stone_bricks");
                 if (a < 14) for (int h = F + 1; h < y; h++) set(c, a, h, "stone_bricks");
                 t.set(c, a * sd, y, B.f("stone_brick_stairs", out));
