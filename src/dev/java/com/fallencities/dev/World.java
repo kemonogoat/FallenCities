@@ -118,7 +118,7 @@ final class World {
                 ImageIO.write(im, "png", new File(a[1]));
             }
             case "gen" -> { // gen x z radio(chunks)
-                int cx = co(a[1], city.cx) >> 4, cz = co(a[2], city.cz) >> 4, r = Integer.parseInt(a[3]), n = 0;
+                int cx = co(a[1], city == null ? 0 : city.cx) >> 4, cz = co(a[2], city == null ? 0 : city.cz) >> 4, r = Integer.parseInt(a[3]), n = 0;
                 long t = System.nanoTime();
                 l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.START, new net.minecraft.world.level.ChunkPos(cx, cz), r + 1, net.minecraft.util.Unit.INSTANCE);
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { C.put(com.fallencities.util.Memo.key(cx + x, cz + z), l.getChunk(cx + x, cz + z)); n++; }
@@ -240,6 +240,34 @@ final class World {
                     }
                     System.out.println("DEV mobs" + sb);
                 }
+            }
+            case "torre" -> { // torre salida MODELO|x,z : torre remota (la primera de ese modelo), de lejos, de cerca, desde arriba, y si la escalera llega
+                Mast m = null; Map<String, Integer> n = new TreeMap<>();
+                int R = a.length > 3 ? Integer.parseInt(a[3]) : 3; for (int i = -R; i <= R; i++) for (int j = -R; j <= R; j++) { if (m != null && a.length < 4) break; Mast o = p.spotAt(i, j); if (o == null) { n.merge("vacias", 1, Integer::sum); continue; } n.merge(o.kind.name(), 1, Integer::sum); if (m == null && o.kind.name().equals(a[2]) && p.mastAt(i, j) != null) m = o; }
+                System.out.println("DEV torres " + n);
+                if (m == null) return;
+                System.out.println("DEV torre " + m.kind + " en " + m.x() + " " + m.g() + " " + m.z() + " alto " + m.h() + " cae " + m.fx + "," + m.fz + " llegada " + m.arrival());
+                C.clear(); boolean down = m.kind.name().matches("FALLEN|SNAPPED"); int cx = m.x() + (down ? m.fx * 32 : 0), cz = m.z() + (down ? m.fz * 32 : 0);
+                run(s, new String[]{"gen", "" + cx, "" + cz, down ? "6" : "5"});
+                shotAt(l, a[1] + "_a.png", cx - 52, m.g() + 34, cz - 60, -40, 8, 75, p);
+                shotAt(l, a[1] + "_b.png", m.arrival().getX() + .5, m.g() + 2.7, m.arrival().getZ() + .5, m.front.getOpposite().toYRot() + 8, -22, 95, p);
+                shotAt(l, a[1] + "_c.png", cx + .5, m.g() + (down ? 85 : 110), cz + .5, 0, 89.9, down ? 75 : 45, p);
+                int top = 0, hole = 0; for (int y = 1; y < m.h(); y++) for (int b = 1; b <= 2; b++) if (l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).is(net.minecraft.world.level.block.Blocks.LADDER)) { if (y != top + 1) hole++; top = y; if (!l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).canSurvive(l, new BlockPos(m.x(), m.g() + y, m.z() - b))) hole += 100; break; }
+                System.out.println("DEV escalera hasta " + top + " de " + m.h() + ", cortes " + hole);
+            }
+            case "tendido" -> { // tendido salida MODELO ESTADO [k] : apoyo k de ese modelo y estado junto a una carretera cercana
+                int k = a.length > 4 ? Integer.parseInt(a[4]) : 0; Map<String, Integer> n = new TreeMap<>(); PowerLine.Support f = null; PowerLine line = null;
+                Set<Road> rs = new LinkedHashSet<>();
+                for (int gx = -1; gx <= 0; gx++) for (int gz = -1; gz <= 0; gz++) { Site o = p.siteAt(gx, gz); if (o != null) rs.addAll(p.roadsNear(o.cx() + o.R() + 200, o.cz(), 0)); }
+                for (Road r : rs) for (PowerLine.Support o : r.power.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r.power; } }
+                System.out.println("DEV tendido " + rs.size() + " carreteras " + n);
+                if (f == null) return;
+                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size());
+                C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "5"});
+                double yw = f.alongX() ? 65 : 155, w = Math.toRadians(yw);
+                shotAt(l, a[1] + "_a.png", f.x() + Math.sin(w) * 46, f.g() + 24, f.z() - Math.cos(w) * 46, yw, 8, 75, p);
+                double bx = f.x() + Math.sin(w + .5) * 24, bz = f.z() - Math.cos(w + .5) * 24; shotAt(l, a[1] + "_b.png", bx, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) bx, (int) bz) + 2, bz, yw + 29, -12, 90, p);
+                shotAt(l, a[1] + "_c.png", f.x() + .5, f.g() + 80, f.z() + .5, 0, 89.9, 60, p);
             }
             case "at" -> System.out.println("DEV bloque " + l.getBlockState(new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]))));
             default -> System.out.println("DEV orden desconocida " + a[0]);

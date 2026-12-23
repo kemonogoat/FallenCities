@@ -53,6 +53,7 @@ public final class CityGen {
         q.city = p.cityNear(q.x0 + 8, q.z0 + 8, City.BLEND + 8);
         if (cols.any || q.city != null && q.moved()) q.surface();
         if (q.city != null) q.under();
+        Outskirts.run(q.w, p);
         Cable cable = p.cableNear(q.x0 + 8, q.z0 + 8);
         if (cable != null) CableGen.run(q.w, cable, p.t);
         if (cols.any) { NANOS.add(System.nanoTime() - t0); CHUNKS.increment(); }
