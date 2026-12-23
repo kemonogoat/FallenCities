@@ -26,7 +26,10 @@ final class RailGen {
         boolean wild = f > r.good(), stone = d < 2.3 - (wild ? n * 1.2 : 0) || d < 3 && k < .3;
         w.set(x, y, z, stone ? wild && n > .6 && k < .5 ? B.s("coarse_dirt") : B.mix("andesite*4,cobblestone*2,tuff*2,stone").at(r.seed, x, y, z) : k < .3 ? B.s("coarse_dirt") : nat);
         if (half) w.set(x, y + 1, z, stone ? B.mix("andesite_slab*3,cobblestone_slab*2").at(r.seed, x, y, z) : B.s("cobblestone_slab"));
-        else if (k > .97 - (wild ? .25 : .06) * FCConfig.GREEN.get() && d > 1.7) w.set(x, y + 1, z, k > .985 ? "tall_grass[half=lower]" : "short_grass");
+        else if (k > .97 - (wild ? .25 : .06) * FCConfig.GREEN.get() && d > 1.7) {
+            if (stone) w.set(x, y, z, "coarse_dirt"); // la hierba no aguanta sobre la grava
+            w.set(x, y + 1, z, k > .985 ? "tall_grass[half=lower]" : "short_grass");
+        }
         if (!half && k > .985 && d > 1.7) w.set(x, y + 2, z, "tall_grass[half=upper]");
     }
 
