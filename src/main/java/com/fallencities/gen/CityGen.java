@@ -446,7 +446,9 @@ public final class CityGen {
             int k = i(x, z);
             if (c.kind[k] != Cols.LOT || c.ref[k] == prev) continue;
             prev = (Lot) c.ref[k];
-            if (!seen.add(prev) || prev.empty()) continue;
+            if (!seen.add(prev)) continue;
+            if (prev.big != null) BigGen.run(w, prev.big);
+            if (prev.empty()) continue;
             Vox v = prev.vox();
             w.blit(v, prev.x0, prev.level - v.g, prev.z0, prev.type.equals("mill"));
         }

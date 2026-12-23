@@ -16,6 +16,8 @@ public final class Lot {
     public final double decay;
     public final Theme theme;
     public int level;
+    /** Recinto de varias manzanas: lo dibuja gen/BigGen por piezas. null en los edificios corrientes. */
+    public Big big;
     /** Tiempo de construir edificios y cuántos; lo leen las pruebas de src/dev. */
     public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), BUILT = new java.util.concurrent.atomic.LongAdder();
     private volatile SoftReference<Vox> vox;
@@ -27,11 +29,14 @@ public final class Lot {
 
     public boolean has(int x, int z) { return x >= x0 && x <= x1 && z >= z0 && z <= z1; }
 
-    /** Solar sin edificio: se deja el terreno llano y verde. La plazoleta de una boca de metro la dibuja MetroStation. */
-    public boolean empty() { return type.equals("green") || type.equals("metro"); }
+    /** Solar sin edificio propio: se deja el terreno llano y verde. La plazoleta de una boca de metro la dibuja MetroStation, y los recintos grandes, BigGen. */
+    public boolean empty() { return big != null || type.equals("green") || type.equals("metro"); }
+
+    private static final Vox NOTHING = new Vox(1, 1, 1, 0);
 
     /** Edificio ya girado. Se guarda mientras haya memoria, porque lo piden varios chunks seguidos. */
     public Vox vox() {
+        if (big != null) return NOTHING;
         SoftReference<Vox> r = vox;
         Vox v = r == null ? null : r.get();
         if (v != null) { keep(this); return v; }
