@@ -28,6 +28,7 @@ public class FallenCities {
     public FallenCities(IEventBus bus, ModContainer mod) {
         BLOCKS.register(bus);
         BES.register(bus);
+        com.fallencities.compat.RailStructures.register(bus);
         mod.registerConfig(ModConfig.Type.COMMON, FCConfig.SPEC);
     }
 }

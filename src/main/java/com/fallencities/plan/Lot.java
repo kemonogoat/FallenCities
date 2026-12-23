@@ -40,7 +40,7 @@ public final class Lot {
                 int w = x1 - x0 + 1, d = z1 - z0 + 1;
                 boolean side = front.getAxis() == Direction.Axis.X;
                 try {
-                    v = Buildings.make(type, side ? d : w, side ? w : d, height, seed, decay, theme).facing(front);
+                    v = type.equals("rail") ? com.fallencities.build.Depot.make(front.getOpposite(), seed, decay, theme) : Buildings.make(type, side ? d : w, side ? w : d, height, seed, decay, theme).facing(front);
                 } catch (RuntimeException | LinkageError | StackOverflowError e) { // un edificio que falla deja un solar, no un chunk a medias
                     com.fallencities.FallenCities.LOG.error("[FallenCities] no se pudo construir {} en {} {}", type, x0, z0, e);
                     v = new Vox(w, 1, d, 0);

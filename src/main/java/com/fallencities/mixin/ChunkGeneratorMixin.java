@@ -58,6 +58,6 @@ abstract class ChunkGeneratorMixin {
         WorldPlan p = WorldPlan.of((ChunkGenerator) (Object) this);
         if (p == null || !p.reserved(pos.x, pos.z)) return;
         String id = e.structure().unwrapKey().map(k -> k.location().toString()).orElse("");
-        if (!FCConfig.STRUCTURES.get().contains(id)) cir.setReturnValue(false);
+        if (!FCConfig.STRUCTURES.get().contains(id) && !id.equals("fallencities:train_station")) cir.setReturnValue(false);
     }
 }
