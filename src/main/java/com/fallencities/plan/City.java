@@ -363,16 +363,19 @@ public final class City {
 
     private static int turns(int w, int d, Direction f) { return f.getAxis() == Direction.Axis.Z ? w : d; }
 
+    /** Edificios enormes que se intentan en una metrópolis de radio 700. */
+    private static final int BIG = 56;
+
     /** Une manzanas para los edificios enormes. */
     private void big(Rand r) {
         if (!mega) return;
         List<Pool.Special> l = new ArrayList<>(Pool.get().big);
         for (int q = l.size() - 1; q > 0; q--) java.util.Collections.swap(l, q, r.i(q + 1));
+        // cada uno sale una vez como mucho; los rascacielos no faltan nunca y el resto se reparte el cupo
+        l.sort(java.util.Comparator.comparingInt(s -> s.c().h() >= 120 ? 0 : 1));
+        l = new ArrayList<>(l.subList(0, Math.min(l.size(), (int) Math.round(BIG * R / 700.0))));
         l.sort(java.util.Comparator.comparingInt(s -> -s.c().w() * s.c().d()));
-        for (Pool.Special s : l) {
-            double want = s.n() * R / 700.0;
-            for (int n = (int) want + (r.chance(want - (int) want) ? 1 : 0); n > 0; n--) one(r, s);
-        }
+        for (Pool.Special s : l) one(r, s);
     }
 
     private void one(Rand r, Pool.Special s) {
@@ -423,9 +426,10 @@ public final class City {
                 for (Direction f : sides(r)) if (put(g, f, 0, s.c(), r) != null) { n--; used.add(g); break; }
             }
         }
-        java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
+        Pool.Used seen = new Pool.Used();
+        for (Region g : all) for (Lot q : g.lots) seen.add(q.type, q.x0, q.z0);
         l.sort(java.util.Comparator.comparingInt((Region g) -> g.i0).thenComparingInt(g -> g.j0));
-        for (Region g : l) fill(g, r, recent);
+        for (Region g : l) fill(g, r, seen);
         for (Region g : l) lots.addAll(g.lots);
     }
 
@@ -466,7 +470,7 @@ public final class City {
     }
 
     /** Rellena los cuatro frentes de la manzana y deja patios, plazas o parques donde no llega la calle. */
-    private void fill(Region g, Rand r, java.util.ArrayDeque<String> recent) {
+    private void fill(Region g, Rand r, Pool.Used seen) {
         Pool pool = Pool.get();
         double open = switch (g.zone) { case CORE -> .05; case CITY -> .07; case SHOP -> .1; case HOME -> .14; default -> .1; };
         for (Direction f : sides(r)) {
@@ -479,12 +483,13 @@ public final class City {
                 if (r.chance(open)) q = put(g, f, u, park(r, g.zone), r);
                 if (q == null) {
                     // cerca del centro los edificios altos; hacia fuera, más bajos
-                    Pool.Choice c = pool.pick(g.zone, r, k -> free(g, f, at, k.w(), k.d()) && (mega || k.h() <= 24 && k.f0() <= 3 && !k.type().equals("parking") && !k.type().equals("flats")), recent);
+                    int room = 16;
+                    while (room < 49 && free(g, f, u, room + 1, 16)) room++;
+                    Pool.Choice c = pool.pick(g.zone, r, k -> free(g, f, at, k.w(), k.d()) && (mega || k.h() <= 24 && k.f0() <= 3 && !k.type().equals("parking") && !k.type().equals("flats")), seen, f == E ? g.x1 : g.x0 + (ns ? u : 0), f == S ? g.z1 : g.z0 + (ns ? 0 : u), room);
                     if (c == null) { u++; continue; }
                     q = put(g, f, u, c, r);
                     if (q == null) { u += 16; continue; }
-                    recent.addLast(Pool.base(c.type()));
-                    if (recent.size() > 18) recent.removeFirst();
+                    seen.add(q.type, q.x0, q.z0);
                 }
                 u += turns(q.x1 - q.x0 + 1, q.z1 - q.z0 + 1, f);
             }
