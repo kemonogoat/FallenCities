@@ -18,6 +18,7 @@ final class Outskirts {
         for (Rail r : p.railsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         Mast m = p.mastNear(x, z);
         if (m != null) MastGen.run(w, m, p.t.sea);
+        DamGen.run(w, p);
     }
 
     /** Lienzo sobre el terreno de este chunk. Mide el suelo al crearse: hay que hacerlo antes de dibujar nada encima. */
