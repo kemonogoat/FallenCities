@@ -13,8 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /**
- * Represas en los ríos. El agua del mundo está a la misma cota a los dos lados, y un embalse más alto inundaría río arriba sin fin:
- * por eso el embalse queda a la altura del río y, aguas abajo, un dique de pie deja en seco un foso donde está la central.
+ * Represas en los ríos: un muro de ladera a ladera y la central en la orilla, al pie. El agua está a la misma cota a los dos lados,
+ * porque un embalse más alto inundaría río arriba sin fin.
  * Coordenadas propias: u = a lo largo de la coronación, v = aguas abajo; (0,0) = centro del cauce.
  */
 public final class Dams {
@@ -64,7 +64,7 @@ public final class Dams {
             return v;
         }
 
-        /** ¿Queda (wx,wz) a menos de m de la obra o de su foso? */
+        /** ¿Queda (wx,wz) a menos de m de la obra o de su explanada? */
         public boolean near(int wx, int wz, int m) { return wx >= x0 - m && wx <= x1 + m && wz >= z0 - m && wz <= z1 + m; }
 
         /** En un extremo de la coronación, mirando hacia ella. */
@@ -136,14 +136,15 @@ public final class Dams {
         long seed = r.next();
         int bed = (int) Math.min(t.at(x, z), Math.min(t.at(x + up.getStepX() * 16, z + up.getStepZ() * 16), t.at(x - up.getStepX() * 24, z - up.getStepZ() * 24)));
         // la escalera baja cuatro bloques por vuelta y tiene que acabar en el fondo
-        int floor = Math.max(sea - 13, Math.min(sea - 7, bed)), apron = Math.max(22, Math.min(36, wide / 2 + 6));
+        int floor = Math.max(sea - 13, Math.min(sea - 9, bed)), bank = wide / 2;
+        // la central ocupa la orilla y algo del cauce, y deja libre al menos la mitad; crece si la ladera da para ello
+        int edge = Math.min((int) Math.round(-bank * .1), bank - 12), apron = Math.max(22, Math.min(36, l - 16 + edge));
         floor = crown - (crown - floor + 3) / 4 * 4;
         double u = r.d();
-        Kind kind = u < .42 ? Kind.WHOLE : u < .7 || crown < sea + 12 || apron < 26 ? Kind.CRACKED : Kind.BROKEN;
+        Kind kind = u < .42 ? Kind.WHOLE : u < .7 || crown < sea + 12 || rt < edge + 24 ? Kind.CRACKED : Kind.BROKEN;
         // en gargantas estrechas y altas, bóveda; en cauces anchos o bajos, de gravedad
         boolean arch = l + rt < 104 && crown - sea >= 13 || r.chance(.12);
-        int in = apron + (int) Math.ceil((sea + 3 - floor) / 1.05) + 4;
-        return new Site(gx, gz, x, z, up, new Dam.Shape(Math.max(l, in), Math.max(rt, in), l, rt, crown, sea, floor, apron, arch, kind), seed, Terrain.theme(t.biome(x, sea, z)));
+        return new Site(gx, gz, x, z, up, new Dam.Shape(Math.max(l, 11 - edge + apron) + 8, Math.max(rt, edge + 30), l, rt, crown, sea, floor, apron, edge, bank, arch, kind), seed, Terrain.theme(t.biome(x, sea, z)));
     }
 
     /** Ni mar ni lago: alrededor manda la tierra, y el agua sigue por dos lados opuestos. */
@@ -170,31 +171,37 @@ public final class Dams {
         double[] top = new double[2];
         for (int s = 0; s < 2; s++) for (int d = half; d <= LONG; d += 6) top[s] = Math.max(top[s], t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d));
         int crown = (int) Math.min(sea + tall, Math.min(top[0], top[1]) - 1);
-        if (crown < sea + 6) return null;
+        if (crown < sea + 10) return null;
         int[] len = new int[2];
         for (int s = 0; s < 2; s++) { int d = half; while (d < LONG && t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d) < crown + 1) d += 2; len[s] = d + 6; }
-        // el río sigue por delante y por detrás, y el foso cabe entre las orillas
-        double[] side = new double[2];
-        for (int s = 0; s < 2; s++) {
-            int f = 2 * s - 1, wet = 0, open = 0, high = 0, pool = 0;
+        // el río sigue por delante y por detrás
+        for (int f = -1; f <= 1; f += 2) {
+            int wet = 0;
             for (int v = 32; v <= 112; v += 16) {
                 boolean any = false;
-                for (int u = -64; u <= 64; u += 16) {
-                    double h = t.at(x + ax * u + az * v * f, z + az * u + ax * v * f);
-                    if (h < sea - 1) { any = true; if (Math.abs(u) > 40) { if (v < 80) open++; pool++; } }
-                    if (Math.abs(u) <= 16 && v < 64 && h > sea + 8) high++;
-                }
+                for (int u = -64; u <= 64 && !any; u += 16) any = t.at(x + ax * u + az * v * f, z + az * u + ax * v * f) < sea - 1;
                 if (any) wet++;
             }
             if (wet < 4) return null;
-            side[s] = -open * 1.5 - pool * .4 - high * 4;
         }
-        // f = 1 es hacia +z (o +x): aguas abajo va donde menos agua haya a los lados
-        boolean plus = side[1] >= side[0];
+        // la central va siempre en la orilla izquierda: aguas abajo queda hacia donde haya que excavar menos para ponerla
+        double[] dig = new double[2];
+        for (int s = 0; s < 2; s++) {
+            int f = 2 * s - 1, side = alongX == (s == 1) ? -1 : 1, n = 0;
+            for (int d = half / 10; d <= half / 10 + 32; d += 8) for (int v = 10; v <= 58; v += 12, n++) {
+                double h = t.at(x + ax * d * side + az * v * f, z + az * d * side + ax * v * f);
+                dig[s] += h > sea ? h - sea : Math.min(4, sea - h) * .3;
+            }
+            dig[s] /= n;
+        }
+        // f = 1 es hacia +z (o +x)
+        boolean plus = dig[1] <= dig[0];
+        double worst = Math.min(dig[0], dig[1]);
+        if (worst > 15) return null; // quedaría metida en un hoyo
         Direction up = alongX ? plus ? Direction.NORTH : Direction.SOUTH : plus ? Direction.WEST : Direction.EAST;
         // left es el lado de u negativo
         boolean flip = up == Direction.SOUTH || up == Direction.WEST;
-        double score = (crown - sea) * 2.4 - (len[0] + len[1]) * .16 + Math.max(side[0], side[1]) + Math.min(half, 18) * .5;
+        double score = (crown - sea) * 2.4 - (len[0] + len[1]) * .16 - worst * 1.6 + Math.min(half, 18) * .5;
         return new double[]{score, x, z, up.get2DDataValue(), crown, a + b, flip ? len[1] : len[0], flip ? len[0] : len[1]};
     }
 
