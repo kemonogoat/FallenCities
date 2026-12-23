@@ -9,7 +9,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Torre de comunicación: allana el recinto con taludes, lo coloca y dibuja la torre encima. */
 final class MastGen {
-    static void run(W w, Mast m, int sea) {
+    static void run(W w, Mast m, com.fallencities.plan.Terrain ter) {
+        int sea = ter.sea;
         // cada torre ocupa mucho menos que el cuadrado de su alcance: primero lo que toca a este chunk
         boolean down = m.kind == Masts.Kind.FALLEN || m.kind == Masts.Kind.SNAPPED;
         int r = m.kind == Masts.Kind.GUYED ? 34 : 14, l = down ? m.h() + 16 : 0;
@@ -29,7 +30,7 @@ final class MastGen {
             Vox v = m.yard();
             w.blit(v, m.x0, g - v.g, m.z0, false);
         }
-        Masts.draw(p, m.kind, m.x(), g, m.z(), m.h(), m.fx, m.fz, m.seed);
+        Masts.draw(p, m.kind, m.x(), g, m.z(), m.h(), m.fx, m.fz, m.seed, (x, z) -> m.stay(ter, x, z));
     }
 
     /** Deja el suelo de la columna en y conservando su piel. bare = además sin árboles encima. */

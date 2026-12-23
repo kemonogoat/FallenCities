@@ -17,7 +17,7 @@ final class Outskirts {
         for (Road r : p.roadsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         for (Rail r : p.railsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         Mast m = p.mastNear(x, z);
-        if (m != null) MastGen.run(w, m, p.t.sea);
+        if (m != null) MastGen.run(w, m, p.t);
     }
 
     /** Lienzo sobre el terreno de este chunk. Mide el suelo al crearse: hay que hacerlo antes de dibujar nada encima. */
@@ -35,6 +35,8 @@ final class Outskirts {
         }
 
         @Override public void set(int x, int y, int z, BlockState s) { w.set(x, y, z, s); }
+
+        @Override public void set(int x, int y, int z, BlockState s, net.minecraft.nbt.CompoundTag t) { w.set(x, y, z, s, t); }
 
         @Override public void soft(int x, int y, int z, BlockState s) {
             if (!w.in(x, z)) return;

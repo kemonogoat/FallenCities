@@ -363,6 +363,15 @@ final class World {
                 System.out.println("DEV " + Loose.climb(l, m.arrival(), m.x(), m.g(), m.z(), m.h()));
                 System.out.println("DEV " + Loose.chains(l, C.values(), m.g() - 12));
             }
+            case "conectores" -> { // conectores : los de los chunks de "gen", si cada cable esta en sus dos extremos y si alguno flota
+                int n = 0, whole = 0, loose = 0, plumb = 0, bad = 0, out = 0, air = 0; double max = 0; StringBuilder sb = new StringBuilder();
+                for (LevelChunk c : C.values()) for (var be : c.getBlockEntities().values()) if (be instanceof com.fallencities.cable.ConnectorEntity o) {
+                    n++; var d = o.getBlockState().getValue(net.minecraft.world.level.block.DirectionalBlock.FACING);
+                    if (l.getBlockState(o.getBlockPos().relative(d.getOpposite())).isAir()) { air++; if (sb.length() < 300) sb.append(" flota ").append(o.getBlockPos().toShortString()); }
+                    for (var k : o.links) { max = Math.max(max, k.length()); if (k.kind() == 1) loose++; else if (k.kind() == 2) plumb++; else { whole++; BlockPos q = k.end(o.getBlockPos()); if (!C.containsKey(com.fallencities.util.Memo.key(q.getX() >> 4, q.getZ() >> 4))) out++; else if (!(l.getBlockEntity(q) instanceof com.fallencities.cable.ConnectorEntity e && e.find(k.back()) != null)) { bad++; if (sb.length() < 300) sb.append(" sin par ").append(o.getBlockPos().toShortString()).append(' ').append(k); } } }
+                }
+                System.out.println("DEV conectores " + n + ", extremos de cable " + whole + " (fuera de lo generado " + out + ", sin pareja " + bad + "), sueltos " + loose + ", a plomo " + plumb + ", flotan " + air + ", el mas largo " + (int) max + sb);
+            }
             case "tendido" -> { // tendido salida MODELO ESTADO [k] [via] : apoyo k de ese modelo y estado junto a una carretera cercana o a la vía de la última estación
                 int k = a.length > 4 ? Integer.parseInt(a[4]) : 0; Map<String, Integer> n = new TreeMap<>(); PowerLine.Support f = null; PowerLine line = null;
                 Set<Road> rs = new LinkedHashSet<>();
@@ -372,7 +381,7 @@ final class World {
                 for (PowerLine r : ls) if (r != null) for (PowerLine.Support o : r.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r; } }
                 System.out.println("DEV tendido " + ls.size() + " lineas " + n);
                 if (f == null) return;
-                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size() + ", por el suelo " + line.trails.size());
+                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size());
                 C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "4"});
                 System.out.println("DEV " + Loose.chains(l, C.values(), f.g() - 12));
                 double yw = f.alongX() ? 65 : 155, w = Math.toRadians(yw);

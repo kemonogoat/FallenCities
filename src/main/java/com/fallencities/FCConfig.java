@@ -25,6 +25,8 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue ROAMERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
 
+    public static final ModConfigSpec.IntValue CABLE_MAX;
+
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
         SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 2800, 1200, 12000);
@@ -59,6 +61,9 @@ public final class FCConfig {
                 "spore:knight*2", "spore:leaper*2", "spore:slasher*2", "spore:spitter*2", "spore:howler*1", "spore:bloater*1");
         SEWER = list("alcantarillas", "minecraft:zombie*5", "minecraft:drowned*3", "minecraft:cave_spider*1", "undead_revamp2:theskeeper*2", "undead_revamp2:sucker*2", "spore:inf_drowned*2", "spore:scamper*1");
         LAB = list("laboratorios", "minecraft:zombie*2", "minecraft:zombie_villager*2", "spore:inf_hazmat*4", "spore:inf_human*2", "undead_revamp2:theimmortal*1", "undead_revamp2:thebidy*2");
+        B.pop();
+        B.comment("Cables colgantes de adorno.").push("cables");
+        CABLE_MAX = B.comment("Distancia máxima en bloques entre los dos conectores de un cable.").defineInRange("distancia_maxima", 96, 8, 160);
         B.pop();
     }
 

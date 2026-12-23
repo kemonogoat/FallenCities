@@ -104,6 +104,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
 | `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`), qué pisos se alcanzan a pie desde la entrada y cuántos cables quedan sin unión |
 | `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`), recuento de todos y cables sin unión |
+| `conectores` | En los chunks de `gen`: cables en sus dos extremos, sueltos y conectores sin apoyo |
 | `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
 | `libres [n]` | Apoyos de carretera y torres que pisan una estación de tren o su vía, en `n` celdas a la redonda. Tiene que dar 0 |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
@@ -166,6 +167,9 @@ SHIM=/ruta/shim.so tools/client.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 | `tostation línea estación`, `drive ticks` | Va a una estación; conduce el tren |
 | `tocable base\|top`, `spin` | Va al teleférico; velocidad de sus transportadores |
 | `info`, `chunks`, `holes` | Mobs, tick y memoria; chunks que faltan; diferencias entre servidor y cliente |
+| `linea MODELO k dx dy dz yaw pitch`, `vientos dx dy dz yaw pitch` | Junto a un apoyo de un tendido o a una torre con vientos |
+| `mide n`, `cuadros n` | Coste de preparar los cables a la vista; milisegundos por cuadro |
+| `usa atacar\|usar`, `vuela` | Pulsa esa tecla; vuelo creativo |
 
 Tras un salto puede dejar secciones sin dibujar, también donde no hay ciudades. Es del arnés, no del mod: usa `redraw`.
 

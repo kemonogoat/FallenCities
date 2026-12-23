@@ -1,18 +1,19 @@
 package com.fallencities.gen;
 
 import com.fallencities.build.B;
+import com.fallencities.cable.Link;
 import com.fallencities.plan.PowerLine;
+import com.fallencities.plan.PowerLine.Hook;
 import com.fallencities.plan.PowerLine.Model;
 import com.fallencities.plan.PowerLine.State;
 import com.fallencities.plan.PowerLine.Support;
-import com.fallencities.plan.PowerLine.Trail;
-import com.fallencities.plan.PowerLine.Wire;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import java.util.List;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Dibuja la parte de un tendido eléctrico que cae en un chunk: apoyos de vigas de Create y cables de cadena. */
+/** Dibuja la parte de un tendido eléctrico que cae en un chunk: apoyos de vigas de Create y los conectores, que llevan el dato de sus cables. */
 final class PowerGen {
     /** Ejes de una viga; se pueden sumar. A = a lo largo de la cruceta, K = vertical, L = a lo largo de la línea. */
     private static final int A = 1, K = 2, L = 4;
@@ -35,55 +36,20 @@ final class PowerGen {
 
     static void run(W w, PowerLine l) {
         List<Support> s = l.supportsAt(w.x0 >> 4, w.z0 >> 4);
-        List<Wire> c = l.wiresAt(w.x0 >> 4, w.z0 >> 4);
-        List<Trail> f = l.trailsAt(w.x0 >> 4, w.z0 >> 4);
-        if (s.isEmpty() && c.isEmpty() && f.isEmpty()) return;
-        Outskirts.Land p = new Outskirts.Land(w);
-        for (Support o : s) new Art(p, o).draw();
-        for (Wire o : c) wire(p, w, o);
-        for (Trail o : f) trail(p, o);
+        List<Hook> c = l.hooksAt(w.x0 >> 4, w.z0 >> 4);
+        if (!s.isEmpty()) { Outskirts.Land p = new Outskirts.Land(w); for (Support o : s) new Art(p, o).draw(); }
+        for (Hook h : c) w.set(h.x(), h.y(), h.z(), B.f(CONNECTOR, side(w, h)), Link.tag(h.links()));
     }
 
-    /* ---------- cables ---------- */
+    static final String CONNECTOR = "fallencities:cable_connector";
 
-    /**
-     * Cada columna depende solo del cable y une su altura con la de la anterior, con codos: el cable sale entero del enganche y,
-     * se corte donde se corte entre chunks, nunca quedan trozos en el aire. Lo que queda bajo tierra no se dibuja.
-     */
-    private static void wire(Outskirts.Land p, W w, Wire c) {
-        BlockState down = B.s("chain[axis=y]");
-        int x0 = (int) Math.round(c.x0()), z0 = (int) Math.round(c.z0()), y0 = (int) Math.round(c.y0());
-        double dx = c.x1() - c.x0(), dz = c.z1() - c.z0();
-        if (Math.abs(dx) + Math.abs(dz) < 1) { // cuelga a plomo
-            for (int y = y0; y > c.y1() && y > p.top(x0, z0); y--) p.soft(x0, y, z0, down);
-            return;
+    /** El conector se apoya en lo que tenga al lado: de pie sobre un aislador, colgado de él o en una pared. */
+    private static Direction side(W w, Hook h) {
+        for (Direction d : new Direction[]{Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            BlockState s = w.get(h.x() - d.getStepX(), h.y() - d.getStepY(), h.z() - d.getStepZ());
+            if (!s.isAir() && !s.canBeReplaced()) return d;
         }
-        boolean ax = Math.abs(dx) >= Math.abs(dz);
-        int u0 = ax ? x0 : z0, v0 = ax ? z0 : x0, n = (int) Math.round(Math.abs(ax ? dx : dz)), d = (ax ? dx : dz) > 0 ? 1 : -1, b = ax ? w.x0 : w.z0;
-        double dv = ax ? dz : dx;
-        BlockState flat = B.s(ax ? "chain[axis=x]" : "chain[axis=z]"), side = B.s(ax ? "chain[axis=z]" : "chain[axis=x]");
-        int i0 = Math.max(0, d > 0 ? b - u0 : u0 - b - 15), i1 = Math.min(n, d > 0 ? b + 15 - u0 : u0 - b);
-        for (int i = i0; i <= i1; i++) {
-            int u = u0 + d * i, v = v0 + (int) Math.round(dv * i / n), y = (int) Math.round(c.y(i / (double) n));
-            int pv = i == 0 ? v : v0 + (int) Math.round(dv * (i - 1) / n), py = i == 0 ? y0 : (int) Math.round(c.y((i - 1) / (double) n));
-            if (pv != v) cell(p, ax ? u : pv, py, ax ? pv : u, side);
-            for (int k = Math.min(y, py); k <= Math.max(y, py); k++) cell(p, ax ? u : v, k, ax ? v : u, k == y ? flat : down);
-        }
-    }
-
-    private static void cell(Outskirts.Land p, int x, int y, int z, BlockState s) { if (p.in(x, z) && y > p.top(x, z)) p.soft(x, y, z, s); }
-
-    /** Por el suelo: cada eslabón descansa en su columna y sube el escalón que tenga al lado. */
-    private static void trail(Outskirts.Land p, Trail o) {
-        int[] x = o.x(), z = o.z();
-        for (int i = 0; i < x.length; i++) {
-            if (!p.in(x[i], z[i])) continue;
-            int t = p.top(x[i], z[i]), hi = t, j = i + 1 < x.length ? i + 1 : i - 1;
-            for (int k = i - 1; k <= i + 1; k += 2) if (k >= 0 && k < x.length && p.in(x[k], z[k])) hi = Math.max(hi, p.top(x[k], z[k]));
-            if (hi - t > 3) hi = t;
-            p.soft(x[i], t + 1, z[i], B.s(x[j] != x[i] ? "chain[axis=x]" : "chain[axis=z]"));
-            for (int y = t + 2; y <= hi + 1; y++) p.soft(x[i], y, z[i], B.s("chain[axis=y]"));
-        }
+        return Direction.UP;
     }
 
     /* ---------- apoyos ---------- */
@@ -139,7 +105,6 @@ final class PowerGen {
                 double n = Noise.n3(s.seed() ^ 5, a * .3, k * .22, l * .3) * .6 + Rand.at(s.seed() ^ 6, a, k, l) * .4;
                 st = n < s.rust() * .72 ? B.mix((world & 2) != 0 && world == 2 ? POST_RUST : BEAM_RUST).at(s.seed(), a, k, l) : beam(world);
             }
-            if (st.is(net.minecraft.world.level.block.Blocks.CHAIN)) st = B.s("chain[axis=" + ((world & 1) != 0 ? "x" : (world & 4) != 0 ? "z" : "y") + "]");
             p.set(x, y, z, st);
         }
 
