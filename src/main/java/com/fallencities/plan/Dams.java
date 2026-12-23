@@ -92,18 +92,20 @@ public final class Dams {
         Rand r = new Rand(Rand.hash(w.seed ^ 0xDA3, gx, gz));
         if (!r.chance(FCConfig.DAM_CHANCE.get())) return null;
         Terrain t = w.t;
+        int tall = r.i(13, 27), seen = 0; // tope de altura sobre el agua, para que no salgan todas iguales
         int sea = t.sea, e = REACH + 24, n = (cell - 2 * e) / STEP;
         double[] best = null;
         int tried = 0;
         // recorre la celda en un orden fijo pero salteado y se queda con lo mejor de los primeros ríos que encuentre
         int a = n * n, at = r.i(a), hop = 1;
         for (int p : new int[]{617, 401, 211, 97}) if (a % p != 0 && p < a) { hop = p; break; }
-        for (int k = 0; k < a && tried < 12; k++, at = (at + hop) % a) {
+        for (int k = 0; k < a && tried < 5 && seen < 60; k++, at = (at + hop) % a) {
             int x = gx * cell + e + at % n * STEP, z = gz * cell + e + at / n * STEP;
             if (t.near(x, z) >= sea - 2 || !river(x, z)) continue;
+            seen++;
             double[] b = null;
             for (int axis = 0; axis < 2; axis++) for (int v = -64; v <= 64; v += 16) {
-                double[] q = section(axis == 0 ? x : x + v, axis == 0 ? z + v : z, axis == 0);
+                double[] q = section(axis == 0 ? x : x + v, axis == 0 ? z + v : z, axis == 0, tall);
                 if (q != null && (b == null || q[0] > b[0])) b = q;
             }
             if (b == null) continue;
@@ -136,7 +138,7 @@ public final class Dams {
     }
 
     /** {nota, x, z, embalse, coronación, ancho del agua, izquierda, derecha} del corte por el eje dado, o null si ahí no cabe. */
-    private double[] section(int x, int z, boolean alongX) {
+    private double[] section(int x, int z, boolean alongX, int tall) {
         Terrain t = w.t;
         int ax = alongX ? 1 : 0, az = 1 - ax, sea = t.sea;
         if (t.at(x, z) >= sea - 1) return null;
@@ -149,25 +151,25 @@ public final class Dams {
         // lo más alto a lo que llega cada orilla sin pasarse de largo
         double[] top = new double[2];
         for (int s = 0; s < 2; s++) for (int d = half; d <= LONG; d += 6) top[s] = Math.max(top[s], t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d));
-        int crown = (int) Math.min(sea + 27, Math.min(top[0], top[1]) - 1);
+        int crown = (int) Math.min(sea + tall, Math.min(top[0], top[1]) - 1);
         if (crown < sea + 8) return null;
         int[] len = new int[2];
         for (int s = 0; s < 2; s++) { int d = half; while (d < LONG && t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d) < crown + 1) d += 2; len[s] = d + 6; }
         // el río sigue por delante y por detrás, y el foso cabe entre las orillas
         double[] side = new double[2];
         for (int s = 0; s < 2; s++) {
-            int f = 2 * s - 1, wet = 0, open = 0, high = 0;
+            int f = 2 * s - 1, wet = 0, open = 0, high = 0, pool = 0;
             for (int v = 32; v <= 112; v += 16) {
                 boolean any = false;
                 for (int u = -64; u <= 64; u += 16) {
                     double h = t.at(x + ax * u + az * v * f, z + az * u + ax * v * f);
-                    if (h < sea - 1) { any = true; if (Math.abs(u) > 40 && v < 80) open++; }
+                    if (h < sea - 1) { any = true; if (Math.abs(u) > 40) { if (v < 80) open++; pool++; } }
                     if (Math.abs(u) <= 16 && v < 64 && h > sea + 8) high++;
                 }
                 if (any) wet++;
             }
             if (wet < 4) return null;
-            side[s] = -open * 1.5 - high * 4;
+            side[s] = -open * 1.5 - pool * .4 - high * 4;
         }
         // f = 1 es hacia +z (o +x): aguas abajo va donde menos agua haya a los lados
         boolean plus = side[1] >= side[0];

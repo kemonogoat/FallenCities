@@ -56,7 +56,7 @@ final class Presa {
             case "vistas" -> { // presa vistas prefijo
                 Dam.Shape q = d.s; int C = q.crown(), P = q.power();
                 look(l, p, a[2] + "_abajo.png", 34, C + 20, q.weir() + 44, -8, P + 8, 0, 72);
-                look(l, p, a[2] + "_arriba.png", -30, C + 22, -76, 4, C - 8, 0, 72);
+                look(l, p, a[2] + "_arriba.png", 0, C + 40, -84, 0, C - 12, 0, 72);
                 look(l, p, a[2] + "_alto.png", 0, C + 74, 24, 0, P, 22, 80);
                 look(l, p, a[2] + "_foso.png", q.apron() - 4, P + 7, q.weir() - 3, -4, P + 10, 4, 85);
             }
@@ -79,22 +79,29 @@ final class Presa {
             }
             case "nueva" -> water = null;
             case "fuerza" -> { for (int x = d.x0 - 24 >> 4; x <= d.x1 + 24 >> 4; x++) for (int z = d.z0 - 24 >> 4; z <= d.z1 + 24 >> 4; z++) l.setChunkForced(x, z, true); }
-            case "linea" -> { // presa linea [prefijo]: datos de su línea; con prefijo, vistas de la salida, la mitad y el final
-                for (Grid.Line o : p.grid.around(d.x, d.z, 200)) {
+            case "nuclear" -> { // presa nuclear [prefijo]: líneas de la primera central nuclear
+                for (int q = 0; q < 6; q++) for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != q) continue; var c = p.plants.at(i, j); if (c == null) continue; System.out.println("DEV central en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.x(), c.z()); return; }
+            }
+            case "linea" -> lines(s, l, p, a, d.x, d.z); // presa linea [prefijo]: datos de su línea; con prefijo, vistas de la salida, la mitad y el final
+        }
+    }
+
+    private static void lines(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a, int cx, int cz) throws Exception {
+                long T = System.nanoTime(), T0 = Grid.PLAN.sum(); p.grid.around(cx, cz, 64); System.out.printf(Locale.ROOT, "DEV recorridos de la red hasta ahora %.0f ms, ahora %.0f ms%n", T0 / 1e6, (System.nanoTime() - T) / 1e6);
+                for (Grid.Line o : p.grid.around(cx, cz, 200)) {
                     long t = System.nanoTime(), t0 = Grid.PLAN.sum(); float[] x = o.xs(), z = o.zs(); long q = System.nanoTime(); var b = o.built(); Map<String, Integer> k = new TreeMap<>();
                     if (b.power() != null) for (var u : b.power().supports) k.merge(u.state().name(), 1, Integer::sum);
                     System.out.printf(Locale.ROOT, "DEV linea %d bloques, recorrido %.0f ms, torres %.0f ms, %s, cables %d, %s; hacia %s%n", x.length, (q - t) / 1e6, (System.nanoTime() - q) / 1e6, k, b.power() == null ? 0 : b.power().wires.size(), b.end(), o.to == null ? "-" : p.cityAt(o.to).name + " " + o.to.cx() + " " + o.to.cz());
                     if (a.length < 3 || b.power() == null || b.power().supports.isEmpty()) continue;
                     var ss = b.power().supports; int[] at = {0, ss.size() / 2, ss.size() - 1};
                     for (int i = 0; i < 3; i++) {
-                        var f = ss.get(at[i]); World.C.clear(); World.run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "8"});
+                        var f = ss.get(at[i]); World.C.clear(); World.run(s, new String[]{"gen", "" + (i == 2 && b.station() != null ? (b.station().x0 + f.x()) / 2 : f.x()), "" + (i == 2 && b.station() != null ? (b.station().z0 + f.z()) / 2 : f.z()), "8"});
                         int e = b.station() == null ? f.x() : (b.station().x0 + b.station().x1) / 2, g = b.station() == null ? f.z() : (b.station().z0 + b.station().z1) / 2;
-                        double yw = i == 0 ? Math.toDegrees(Math.atan2(-(d.x - f.x()), d.z - f.z())) : i == 2 && b.station() != null ? Math.toDegrees(Math.atan2(-(e - f.x()), g - f.z())) : 40, r = Math.toRadians(yw + 25);
+                        double yw = i == 0 ? Math.toDegrees(Math.atan2(-(cx - f.x()), cz - f.z())) : i == 2 && b.station() != null ? Math.toDegrees(Math.atan2(-(e - f.x()), g - f.z())) : 40, r = Math.toRadians(yw + 25);
+                        if (i == 2 && b.station() != null) { double q1 = Math.toRadians(yw + 60); World.shotAt(l, a[2] + "_subestacion.png", e + Math.sin(q1) * 34, b.station().g + 24, g - Math.cos(q1) * 34, yw + 60, 30, 80, p); World.shotAt(l, a[2] + "_llegada.png", e + Math.sin(r + 2.6) * 70, b.station().g + 45, g - Math.cos(r + 2.6) * 70, yw + 25 + 149, 25, 80, p); }
                         World.shotAt(l, a[2] + "_linea" + i + ".png", f.x() + Math.sin(r) * 62, f.g() + 40, f.z() - Math.cos(r) * 62, yw + 25 - 25, 16, 80, p);
                     }
                 }
-            }
-        }
     }
 
     /** Recorrido a pie: de la calzada a la central y a las galerías. */
