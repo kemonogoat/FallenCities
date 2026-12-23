@@ -140,7 +140,7 @@ public final class Road {
         while (from < to && Math.hypot(q[from][0] - q[0][0], q[from][1] - q[0][1]) < LEAD) from++;
         while (to > from && Math.hypot(q[to][0] - q[q.length - 1][0], q[to][1] - q[q.length - 1][1]) < LEAD) to--;
         double[][] mid = Arrays.copyOfRange(q, from, to + 1);
-        for (int k = 0; k < 3; k++) mid = ease(mid, 30);
+        for (int k = 0; k < 12 && (k < 3 || tight(mid)); k++) mid = ease(mid, 30);
         System.arraycopy(mid, 0, q, from, mid.length);
         // remuestreo por longitud: pasos de un bloque justo, para que el ancho y las cuestas no varíen
         double[] len = new double[q.length];
@@ -157,6 +157,15 @@ public final class Road {
             double a = x[i] - x[i - 5], b = z[i] - z[i - 5], c = x[i + 5] - x[i], d = z[i + 5] - z[i];
             turn[i] = (float) (Math.atan2(a * d - b * c, a * c + b * d) / 5);
         }
+    }
+
+    /** ¿Hay una curva tan cerrada que el borde de dentro se amontona? */
+    private static boolean tight(double[][] p) {
+        for (int i = 8; i < p.length - 8; i += 4) {
+            double a = p[i][0] - p[i - 8][0], b = p[i][1] - p[i - 8][1], c = p[i + 8][0] - p[i][0], d = p[i + 8][1] - p[i][1];
+            if (Math.abs(Math.atan2(a * d - b * c, a * c + b * d)) > 8.0 / 20) return true;
+        }
+        return false;
     }
 
     /** Media móvil; la ventana mengua hacia los extremos para salir recta de cada ciudad. */
