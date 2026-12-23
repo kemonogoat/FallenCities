@@ -81,7 +81,9 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Pool` | Qué se puede construir en cada distrito y con qué peso |
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
-| `Metro`, `Viaduct` | Línea de metro y autopista elevada |
+| `MetroPlan` | Traza las líneas de metro y elige estaciones y bocas |
+| `Metro`, `Bend`, `Halt`, `Stand` | Tramo recto, curva, estación con sus bocas, y estación con lo que ocupa |
+| `Viaduct` | Autopista elevada |
 | `Levels` | Cuestas por niveles enteros con franja de losa: calles, carreteras y autopista |
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
@@ -96,7 +98,9 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | --- | --- |
 | `CityGen` | Construye un chunk: terreno, calles, edificios, objetos, viaducto y subsuelo |
 | `W` | Única vía de escritura. Bloques, datos de bloque, entidades y copia de volúmenes |
-| `SewerGen`, `MetroGen`, `CableGen` | Alcantarillas, metro y teleférico |
+| `SewerGen`, `CableGen` | Alcantarillas y teleférico |
+| `MetroGen` | Reparte el metro de un chunk y pone vías, trenes y señales |
+| `MetroTunnel`, `MetroStation`, `MetroMouth` | Túneles y curvas, andenes y vestíbulo, y bocas |
 | `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
 | `PropArt` | Dibuja cada `Prop` |
 
@@ -267,9 +271,47 @@ El primero es obligatorio (`fallencities.mixins.json`). Los de carga están en `
 
 `accesstransformer.cfg` abre `DensityFunctions.Marker` y sus tipos, que `Terrain` necesita para sustituir las cachés.
 
+## Metro
+
+`MetroPlan` se calcula una vez por metrópolis, con los edificios ya colocados. Traza hasta tres líneas que avanzan de cruce en cruce bajo las avenidas y giran en otra avenida. Las dos primeras pasan por el centro y comparten transbordo.
+
+**Una línea es una cadena de piezas.** Los tramos rectos son `Metro` y usan coordenadas `u` (avance) y `o` (distancia al eje). Los unen curvas `Bend`. `city.metro` solo lista los tramos con estación. `MetroPlan` guarda un índice por chunk (`City.metroIn`), así que un chunk nunca recorre la línea entera.
+
+| Altura | Valor |
+|---|---|
+| Vestíbulo | 19 bloques bajo la calle más baja de la estación: cabe bajo la alcantarilla |
+| Vía | Como poco, 15 bajo el vestíbulo más hondo de la línea |
+| Líneas que se cruzan | 11 bloques entre una y otra |
+
+**Sótanos.** `City.cellars` guarda las parcelas con cimientos de más de 12 bloques. Ninguna estación ni curva puede tocar una.
+
+### Bocas
+
+Cada `Halt.Mouth` ocupa una parcela con fachada a la avenida, que pasa a ser una plazoleta (`City.replace`, tipo `metro`). Nunca pisa la calzada. Solo se elige donde la acera es plana a todo lo ancho, para que el primer peldaño quede a ras.
+
+La escalera baja alejándose de la avenida, gira en un descansillo y vuelve hasta el vestíbulo. Mide 5 o 7 bloques de ancho. El desnivel se reparte así: hasta 10 peldaños en el primer tramo y el resto en el segundo, que se adentra en el vestíbulo si hace falta. El descansillo conserva siempre 4 bloques de fondo.
+
+`MetroMouth` también rehace la acera de delante, porque se escribe después que la calle y los objetos.
+
+### Estaciones
+
+`MetroStation` monta la estación entera como un `Vox` y la guarda en `Halt.vox` con una referencia blanda: la piden unos 40 chunks seguidos. `seal` rellena la tierra que toca cualquier hueco, para que no entren cuevas ni ríos.
+
+Alrededor de cada estación hay `Metro.HALF` bloques de vía recta a cada lado y un hueco libre de 11 de ancho y 7 de alto para el tren.
+
+### Curvas
+
+Una curva de 90° son dos arcos de Create de 45° con una recta en diagonal entre medias. La unión va en los datos del bloque de vía de los dos extremos (`Connections`), y la escribe la propia clase `BezierConnection`. Create añade después los bloques invisibles de la curva mirando cada bloque por el que pasa. Por eso cada arco ocupa como mucho 16 bloques por eje: así no sale de los chunks vecinos.
+
+El tren solo circula entre dos estaciones seguidas. Se prefiere un par con una curva en medio.
+
+### Destrozos
+
+Los reparte `MetroTunnel` cada 28 bloques, y uno a la salida de cada estación cerrada: techo hundido, escombros, agua, socavón, raíces o un control abandonado. Se omiten en el tramo del tren y donde pasa otra línea por encima o por debajo.
+
 ## Trenes
 
-`MetroGen` coloca vías de Create, el bloque de estación, los bogies, los mandos y una entidad de pegamento que une cada vagón. Entre las dos primeras estaciones de la línea la vía está intacta, y solo ahí circula el tren que funciona. Los demás convoyes son decorado.
+`MetroGen` coloca vías de Create, el bloque de estación, los bogies, los mandos y una entidad de pegamento que une cada vagón. Entre dos estaciones seguidas de la línea la vía está intacta (`Metro.intact`, y `Bend.intact` si hay curva), y solo ahí circula el tren que funciona. Dos bloques sin vía la separan del resto, y `Metro.rails` da sus chunks. Los demás convoyes son decorado.
 
 `Trains` actúa cuando un jugador se acerca a esa primera estación. Pide en segundo plano los chunks del tramo intacto y, cuando están todos, apunta sus vías en la red de Create. **Las vías no deben programar un tick al generarse:** Create recorre toda la vía unida y genera en el acto los chunks que falten, lo que paraba el servidor hasta un minuto. Por eso el tramo está cortado del resto por un hueco de 2 bloques en cada extremo. Después deja pasar unos intentos para que la estación encuentre su vía, monta el tren y guarda el resultado en `fallencities_trains`, dentro de los datos del mundo. No se repite, haya salido bien o mal. Se desactiva con `trenes`.
 

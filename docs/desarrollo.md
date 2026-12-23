@@ -90,7 +90,12 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `shot salida x y z yaw pitch [fov]` | Vista de lo generado. `~N` en `y` cuenta desde la calle |
 | `zone salida distrito k [altura]` | Genera y dibuja una manzana: `CORE`, `CITY`, `SHOP`, `HOME`, `IND`, o `EDGE` para las más alejadas |
 | `lot salida tipo` | Genera y dibuja la primera parcela de ese tipo |
-| `metro salida línea estación` | Tres vistas de una estación |
+| `metro lista`, `metro plano salida lado paso` | Líneas, estaciones, bocas y curvas de la ciudad; las líneas sobre el plano de calles |
+| `metro est salida k [abcde]`, `metro boca salida k [j]`, `metro bocas salida [estilos]` | Vistas de una estación, de una boca y de una boca de cada estilo |
+| `metro roto salida`, `metro tunel salida tramo u`, `metro curva salida k` | Vistas del derrumbe junto a una estación, de un punto del túnel y de una curva |
+| `metro todas [s]` | Monta las estaciones de las metrópolis cercanas y comprueba el recorrido y los huecos hacia la tierra |
+| `metro baja desde hasta` | Baja andando de la acera al andén por todas las bocas en el mundo generado: 4 de ancho, 3 de alto, macizo bajo los peldaños, nada flotando ni sobre la calzada |
+| `metro fuerza k`, `metro monta k`, `metro viaja`, `metro donde` | Prueba el tren k: carga sus chunks, lo monta, lo manda a la otra estación y dice dónde va. Con un `wait` entre cada una |
 | `sewer salida` | Alcantarilla del centro |
 | `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
