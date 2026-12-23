@@ -299,7 +299,8 @@ public final class WorldPlan {
     /** Sitúa en segundo plano las ciudades y estaciones a r celdas del punto, para poder contestar luego sin esperar. */
     public void warm(int x, int z, int r) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
-        for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) { int a = gx + i, b = gz + j; if (!terminals.ready(Memo.key(a, b))) net.minecraft.Util.backgroundExecutor().execute(() -> terminalAt(a, b)); }
+        // una sola tarea: si no, ocuparía todos los hilos que generan el mundo
+        net.minecraft.Util.backgroundExecutor().execute(() -> { for (int q = 0; q <= r; q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) terminalAt(gx + i, gz + j); });
     }
 
     private final java.util.Set<Long> askedTerminals = java.util.concurrent.ConcurrentHashMap.newKeySet();

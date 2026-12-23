@@ -30,7 +30,7 @@ public class DevHook {
     public static void drive() {
         if (trial != null) trial.tick();
         bait();
-        if (wire != null) wire.outboundMessages().clear();
+        if (wire != null) { wire.outboundMessages().clear(); fake.doTick(); } // nadie más lo hace: no tiene conexión de verdad
         if (left <= 0) return;
         left--;
         for (var t : com.simibubi.create.Create.RAILWAYS.trains.values()) {

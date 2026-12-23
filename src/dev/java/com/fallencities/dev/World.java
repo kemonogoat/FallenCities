@@ -226,6 +226,7 @@ final class World {
                 for (long[] c : m.rails) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) l.setChunkForced((int) c[0] + i, (int) c[1] + j, true);
                 com.fallencities.DevHook.trial(l, m);
             }
+            case "rotulo" -> { for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(rail.stop()).inflate(60))) { var t = e.saveWithoutId(new net.minecraft.nbt.CompoundTag()); System.out.println("DEV rótulo " + t.getString("text") + " en " + e.position() + " giro " + e.getYRot() + " " + t.getCompound("transformation").get("scale")); } }
             case "cofre" -> com.fallencities.DevHook.chest(l, rail);
             case "antes" -> com.fallencities.DevHook.old(l, rail);
             case "enlace" -> com.fallencities.DevHook.link(l, rail);
