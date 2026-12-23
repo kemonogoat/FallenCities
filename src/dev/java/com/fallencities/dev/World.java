@@ -150,7 +150,7 @@ final class World {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { C.put(com.fallencities.util.Memo.key(cx + x, cz + z), l.getChunk(cx + x, cz + z)); n++; }
                 long d = (System.nanoTime() - t) / 1000000;
                 long q = Math.max(1, com.fallencities.gen.CityGen.CHUNKS.sumThenReset());
-                System.out.println("DEV propio: " + q + " chunks, " + com.fallencities.gen.CityGen.NANOS.sumThenReset() / 1000000.0 / q + " ms cada uno (con esperas entre hilos); edificios construidos " + Lot.BUILT.sumThenReset() + " en " + Lot.NANOS.sumThenReset() / 1000000 + " ms");
+                System.out.println("DEV propio: " + q + " chunks, " + com.fallencities.gen.CityGen.NANOS.sumThenReset() / 1000000.0 / q + " ms cada uno (con esperas entre hilos); edificios construidos " + Lot.BUILT.sumThenReset() + " en " + Lot.NANOS.sumThenReset() / 1000000 + " ms; por pasos (plan, calles, metro, afueras, teleferico, vias) " + java.util.stream.IntStream.range(0, 6).mapToObj(o -> com.fallencities.gen.CityGen.STEP.getAndSet(o, 0) / 1000000 + "").toList() + " ms");
                 Map<String, Integer> st = new TreeMap<>();
                 for (LevelChunk c : C.values()) for (var e : c.getAllStarts().entrySet()) if (e.getValue().isValid()) st.merge(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(e.getKey()) + (p.reserved(c.getPos().x, c.getPos().z) ? " EN CIUDAD" : ""), 1, Integer::sum);
                 System.out.println("DEV estructuras " + st);

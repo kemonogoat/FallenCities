@@ -125,7 +125,15 @@ public final class WorldPlan {
         Arrays.sort(h, 0, n);
         double m = h[n / 2], s = 0;
         for (int i = 0; i < n; i++) s += Math.min(40, Math.abs(h[i] - m));
+        // el centro manda: si está en agua honda o en un cerro, la ciudad no puede crecer desde él
+        s += rough(x, z, R, m) * n;
         return s / n + (wet > n * .36 ? 100 : wet * 45.0 / n);
+    }
+
+    private double rough(int x, int z, int R, double m) {
+        int bad = 0, q = Math.min(R / 4, 110);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { int y = t.near(x + i * q, z + j * q); if (y < t.sea - 7 || y > m + 13) bad++; }
+        return bad * 2.2;
     }
 
     private City city(long k) {

@@ -344,6 +344,7 @@ public final class City {
     private void blocks(Rand r) {
         int nx = xs.length - 1, nz = zs.length - 1, ci = nearest(xs, xw, cx), cj = nearest(zs, zw, cz);
         boolean[][] ok = new boolean[nx][nz];
+        double[][] avg = new double[nx][nz]; // 0 = fuera del contorno
         for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
             int x0 = xs[i] + xw[i], z0 = zs[j] + zw[j], x1 = xs[i + 1] - 1, z1 = zs[j + 1] - 1;
             double d = dist((x0 + x1) / 2.0, (z0 + z1) / 2.0);
@@ -356,10 +357,12 @@ public final class City {
                 if (e > lim || e < -lim - 8) bad++;
                 sum += e;
             }
+            avg[i][j] = sum / 16;
             ok[i][j] = bad <= 3 && sea <= 8 && Math.abs(sum / 16) < lim;
         }
         java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
         for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) if (ci + a >= 0 && cj + b >= 0 && ci + a < nx && cj + b < nz) { ok[ci + a][cj + b] = true; q.add(new int[]{ci + a, cj + b}); }
+        reach(ok, avg, q);
         while (!q.isEmpty()) {
             int[] c = q.poll();
             int i = c[0], j = c[1];
@@ -369,6 +372,50 @@ public final class City {
             blk[i][j] = g;
             shape(g);
             for (int k = 0; k < 4; k++) q.add(new int[]{i + (k == 0 ? 1 : k == 1 ? -1 : 0), j + (k == 2 ? 1 : k == 3 ? -1 : 0)});
+        }
+    }
+
+    /**
+     * Si un brazo de agua o un cerro deja el centro separado del grueso de la ciudad, abre paso hasta él por el camino más corto,
+     * de tres manzanas como mucho. Sin esto, una de cada treinta metrópolis se quedaba en cuatro calles.
+     */
+    private static void reach(boolean[][] ok, double[][] avg, java.util.Collection<int[]> from) {
+        int nx = ok.length, nz = ok[0].length;
+        int[][] part = new int[nx][nz];
+        int[] size = new int[nx * nz + 1];
+        int n = 0, big = 0;
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+            if (!ok[i][j] || part[i][j] != 0) continue;
+            part[i][j] = ++n;
+            q.add(new int[]{i, j});
+            while (!q.isEmpty()) {
+                int[] c = q.poll();
+                size[n]++;
+                for (int k = 0; k < 4; k++) {
+                    int a = c[0] + (k == 0 ? 1 : k == 1 ? -1 : 0), b = c[1] + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (a >= 0 && b >= 0 && a < nx && b < nz && ok[a][b] && part[a][b] == 0) { part[a][b] = n; q.add(new int[]{a, b}); }
+                }
+            }
+            if (size[n] > size[big]) big = n;
+        }
+        int mine = 0;
+        for (int[] c : from) mine = Math.max(mine, size[part[c[0]][c[1]]]);
+        if (mine * 2 > size[big]) return;
+        int[] back = new int[nx * nz], far = new int[nx * nz];
+        java.util.Arrays.fill(back, -2);
+        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) for (int[] c : from) if (ok[i][j] && part[i][j] == part[c[0]][c[1]] && back[i * nz + j] == -2) { back[i * nz + j] = -1; q.add(new int[]{i, j}); }
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            int o = c[0] * nz + c[1];
+            if (part[c[0]][c[1]] == big) { for (; o >= 0; o = back[o]) ok[o / nz][o % nz] = true; return; }
+            if (far[o] == 4) continue;
+            for (int k = 0; k < 4; k++) {
+                int a = c[0] + (k == 0 ? 1 : k == 1 ? -1 : 0), b = c[1] + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                if (a < 0 || b < 0 || a >= nx || b >= nz || back[a * nz + b] != -2 || !ok[a][b] && (avg[a][b] == 0 || avg[a][b] > 18 || avg[a][b] < -32)) continue;
+                back[a * nz + b] = o; far[a * nz + b] = far[o] + 1;
+                q.add(new int[]{a, b});
+            }
         }
     }
 
