@@ -39,6 +39,20 @@ public final class MetroProbe {
         return "anchos 5/7/9 = " + n[0] + "/" + n[1] + "/" + n[2] + " en " + st + " estaciones, sin bocas " + no;
     }
 
+    /** Trenes abandonados de un tramo: {principio, fin, lado, descarrilado, escombros}. */
+    public static java.util.List<int[]> lost(Metro m) {
+        java.util.List<int[]> l = new java.util.ArrayList<>();
+        for (int k = Math.floorDiv(m.u0, 130) - 1; k <= Math.floorDiv(m.u1, 130); k++) { var t = MetroGen.lost(m, k); if (t != null) l.add(new int[]{t.from(), t.from() + com.fallencities.Models.length(t.parts()), t.side(), t.off(), t.heap(), t.parts().size()}); }
+        return l;
+    }
+
+    /** Largo de cada tramo de vía unida fuera del que funciona. */
+    public static java.util.List<Integer> runs(Metro m) {
+        java.util.List<Integer> l = new java.util.ArrayList<>();
+        for (int o = -3; o <= 3; o += 6) { int n = 0; for (int u = m.u0; u <= m.u1 + 1; u++) if (u <= m.u1 && !m.intact(u) && MetroTunnel.railed(m, u, o)) n++; else { if (n > 0) l.add(n); n = 0; } }
+        return l;
+    }
+
     public static boolean cave(Metro m, int u) { return MetroTunnel.caved(m, u); }
 
     private MetroProbe(ServerLevel l, Stand t) {
