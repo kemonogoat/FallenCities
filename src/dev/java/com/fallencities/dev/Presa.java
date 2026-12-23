@@ -80,7 +80,8 @@ final class Presa {
             }
             case "nueva" -> water = null;
             case "fuerza" -> { for (int x = d.x0 - 24 >> 4; x <= d.x1 + 24 >> 4; x++) for (int z = d.z0 - 24 >> 4; z <= d.z1 + 24 >> 4; z++) l.setChunkForced(x, z, true); }
-            case "nuclear" -> { // presa nuclear [prefijo]: líneas de la primera central nuclear
+            case "nuclear" -> { // presa nuclear [prefijo] [x z]: líneas de la primera central nuclear, o de la gigante más cercana a x z
+                if (a.length > 4) { var c = p.plants.nearest(true, Integer.parseInt(a[3]), Integer.parseInt(a[4]), 5); System.out.println("DEV gigante en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.outlet.pos().getX(), c.outlet.pos().getZ()); return; }
                 for (int q = 0; q < 6; q++) for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != q) continue; var c = p.plants.at(i, j); if (c == null) continue; System.out.println("DEV central en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.x(), c.z()); return; }
             }
             case "linea" -> lines(s, l, p, a, d.x, d.z); // presa linea [prefijo]: datos de su línea; con prefijo, vistas de la salida, la mitad y el final
