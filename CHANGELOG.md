@@ -2,6 +2,31 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.1.0] - Sin publicar
+
+**Hay que empezar un mundo nuevo.** Las calles, el metro y las afueras se construyen de otra forma: en un mundo de la 2.0, las ciudades a medio generar quedarían cortadas.
+
+### Añadido
+
+- Metro con líneas largas que giran y recorren la ciudad, estaciones con vestíbulo y andenes grandes de varios estilos, y túneles derrumbados.
+- Bocas de metro en plazoletas a ras de la acera, con escaleras anchas y techo.
+- Trenes a partir de esquemas `.nbt` locales, en marcha y abandonados. Como los vehículos, no se incluyen.
+- Estación de tren en el borde de cada metrópolis, con vía hacia el campo. Con Railways Untold, o con Infinite Railways, la red exterior llega hasta ella.
+- Tendido eléctrico junto a carreteras y vías, con torres en pie, inclinadas, partidas o caídas (`tendido_electrico`).
+- Torres de comunicación en lugares remotos y en las ciudades, y antenas en las azoteas (`torres_separacion`, `torres_probabilidad`).
+- `/locate fallencities:towers`.
+
+### Cambiado
+
+- Curvas de calles y carreteras de ancho constante, y cuestas con medias losas en lugar de escalones.
+- Las carreteras salen rectas de la ciudad y se estrechan poco a poco.
+- El terreno se une a las calles con cuestas tendidas e irregulares, sin muros de tierra.
+
+### Corregido
+
+- Objetos y restos que flotaban medio bloque sobre las losas.
+- Farolas y postes que no llegaban al suelo.
+
 ## [2.0.0] - 2026-12-22
 
 **Hay que empezar un mundo nuevo.** Las ciudades se reparten y se construyen de otra forma: en un mundo de la 1.x, las que estén a medio generar quedarían cortadas.
