@@ -219,6 +219,7 @@ public final class CityGen {
             case Cols.GREEN -> { level(x, z, y); w.set(x, y, z, fine < .12 ? B.s("coarse_dirt") : ground(x, y, z, B.s("grass_block"), true)); weeds(x, y + 1, z, .55); }
             case Cols.PLAZA -> {
                 level(x, z, y);
+                if (c.ref[k] instanceof Rail r) { RailGen.plaza(w, r, x, y, z, wear, fine); return; }
                 boolean bed = Math.floorMod(x, 13) < 4 && Math.floorMod(z, 13) < 4, gone = wear > .66;
                 w.set(x, y, z, bed || gone && fine < .6 ? ground(x, y, z, B.s("grass_block"), true) : B.mix("smooth_stone*9,polished_andesite*4,andesite*2,stone").at(seed, x, y, z));
                 if (rises(k, y)) w.set(x, y + 1, z, "andesite_slab"); // escalón suave hasta la terraza de al lado

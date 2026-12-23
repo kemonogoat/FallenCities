@@ -55,7 +55,7 @@ public final class Rail {
         int a = h.x(0, Terminal.LEFT), b = h.z(0, Terminal.LEFT), d = h.x(Terminal.DEPTH - 1, Terminal.RIGHT), e = h.z(Terminal.DEPTH - 1, Terminal.RIGHT);
         lot = new Lot(Math.min(a, d), Math.min(b, e), Math.max(a, d), Math.max(b, e), Direction.fromDelta(-h.dx(), 0, -h.dz()), "rail", 1, seed, .5, c.theme, level);
         int[] from = c.exit(h.dx(), h.dz(), h.dx() != 0 ? h.z(0, 0) : h.x(0, 0));
-        street = from == null ? null : Road.spur(t, c, from, new int[]{h.x(-9, 0), h.z(-9, 0), level, -h.dx(), -h.dz()}, seed);
+        street = from == null ? null : Road.spur(t, c, from, new int[]{h.x(-Terminal.FORE, 0), h.z(-Terminal.FORE, 0), level, -h.dx(), -h.dz()}, seed);
 
         int[] pin = new int[Terminal.CELLS + 1];
         int stop = crossings(w, t, pin);
@@ -168,7 +168,7 @@ public final class Rail {
         for (int z = c.z0; z < c.z0 + Cols.N; z++) for (int x = c.x0; x < c.x0 + Cols.N; x++) {
             int k = c.i(x, z), f = h.f(x, z), q = h.q(x, z);
             if (lot.has(x, z)) c.set(x, z, Cols.LOT, level * 2, 0, 0, lot);
-            else if (c.kind[k] == Cols.NONE && f < 0 && f >= -9 && q >= Terminal.LEFT + 2 && q <= Terminal.RIGHT - 2) c.set(x, z, Cols.PLAZA, level * 2, 0, 0, this);
+            else if (c.kind[k] == Cols.NONE && f < 0 && f >= -Terminal.FORE && q >= Terminal.LEFT + 2 && q <= Terminal.RIGHT - 2) c.set(x, z, Cols.PLAZA, level * 2, 0, 0, this);
         }
         int[] b = bucket.get(Memo.key(m, o));
         if (b == null) return;

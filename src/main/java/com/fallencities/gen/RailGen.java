@@ -30,6 +30,73 @@ final class RailGen {
         if (!half && k > .985 && d > .8) w.set(x, y + 2, z, "tall_grass[half=upper]");
     }
 
+    /** Pavimento de la explanada: paso central hasta la puerta, cuadrícula y grietas con hierba. */
+    static void plaza(W w, Rail r, int x, int y, int z, double wear, double fine) {
+        int f = r.h.f(x, z), q = Math.abs(r.h.q(x, z));
+        boolean path = q <= 6, edge = q == 7 || q == Terminal.RIGHT - 3 || f == -Terminal.FORE, grid = Math.floorMod(q, 5) == 2 || Math.floorMod(f, 5) == 0;
+        if (wear > .64 && !path && fine < .7 || wear > .72 && fine < .4) { w.set(x, y, z, fine < .3 ? "moss_block" : "grass_block"); if (fine > .2) w.set(x, y + 1, z, fine > .45 ? "short_grass" : "moss_carpet"); return; }
+        w.set(x, y, z, edge ? B.s("stone_bricks") : path ? B.mix("smooth_stone*8,andesite,stone").at(r.seed, x, y, z) : grid ? B.s("polished_andesite") : B.mix("stone_bricks,andesite*3,stone*2,cobblestone").at(r.seed, x, y, z));
+    }
+
+    /** Marquesina, rótulo, bancos, jardineras y farolas delante de la puerta. */
+    private static void forecourt(W w, Rail r) {
+        Terminal h = r.h;
+        int g = r.level;
+        BlockState steel = B.s("create:industrial_iron_block"), post = B.s("create:metal_girder|polished_andesite"), glass = B.s("create:framed_glass|glass");
+        for (int f = -6; f <= 0; f++) for (int q = -8; q <= 8; q++) {
+            int x = h.x(f, q), z = h.z(f, q);
+            if (!w.in(x, z)) continue;
+            boolean rim = f == -6 || Math.abs(q) == 8, beam = q % 4 == 0;
+            if (Rand.at(r.seed ^ 0x71, f, q) > .12 || rim || beam) w.set(x, g + 6, z, rim || beam ? steel : glass);
+            if (f == -5 && (Math.abs(q) == 7 || Math.abs(q) == 3)) { w.set(x, g + 1, z, "polished_andesite"); for (int y = g + 2; y < g + 6; y++) w.set(x, y, z, post); }
+            if (f == -3 && q % 4 == 2) w.set(x, g + 5, z, "createdeco:yellow_iron_lamp[facing=down,lit=" + (Rand.at(r.seed ^ 0x72, f, q) < .5) + "]|lantern[hanging=true]");
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            for (int f = -12; f <= -4; f += 8) lamp(w, h.x(f, 11 * s), g, h.z(f, 11 * s), Rand.at(r.seed ^ 0x73, f, s) < .45);
+            for (int k = 0; k < 2; k++) { // bancos de espaldas a la jardinera
+                Direction to = k == 0 ? r.out().getOpposite() : r.out();
+                int f = k == 0 ? -10 : -6;
+                for (int q = 13; q <= 17; q++) seat(w, h.x(f, q * s), g + 1, h.z(f, q * s), to, q == 15 || Rand.at(r.seed ^ 0x74, f, q * s) < .15);
+            }
+            for (int f = -9; f <= -7; f++) for (int q = 13; q <= 17; q++) {
+                int x = h.x(f, q * s), z = h.z(f, q * s);
+                boolean in = f == -8 && q > 13 && q < 17;
+                w.set(x, g + 1, z, in ? "dirt" : "stone_bricks");
+                if (in) w.set(x, g + 2, z, q == 15 ? "azalea" : Rand.at(r.seed ^ 0x75, x, z) < .5 ? "fern" : "dead_bush");
+            }
+        }
+        // el nombre, sobre el panel de la fachada
+        int x = h.x(0, 0), z = h.z(0, 0);
+        if (!w.in(x, z)) return;
+        String n = r.city.name.toUpperCase(java.util.Locale.ROOT);
+        float k = (float) Math.min(9, 21 / (n.length() * .15));
+        CompoundTag t = new CompoundTag(), m = new CompoundTag();
+        t.putString("id", "minecraft:text_display");
+        t.putString("text", "{\"text\":\"" + n.replace("\\", "").replace("\"", "") + "\",\"color\":\"#e8e2cf\"}");
+        t.putString("billboard", "fixed");
+        t.putInt("background", 0);
+        t.putInt("line_width", 1000);
+        t.putFloat("view_range", 2);
+        m.put("scale", floats(k, k, 1)); m.put("translation", floats(0, 0, 0)); m.put("left_rotation", floats(0, 0, 0, 1)); m.put("right_rotation", floats(0, 0, 0, 1));
+        t.put("transformation", m);
+        t.put("Rotation", floats((float) Math.toDegrees(Math.atan2(h.dx(), -h.dz())), 0));
+        w.entity(x + .5 + h.dx() * .45, g + 11.5 - k * .125, z + .5 + h.dz() * .45, t);
+    }
+
+    private static ListTag floats(float... v) { ListTag l = new ListTag(); for (float f : v) l.add(net.minecraft.nbt.FloatTag.valueOf(f)); return l; }
+
+    private static void lamp(W w, int x, int g, int z, boolean lit) {
+        if (!w.in(x, z)) return;
+        w.set(x, g + 1, z, "polished_andesite");
+        for (int y = 2; y <= 5; y++) w.set(x, g + y, z, "create:metal_girder|andesite_wall");
+        w.set(x, g + 6, z, "create:industrial_iron_block");
+        w.set(x, g + 7, z, "createdeco:yellow_iron_lamp[facing=up,lit=" + lit + "]|lantern");
+    }
+
+    private static void seat(W w, int x, int y, int z, Direction to, boolean gap) {
+        if (!gap && w.in(x, z)) w.set(x, y, z, B.f("another_furniture:spruce_bench|spruce_stairs", to));
+    }
+
     /** Viaducto de hierro con pilas de ladrillo. t = suelo natural. */
     static void trestle(W w, Rail r, int x, int y, int z, boolean half, int aux, int f, int t) {
         double d = (aux & 255) / 10.0, k = Rand.at(r.seed ^ 0x63, x, z);
@@ -65,6 +132,7 @@ final class RailGen {
             t.put("Connections", l);
             w.set(p.getX(), p.getY(), p.getZ(), B.set(B.s(track), "turn", "true"), t);
         });
+        forecourt(w, r);
         trains(w, r, out);
         crossings(w, r);
         if (r.whole < r.cells || !Rail.LIVE) wreck(w, r, out);
