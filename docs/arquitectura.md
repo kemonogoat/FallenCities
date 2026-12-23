@@ -319,7 +319,7 @@ Los de `fallencities.mixins.json` son obligatorios. Los de carga están en `fall
 
 Cada `Halt.Mouth` ocupa una parcela con fachada a la avenida, que pasa a ser una plazoleta (`City.replace`, tipo `metro`). Nunca pisa la calzada. Solo se elige donde la acera es plana a todo lo ancho, para que el primer peldaño quede a ras.
 
-La escalera baja alejándose de la avenida, gira en un descansillo y vuelve hasta el vestíbulo. Mide 5 o 7 bloques de ancho. El desnivel se reparte así: hasta 10 peldaños en el primer tramo y el resto en el segundo, que se adentra en el vestíbulo si hace falta. El descansillo conserva siempre 4 bloques de fondo.
+La escalera baja alejándose de la avenida, gira en un descansillo y vuelve hasta el vestíbulo. Mide 7 o 9 bloques de ancho; el tramo de abajo puede medir uno menos para caber en la parcela. El desnivel se reparte así: hasta 10 peldaños en el primer tramo y el resto en el segundo, que se adentra en el vestíbulo si hace falta. El descansillo conserva siempre 4 bloques de fondo.
 
 `MetroMouth` también rehace la acera de delante, porque se escribe después que la calle y los objetos.
 

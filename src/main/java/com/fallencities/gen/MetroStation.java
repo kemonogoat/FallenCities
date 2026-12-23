@@ -165,12 +165,15 @@ final class MetroStation {
     private void seal() {
         for (int r = lo; r <= hi; r++) for (int o = -W; o <= W; o++) {
             if (h.cross != 0 && !h.hub && Math.hypot(r - h.cross, o) < 13) continue; // lo cierra la rotonda de la otra línea
-            for (int y = base; y < F + 17; y++) {
+            int up = F + 17;
+            for (Halt.Mouth b : h.mouths) if (o * b.side() > 8 && r >= b.u0() - s.u() && r < b.u0() - s.u() + b.w()) up = b.n();
+            for (int y = base; y < up; y++) {
                 BlockState b = get(r, o, y);
+                if (b != null && y >= F && b.is(net.minecraft.world.level.block.Blocks.STONE)) { mix(r, o, y, "cracked_stone_bricks*2,andesite"); continue; } // la piedra lisa parecería roca sin revestir
                 if (b == null || b.isSolid()) continue;
                 for (Direction d : Direction.values()) {
                     int a = r + (d == du ? 1 : d == du.getOpposite() ? -1 : 0), c = o + (d == dv ? 1 : d == dv.getOpposite() ? -1 : 0), q = y + d.getStepY();
-                    if (a < lo || a > hi || c < -W || c > W || q < base || get(a, c, q) != null || Math.abs(a) > H + 1 && q < m.y + 8 && Math.abs(c) < 8) continue;
+                    if (a < lo || a > hi || c < -W || c > W || q < base || q >= up || get(a, c, q) != null || Math.abs(a) > H + 1 && q < m.y + 8 && Math.abs(c) < 8) continue;
                     mix(a, c, q, Math.abs(c) >= 14 && y > F ? k.wall : MetroTunnel.EARTH);
                 }
             }
@@ -255,7 +258,7 @@ final class MetroStation {
     /** Hasta dónde llega el vestíbulo en un sentido. */
     private int reach(int d) {
         int n = arm(d) ? 23 : 12;
-        for (Halt.Mouth o : h.mouths) { int e = (o.f2() - s.u()) * d; if (e > 0) n = Math.max(n, Math.max(e, e + (d > 0 ? o.fw() - 1 : 0)) + 3); }
+        for (Halt.Mouth o : h.mouths) { int e = (o.f2() - s.u()) * d; if (e > 0) n = Math.max(n, Math.max(e, e + (d > 0 ? o.fw2() - 1 : 0)) + 3); }
         return h.cross * d > 0 ? Math.min(n, Math.abs(h.cross) - 16) : n;
     }
 
@@ -369,7 +372,7 @@ final class MetroStation {
         }
         if (s.works()) camp();
         // vestíbulo: taquilla, quiosco, planos y máquinas junto a las paredes
-        for (int d = -1; d <= 1; d += 2) if (arm(d) && reach(d) >= 22) booth(d * 18, d, d > 0);
+        for (int d = -1; d <= 1; d += 2) if (arm(d) && reach(d) >= 25) booth(d * 21, d, d > 0);
         int a0 = -reach(-1), a1 = reach(1);
         for (int sd = -1; sd <= 1; sd += 2) for (int r = a0 + 1; r < a1; r++) {
             int g = Math.floorMod(r, 12);
@@ -387,7 +390,7 @@ final class MetroStation {
     /** ¿Hay una escalera o una boca en esa pared del vestíbulo? */
     private boolean near(int r, int sd) {
         for (int[] f : flights) if (f[0] == Integer.signum(sd)) for (int n = -2; n <= 7; n++) if (f[1] * (f[2] + n) == r) return true;
-        for (Halt.Mouth o : h.mouths) if (o.side() == Integer.signum(sd) && r >= o.f2() - s.u() - 2 && r <= o.f2() - s.u() + o.fw() + 1) return true;
+        for (Halt.Mouth o : h.mouths) if (o.side() == Integer.signum(sd) && r >= o.f2() - s.u() - 2 && r <= o.f2() - s.u() + o.fw2() + 1) return true;
         return false;
     }
 
@@ -474,7 +477,7 @@ final class MetroStation {
                     else if (e < .5) set(r, o, y + 1, "fern");
                     else if (e < .56) { if (empty(r, o, y + 2)) { set(r, o, y + 1, "tall_grass[half=lower]"); set(r, o, y + 2, "tall_grass[half=upper]"); } }
                     else if (e < .62) set(r, o, y + 1, this.r.pick("poppy", "dandelion", "oxeye_daisy", "azure_bluet", "cornflower"));
-                    else if (e < .67) set(r, o, y + 1, theme == Theme.COLD ? "spruce_leaves[persistent=true]" : "azalea_leaves[persistent=true]");
+                    else if (e < .67 && (lvl == 0 ? a == 13 && !busy(r, o) : a == 13 && !near(r, o))) set(r, o, y + 1, theme == Theme.COLD ? "spruce_leaves[persistent=true]" : "azalea_leaves[persistent=true]");
                 } else if (n > .7 - .26 * g && e < .3) set(r, o, y + 1, "moss_carpet");
                 else if (e > .994 && !s.works()) set(r, o, y + 1, "brown_mushroom");
             }

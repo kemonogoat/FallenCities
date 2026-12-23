@@ -30,8 +30,6 @@ final class Tube {
     /** Tramo k de los que tienen tren. */
     private static Metro live(String[] a) { int k = Integer.parseInt(a[2]); for (Metro m : legs()) if (m.stations.get(0).works() && k-- == 0) return m; throw new IllegalArgumentException("sin tren " + a[2]); }
 
-    private static String viejo(WorldPlan p, Site q) { try { var f = Class.forName("com.fallencities.plan.MetroPlan").getDeclaredField("viejo"); f.setAccessible(true); f.set(null, true); String r = com.fallencities.gen.MetroProbe.widths(new City("x", q.seed(), q.cx(), q.cz(), q.R(), q.mega(), p.t).metro); f.set(null, false); return r; } catch (Exception e) { return "" + e; } } // TEMPORAL
-
     private static BlockPos stop(Metro m, Metro.Station t) { int u = t.u() + com.fallencities.gen.MetroGen.STOP; return m.alongX ? new BlockPos(u, m.y + 3, m.line + 7) : new BlockPos(m.line + 7, m.y + 3, u); }
 
     static void run(MinecraftServer s, String[] a) throws Exception {
@@ -121,7 +119,7 @@ final class Tube {
                 World.shotAt(l, a[2] + "_b.png", b.nx + b.sx * 13 + .5, b.y + 5.5, b.nz + b.sz * 13 + .5, Math.toDegrees(Math.atan2(-b.sx, -b.sz)) + 90, 25, 95, p);
             }
             case "anchos" -> { // metro anchos : bocas por ancho de escalera en las metrópolis cercanas
-                for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega() || Math.abs(i) + Math.abs(j) > 5) continue; long t0 = System.nanoTime(); City k = p.cityAt(q); System.out.println("DEV " + k.name + " " + com.fallencities.gen.MetroProbe.widths(k.metro) + " antes " + viejo(p, q) + " en " + (System.nanoTime() - t0) / 1000000 + " ms"); }
+                for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega() || Math.abs(i) + Math.abs(j) > 5) continue; long t0 = System.nanoTime(); City k = p.cityAt(q); System.out.println("DEV " + k.name + " " + com.fallencities.gen.MetroProbe.widths(k.metro) + " en " + (System.nanoTime() - t0) / 1000000 + " ms"); }
             }
             case "baja" -> { // metro baja desde hasta : baja por todas las bocas de esas estaciones en el mundo generado
                 int from = Integer.parseInt(a[2]), to = Math.min(all().size(), Integer.parseInt(a[3])), n = 0, bad = 0;

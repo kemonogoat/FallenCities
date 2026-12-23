@@ -19,9 +19,9 @@ public final class Halt {
     Halt(int hall, int style, List<Mouth> mouths, int cross, boolean hub) { this.hall = hall; this.style = style; this.mouths = mouths; this.cross = cross; this.hub = hub; }
 
     /**
-     * Boca en su plazoleta, junto a la acera. side = lado de la avenida; u0 y w = plazoleta; fw = ancho útil de la escalera;
+     * Boca en su plazoleta, junto a la acera. side = lado de la avenida; u0 y w = plazoleta; fw y fw2 = ancho útil de cada tramo;
      * f1 y f2 = comienzo del tramo que baja desde la calle y del que llega al vestíbulo; n = bloque de suelo de la plazoleta;
      * half = lleva losa encima, como la acera; n1 y n2 = peldaños de cada tramo.
      */
-    public record Mouth(int side, int u0, int w, int fw, int f1, int f2, int n, boolean half, int n1, int n2, int style, long seed) {}
+    public record Mouth(int side, int u0, int w, int fw, int fw2, int f1, int f2, int n, boolean half, int n1, int n2, int style, long seed) {}
 }

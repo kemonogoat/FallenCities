@@ -108,13 +108,14 @@ public final class MetroProbe {
         }
         if (hollow > 0) sb.append(" peldaños huecos ").append(hollow).append('/').append(steps).append(';');
         // las paredes del hueco, revestidas: ni un bloque natural a la vista
-        int bare = 0;
+        int bare = 0; String at = "";
         for (int r = c0 - 1; r <= c1 + 1; r++) for (int a = 10; a <= 24; a++) for (int y = s.at().hall; y < n; y++) {
             BlockState q = at(r, a * sd, y);
-            if (q == null || q.isSolid() || !world && vox2(r, a * sd, y) == null) continue;
-            for (Direction d : Direction.values()) { BlockState z = at(r + d.getStepX(), a * sd + d.getStepZ(), y + d.getStepY()); if (y + d.getStepY() < n && (z == null ? !world : natural(z))) bare++; }
+            BlockState own = vox2(r, a * sd, y);
+            if (q == null || q.isSolid() || own == null || own.isSolid()) continue; // solo el hueco de la boca, no las cuevas de al lado
+            for (Direction d : Direction.values()) { BlockState z = at(r + d.getStepX(), a * sd + d.getStepZ(), y + d.getStepY()); if (y + d.getStepY() < n && (z == null || natural(z))) { bare++; if (bare == 1) at = (r - f1) + "," + a + "," + (y - s.at().hall) + " " + z; } }
         }
-        if (bare > 0) sb.append(" tierra a la vista ").append(bare).append(';');
+        if (bare > 0) sb.append(" tierra a la vista ").append(bare).append(" (").append(at).append(")").append(';');
         // nada sobre la calzada
         int road = 0;
         for (int r = c0 - 2; r <= c1 + 2; r++) for (int a = 0; a <= 5; a++) for (int y = s.at().hall + 9; y < top; y++) { BlockState q = vox2(r, a * sd, y); if (q != null) road++; }
