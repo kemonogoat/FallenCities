@@ -18,13 +18,13 @@ public final class Nuclear {
     public static final int S = 176;
     /** Puerta principal (x) y pórtico de salida de la subestación. */
     public static final int GATE = 87, OUT_X = 136, OUT_Z = 8, OUT_Y = 13, OUT_W = 25;
-    private static final Direction N = Direction.NORTH, S_ = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
-    private static final String CONC = "light_gray_concrete*7,smooth_stone*2,andesite,light_gray_concrete_powder", PALE = "white_concrete*7,light_gray_concrete*2,calcite,diorite",
+    static final Direction N = Direction.NORTH, S_ = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
+    static final String CONC = "light_gray_concrete*7,smooth_stone*2,andesite,light_gray_concrete_powder", PALE = "white_concrete*7,light_gray_concrete*2,calcite,diorite",
             RUBBLE = "light_gray_concrete*3,gravel*3,cobblestone*2,andesite*2,smooth_stone,iron_bars", GRAPHITE = "polished_basalt*3,coal_block,smooth_basalt*2,blackstone*2,cobbled_deepslate*2,gravel",
             STEEL = "createdeco:industrial_iron_sheet_metal|light_gray_concrete", HULL = "createdeco:industrial_iron_hull|iron_block", CATWALK = "createdeco:industrial_iron_catwalk[bottom=true]|iron_trapdoor",
             PIPE = "waxed_weathered_cut_copper*4,waxed_exposed_cut_copper*2,waxed_oxidized_cut_copper", GIRDER = "create:metal_girder[x=%b,z=%b]|iron_block";
 
-    public enum Kind { YARD, TOWER, REACTOR, TURBINES, CONTROL, POOL, STACK, DRUMS, TANKS, SUBSTATION, OFFICES }
+    public enum Kind { YARD, TOWER, REACTOR, TURBINES, CONTROL, POOL, STACK, DRUMS, TANKS, SUBSTATION, OFFICES, GATE, WORKS }
 
     /** Edificio en el plano. state: torre 0 entera, 1 mordida, 2 derrumbada; reactor 0 entero, 1 reventado (+2 si las tuberías salen al oeste). */
     public record Part(Kind kind, int x, int z, int w, int d, int state) {}
@@ -64,9 +64,9 @@ public final class Nuclear {
         double hurt = FCConfig.RUIN.get(), green = FCConfig.GREEN.get();
         if (p.kind == Kind.OFFICES) return Buildings.make("office", p.w, p.d, 4, seed, .45, th);
         Vox v = switch (p.kind) {
-            case TOWER -> tower(r, p.state);
-            case REACTOR -> reactor(r, (p.state & 1) == 1, (p.state & 2) == 2);
-            case TURBINES -> turbines(r, hurt);
+            case TOWER -> tower(r, p.state, p.w, r.i(58, 68));
+            case REACTOR -> reactor(r, (p.state & 1) == 1, (p.state & 2) == 2, 24);
+            case TURBINES -> turbines(r, hurt, 2);
             case CONTROL -> control(r, hurt);
             case POOL -> pool(r);
             case STACK -> stack(r);
@@ -75,6 +75,11 @@ public final class Nuclear {
             case SUBSTATION -> substation(r);
             default -> yard(r, p.state, th);
         };
+        return finish(v, p, r, green, th);
+    }
+
+    /** Desgaste, maleza y uniones: lo último de cada edificio. */
+    static Vox finish(Vox v, Part p, Rand r, double green, Theme th) {
         Finish.weather(v, r, p.kind == Kind.YARD ? .5 : p.kind == Kind.TOWER || p.kind == Kind.REACTOR ? .4 : .7);
         if (p.kind != Kind.REACTOR || (p.state & 1) == 0) Finish.overgrow(v, r, (p.kind == Kind.YARD ? .8 : 1) * green, th);
         else Finish.overgrow(v, r, .45 * green, th);
@@ -85,84 +90,87 @@ public final class Nuclear {
     /* ---------- piezas ---------- */
 
     /** Volumen con aire por encima del suelo: la hiedra solo cuelga donde hay aire puesto. */
-    private static Vox open(int w, int h, int d, int g) { Vox v = new Vox(w, g + h, d, g); v.fill(0, g + 1, 0, w - 1, g + h - 1, d - 1, B.AIR); return v; }
+    static Vox open(int w, int h, int d, int g) { Vox v = new Vox(w, g + h, d, g); v.fill(0, g + 1, 0, w - 1, g + h - 1, d - 1, B.AIR); return v; }
 
-    private interface At { BlockState at(int x, int y, int z); }
+    interface At { BlockState at(int x, int y, int z); }
 
     /** Anillo macizo entre los radios a y b. */
-    private static void ring(Vox v, double cx, double cz, double a, double b, int y0, int y1, At m) {
+    static void ring(Vox v, double cx, double cz, double a, double b, int y0, int y1, At m) {
         for (int x = (int) (cx - b) - 1; x <= cx + b + 1; x++) for (int z = (int) (cz - b) - 1; z <= cz + b + 1; z++) {
             double d = Math.hypot(x - cx, z - cz);
             if (d <= b && d >= a) for (int y = y0; y <= y1; y++) v.set(x, y, z, m.at(x, y, z));
         }
     }
 
-    private static At mix(String m, long seed) { B.Mix k = B.mix(m); return (x, y, z) -> k.at(seed, x, y, z); }
+    static At mix(String m, long seed) { B.Mix k = B.mix(m); return (x, y, z) -> k.at(seed, x, y, z); }
 
-    private static BlockState girder(boolean x) { return B.s(String.format(GIRDER, x, !x)); }
+    static BlockState girder(boolean x) { return B.s(String.format(GIRDER, x, !x)); }
 
     /** Cartel de Create Deco pegado a una cara; f = hacia dónde mira. */
-    private static void decal(Vox v, int x, int y, int z, String kind, Direction f) {
+    static void decal(Vox v, int x, int y, int z, String kind, Direction f) {
         if (v.empty(x, y, z) && v.solid(x - f.getStepX(), y, z - f.getStepZ())) v.set(x, y, z, B.f("createdeco:decal_" + kind + "[face=wall]|yellow_wall_banner", f));
     }
 
-    private static void rail(Vox v, int x, int y, int z, Direction side) { if (v.empty(x, y, z)) v.set(x, y, z, "createdeco:industrial_iron_catwalk_railing[" + side.getName() + "=true]|iron_bars"); }
+    static void rail(Vox v, int x, int y, int z, Direction side) { if (v.empty(x, y, z)) v.set(x, y, z, "createdeco:industrial_iron_catwalk_railing[" + side.getName() + "=true]|iron_bars"); }
 
     /** Tubería de grosor 2 entre dos puntos sobre un eje. */
-    private static void pipe(Vox v, int x0, int y0, int z0, int x1, int y1, int z1, long seed) { v.fill(x0, y0, z0, x1, y1, z1, B.mix(PIPE), seed); }
+    static void pipe(Vox v, int x0, int y0, int z0, int x1, int y1, int z1, long seed) { v.fill(x0, y0, z0, x1, y1, z1, B.mix(PIPE), seed); }
 
     /* ---------- torre de refrigeración ---------- */
 
-    private static Vox tower(Rand r, int state) {
-        int H = r.i(58, 68), c = 26, g = 3;
-        Vox v = open(53, H + 5, 53, g);
+    /** n = lado del volumen (53 en la normal), H = altura; lo demás crece con el lado. */
+    static Vox tower(Rand r, int state, int n, int H) {
+        double f = (n - 1) / 52.;
+        int c = (n - 1) / 2, g = 3, L = (int) Math.round(8 * f), legs = (int) Math.round(20 * f) * 2;
+        Vox v = open(n, H + 5, n, g);
         long s = r.next();
-        double throat = H * .77, rt = 14.6, b = throat / 1.3;
+        double throat = H * .77, rt = 14.6 * f, b = throat / 1.3;
         java.util.function.DoubleUnaryOperator rad = y -> rt * Math.sqrt(1 + (y - throat) * (y - throat) / (b * b));
         // balsa con pretil y emparrillado
-        ring(v, c, c, 0, 25.4, g - 2, g - 1, mix(CONC, s));
-        ring(v, c, c, 0, 24.4, g, g, (x, y, z) -> B.s("water"));
-        ring(v, c, c, 24.4, 25.6, g, g + 1, mix(CONC, s));
-        for (int x = 0; x < 53; x++) for (int z = 0; z < 53; z++) {
+        ring(v, c, c, 0, 25.4 * f, g - 2, g - 1, mix(CONC, s));
+        ring(v, c, c, 0, 24.4 * f, g, g, (x, y, z) -> B.s("water"));
+        ring(v, c, c, 24.4 * f, 25.6 * f, g, g + 1, mix(CONC, s));
+        for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) {
             double d = Math.hypot(x - c, z - c);
-            if (d > 21) continue;
-            if (x % 6 == 2 && z % 6 == 2) v.fill(x, g - 1, z, x, g + 8, z, B.mix(CONC), s);
-            else if ((x % 6 == 2 || z % 6 == 2) && Rand.at(s, x, z) < .82) v.set(x, g + 8, z, girder(z % 6 == 2));
-            else if (d < 20 && Noise.n2(s, x * .13, z * .13) > .5) v.set(x, g + 9, z, "spruce_slab");
+            if (d > 21 * f) continue;
+            if (x % 6 == 2 && z % 6 == 2) v.fill(x, g - 1, z, x, g + L, z, B.mix(CONC), s);
+            else if ((x % 6 == 2 || z % 6 == 2) && Rand.at(s, x, z) < .82) v.set(x, g + L, z, girder(z % 6 == 2));
+            else if (d < 20 * f && Noise.n2(s, x * .13, z * .13) > .5) v.set(x, g + L + 1, z, "spruce_slab");
         }
         // patas en zigzag
-        for (int k = 0; k < 40; k++) for (int i = 0; i < 24; i++) {
+        for (int k = 0; k < legs; k++) for (int i = 0; i < L * 3; i++) {
             int y = i / 3;
-            double a = (k + (k % 2 == 0 ? i : 24 - i) / 24.) * Math.PI / 20, q = rad.applyAsDouble(y) - .5;
+            double a = (k + (k % 2 == 0 ? i : L * 3 - i) / (L * 3.)) * Math.PI * 2 / legs, q = rad.applyAsDouble(y) - .5;
             v.set((int) Math.round(c + Math.cos(a) * q), g + 1 + y, (int) Math.round(c + Math.sin(a) * q), B.mix(CONC).at(s, k, y, 0));
+            if (f > 1.2) v.set((int) Math.round(c + Math.cos(a) * (q - 1)), g + 1 + y, (int) Math.round(c + Math.sin(a) * (q - 1)), B.mix(CONC).at(s, k, y, 0));
         }
         B.Mix clean = B.mix(PALE), stain = B.mix("light_gray_concrete*4,andesite,light_gray_terracotta"), band = B.mix("light_gray_concrete*4,smooth_stone");
-        for (int y = 8; y <= H; y++) {
-            double q = rad.applyAsDouble(y), low = Math.min(q, rad.applyAsDouble(y + 1)) - 1.15;
-            for (int x = 0; x < 53; x++) for (int z = 0; z < 53; z++) {
+        for (int y = L; y <= H; y++) {
+            double q = rad.applyAsDouble(y), low = Math.min(q, rad.applyAsDouble(y + 1)) - (f > 1.2 ? 1.6 : 1.15);
+            for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) {
                 double d = Math.hypot(x - c, z - c);
                 if (d > q + .35 || d < low) continue;
                 double a = Math.atan2(z - c, x - c), streak = Noise.n2(s, a * 9, y / 26.); // chorretones verticales
-                v.set(x, g + 1 + y, z, (y == 8 || y > H - 2 ? band : y % 12 == 0 ? band : streak > .62 ? stain : clean).at(s, x, y, z));
+                v.set(x, g + 1 + y, z, (y == L || y > H - 2 ? band : y % 12 == 0 ? band : streak > .62 ? stain : clean).at(s, x, y, z));
             }
         }
         // pasarela a la tolva central y botín
         v.fill(c - 1, g + 1, 0, c + 1, g + 1, c - 4, CATWALK);
         ring(v, c, c, 0, 4.4, g - 1, g + 1, mix(CONC, s));
-        v.fill(c - 1, g + 2, 0, c + 1, g + 4, 6, B.AIR);
-        v.fill(c - 1, g + 2, c - 1, c + 1, g + 7, c + 1, B.mix(PIPE), s);
+        v.fill(c - 1, g + 2, 0, c + 1, g + 4, (int) (6 * f), B.AIR);
+        v.fill(c - 1, g + 2, c - 1, c + 1, g + L - 1, c + 1, B.mix(PIPE), s);
         Rooms m = new Rooms(v, r);
         m.loot(c - 3, g + 2, c, "nuclear"); m.loot(c + 3, g + 2, c + 1, "industrial");
         m.spawner(c, g + 2, c + 3, Mobs.Kind.WALKERS);
         if (state == 1) {
             double a = r.d(0, Math.PI * 2);
-            Finish.blast(v, r, c + Math.cos(a) * 16, g + H, c + Math.sin(a) * 16, r.i(9, 13));
-            Finish.blast(v, r, c + Math.cos(a + 2.4) * 18, g + r.i(20, 34), c + Math.sin(a + 2.4) * 18, r.i(5, 7));
+            Finish.blast(v, r, c + Math.cos(a) * 16 * f, g + H, c + Math.sin(a) * 16 * f, r.i(9, 13) * f);
+            Finish.blast(v, r, c + Math.cos(a + 2.4) * 18 * f, g + r.i(20, 34) * f, c + Math.sin(a + 2.4) * 18 * f, r.i(5, 7) * f);
         } else if (state == 2) {
             double a = r.d(0, Math.PI * 2), dx = Math.cos(a), dz = Math.sin(a);
-            Finish.shear(v, r, g + H * .82, H * .62, dx, dz, 0, 0, 52, 52);
-            Finish.blast(v, r, c + dx * 20, g + 12, c + dz * 20, 11);
-            for (int k = 0; k < 7; k++) { double q = r.d(6, 23), t = a + r.d(-.8, .8); Finish.rubble(v, r, (int) (c + Math.cos(t) * q), (int) (c + Math.sin(t) * q), r.i(4, 7), r.i(3, 7), B.mix("white_concrete*4,light_gray_concrete*3,gravel*2,iron_bars")); }
+            Finish.shear(v, r, g + H * .82, H * .62, dx, dz, 0, 0, n - 1, n - 1);
+            Finish.blast(v, r, c + dx * 20 * f, g + 12 * f, c + dz * 20 * f, 11 * f);
+            for (int k = 0; k < 7; k++) { double q = r.d(6, 23) * f, t = a + r.d(-.8, .8); Finish.rubble(v, r, (int) (c + Math.cos(t) * q), (int) (c + Math.sin(t) * q), r.i(4, 7), r.i(3, 7), B.mix("white_concrete*4,light_gray_concrete*3,gravel*2,iron_bars")); }
         }
         if (state > 0) Finish.settle(v, r, .35);
         return v;
@@ -170,8 +178,9 @@ public final class Nuclear {
 
     /* ---------- reactor ---------- */
 
-    private static Vox reactor(Rand r, boolean blown, boolean west) {
-        int c = 23, g = 8, wall = 24, top = g + wall + 15;
+    /** wall = altura del muro hasta la cúpula. */
+    static Vox reactor(Rand r, boolean blown, boolean west, int wall) {
+        int c = 23, g = 8, top = g + wall + 15;
         Vox v = open(47, wall + 20, 47, g);
         long s = r.next();
         Arch a = new Arch(v, r);
@@ -283,8 +292,9 @@ public final class Nuclear {
 
     /* ---------- sala de turbinas ---------- */
 
-    private static Vox turbines(Rand r, double decay) {
-        int w = 68, d = 32, g = 2, h = 17;
+    /** units = turbinas en línea, siempre par. Con dos, el vapor llega por los costados; con más, por el norte. */
+    static Vox turbines(Rand r, double decay, int units) {
+        int w = 6 + units * 31, d = 32, g = 2, h = 17;
         Vox v = open(w, h + 8, d, g);
         long s = r.next();
         Arch a = new Arch(v, r);
@@ -310,12 +320,12 @@ public final class Nuclear {
             if (x % 6 == 1 && y > g + h + 1) { v.set(x, y - 1, z, girder(false)); v.set(x, g + h, z, girder(false)); if (z % 4 == 0) for (int k = g + h + 1; k < y - 1; k++) v.set(x, k, z, "chain"); }
         }
         // portones
-        v.fill(30, g + 1, z0, 36, g + 6, z0, B.AIR); v.fill(30, g + 1, z1, 33, g + 4, z1, B.AIR);
+        for (int x = 0; x < w - 6; x += 62) { v.fill(x + 30, g + 1, z0, x + 36, g + 6, z0, B.AIR); v.fill(x + 30, g + 1, z1, x + 33, g + 4, z1, B.AIR); }
         v.fill(x0, g + 1, 8, x0, g + 4, 11, B.AIR); v.fill(x1, g + 1, 8, x1, g + 4, 11, B.AIR);
         // dos grupos: alta presión, dos de baja y alternador, en línea
-        for (int n = 0; n < 2; n++) {
+        for (int n = 0; n < units; n++) {
             int ox = 5 + n * 31, cz = 14, y = g + 5;
-            boolean bare = n == (int) (s & 1);
+            boolean bare = (n & 1) == (int) (s & 1);
             v.fill(ox - 1, g + 1, cz - 4, ox + 27, g + 1, cz + 4, B.mix(CONC), s);
             v.fill(ox, g + 2, cz - 2, ox + 26, g + 2, cz + 2, B.mix("yellow_terracotta,polished_andesite*4"), s);
             for (int x = 0; x <= 26; x++) {
@@ -336,15 +346,18 @@ public final class Nuclear {
             m.spawner(ox + 13, g + 1, cz + 7, Mobs.Kind.WALKERS);
         }
         // tubos de vapor que llegan de los reactores
-        pipe(v, 0, g + 14, 18, 7, g + 14, 19, s); pipe(v, 38, g + 14, 18, w - 1, g + 14, 19, s);
-        for (int x : new int[]{7, 38}) { pipe(v, x, g + 14, 14, x, g + 14, 18, s); pipe(v, x, g + 12, 14, x, g + 14, 14, s); }
+        if (units > 2) for (int x = 7; x < w; x += 31) { pipe(v, x, g + 14, 0, x + 1, g + 14, 14, s); pipe(v, x, g + 12, 14, x, g + 14, 14, s); }
+        else {
+            pipe(v, 0, g + 14, 18, 7, g + 14, 19, s); pipe(v, 38, g + 14, 18, w - 1, g + 14, 19, s);
+            for (int x : new int[]{7, 38}) { pipe(v, x, g + 14, 14, x, g + 14, 18, s); pipe(v, x, g + 12, 14, x, g + 14, 14, s); }
+        }
         // altillo al sur con escalera y puente grúa
         int my = g + 7;
-        for (int x = x0 + 1; x < x1; x++) for (int z = z1 - 5; z < z1; z++) { v.set(x, my, z, CATWALK); if (z == z1 - 5 && !(x >= 40 && x <= 41)) rail(v, x, my + 1, z, N); }
+        for (int x = x0 + 1; x < x1; x++) for (int z = z1 - 5; z < z1; z++) { v.set(x, my, z, CATWALK); if (z == z1 - 5 && !(x % 62 == 40 || x % 62 == 41)) rail(v, x, my + 1, z, N); }
         for (int x = x0 + 5; x < x1; x += 6) v.fill(x, g + 1, z1 - 5, x, my - 1, z1 - 5, girder(false));
-        for (int k = 0; k < 7; k++) for (int x = 40; x <= 41; x++) { v.set(x, g + 1 + k, z1 - 12 + k, B.f("polished_andesite_stairs", S_)); if (k > 0) v.set(x, g + k, z1 - 12 + k, "polished_andesite"); v.fill(x, g + 2 + k, z1 - 12 + k, x, g + 4 + k, z1 - 12 + k, B.AIR); }
+        for (int q = 40; q < w; q += 62) for (int k = 0; k < 7; k++) for (int x = q; x <= q + 1; x++) { v.set(x, g + 1 + k, z1 - 12 + k, B.f("polished_andesite_stairs", S_)); if (k > 0) v.set(x, g + k, z1 - 12 + k, "polished_andesite"); v.fill(x, g + 2 + k, z1 - 12 + k, x, g + 4 + k, z1 - 12 + k, B.AIR); }
         for (int x = x0 + 4; x < x1 - 3; x += 9) { m.loot(x, my + 1, z1 - 1, r.pick("electronics", "workshop", "nuclear")); v.fill(x + 2, my + 1, z1 - 1, x + 4, my + 2, z1 - 1, r.pick(HULL, "create:railway_casing|iron_block", "create:brass_casing|iron_block")); decal(v, x + 3, my + 1, z1 - 2, "electrical", N); }
-        m.spawner(x0 + 12, my + 1, z1 - 2, Mobs.Kind.SPECIAL);
+        for (int x = x0 + 12; x < w; x += 62) m.spawner(x, my + 1, z1 - 2, Mobs.Kind.SPECIAL);
         int bx = r.i(14, 54);
         v.fill(x0 + 1, g + 15, z0 + 1, x1 - 1, g + 15, z0 + 1, girder(true)); v.fill(x0 + 1, g + 15, z1 - 1, x1 - 1, g + 15, z1 - 1, girder(true));
         v.fill(bx, g + 15, z0 + 1, bx + 1, g + 15, z1 - 1, "yellow_concrete"); v.fill(bx, g + 14, 17, bx + 1, g + 14, 18, HULL); v.fill(bx, g + 10, 17, bx, g + 13, 17, "chain");
@@ -352,6 +365,7 @@ public final class Nuclear {
         if (decay > 0) {
             int hx = r.i(10, 56);
             Finish.blast(v, r, hx, g + h + 4, r.i(8, 22), r.i(6, 9)); Finish.blast(v, r, x1 - r.i(6), g + h, z0 + 2, 5);
+            for (int x = 62; x < w - 6; x += 62) Finish.blast(v, r, x + r.i(10, 56), g + h + 4, r.i(8, 22), r.i(6, 9));
             Finish.settle(v, r, .5);
             Finish.rubble(v, r, hx, 24, 4, 2, B.mix(RUBBLE));
         }
@@ -362,7 +376,7 @@ public final class Nuclear {
 
     private static final String PANEL = "light_blue_terracotta*6,light_gray_concrete*5,redstone_lamp*2,observer[facing=north],lime_concrete,red_concrete,yellow_concrete,black_concrete*2,create:brass_casing|iron_block";
 
-    private static Vox control(Rand r, double decay) {
+    static Vox control(Rand r, double decay) {
         int w = 31, d = 24, g = 2, h = 7;
         Vox v = open(w, h + 14, d, g);
         long s = r.next();
@@ -418,7 +432,7 @@ public final class Nuclear {
 
     /* ---------- piscina de combustible ---------- */
 
-    private static Vox pool(Rand r) {
+    static Vox pool(Rand r) {
         int w = 26, g = 9, h = 11;
         Vox v = open(w, h + 6, w, g);
         long s = r.next();
@@ -457,7 +471,7 @@ public final class Nuclear {
 
     /* ---------- lo demás ---------- */
 
-    private static Vox stack(Rand r) {
+    static Vox stack(Rand r) {
         int H = 78, c = 5, g = 2;
         Vox v = open(11, H + 4, 11, g);
         long s = r.next();
@@ -480,7 +494,7 @@ public final class Nuclear {
         return v;
     }
 
-    private static Vox drums(Rand r) {
+    static Vox drums(Rand r) {
         int w = 28, d = 18, g = 1, h = 7;
         Vox v = open(w, h + 4, d, g);
         long s = r.next();
@@ -500,7 +514,7 @@ public final class Nuclear {
         return v;
     }
 
-    private static Vox tanks(Rand r) {
+    static Vox tanks(Rand r) {
         Vox v = open(32, 14, 16, 1);
         long s = r.next();
         v.fill(0, 1, 0, 31, 1, 15, B.mix("gravel*4," + CONC), s);
@@ -517,7 +531,7 @@ public final class Nuclear {
     }
 
     /** Transformadores, pórticos y barras. La línea sale del pórtico delantero (OUT_*), hacia el norte. */
-    private static Vox substation(Rand r) {
+    static Vox substation(Rand r) {
         int w = 65, d = 34, g = 1;
         Vox v = open(w, 20, d, g);
         long s = r.next();
@@ -619,7 +633,7 @@ public final class Nuclear {
         return v;
     }
 
-    private static void tree(Vox v, Rand r, int x, int g, int z, Theme th) {
+    static void tree(Vox v, Rand r, int x, int g, int z, Theme th) {
         String w = th == Theme.COLD ? "spruce" : th == Theme.LUSH ? "jungle" : r.pick("oak", "birch");
         int h = r.i(3, 6);
         for (int y = h - 2; y <= h + 1; y++) for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (Math.abs(a) + Math.abs(b) <= (y > h ? 1 : y == h ? 2 : 3) && !r.chance(.12) && v.empty(x + a, g + 1 + y, z + b)) v.set(x + a, g + 1 + y, z + b, w + "_leaves[persistent=true]");

@@ -57,11 +57,12 @@ De mayor a menor prioridad:
 1. Ciudades, carreteras y vías
 2. `Plants` (centrales nucleares)
 3. `Dams` (represas)
-4. `Quarry` (minas)
-5. `Bunkers` (refugios)
-6. `Mast` (torres) y `Convoy` (trenes abandonados)
-7. `Farms` (casas de campo)
-8. `Grid` (líneas de alta tensión)
+4. `Landmarks` (aeropuertos, bases, puertos, isla, plataformas y campamentos, en el orden de `Struct`)
+5. `Quarry` (minas)
+6. `Bunkers` (refugios)
+7. `Mast` (torres) y `Convoy` (trenes abandonados)
+8. `Farms` (casas de campo)
+9. `Grid` (líneas de alta tensión)
 
 Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
 
@@ -101,6 +102,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | --- | --- |
 | `FallenCities` | Entrada del mod: registra el motor viejo y la configuración |
 | `FCConfig` | `config/fallencities-common.toml` |
+| `Struct` | Cada tipo de estructura con su apartado del toml: encendido, mobs y, en las de `Landmarks`, medidas y frecuencia |
 | `Events` | Cartel al entrar en una ciudad, errantes, avisos a `Trains` y `Vehicles`, y órdenes |
 | `Trains` | Monta una sola vez el tren de la primera estación de cada línea de metro y el de cada estación de superficie |
 | `Incluido` | Busca los modelos y paquetes en `config/fallencities/` y dentro del jar (`/incluido/`). Si el nombre coincide, manda `config` |
@@ -139,6 +141,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Convoy` | Tren abandonado en el campo: sitio, vagones y postura de cada uno |
 | `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
 | `Dams` | Represas: tramo de río, forma y foso de la central |
+| `Landmarks` | Estructuras grandes sueltas: busca llano, orilla o mar abierto según `Struct.place`. `Spot` da el sitio y convierte coordenadas |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Bunkers` | Refugios secretos en laderas |
 | `Farms` | Casas de campo aisladas, por piezas |
@@ -507,6 +510,8 @@ La opción `loot` no actúa igual en todas partes: en los paquetes multiplica la
 
 - **Spawners.** `Mobs.spawner` prepara cuatro candidatos de una de las listas de `[mobs]`: `caminantes`, `especiales`, `alcantarillas` o `laboratorios`. Aparecen con cualquier luz. La opción `spawners` reduce su número; por encima de 1 apenas se nota.
 - **Errantes.** `Events` mantiene unos pocos por las calles cerca de cada jugador, también de día: uno de cada diez es especial. Respeta la dificultad pacífica y `doMobSpawning`. Los zombies vanilla reciben un casco para no arder.
+
+**Mobs por estructura.** `gen/W` sabe qué estructura se está dibujando (`w.struct`) y, si su apartado tiene `mobs`, cambia los de cualquier spawner al escribirlo. Lo que se dibuja dentro de una ciudad como tipo propio pone `w.struct` mientras se copia y devuelve el valor anterior.
 
 Los mobs de mods ausentes se ignoran. Si una lista queda vacía, se usa el zombie normal.
 
