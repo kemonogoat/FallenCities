@@ -42,7 +42,7 @@ Opcionales. Sin ellos, el metro usa los vagones propios del mod y la estación d
 | [Steam 'n' Rails](https://modrinth.com/mod/create-steam-n-rails-1.21.1) | 0.3.0-beta.2 | Bogies y chapa de los trenes. A la 0.2.1 le faltan piezas |
 | [FramedBlocks](https://modrinth.com/mod/framedblocks) | 10.6.3 | Estación de cuatro andenes |
 | Create: Copycats+ | el de arriba | Carrocería de los trenes |
-| [Create: Infinite Railways](https://modrinth.com/mod/create-infinite-railways) | 0.3.1 | Trenes que llegan de fuera de la ciudad. Necesita el siguiente |
+| [Create: Infinite Railways](https://modrinth.com/mod/create-infinite-railways) | 0.3.1 | Red de trenes en el campo. La unión con la estación es experimental. Necesita el siguiente |
 | [Railways Untold](https://modrinth.com/project/R7r9n6Wu) | **1.2.2** | Con una versión posterior, Infinite Railways 0.3.1 no arranca |
 
 Los esquemas van en `config/fallencities/trains/` y `config/fallencities/stations/`, también solo en el servidor. El mod no los incluye.

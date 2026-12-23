@@ -54,7 +54,7 @@ Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 - **Create Aeronautics** y sus complementos: vehículos utilizables.
 - **Steam 'n' Rails**, **FramedBlocks** y **Create: Copycats+**: trenes y estación a partir de esquemas.
-- **Railways Untold** e **Infinite Railways**: trenes que llegan de fuera de la ciudad.
+- **Railways Untold** e **Infinite Railways**: la estación se anuncia como parada de su red (experimental).
 - **Legendary Survival Overhaul**: vendas, botiquines, morfina, cantimploras y plantas medicinales en el loot.
 - **Undead Revamped** y **Fungal Infection: Spore**: zombies especiales en spawners y calles.
 - **TaCZ**: armas y munición en comisarías, armerías y puestos militares.
@@ -186,7 +186,7 @@ El metro y la estación de tren pueden usar esquemas `.nbt` de Create. El mod no
 
 Solo hacen falta en el servidor. Los mods de sus bloques van en el servidor y en los clientes; están en [MODS.md](MODS.md#trenes-y-estación).
 
-Con **Railways Untold** instalado, la vía de la estación llega entera hasta el campo y se une a su red. **Infinite Railways** añade trenes que la recorren. Sin ellos, la vía se pierde a lo lejos.
+Con **Railways Untold** instalado, la vía de la estación llega entera hasta el campo y el mod intenta unirla a su red. **Infinite Railways** añade trenes que la recorren. Es experimental: aún no se ha confirmado que lleguen a la estación. Sin ellos, la vía se pierde a lo lejos.
 
 ## Terreno
 
