@@ -62,6 +62,7 @@ public final class Big {
         }
         bx0 = x0 + ax; bz0 = z0 + az; bx1 = bx0 + w - 1; bz1 = bz0 + d - 1;
         List<Piece> l = switch (k.type) {
+            case STADIUM -> com.fallencities.build.Stadium.pieces();
             default -> List.of();
         };
         for (Piece p : l) parts.add(new Part(p));
