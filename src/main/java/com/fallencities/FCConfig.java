@@ -110,6 +110,7 @@ public final class FCConfig {
             FallenCities.LOG.info("[FallenCities] separacion pasa de {} a {}: es el nuevo valor normal", OLD_SPACING, SPACING.getDefault());
         }
         if (ROAMERS.get() == ROAMERS_OLD) ROAMERS.set(ROAMERS_NOW);
+        if (VEHICLE_RATE.get() == .8) VEHICLE_RATE.set(.22); // lo normal de las 2.0 y 2.1
         REVISION.set(2);
         SPEC.save();
     }

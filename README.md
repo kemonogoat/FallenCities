@@ -68,7 +68,7 @@ Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 ## Actualizar
 
-**Empieza un mundo nuevo**, también si vienes de la 2.0. La 2.1 construye de otra forma las calles, el metro y las afueras, así que las ciudades a medio generar quedarían cortadas.
+**Empieza un mundo nuevo**, también si vienes de la 2.1. La 2.2 separa más las ciudades y cambia su trazado, así que las ciudades a medio generar quedarían cortadas.
 
 Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y los radios. Las opciones nuevas se añaden solas con su valor normal, y las que conservan el nombre mantienen el valor que tuvieras.
 
