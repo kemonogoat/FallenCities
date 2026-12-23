@@ -192,6 +192,7 @@ SHIM=/ruta/shim.so tools/client.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 | `linea MODELO k dx dy dz yaw pitch`, `vientos dx dy dz yaw pitch` | Junto a un apoyo de un tendido o a una torre con vientos |
 | `mide n`, `cuadros n` | Coste de preparar los cables a la vista; milisegundos por cuadro |
 | `usa atacar\|usar`, `vuela` | Pulsa esa tecla; vuelo creativo |
+| `iris on\|off` | Enciende o apaga los shaders de Iris |
 
 Tras un salto puede dejar secciones sin dibujar, también donde no hay ciudades. Es del arnés, no del mod: usa `redraw`.
 
