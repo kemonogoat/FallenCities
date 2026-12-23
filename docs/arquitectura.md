@@ -235,7 +235,7 @@ La celosía (`Masts.Art.lattice`) calcula el medio ancho de cada altura y de ah�
 
 ### Centrales nucleares
 
-`Plants` va por celdas de ciudad: una de cada tres metrópolis (`nucleares_probabilidad`) busca el sitio más llano entre 190 y 570 bloques más allá de su borde, mejor con agua cerca. Como con las torres, el sitio solo mira el terreno y se confirma después: si una carretera o un teleférico lo pisan, no hay central. `plants.near(x, z, margen)` sirve para que otras construcciones la eviten sin planear nada.
+`Plants` va por celdas de ciudad: casi la mitad de las metrópolis (`nucleares_probabilidad`) busca el sitio más llano entre 190 y 570 bloques más allá de su borde, mejor con agua cerca. Como con las torres, el sitio solo mira el terreno y se confirma después: si una carretera o un teleférico lo pisan, no hay central. Entre eso y las que no encuentran un llano, debería quedar una por cada tres o cuatro metrópolis. `plants.near(x, z, margen)` sirve para que otras construcciones la eviten sin planear nada.
 
 El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada edificio es un `Vox` aparte que se construye cuando lo pide el primer chunk que lo toca y queda en una `SoftReference`. `Fallout` mira cada dos segundos si algún jugador está cerca de una central ya calculada; nunca planea nada en el hilo del servidor.
 

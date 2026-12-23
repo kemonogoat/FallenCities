@@ -25,11 +25,11 @@ final class PlantGen {
         Outskirts.Land l = new Outskirts.Land(w);
         int in = 0;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
-            double d = p.dist(x, z);
-            if (d <= Plants.APRON) {
+            double d = p.dist(x, z), e = p.flat(x, z);
+            if (e <= Plants.APRON) {
                 if (d == 0) in++;
                 // llano junto a la valla, tendido después y libre a lo lejos, donde manda el monte
-                double f = Math.max(0, d - 4), s = f * .3 + f * f * .017, wob = (Noise.n2(p.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
+                double f = Math.max(0, e - 4), s = f * .3 + f * f * .017, wob = (Noise.n2(p.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
                 int t = l.top(x, z), y = f == 0 ? p.g : (int) Math.round(Math.max(p.g - s + wob, Math.min(p.g + s + wob, t)));
                 if (t < sea - 6 && y < sea) continue; // agua honda: se queda
                 MastGen.level(w, l, x, z, y, d < 3, sea);

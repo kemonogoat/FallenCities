@@ -86,7 +86,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | **`[afueras]`** | | | |
 | `tendido_electrico` | true | | Tendido eléctrico abandonado junto a las carreteras y las vías |
 | `torres_separacion` | 1100 | 400 – 12000 | Bloques entre torres de comunicación vecinas, de media |
-| `nucleares_probabilidad` | 0.34 | 0 – 1 | Parte de las metrópolis con una central nuclear en las afueras |
+| `nucleares_probabilidad` | 0.45 | 0 – 1 | Parte de las metrópolis que buscan sitio para una central nuclear. Sin un llano cerca no hay central |
 | `radiacion` | true | | Efectos de las zonas contaminadas |
 | `torres_probabilidad` | 0.75 | 0 – 1 | Probabilidad de torre en cada zona con terreno apto. 0 = ninguna |
 | **`[aspecto]`** | | | |

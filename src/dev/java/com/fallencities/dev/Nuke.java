@@ -44,13 +44,13 @@ class Nuke {
                 }
                 System.out.println("DEV centrales: " + mega + " metropolis, " + spot + " sitios, " + ok + " sin carretera encima; ciudades " + (t1 - t) / 1000000 + " ms, sitios " + (System.nanoTime() - t1) / 1000000 + " ms, peor " + worst / 1000000 + " ms" + b);
             }
-            // central [x z] : elige la más cercana y la genera entera
+            // central [x z] [radio] : elige la más cercana y la genera entera
             case "central" -> {
                 q = p.plants.nearest(a.length > 1 ? Integer.parseInt(a[1]) : 0, a.length > 2 ? Integer.parseInt(a[2]) : 0, 5);
                 if (q == null) { System.out.println("DEV sin central"); return; }
                 System.out.println("DEV central " + q.x() + " " + q.g + " " + q.z() + " frente " + q.front + " " + q.theme + " salida " + q.outlet + " llegada " + q.arrival());
                 World.C.clear();
-                World.run(s, new String[]{"gen", "" + q.x(), "" + q.z(), "8"});
+                World.run(s, new String[]{"gen", "" + q.x(), "" + q.z(), a.length > 3 ? a[3] : "8"});
                 System.out.println("DEV central propio: " + com.fallencities.gen.PlantGenProbe.report());
             }
             // cjugador x alto z : jugador de mentira en ese punto; cefectos : qué le pasa y cuántos monstruos tiene cerca
