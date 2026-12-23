@@ -1,8 +1,7 @@
 package com.fallencities.gen;
 
-import com.fallencities.FCConfig;
+import com.fallencities.Models;
 import com.fallencities.build.B;
-import com.fallencities.build.Mobs;
 import com.fallencities.plan.Bend;
 import com.fallencities.plan.City;
 import com.fallencities.plan.Metro;
@@ -28,13 +27,11 @@ public final class MetroGen {
     private final W w;
     private final Metro m;
     private final Direction du, dv;
-    private final String line;
     private final long seed;
 
     private MetroGen(W w, Metro m) {
         this.w = w; this.m = m; seed = m.seed;
         du = m.alongX ? Direction.EAST : Direction.SOUTH; dv = m.alongX ? Direction.SOUTH : Direction.EAST;
-        line = COLORS[Math.floorMod(m.number + (int) (m.city.seed & 7), COLORS.length)];
     }
 
     /** Dibuja lo que cae en el chunk: tramos rectos, curvas y estaciones. */
@@ -45,6 +42,7 @@ public final class MetroGen {
             else if (o instanceof Bend b) MetroTunnel.bend(w, b);
         }
         for (Object o : l) if (o instanceof Stand s) new MetroGen(w, s.m()).stand(s);
+        for (Object o : l) if (o instanceof Metro m) new MetroGen(w, m).trains(); // asoman por los túneles: no caben en el andén
     }
 
     private void leg() {
@@ -61,7 +59,6 @@ public final class MetroGen {
         w.blit(v, m.alongX ? a : b, MetroStation.base(s), m.alongX ? b : a, false);
         int from = Math.max(s.s().u() - Metro.HALF - 1, m.alongX ? w.x0 : w.z0), to = Math.min(s.s().u() + Metro.HALF + 1, (m.alongX ? w.x0 : w.z0) + 15);
         for (int u = from; u <= to; u++) { rail(u, -3); rail(u, 3); }
-        train(s.s());
         signs(s.s());
     }
 
@@ -93,13 +90,64 @@ public final class MetroGen {
 
     /* ---------- trenes ---------- */
 
-    /** Largo útil para un tren desde el punto de parada hasta el final del andén. */
-    public static final int ROOM = Metro.HALF - 2 - STOP;
+    /**
+     * Tren de una estación. El que funciona llega como mucho hasta el final de la vía intacta; los demás, hasta donde siga recto
+     * el túnel. Siempre da lo mismo: Trains lo repite para saber cuánto mide.
+     */
+    public static List<Models.Part> parts(Metro m, Metro.Station s) {
+        Rand r = new Rand(Rand.hash(m.seed, s.u(), 77));
+        int from = s.u() + STOP + 1;
+        return s.works() ? Models.train(r, m.last() - from - 2, true) : Models.train(r, Math.min(108, m.u1 - 3 - from), false);
+    }
 
-    private void train(Metro.Station s) {
-        Rand r = new Rand(Rand.hash(seed, s.u(), 77));
-        boolean works = s.works();
-        int side = works ? 1 : m.intact(s.u()) ? -1 : r.pick(-1, 1); // nunca en la vía del tren que funciona
-        TrainGen.train(w, com.fallencities.Models.train(r, ROOM, works, com.fallencities.Models.own(line, works)), m.alongX, x(s.u() + STOP + 1, 3 * side), m.y, z(s.u() + STOP + 1, 3 * side), 1, Rand.hash(seed, s.u(), 78), works ? 0 : 1, "metro");
+    /** Un convoy por estación y, en los túneles sin servicio, alguno que se quedó a medio camino. */
+    private void trains() {
+        int lo = m.alongX ? w.x0 : w.z0, hi = lo + 15;
+        for (Metro.Station s : m.stations) {
+            int from = s.u() + STOP + 1;
+            if (from - 4 > hi || from + Models.LONGEST < lo) continue;
+            boolean works = s.works();
+            int side = works ? 1 : m.intact(s.u()) ? -1 : new Rand(Rand.hash(seed, s.u(), 79)).pick(-1, 1); // nunca en la vía del tren que funciona
+            TrainGen.train(w, parts(m, s), m.alongX, x(from, 3 * side), m.y, z(from, 3 * side), 1, Rand.hash(seed, s.u(), 78), works ? 0 : 1, "metro", !works, 0);
+        }
+        for (int k = Math.floorDiv(lo - Models.LONGEST, SLOT); k <= Math.floorDiv(hi, SLOT); k++) lost(k);
+    }
+
+    /** Cada cuánto puede haber un tren abandonado en el túnel. */
+    private static final int SLOT = 130;
+
+    /** Tren parado en mitad del túnel. off = lado al que se salen sus últimos vagones; heap = centro de los escombros que tiene encima, o MIN_VALUE. */
+    record Lost(int from, int side, List<Models.Part> parts, int off, int heap, double ruin, long seed) {}
+
+    /** El del hueco k, o null: no toca estaciones ni la vía en servicio. */
+    static Lost lost(Metro m, int k) {
+        Rand r = new Rand(Rand.hash(m.seed ^ 0x7A, k, 3));
+        if (!r.chance(.7)) return null;
+        int from = k * SLOT + r.i(4, 40), side = r.pick(-1, 1);
+        List<Models.Part> l = Models.train(r, r.i(30, 118), false);
+        if (l.isEmpty()) return null;
+        int end = from + Models.length(l);
+        if (from - 6 < m.u0 || end + 4 > m.u1 || m.first() <= end + 4 && m.last() >= from - 6) return null;
+        for (Metro.Station s : m.stations) if (end > s.u() - Metro.HALF - 4 && from - 4 < s.u() + STOP + (m.intact(s.u()) ? Metro.HALF * 2 : 112)) return null;
+        double q = r.d();
+        return new Lost(from, side, l, q < .4 ? -side : 0, q > .3 ? from + r.i(4, Math.max(5, end - from - 6)) : Integer.MIN_VALUE, r.d(.8, 1.5), r.next());
+    }
+
+    private void lost(int k) {
+        Lost t = lost(m, k);
+        if (t == null) return;
+        TrainGen.train(w, t.parts, m.alongX, x(t.from, 3 * t.side), m.y, z(t.from, 3 * t.side), 1, t.seed, t.ruin, "metro", true, t.off);
+        if (t.heap != Integer.MIN_VALUE) bury(t.heap, 3 * t.side, t.seed ^ 1);
+    }
+
+    /** Montón de escombros sobre un vagón: rellena huecos sin quitar nada y deja libre la otra vía. */
+    private void bury(int mid, int side, long own) {
+        for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+            int u = m.alongX ? x : z, o = (m.alongX ? z : x) - m.line;
+            double e = Math.hypot((u - mid) / 8.0, (o - side) / 3.6) + Rand.at(own, x, z) * .25;
+            if (e >= 1 || Math.abs(o) > 6) continue;
+            int top = m.y + Math.min(6, 1 + (int) ((1 - e * e) * 7));
+            for (int y = m.y; y <= top; y++) if (w.get(x, y, z).isAir()) w.set(x, y, z, y == top ? B.mix(MetroTunnel.RUBBLE_SLAB).at(own, x, y, z) : B.mix(MetroTunnel.RUBBLE).at(own, x, y, z));
+        }
     }
 }

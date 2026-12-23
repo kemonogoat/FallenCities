@@ -24,10 +24,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * Vehículos de Create Aeronautics que aparecen ya ensamblados. Son esquemas .nbt en config/fallencities/vehicles;
+ * Vehículos de Create Aeronautics que aparecen ya ensamblados. Son esquemas .nbt de la carpeta vehicles, del jar o de config (ver Incluido);
  * al generar la ciudad solo se reserva el sitio y se montan una única vez, cuando alguien se acerca.
  */
 public final class Vehicles {
@@ -59,28 +58,23 @@ public final class Vehicles {
 
     private static Map<String, Spec> load() {
         Map<String, Spec> m = new TreeMap<>();
-        Path dir = FMLPaths.CONFIGDIR.get().resolve("fallencities/vehicles");
         if (!FCConfig.VEHICLES.get() || !ModList.get().isLoaded("sable") || !ModList.get().isLoaded("simulated")) return m;
-        try {
-            Files.createDirectories(dir);
-            JsonObject cfg = new JsonObject();
-            try { if (Files.exists(dir.resolve("vehicles.json"))) cfg = JsonParser.parseString(Files.readString(dir.resolve("vehicles.json"))).getAsJsonObject(); }
-            catch (Exception e) { FallenCities.LOG.warn("[FallenCities] vehicles.json mal escrito: se usan los valores normales", e); }
-            try (var ls = Files.list(dir)) {
-                for (Path p : (Iterable<Path>) ls.filter(q -> q.toString().endsWith(".nbt")).sorted()::iterator) {
-                    String n = p.getFileName().toString().replace(".nbt", "").toLowerCase(Locale.ROOT);
-                    try (InputStream in = Files.newInputStream(p)) {
-                        CompoundTag t = NbtIo.readCompressed(in, NbtAccounter.create(64L << 20));
-                        String bad = prepare(t);
-                        if (bad != null) { FallenCities.LOG.warn("[FallenCities] vehículo {} descartado: falta {}", n, bad); continue; }
-                        ListTag s = t.getList("size", Tag.TAG_INT);
-                        JsonObject c = cfg.has(n) ? cfg.getAsJsonObject(n) : new JsonObject();
-                        double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
-                        m.put(n, new Spec(n, s.getInt(0), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, t));
-                    } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", p, e); }
-                }
-            }
-        } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] carpeta de vehículos ilegible", e); }
+        Path conf = Incluido.file("vehicles", "vehicles.json");
+        JsonObject cfg = new JsonObject();
+        try { if (conf != null) cfg = JsonParser.parseString(Files.readString(conf)).getAsJsonObject(); }
+        catch (Exception e) { FallenCities.LOG.warn("[FallenCities] vehicles.json mal escrito: se usan los valores normales", e); }
+        for (var f : Incluido.files("vehicles", ".nbt").entrySet()) {
+            String n = f.getKey();
+            try (InputStream in = Files.newInputStream(f.getValue())) {
+                CompoundTag t = NbtIo.readCompressed(in, NbtAccounter.create(64L << 20));
+                String bad = prepare(t);
+                if (bad != null) { FallenCities.LOG.warn("[FallenCities] vehículo {} descartado: falta {}", n, bad); continue; }
+                ListTag s = t.getList("size", Tag.TAG_INT);
+                JsonObject c = cfg.has(n) ? cfg.getAsJsonObject(n) : new JsonObject();
+                double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
+                m.put(n, new Spec(n, s.getInt(0), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, t));
+            } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
+        }
         if (!m.isEmpty()) FallenCities.LOG.info("[FallenCities] vehículos ensamblables: {}", m.keySet());
         return m;
     }
@@ -185,6 +179,75 @@ public final class Vehicles {
         return t;
     }
 
+    /* ---------- averías ---------- */
+
+    /** Piezas de transmisión sueltas: se vuelven a poner con una igual. */
+    private static final String GEAR = "create:(shaft|cogwheel|large_cogwheel|gearbox|andesite_encased_shaft|andesite_encased_cogwheel|encased_chain_drive)|create_connected:brass_gearbox|copycats:copycat_(shaft|cogwheel)";
+    /** Chapa y adornos que pueden faltar sin que deje de andar. */
+    private static final String PLATE = "copycats:copycat_(slice|layer|half_layer|half_panel|panel|byte_panel|slope_layer|stacked_half_layer|vertical_half_layer|corner_slice|board|trapdoor)|create:copycat_panel|create:andesite_bars|create:.*_seat|minecraft:.*_wool";
+
+    /**
+     * Una avería pequeña que se arregla a mano: una rueda, una pieza de la transmisión o el combustible. Y algo de chapa.
+     * Solo se quitan bloques que no parten el vehículo en dos: el ensamblado recorre los que se tocan.
+     */
+    private static void damage(CompoundTag t, Rand r) {
+        ListTag pal = t.getList("palette", Tag.TAG_COMPOUND), blocks = t.getList("blocks", Tag.TAG_COMPOUND);
+        List<CompoundTag> wheels = new ArrayList<>(), gears = new ArrayList<>(), plates = new ArrayList<>();
+        Map<Long, CompoundTag> at = new HashMap<>();
+        for (Tag b : blocks) {
+            CompoundTag c = (CompoundTag) b;
+            String id = pal.getCompound(c.getInt("state")).getString("Name");
+            at.put(cell(c, null), c);
+            if (id.equals("offroad:wheel_mount") && c.getCompound("nbt").contains("CurrentStack")) wheels.add(c);
+            else if (id.matches(GEAR)) gears.add(c);
+            else if (id.matches(PLATE)) plates.add(c);
+        }
+        int parts = pieces(at), n = Math.min(12, (int) Math.round(plates.size() * r.d(0, .09)));
+        double q = r.d();
+        if (q < .4 && !wheels.isEmpty()) r.pick(wheels).getCompound("nbt").remove("CurrentStack");
+        else if (q < .7) { for (int k = 0; k < 6 && !gears.isEmpty(); k++) if (drop(at, gears.remove(r.i(gears.size())), parts)) break; }
+        else for (Tag b : blocks) dry(((CompoundTag) b).getCompound("nbt"));
+        for (int k = 0; k < n && !plates.isEmpty(); k++) drop(at, plates.remove(r.i(plates.size())), parts);
+        blocks.removeIf(b -> !at.containsKey(cell((CompoundTag) b, null)));
+    }
+
+    /** Sin una gota ni una brasa. */
+    private static void dry(CompoundTag n) {
+        switch (n.getString("id")) {
+            case "simulated:portable_engine" -> n.getCompound("Inventory").remove("item");
+            case "create:fluid_tank" -> { if (n.contains("TankContent")) n.put("TankContent", new CompoundTag()); }
+            case "createdieselgenerators:large_diesel_engine_tile_entity" -> n.put("TankContent", new CompoundTag());
+            case "createaddition:modular_accumulator" -> { if (n.contains("EnergyContent")) n.getCompound("EnergyContent").putInt("energy", 0); }
+            default -> { }
+        }
+    }
+
+    private static boolean drop(Map<Long, CompoundTag> at, CompoundTag c, int parts) {
+        long k = cell(c, null);
+        at.remove(k);
+        if (pieces(at) <= parts) return true;
+        at.put(k, c);
+        return false;
+    }
+
+    private static long cell(CompoundTag c, Direction d) {
+        ListTag p = c.getList("pos", Tag.TAG_INT);
+        return d == null ? BlockPos.asLong(p.getInt(0), p.getInt(1), p.getInt(2)) : BlockPos.asLong(p.getInt(0) + d.getStepX(), p.getInt(1) + d.getStepY(), p.getInt(2) + d.getStepZ());
+    }
+
+    /** En cuántos trozos que no se tocan queda. */
+    private static int pieces(Map<Long, CompoundTag> at) {
+        Set<Long> left = new HashSet<>(at.keySet());
+        ArrayDeque<CompoundTag> q = new ArrayDeque<>();
+        int n = 0;
+        while (!left.isEmpty()) {
+            long a = left.iterator().next();
+            left.remove(a); q.add(at.get(a)); n++;
+            while (!q.isEmpty()) { CompoundTag c = q.poll(); for (Direction d : Direction.values()) { long k = cell(c, d); if (left.remove(k)) q.add(at.get(k)); } }
+        }
+        return n;
+    }
+
     /** Combustible escaso, baterías a medias y botín en los barriles. */
     private static void stock(CompoundTag n, Rand r) {
         switch (n.getString("id")) {
@@ -264,7 +327,9 @@ public final class Vehicles {
 
     /** Coloca el esquema si el hueco está libre de construcciones. */
     public static boolean place(ServerLevel l, Spec s, BlockPos at, long seed) {
-        CompoundTag t = paint(s.tag, new Rand(seed));
+        Rand r = new Rand(seed);
+        CompoundTag t = paint(s.tag, r);
+        damage(t, r);
         StructureTemplate tp = new StructureTemplate();
         tp.load(BuiltInRegistries.BLOCK.asLookup(), t);
         var size = tp.getSize();
