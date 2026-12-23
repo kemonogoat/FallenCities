@@ -165,7 +165,7 @@ public final class Events {
     }
 
     private static int nuclear(CommandSourceStack s) {
-        return search(s, "_nuclear", (p, at) -> { var m = p.plants.nearest(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.nuclear"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
+        return search(s, "_nuclear", (p, at) -> { var m = p.plants.nearest(false, at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.nuclear"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
     }
 
     /** Buscar puede llevar segundos: se hace aparte y se contesta desde el hilo del servidor. key = final de los textos de búsqueda. */
