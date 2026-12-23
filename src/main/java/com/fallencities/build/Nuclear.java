@@ -75,7 +75,7 @@ public final class Nuclear {
             case SUBSTATION -> substation(r);
             default -> yard(r, p.state, th);
         };
-        Finish.weather(v, r, p.kind == Kind.YARD ? .5 : .75);
+        Finish.weather(v, r, p.kind == Kind.YARD ? .5 : p.kind == Kind.TOWER || p.kind == Kind.REACTOR ? .4 : .7);
         if (p.kind != Kind.REACTOR || (p.state & 1) == 0) Finish.overgrow(v, r, (p.kind == Kind.YARD ? .8 : 1) * green, th);
         else Finish.overgrow(v, r, .45 * green, th);
         Finish.connect(v);
@@ -131,8 +131,9 @@ public final class Nuclear {
             else if (d < 20 && Noise.n2(s, x * .13, z * .13) > .5) v.set(x, g + 9, z, "spruce_slab");
         }
         // patas en zigzag
-        for (int k = 0; k < 40; k++) for (int y = 0; y < 8; y++) {
-            double a = (k + (k % 2 == 0 ? y : 8 - y) / 8.) * Math.PI / 20, q = rad.applyAsDouble(y) - .5;
+        for (int k = 0; k < 40; k++) for (int i = 0; i < 24; i++) {
+            int y = i / 3;
+            double a = (k + (k % 2 == 0 ? i : 24 - i) / 24.) * Math.PI / 20, q = rad.applyAsDouble(y) - .5;
             v.set((int) Math.round(c + Math.cos(a) * q), g + 1 + y, (int) Math.round(c + Math.sin(a) * q), B.mix(CONC).at(s, k, y, 0));
         }
         B.Mix clean = B.mix(PALE), stain = B.mix("light_gray_concrete*4,andesite,light_gray_terracotta"), band = B.mix("light_gray_concrete*4,smooth_stone");
@@ -273,7 +274,7 @@ public final class Nuclear {
         // el humo se ve de lejos
         for (int[] q : new int[][]{{c - 2, c + 1}, {c + 3, c - 2}}) { v.set(q[0], 5, q[1], "hay_block"); v.fill(q[0], 7, q[1], q[0], g + 1, q[1], B.AIR); v.set(q[0], 6, q[1], "campfire[lit=true,signal_fire=true]"); }
         // tapa del reactor, volcada sobre el foso
-        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) { double d = Math.hypot(x, z); if (d <= 6.2) for (int k = 0; k < 2; k++) { int y = g + 5 + (int) Math.round(x * .95) + k; if (y > g - 3) v.set(c - 3 + x, y, c + z, d > 5.3 ? B.s("polished_deepslate") : B.mix("iron_block,polished_andesite*2,waxed_copper_grate").at(s, x, k, z)); } }
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) { double d = Math.hypot(x, z); if (d <= 6.2) for (int k = 0; k < 2; k++) { int y = g + 5 + (int) Math.round(x * .95) + k; if (y > g - 3) v.set(c - 3 + x, y, c + z, d > 5.3 ? B.s("polished_deepslate") : B.mix("iron_block*2,polished_andesite*3,waxed_weathered_copper").at(s, x, k, z)); } }
         for (int k = 0; k < 9; k++) { double t = r.d(0, Math.PI * 2), q = r.d(9, 21); Finish.rubble(v, r, (int) (c + Math.cos(t) * q), (int) (c + Math.sin(t) * q), r.i(3, 6), r.i(2, 6), B.mix(k % 2 == 0 ? GRAPHITE : RUBBLE)); }
         for (int k = 0; k < 90; k++) Finish.drop(v, r.i(2, 44), g + 6, r.i(2, 44), B.mix(GRAPHITE).get(r));
         // los barriles y generadores del suelo sobreviven a los escombros

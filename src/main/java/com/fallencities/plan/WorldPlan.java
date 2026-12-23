@@ -27,7 +27,7 @@ public final class WorldPlan {
     private final Memo<Terminal> terminals = new Memo<>(k -> { Site s = this.sites.get(k); return s == null ? null : Terminal.find(this, s); });
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
-    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) && !this.plants.near(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
+    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
     /** Centrales nucleares. */
     public final Plants plants = new Plants(this);
     private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && c.clear(this) ? c : null; });

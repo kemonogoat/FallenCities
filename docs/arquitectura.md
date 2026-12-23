@@ -97,6 +97,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Rail` | Esa estación ya resuelta: altura, playa de vías, cruces, calle de acceso y curvas |
 | `Mast` | Torre de comunicación en un sitio remoto |
 | `Convoy` | Tren abandonado en el campo: sitio, vagones y postura de cada uno |
+| `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
 | `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
@@ -112,6 +113,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
 | `ConvoyGen`, `Rust` | Tren abandonado en el campo: plataforma, vía perdida, óxido y maleza |
 | `RailCross` | Paso a nivel, arco o puente donde una carretera se topa con la vía de otro mod |
+| `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `RailGen`, `TrainGen` | Vía de superficie con su explanada, y trenes enteros o en ruinas |
 | `PropArt` | Dibuja cada `Prop` |
 
@@ -124,6 +126,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
 | `Rooms` | Muebles, barriles y spawners por tipo de sala |
 | `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |
+| `Nuclear` | Los edificios de la central, cada uno en su `Vox` |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
 | `Vox` | Volumen de bloques |
@@ -253,6 +256,12 @@ El mundo se divide en celdas de `torres_separacion` bloques, independientes de l
 La celosía (`Masts.Art.lattice`) calcula el medio ancho de cada altura y de ahí salen las patas, las aspas y los aros. Las patas son macizas en lo ancho y finas en lo estrecho. La escalera sube pegada al alma central y atraviesa todas las plataformas.
 
 `Masts` dibuja sobre un `Pen`, y la misma torre sirve en el campo, en los solares de la ciudad (`telecom`, `radio`) y en las azoteas. `Arch.roof` pone antenas en los edificios propios y `Masts.roofs`, en los importados: solo donde hay 3 × 3 bloques macizos y llanos con el cielo despejado.
+
+### Centrales nucleares
+
+`Plants` va por celdas de ciudad: una de cada tres metrópolis (`nucleares_probabilidad`) busca el sitio más llano entre 190 y 570 bloques más allá de su borde, mejor con agua cerca. Como con las torres, el sitio solo mira el terreno y se confirma después: si una carretera o un teleférico lo pisan, no hay central. `plants.near(x, z, margen)` sirve para que otras construcciones la eviten sin planear nada.
+
+El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada edificio es un `Vox` aparte que se construye cuando lo pide el primer chunk que lo toca y queda en una `SoftReference`. `Fallout` mira cada dos segundos si algún jugador está cerca de una central ya calculada; nunca planea nada en el hilo del servidor.
 
 ## Terreno
 

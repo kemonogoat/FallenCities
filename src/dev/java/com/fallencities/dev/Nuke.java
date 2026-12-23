@@ -53,6 +53,9 @@ class Nuke {
                 World.run(s, new String[]{"gen", "" + q.x(), "" + q.z(), "8"});
                 System.out.println("DEV central propio: " + com.fallencities.gen.PlantGenProbe.report());
             }
+            // cjugador x alto z : jugador de mentira en ese punto; cefectos : qué le pasa y cuántos monstruos tiene cerca
+            case "cjugador" -> { int[] o = q.world(Integer.parseInt(a[1]), Integer.parseInt(a[3])); com.fallencities.DevHook.player(l, o[0] + .5, q.g + Integer.parseInt(a[2]), o[1] + .5); }
+            case "cefectos" -> { for (var e : l.players()) System.out.println("DEV efectos " + e.blockPosition() + " vida " + e.getHealth() + " " + e.gameMode.getGameModeForPlayer() + " casco " + e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD) + " " + e.getActiveEffects() + " monstruos " + l.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, e.getBoundingBox().inflate(48)).size()); }
             // cshot salida x alto z giro cabeceo [fov] : en el plano de la central, con el frente al norte
             case "cshot" -> {
                 int[] o = q.world(Integer.parseInt(a[2]), Integer.parseInt(a[4]));

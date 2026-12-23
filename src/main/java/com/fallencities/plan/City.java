@@ -678,7 +678,7 @@ public final class City {
             }
         }
         Pool.Used seen = new Pool.Used();
-        for (Region g : all) for (Lot q : g.lots) seen.add(q.type, q.x0, q.z0);
+        for (Region g : l) for (Lot q : g.lots) seen.add(q.type, q.x0, q.z0);
         l.sort(java.util.Comparator.comparingInt((Region g) -> g.i0).thenComparingInt(g -> g.j0));
         for (Region g : l) fill(g, r, seen);
         for (Region g : l) lots.addAll(g.lots);
