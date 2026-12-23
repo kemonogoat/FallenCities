@@ -46,8 +46,6 @@ public final class Big {
     public final double decay;
     public final Theme theme;
     public final List<Part> parts = new ArrayList<>();
-    /** Coches, farolas y bancos de la explanada; van con los objetos de la ciudad. */
-    final List<Prop> props = new ArrayList<>();
     /** Altura de la calle en cada punto del borde (norte, sur, oeste, este); null = todo a la misma cota. */
     private final int[][] edge;
 
@@ -55,15 +53,28 @@ public final class Big {
         type = k.type; this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.front = front; this.level = level; this.seed = seed; this.decay = decay; this.theme = theme;
         boolean turn = front.getAxis() == Direction.Axis.X;
         int w = turn ? k.d : k.w, d = turn ? k.w : k.d;
-        bx0 = x0 + (x1 - x0 + 1 - w) / 2; bz0 = z0 + (z1 - z0 + 1 - d) / 2; bx1 = bx0 + w - 1; bz1 = bz0 + d - 1;
-        boolean flat = true;
-        for (int[] a : edge) for (int y : a) flat &= y == level;
-        this.edge = flat ? null : edge;
+        int step = 0, mx = x1 - x0 + 1 - w, mz = z1 - z0 + 1 - d, ax = mx / 2, az = mz / 2;
+        for (int[] a : edge) for (int y : a) step = Math.max(step, Math.abs(y - level));
+        this.edge = step == 0 ? null : edge;
+        // el centro comercial se arrima al fondo: delante queda el aparcamiento
+        if (k.type == Struct.MALL) {
+            if (turn) { int q = Math.min(ax, step + 3); ax = front == Direction.WEST ? mx - q : q; } else { int q = Math.min(az, step + 3); az = front == Direction.NORTH ? mz - q : q; }
+        }
+        bx0 = x0 + ax; bz0 = z0 + az; bx1 = bx0 + w - 1; bz1 = bz0 + d - 1;
         List<Piece> l = switch (k.type) {
             default -> List.of();
         };
         for (Piece p : l) parts.add(new Part(p));
     }
+
+    /** Uno suelto, en llano y con el frente al norte, para verlo sin generar mundo. */
+    public static Big loose(Struct type, long seed, double decay, Theme theme) {
+        Kind k = kind(type);
+        int m = 6, w = k.w + 2 * m, d = k.d + 2 * m;
+        return new Big(k, -m, -m, w - m - 1, d - m - 1, Direction.NORTH, 80, new int[][]{fill(w), fill(w), fill(d), fill(d)}, seed, decay, theme, 320);
+    }
+
+    private static int[] fill(int n) { int[] a = new int[n]; java.util.Arrays.fill(a, 80); return a; }
 
     /** Pieza ya girada y en su sitio. Se construye la primera vez que un chunk la toca y se olvida si falta memoria. */
     public final class Part {
@@ -99,11 +110,16 @@ public final class Big {
     }
 
     /** ¿Cae en el edificio y no en la explanada? */
-    public boolean body(int x, int z) { return x >= bx0 && x <= bx1 && z >= bz0 && z <= bz1; }
+    public boolean body(int x, int z) { return near(x, z, 0); }
+
+    boolean near(int x, int z, int m) { return x >= bx0 - m && x <= bx1 + m && z >= bz0 - m && z <= bz1 + m; }
+
+    /** Bloques hasta la calle de delante. */
+    public int out(int x, int z) { return switch (front) { case EAST -> x1 - x; case SOUTH -> z1 - z; case WEST -> x - x0; default -> z - z0; }; }
 
     /** Cota del suelo del recinto: la del edificio, y hacia cada calle la suya, a escalón por bloque. */
     public int y(int x, int z) {
-        if (edge == null) return level;
+        if (edge == null || body(x, z)) return level;
         int lo = level, hi = level;
         int[][] s = {{edge[0][x - x0], z - z0}, {edge[1][x - x0], z1 - z}, {edge[2][z - z0], x - x0}, {edge[3][z - z0], x1 - x}};
         for (int[] q : s) { lo = Math.max(lo, q[0] - q[1]); hi = Math.min(hi, q[0] + q[1]); }

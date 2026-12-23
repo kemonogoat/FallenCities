@@ -116,6 +116,7 @@ public final class City {
         build(r.fork(5));
         transit(r.fork(6));
         furnish(r.fork(7));
+        yards(r.fork(17));
         for (Prop p : props) { int pad = 6; for (int x = p.x() - pad >> 4; x <= p.x() + p.w() + pad >> 4; x++) for (int z = p.z() - pad >> 4; z <= p.z() + p.d() + pad >> 4; z++) propAt.computeIfAbsent(com.fallencities.util.Memo.key(x, z), k -> new ArrayList<>(4)).add(p); }
     }
 
@@ -545,6 +546,82 @@ public final class City {
         return alongX ? ways.hits(a, l - 3, b, l + 3) : ways.hits(l - 3, a, l + 3, b);
     }
 
+    /**
+     * Recintos de plan/Big, antes que nadie: une las manzanas que hagan falta, sin pasar nunca por encima de una avenida (por ellas
+     * van el metro y el viaducto) ni de una diagonal, y quita las calles de dentro.
+     */
+    private void grand(Rand r) {
+        if (!mega) return;
+        for (Big.Kind k : Big.KINDS) {
+            Rand q = r.fork(k.type().ordinal());
+            if (!k.wanted(seed)) continue;
+            Region best = null;
+            boolean side = false;
+            double score = 1e9;
+            for (int i = 0; i < blk.length; i++) for (int j = 0; j < blk[0].length; j++) for (int turn = 0; turn < 2; turn++) {
+                int w = turn == 0 ? k.w() : k.d(), d = turn == 0 ? k.d() : k.w(), i1 = i, j1 = j;
+                while (i1 < blk.length && xs[i1 + 1] - xs[i] - xw[i] < w + 2 && xw[i1 + 1] != AVE) i1++;
+                while (j1 < blk[0].length && zs[j1 + 1] - zs[j] - zw[j] < d + 2 && zw[j1 + 1] != AVE) j1++;
+                if (i1 >= blk.length || j1 >= blk[0].length) continue;
+                Region g = new Region();
+                g.i0 = i; g.i1 = i1; g.j0 = j; g.j1 = j1;
+                boolean ok = true;
+                for (int p = i; p <= i1 && ok; p++) for (int o = j; o <= j1 && ok; o++) { Region a = blk[p][o]; ok = a != null && a.lots.isEmpty() && !a.closed; }
+                if (!ok) continue;
+                shape(g);
+                int w2 = g.x1 - g.x0 + 1, d2 = g.z1 - g.z0 + 1, lo = 999, hi = -999;
+                if (w2 < w + 2 || d2 < d + 2 || g.d < k.d0() || g.d > k.d1()) continue;
+                for (int p = i; p <= i1 + 1; p++) for (int o = j; o <= j1 + 1; o++) if (p == i || o == j || p == i1 + 1 || o == j1 + 1) { lo = Math.min(lo, node[p][o]); hi = Math.max(hi, node[p][o]); }
+                // el desnivel se salva con escalones en la explanada
+                if (hi - lo > Math.min(9, Math.min(w2 - w, d2 - d) / 2 - 1) || ways.hits(g.x0, g.z0, g.x1, g.z1)) continue;
+                double s = (w2 * d2 - w * d) / 2500.0 + (hi - lo) * 1.2 + (g.zone == Pool.Zone.IND ? 4 : 0) + q.d() * 5;
+                if (s < score) { score = s; best = g; side = turn == 1; }
+            }
+            if (best == null) continue;
+            Region g = best;
+            // entrada hacia la avenida, si toca una; si no, hacia el centro
+            Direction f = side ? xw[g.i0] == AVE == (xw[g.i1 + 1] == AVE) ? g.x0 > cx ? W : E : xw[g.i0] == AVE ? W : E
+                    : zw[g.j0] == AVE == (zw[g.j1 + 1] == AVE) ? g.z0 > cz ? N : S : zw[g.j0] == AVE ? N : S;
+            int[][] edge = {new int[g.x1 - g.x0 + 1], new int[g.x1 - g.x0 + 1], new int[g.z1 - g.z0 + 1], new int[g.z1 - g.z0 + 1]};
+            for (int n = 0; n < 2; n++) {
+                int o = n == 0 ? g.j0 : g.j1 + 1, i = n == 0 ? g.i0 : g.i1 + 1;
+                for (int p = g.i0; p <= g.i1; p++) for (int x = p == g.i0 ? g.x0 : xs[p]; x < xs[p + 1]; x++) edge[n][x - g.x0] = x < xs[p] + xw[p] ? node[p][o] : streetH2(false, p, o, x) + 1 >> 1;
+                for (int p = g.j0; p <= g.j1; p++) for (int z = p == g.j0 ? g.z0 : zs[p]; z < zs[p + 1]; z++) edge[2 + n][z - g.z0] = z < zs[p] + zw[p] ? node[i][p] : streetH2(true, i, p, z) + 1 >> 1;
+            }
+            Map<Integer, Integer> n = new java.util.TreeMap<>();
+            for (int[] a : edge) for (int y : a) n.merge(y, 1, Integer::sum);
+            int y = java.util.Collections.max(n.entrySet(), Map.Entry.comparingByValue()).getKey();
+            double decay = Math.max(.25, Math.min(.8, .3 + .5 * Noise.fbm(seed ^ 0x33, g.x0 / 90.0, g.z0 / 90.0)));
+            Big b = new Big(k, g.x0, g.z0, g.x1, g.z1, f, y, edge, q.next(), decay, theme, t.roof);
+            Lot l = new Lot(g.x0, g.z0, g.x1, g.z1, f, "big:" + k.type().key, 1, b.seed, decay, theme, y);
+            l.big = b;
+            g.lots.add(l); g.closed = true; bigs.add(b);
+            if (k.deep() > 0) { int x = (b.bx0 + b.bx1) / 2, z = (b.bz0 + b.bz1) / 2, e = k.deep(); cellars.add(new Lot(x - e, z - e, x + e, z + e, N, l.type, 1, 0, 0, theme, y)); }
+            for (int p = g.i0; p <= g.i1; p++) for (int o = g.j0; o <= g.j1; o++) blk[p][o] = g;
+        }
+    }
+
+    /** Farolas, bancos, árboles y coches de las explanadas. */
+    private void yards(Rand r) {
+        for (Big b : bigs) {
+            boolean park = b.type == com.fallencities.Struct.MALL;
+            for (int z = b.z0 + 1; z <= b.z1 - 1; z++) for (int x = b.x0 + 1; x <= b.x1 - 1; x++) {
+                if (b.near(x, z, 1)) continue;
+                int u = x - b.x0, v = z - b.z0;
+                if (u % 16 == 3 && v % 16 == 3) { place(r, "lamp", x, z, 1, 1, N); continue; }
+                if (park) { // aparcamiento: plazas de 4 x 6
+                    boolean turn = b.front.getAxis() == Direction.Axis.X;
+                    int o = Math.min(b.out(x, z), b.out(turn ? x + 4 : x, turn ? z : z + 4)) % 18;
+                    if ((turn ? v : u) % 4 == 1 && (o == 1 || o == 13) && !b.near(turn ? x + 2 : x, turn ? z : z + 2, 5) && r.chance(.35)) {
+                        String type = r.chance(.2) ? "burnt" : "car";
+                        if (turn) place(r, type, x, z, 5, 3, r.pick(E, W)); else place(r, type, x, z, 3, 5, r.pick(N, S));
+                    }
+                } else if (u % 11 == 6 && v % 11 == 6 && r.chance(.55) && !b.near(x + 2, z + 2, 6)) place(r, "tree", x, z, 1, 1, N);
+                else if ((u % 16 == 6 && v % 16 == 3 || u % 16 == 9 && v % 16 == 3) && r.chance(.6)) place(r, r.chance(.7) ? "bench" : "trash", x, z, 1, 1, r.pick(N, S, E, W));
+            }
+        }
+    }
+
     /** Une manzanas vecinas: la calle que las separaba desaparece y las que llegaban a ella acaban en T. Más hacia las afueras. */
     private void merge(Rand r) {
         List<int[]> l = new ArrayList<>();
@@ -731,7 +808,7 @@ public final class City {
         for (Region g : l) for (Lot q : g.lots) seen.add(q.type, q.x0, q.z0);
         l.sort(java.util.Comparator.comparingInt((Region g) -> g.i0).thenComparingInt(g -> g.j0));
         for (Region g : l) fill(g, r, seen);
-        for (Region g : l) lots.addAll(g.lots);
+        for (Region g : l) for (Lot q : g.lots) if (q.big == null) lots.add(q); // los recintos, tras el metro: sus bocas no pueden ocuparlos
     }
 
     private static Direction[] sides(Rand r) {
@@ -831,6 +908,7 @@ public final class City {
             tube = new MetroPlan(this, r.fork(31), nearest(xs, xw, cx), nearest(zs, zw, cz));
             for (Metro m : tube.legs) if (!m.stations.isEmpty()) metro.add(m);
         }
+        for (Region[] a : blk) for (Region g : a) if (g != null && !g.lots.isEmpty() && g.lots.get(0).big != null && !lots.contains(g.lots.get(0))) lots.add(g.lots.get(0));
         if (mega) {
             List<int[]> c = new ArrayList<>();
             for (int i = 0; i < xs.length; i++) if (xw[i] == AVE && Math.abs(mx(i) - cx) > 30 && Math.abs(mx(i) - cx) < R * .6) c.add(new int[]{0, i});
@@ -976,6 +1054,7 @@ public final class City {
     /** Altura de lo que se pisa en la calle, en medios bloques, o MIN si no hay calle. */
     private int at(Cell c, int x, int z) {
         cell(c, x, z);
+        if (c.k == Cols.LOT && c.ref instanceof Lot q && q.big != null && !q.big.body(x, z)) return c.h2; // explanada
         return c.k == Cols.NONE || c.k == Cols.LOT || c.k == Cols.GREEN || c.k == Cols.PLAZA || c.k == Cols.LAWN || c.k == Cols.TUNNEL || c.k == Cols.BRIDGE ? Integer.MIN_VALUE : c.h2 + (c.k == Cols.WALK ? 1 : 0);
     }
 
