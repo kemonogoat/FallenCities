@@ -501,7 +501,7 @@ public final class City {
         for (int i = 0; i < blk.length; i++) for (int j = 0; j < blk[0].length; j++) if (blk[i][j] != null) l.add(new int[]{i, j});
         for (int q = l.size() - 1; q > 0; q--) java.util.Collections.swap(l, q, r.i(q + 1));
         for (int[] o : l) {
-            if (!r.chance(loose * switch (blk[o[0]][o[1]].zone) { case CORE -> .1; case CITY -> .2; case SHOP -> .28; case HOME -> .34; default -> .34; })) continue;
+            if (!r.chance(loose * (mega ? 1 : 1.5) * switch (blk[o[0]][o[1]].zone) { case CORE -> .1; case CITY -> .2; case SHOP -> .28; case HOME -> .34; default -> .34; })) continue;
             int w = r.pick(1, 1, 1, 2, 2), d = w == 1 ? 2 : r.pick(1, 1, 2); // dos seguidas, y a veces cuatro
             join(o[0], o[1], w, d);
         }
@@ -527,7 +527,7 @@ public final class City {
         for (int i = 1; i < xs.length - 1; i++) for (int j = 1; j < zs.length - 1; j++) for (int k = 0; k < 2; k++) {
             boolean vert = k == 0;
             int p = vert ? i : i + 1, q = vert ? j + 1 : j;
-            if (!r.chance(.15 * loose) || p >= xs.length - 1 || q >= zs.length - 1 || (vert ? xw[i] : zw[j]) != ST || (vert ? v[i][j] : h[i][j]) != ROAD) continue;
+            if (!r.chance((mega ? .15 : .4) * loose) || p >= xs.length - 1 || q >= zs.length - 1 || (vert ? xw[i] : zw[j]) != ST || (vert ? v[i][j] : h[i][j]) != ROAD) continue;
             if (used[i][j] || used[p][q] || !around(i, j) || !around(p, q) || node[i][j] != node[p][q] || arms(i, j) < 3 || arms(p, q) < 3) continue;
             if ((vert ? zs[j + 1] - zs[j] - zw[j] : xs[i + 1] - xs[i] - xw[i]) < 32) continue;
             if (ways.hits(xs[i], zs[j], vert ? xs[i] + ST - 1 : xs[p] + xw[p] - 1, vert ? zs[q] + zw[q] - 1 : zs[j] + ST - 1)) continue;
