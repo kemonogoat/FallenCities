@@ -47,7 +47,16 @@ final class Secret {
         QuarryGen.NANOS.reset(); QuarryGen.CHUNKS.reset();
         gen(s, q.x, q.z, 8);
         System.out.printf("DEV mina: %d chunks, %.2f ms cada uno%n", QuarryGen.CHUNKS.sum(), QuarryGen.NANOS.sum() / 1e6 / Math.max(1, QuarryGen.CHUNKS.sum()));
-        Map<String, Integer> ore = new TreeMap<>(); int wet = 0, flow = 0;
+        Map<String, Integer> ore = new TreeMap<>(); int pool = 0, leak = 0;
+        // agua o lava que toca el aire del cráter; las cuevas selladas tras la pared no cuentan
+        Set<BlockPos> air = new HashSet<>(); Deque<BlockPos> todo = new ArrayDeque<>(); Set<BlockPos> seen = new HashSet<>();
+        for (int y = q.g - q.depth() + 1; y <= q.g; y++) { BlockPos o = new BlockPos(q.x, y, q.z); if (l.getBlockState(o).isAir() && air.add(o)) todo.add(o); }
+        while (!todo.isEmpty()) { BlockPos o = todo.poll(); for (var d : net.minecraft.core.Direction.values()) {
+            BlockPos n = o.relative(d); if (n.getY() > q.g || q.rim(n.getX(), n.getZ()) > q.R + 4) continue;
+            BlockState m = l.getBlockState(n);
+            if (m.isAir()) { if (air.add(n)) todo.add(n); }
+            else if (!m.getFluidState().isEmpty() && seen.add(n)) { if (m.getFluidState().isSource() && n.getY() == q.g - q.depth() && !m.is(net.minecraft.world.level.block.Blocks.LAVA)) pool++; else leak++; }
+        } }
         for (int x = q.x - 66; x <= q.x + 66; x++) for (int z = q.z - 66; z <= q.z + 66; z++) for (int y = q.g - q.depth() - 1; y <= q.g; y++) {
             BlockState b = l.getBlockState(new BlockPos(x, y, z));
             if (b.isAir()) continue;
@@ -56,9 +65,8 @@ final class Secret {
             if (!open) continue;
             String id = BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath();
             if (id.contains("_ore") || id.startsWith("raw_")) ore.merge(id.replace("deepslate_", ""), 1, Integer::sum);
-            if (!b.getFluidState().isEmpty()) { wet++; if (!b.getFluidState().isSource() || y != q.g - q.depth() || id.equals("lava")) flow++; }
         }
-        System.out.println("DEV vetas a la vista " + ore + "; agua " + wet + ", que corre " + flow);
+        System.out.println("DEV vetas a la vista " + ore + "; charcos " + pool + ", agua o lava que entra " + leak);
         double gx = q.gate.getStepX(), gz = q.gate.getStepZ(), sx = -gz, sz = gx;
         double ex = q.x + gx * 95 + sx * 50, ez = q.z + gz * 95 + sz * 50;
         World.shotAt(l, a[1] + "_a.png", ex, q.g + 62, ez, yaw(ex, ez, q.x, q.z), 36, 75, p);
@@ -90,6 +98,7 @@ final class Secret {
                 return;
             }
         }
+        if (a[1].equals("suelto")) { loose(s, l, net.minecraft.core.Direction.byName(a[2]), Integer.parseInt(a[3])); return; }
         b = p.bunkers.nearest(Integer.parseInt(a[2]), Integer.parseInt(a[3]), 5);
         if (b == null) { System.out.println("DEV sin refugio"); return; }
         System.out.println("DEV refugio " + b.x + " " + b.g + " " + b.z + " mira " + b.front + " llegada " + b.arrival() + " respiradero " + Arrays.toString(b.vent()));
@@ -115,11 +124,41 @@ final class Secret {
 
     private static BlockPos at(int lx, int ly, int lz) { return new BlockPos(b.wx(lx, lz), b.g - Bunker.G + ly, b.wz(lx, lz)); }
 
+    /** refugio suelto norte|... x : solo la puerta, en el aire de un mundo plano, para probar el mecanismo con ligero.sh */
+    private static void loose(MinecraftServer s, ServerLevel l, net.minecraft.core.Direction f, int x) throws Exception {
+        gen(s, x, 0, 3);
+        b = new Bunkers.Bunker(x, 0, 60, f, 7, com.fallencities.build.Theme.TEMPERATE);
+        var v = b.vox();
+        for (int i = 0; i < v.sx; i++) for (int k = 0; k < v.sz; k++) for (int j = Bunker.G; j < v.sy; j++) {
+            int z = b.lz(b.x0 + i, b.z0 + k); BlockState o = v.get(i, j, k);
+            if (o == null || z < 4 || z > 12) continue;
+            BlockPos at = new BlockPos(b.x0 + i, b.g - Bunker.G + j, b.z0 + k);
+            l.setBlock(at, o, 2 | 16);
+            var t = v.tagAt(i, j, k); var e = l.getBlockEntity(at);
+            if (t != null && e != null) e.loadWithComponents(t, l.registryAccess());
+        }
+        for (int[] g : com.fallencities.gen.BunkerGen.glued(b)) {
+            var t = com.fallencities.Models.glue(g[3], g[4], g[5]).copy(); var n = new net.minecraft.nbt.ListTag();
+            for (int k = 0; k < 3; k++) n.add(net.minecraft.nbt.DoubleTag.valueOf(g[k]));
+            t.put("Pos", n);
+            net.minecraft.world.entity.EntityType.create(t, l).ifPresent(l::addFreshEntity);
+        }
+    }
+
     private static void state(ServerLevel l) {
         StringBuilder sb = new StringBuilder();
         for (int y = 9; y >= 0; y--) { sb.append("\nDEV   "); for (int x = -5; x <= 13; x++) { BlockState o = l.getBlockState(at(Bunker.CX + x, Bunker.G + y, Bunker.DOOR)); String i = BuiltInRegistries.BLOCK.getKey(o.getBlock()).getPath(); sb.append(o.isAir() ? '.' : i.contains("piston_head") ? 'h' : i.contains("pole") ? '-' : i.contains("piston") ? 'P' : i.contains("casing") || i.contains("sheet") || i.contains("hull") || i.contains("iron_block") ? 'O' : '#'); } }
         System.out.println("DEV puerta" + sb);
-        if (l.getBlockEntity(at(Bunker.CX + 11, Bunker.G + 2, Bunker.DOOR)) instanceof com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity m) System.out.println("DEV pistón corre " + m.running + " posición " + m.offset + " velocidad " + m.getSpeed() + " en marcha " + m.movedContraption);
+        if (l.getBlockEntity(at(Bunker.CX + 11, Bunker.G + 2, Bunker.DOOR)) instanceof com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity m) System.out.println("DEV pistón corre " + m.running + " posición " + m.offset + " velocidad " + m.getSpeed() + " en marcha " + m.movedContraption + " fallo " + (m.getLastAssemblyException() == null ? null : m.getLastAssemblyException().component.getString()) + " " + m.getBlockState());
+        BlockPos base = at(Bunker.CX + 11, Bunker.G + 2, Bunker.DOOR); // qué pieza no deja mover la puerta hacia cada lado
+        if (l.getBlockState(base).hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) for (boolean back : new boolean[]{true, false}) try {
+            var f = l.getBlockState(base).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            var c = new com.simibubi.create.content.contraptions.piston.PistonContraption(f, back); var way = back ? f.getOpposite() : f; StringBuilder hit = new StringBuilder();
+            boolean ok = c.assemble(l, base); int ahead = 0; while (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock.isExtensionPole(l.getBlockState(base.relative(f, ahead + 1)))) ahead++;
+            if (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock.isPistonHead(l.getBlockState(base.relative(f, ahead + 1)))) ahead++;
+            for (BlockPos o : c.getOrCreateColliders(l, way)) { BlockPos n = o.offset(c.anchor.relative(f, ahead)).relative(way); BlockState t = l.getBlockState(n); if (!t.canBeReplaced() && !t.getCollisionShape(l, n).isEmpty()) hit.append(' ').append(b.lx(n.getX(), n.getZ()) - Bunker.CX).append(',').append(n.getY() - b.g).append(',').append(b.lz(n.getX(), n.getZ())).append('=').append(BuiltInRegistries.BLOCK.getKey(t.getBlock()).getPath()); }
+            System.out.println("DEV " + (back ? "abrir" : "cerrar") + " monta " + ok + ", bloques " + c.getBlocks().size() + ", choca con" + hit);
+        } catch (Exception e) { System.out.println("DEV no monta: " + e); }
         System.out.println("DEV pegamento " + l.getEntitiesOfClass(com.simibubi.create.content.contraptions.glue.SuperGlueEntity.class, new net.minecraft.world.phys.AABB(at(Bunker.CX, Bunker.G + 4, 8)).inflate(12)).size() + " zombies " + l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, new net.minecraft.world.phys.AABB(b.x, b.g, b.z, b.x, b.g, b.z).inflate(80)).size());
         for (int x = 0; x < Bunker.SX; x++) for (int y = Bunker.G; y < Bunker.SY; y++) for (int z = 0; z < 19; z++) {
             BlockPos k = at(x, y, z); BlockState o = l.getBlockState(k); String i = BuiltInRegistries.BLOCK.getKey(o.getBlock()).toString();

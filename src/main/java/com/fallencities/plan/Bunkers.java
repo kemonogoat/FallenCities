@@ -31,7 +31,7 @@ public final class Bunkers {
         public final Theme theme;
         private SoftReference<Vox> vox;
 
-        private Bunker(int x, int z, int g, Direction front, long seed, Theme theme) {
+        public Bunker(int x, int z, int g, Direction front, long seed, Theme theme) {
             this.x = x; this.z = z; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
             int sx = com.fallencities.build.Bunker.SX, sz = com.fallencities.build.Bunker.SZ, cx = com.fallencities.build.Bunker.CX, cz = com.fallencities.build.Bunker.CZ;
             int[] c = switch (front) { case EAST -> new int[]{sz - 1 - cz, cx}; case SOUTH -> new int[]{sx - 1 - cx, sz - 1 - cz}; case WEST -> new int[]{cz, sx - 1 - cx}; default -> new int[]{cx, cz}; };

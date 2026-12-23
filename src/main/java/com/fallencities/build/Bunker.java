@@ -157,11 +157,14 @@ public final class Bunker {
         v.set(CX + 4, py, DOOR, "create:mechanical_piston_head[facing=west,type=sticky]|iron_block");
         for (int k = 5; k <= 10; k++) v.set(CX + k, py, DOOR, "create:piston_extension_pole[facing=west]|iron_bars");
         v.set(CX + 11, py, DOOR, "create:sticky_mechanical_piston[facing=west,state=extended,axis_along_first=false]|iron_block");
+        CompoundTag piston = new CompoundTag(); // sin esto Create cree que está recogido y recorta su velocidad a cero
+        piston.putString("id", "create:mechanical_piston"); piston.putFloat("Offset", SLIDE); piston.putInt("ExtensionLength", SLIDE);
+        v.tag(CX + 11, py, DOOR, piston);
         for (int s = -1; s <= 1; s += 2) {
             v.set(CX + 11, py, DOOR + s, "create:shaft[axis=z]|iron_block");
             v.set(CX + 11, py, DOOR + 2 * s, B.f("create:hand_crank|air", s < 0 ? N : S));
         }
-        sign(CX + 12, py, 6, N, "black", "MANIVELA", "mantener", "pulsada", "(agachado: cierra)");
+        sign(CX + 12, py, 6, N, "black", "MANIVELA", "mantener pulsada", "de pie: abre", "agachado: cierra");
         // peldaños del umbral
         for (int dx = -1; dx <= 1; dx++) v.set(CX + dx, G + 1, 6, "polished_andesite_stairs[facing=south]");
         // número del refugio, grande, a la izquierda
@@ -192,7 +195,7 @@ public final class Bunker {
         for (int x = CX - 5; x <= CX + 5; x++) for (int y = 1; y < 8; y++) { BlockState s = door.get(x, y, 0); v.set(x, G + y, 9, s != null && s.isAir() ? s : B.s(IRON)); }
         int py = G + HUB - 2;
         v.set(CX + 11, py, 9, "create:shaft[axis=z]|iron_block"); v.set(CX + 11, py, 10, B.f("create:hand_crank|air", S));
-        sign(CX + 10, py, 10, S, "black", "ABRIR", "mantener", "pulsada");
+        sign(CX + 10, py, 10, S, "black", "MANIVELA", "agachado: abre", "de pie: cierra", "");
         for (int dx = -1; dx <= 1; dx++) v.set(CX + dx, G + 1, 10, "polished_andesite_stairs[facing=north]");
         // arcos de descontaminación
         for (int z = 13; z <= 15; z += 2) { v.fill(CX - 3, G + 1, z, CX - 3, G + 4, z, SHEET); v.fill(CX + 3, G + 1, z, CX + 3, G + 4, z, SHEET); v.fill(CX - 3, G + 5, z, CX + 3, G + 5, z, SHEET); for (int x = -1; x <= 1; x++) v.set(CX + x, G + 4, z, x == 0 ? "create:nozzle[facing=down]|iron_trapdoor" : "lightning_rod[facing=down]"); }

@@ -27,15 +27,21 @@ public final class BunkerGen {
         w.blit(v, b.x0, b.g - Bunker.G, b.z0, false);
         vent(w, p, b);
         // la puerta es una pieza: el pegamento de Create la mueve entera, sin tocar el marco que asoma entre los dientes
-        for (int[] g : GLUE) glue(w, b, g[0], g[1], g[2], g[3]);
+        for (int[] g : glued(b)) w.entity(g[0], g[1], g[2], Models.glue(g[3], g[4], g[5]));
     }
 
     /** Rectángulos (dx0, dy0, dx1, dy1) que cubren Bunker.gear y nada más. */
     private static final int[][] GLUE = {{-3, -2, 3, 2}, {-2, -3, 2, 3}, {-4, 0, 4, 0}, {0, -4, 0, 4}, {2, 3, 3, 3}, {-3, 3, -2, 3}, {2, -3, 3, -3}, {-3, -3, -2, -3}};
 
-    private static void glue(W w, Bunkers.Bunker b, int dx0, int dy0, int dx1, int dy1) {
-        int ax = b.wx(Bunker.CX + dx0, Bunker.DOOR), bx = b.wx(Bunker.CX + dx1, Bunker.DOOR), az = b.wz(Bunker.CX + dx0, Bunker.DOOR), bz = b.wz(Bunker.CX + dx1, Bunker.DOOR);
-        w.entity(Math.min(ax, bx), b.g + Bunker.HUB + dy0, Math.min(az, bz), Models.glue(Math.abs(ax - bx) + 1, dy1 - dy0 + 1, Math.abs(az - bz) + 1));
+    /** Cajas de pegamento de la puerta: esquina y tamaño en el mundo. */
+    public static int[][] glued(Bunkers.Bunker b) {
+        int[][] o = new int[GLUE.length][];
+        for (int i = 0; i < o.length; i++) {
+            int[] g = GLUE[i];
+            int ax = b.wx(Bunker.CX + g[0], Bunker.DOOR), bx = b.wx(Bunker.CX + g[2], Bunker.DOOR), az = b.wz(Bunker.CX + g[0], Bunker.DOOR), bz = b.wz(Bunker.CX + g[2], Bunker.DOOR);
+            o[i] = new int[]{Math.min(ax, bx), b.g + Bunker.HUB + g[1], Math.min(az, bz), Math.abs(ax - bx) + 1, g[3] - g[1] + 1, Math.abs(az - bz) + 1};
+        }
+        return o;
     }
 
     /** Ajusta el suelo de la columna; true si es de la explanada. */
