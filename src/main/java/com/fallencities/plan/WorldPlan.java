@@ -89,8 +89,8 @@ public final class WorldPlan {
             boolean big = mega && q < 3;
             int lo = big ? FCConfig.MIN_RADIUS.get() : FCConfig.TOWN_MIN.get(), hi = Math.max(lo, big ? FCConfig.MAX_RADIUS.get() : FCConfig.TOWN_MAX.get());
             int want = big ? (int) (r.i(lo, hi) * (1 - q * .12)) : r.i(lo, hi), bx = 0, bz = 0;
-            // las ciudades de celdas vecinas nunca se tocan
-            double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing), best = 1e9;
+            // las ciudades de celdas vecinas nunca se tocan, y entre sus bordes queda campo: al menos un quinto de la separación
+            double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing + .1), best = 1e9;
             for (int c = 0; c < 28; c++) {
                 int x = (int) ((gx + r.d(edge, 1 - edge)) * spacing), z = (int) ((gz + r.d(edge, 1 - edge)) * spacing);
                 double s = score(x, z, want);
