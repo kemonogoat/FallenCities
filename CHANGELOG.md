@@ -8,6 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
+- Estadios, centros comerciales de tres plantas y, en algunas metrópolis, una Torre Eiffel de más de 200 bloques con catacumbas debajo. Todo se recorre a pie (`/locate fallencities:stadium`, `mall` y `eiffel`).
 - Aeropuertos gigantes: terminal de tres plantas, torre de control, pista de más de 400 bloques, hangares y aviones en los que se puede entrar. Siempre hay uno cerca del origen si el terreno lo permite (`/locate fallencities:airport`).
 - Bases militares amuralladas con cuarteles, hangar de vehículos, helipuertos, armería, campo de tiro y un búnker bajo el puesto de mando. Una parte aparece bombardeada (`/locate fallencities:military`).
 - Plataformas petrolíferas en el mar, con cuatro plantas, helipuerto y torre de perforación. Se sube desde el agua (`/locate fallencities:oil_rig`).
@@ -19,12 +20,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- Calles, avenidas y carreteras dos bloques más anchas por cada lado, con menos coches y barricadas. En las calles rectas siempre queda paso para un coche.
 - Las represas tienen un solo muro y la central queda a un costado, a la vista.
 - Los trenes son una sola pieza: vagones enganchados por un fuelle que se cruza a pie, con mandos y asiento en las dos puntas, también en los dañados.
 - 5 de cada 100 vehículos de la calle son utilizables, y salen enteros.
 
 ### Corregido
 
+- Los túneles siguen el eje y la altura de la carretera.
+- Torres, postes y pilares del teleférico sobre los raíles: si otro mod pasa su vía por debajo, se retiran enteros.
 - Lianas y hojas mal puestas en los trenes dañados.
 - Montones de piedra que cortaban los túneles del metro: los escombros quedan junto a la pared.
 

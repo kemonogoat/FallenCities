@@ -11,7 +11,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
-| Media | Conducir los cinco vehículos cuyo nombre no empieza por `ats_` | Subir, girar, marcha atrás y repostar |
+| Media | Conducir los cinco vehículos cuyo nombre no empieza por `ats_` | Subir, girar, marcha atrás y repostar. En las pruebas no responden a las órdenes, que solo sirven para Drive By Wire |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
 | Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |
 | Media | Create Deco 2.2.0 con NeoForge 21.1.268 | Lo probado es Create Deco 2.1.3 con NeoForge 21.1.265. Comprobar el arranque y que `mixin/load` se aplica |
@@ -19,6 +19,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 | Media | Shaders con vehículos y trenes en marcha | Los cables ya están comprobados con Sodium e Iris |
 | Alta | Unión de la estación con la red de Infinite Railways | La red reconoce la parada, pero en las pruebas cortas aún no había trazado ninguna línea hasta ella. Esperar a que termine los ramales y mirar `enlace` |
 | Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
+| Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. Los edificios que queden bajo una vía ajena no se quitan |
+| Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. También con Terralith y Tectonic |
 | Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
 | Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
@@ -40,10 +42,12 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 - **Autores sin identificar** en [CREDITOS.md](../CREDITOS.md), y casi todas las licencias sin confirmar.
 - **Los barriles del vestíbulo del metro** pueden quedar en la zona de paso. Se colocan en `MetroStation`: deberían ir contra la pared y lejos de las escaleras.
 
+- **La cisterna de `camelus` se suelta** del camión unos 3 segundos después de colocarlo. `ats_hmwv2_armed` y `camelus` pierden además un par de palancas.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 
 ### Baja
 
+- **Una columna en medio del pasillo del cine** del centro comercial.
 - **Imágenes de `docs/` anticuadas.** Las del barrio y del tren son de la 1.0.
 - **La versión se escribe en dos archivos.** Gradle podría rellenar la de `neoforge.mods.toml`.
 - **Contenido escrito que nunca sale:** los objetos `kiosk`, `bench` y `post` de `PropArt`, y la lista propia del distrito `ARMY`. Usarlo o borrarlo.

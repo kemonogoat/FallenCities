@@ -167,6 +167,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
 | `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
 | `/locate fallencities:nuclear_giant` | Busca la central nuclear gigante más cercana |
+| `/locate fallencities:stadium`, `mall` o `eiffel` | Busca el estadio, el centro comercial o la Torre Eiffel más cercanos |
 | `/locate fallencities:airport` | Busca el aeropuerto más cercano |
 | `/locate fallencities:military` | Busca la base militar más cercana |
 | `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
@@ -201,7 +202,7 @@ La primera convierte los edificios de tu copia de DeceasedCraft y los deja en `c
 
 ## Vehículos
 
-Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Llevan pintura variada, poco combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
+Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
 
 Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 
