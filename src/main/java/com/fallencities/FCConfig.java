@@ -19,7 +19,7 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue MAST_SPACING;
     public static final ModConfigSpec.IntValue BUNKER_SPACING;
     public static final ModConfigSpec.DoubleValue BUNKER_CHANCE, MINE_CHANCE;
-    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR;
+    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, DAM_CHANCE;
     public static final ModConfigSpec.BooleanValue RADIATION;
     public static final ModConfigSpec.IntValue CONVOY_SPACING;
     public static final ModConfigSpec.DoubleValue CONVOY_CHANCE;
@@ -56,6 +56,7 @@ public final class FCConfig {
         BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 3600, 1000, 20000);
         BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
         MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
+        DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con un río donde quepa. 0 = ninguna.").defineInRange("represas_probabilidad", 1., 0, 1);
         NUCLEAR = B.comment("Parte de las metrópolis con una central nuclear abandonada en las afueras. 0 = ninguna.").defineInRange("nucleares_probabilidad", .34, 0, 1);
         RADIATION = B.comment("Las zonas contaminadas de las centrales debilitan y envenenan un poco. Un casco, el traje de buzo de Create o la leche ayudan.").define("radiacion", true);
         CONVOY_SPACING = B.comment("Bloques entre trenes abandonados en el campo (media).").defineInRange("trenes_perdidos_separacion", 1500, 600, 12000);

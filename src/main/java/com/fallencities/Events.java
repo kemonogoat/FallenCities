@@ -132,6 +132,7 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":bunkers").executes(c -> search(c.getSource(), "_bunker", (p, at) -> { var b = p.bunkers.nearest(at.getX(), at.getZ(), 6); return b == null ? null : new Found(Component.translatable("fallencities.bunker"), b.arrival(), (int) b.front.getOpposite().toYRot()); })))
                 .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); })))
+                .then(Commands.literal(FallenCities.ID + ":dams").executes(c -> dams(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource()))));
     }
 
@@ -144,6 +145,10 @@ public final class Events {
 
     private static int towers(CommandSourceStack s) {
         return search(s, "_tower", (p, at) -> { Mast m = p.nearestMast(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.tower"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
+    }
+
+    private static int dams(CommandSourceStack s) {
+        return search(s, "_dam", (p, at) -> { var d = p.dams.nearest(at.getX(), at.getZ(), 5); return d == null ? null : new Found(Component.translatable("fallencities.dam"), d.arrival(), (int) d.yaw()); });
     }
 
     private static int nuclear(CommandSourceStack s) {

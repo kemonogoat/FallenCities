@@ -81,6 +81,15 @@ public final class PowerLine {
         };
     }
 
+    /** Sitios libres encima de la cruceta, para otra línea que acaba en este apoyo sin tocar sus aisladores. */
+    static int[][] taps(Model m, int h) {
+        return switch (m) {
+            case LATTICE -> new int[][]{{-7, h - 14, h - 15}, {7, h - 14, h - 15}, {-6, h - 9, h - 10}};
+            case H -> new int[][]{{-5, h, h - 1}, {1, h, h - 1}, {5, h, h - 1}};
+            case POLE -> new int[][]{{-1, h, h - 1}, {1, h, h - 1}};
+        };
+    }
+
     /**
      * Reparte el tendido junto a un recorrido.
      *
@@ -92,30 +101,69 @@ public final class PowerLine {
      * @param seed  semilla propia de la línea
      */
     public static PowerLine along(Terrain t, float[] x, float[] z, double[] y, int side, int extra, Place place, long seed) {
+        return new PowerLine().fill(t, x, z, y, side, extra, place, seed);
+    }
+
+    /**
+     * Línea de alta tensión campo a través, sin calzada al lado: las torres van sobre el propio recorrido.
+     *
+     * @param from tramos de tres cables antes de la primera torre ({x,y,z} de cada enganche), del último de los cuales sale el tendido
+     * @param to   enganches en los que acaba, o null si se pierde en el campo
+     */
+    public static PowerLine solo(Terrain t, float[] x, float[] z, Place place, long seed, double[][][] from, double[][] to) {
         PowerLine l = new PowerLine();
-        Rand r = new Rand(seed);
-        int n = x.length;
-        Support prev = null;
-        int pi = 0;
-        for (int i = 24; i < n - 24; ) {
-            // el tipo de línea se mantiene durante un buen trecho
-            double kind = Noise.n2(seed ^ 0x11, i / 620.0, .5);
-            Model m = kind < .54 ? Model.LATTICE : kind < .72 ? Model.H : Model.POLE;
-            Support s = null;
-            int at = i;
-            for (int k = 0; k < 7 && s == null; k++) { at = i + (k + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, l, x, z, side, extra, place, seed, r.fork(at), at, m); }
-            if (s != null) {
-                l.supports.add(s);
-                if (prev != null && prev.model == s.model && at > pi && Math.hypot(s.x - prev.x, s.z - prev.z) < m.step * 1.75) l.span(t, x, z, y, prev, s, pi, at, extra, place, r.fork(at * 31L + 7));
-                prev = s; pi = at;
-            }
-            i = Math.max(at, i) + m.step + r.i(-2, 3);
-        }
+        for (int k = 0; k + 1 < from.length; k++) for (int c = 0; c < from[k].length; c++) { double[] a = from[k][c], b = from[k + 1][c]; l.wires.add(new Wire(a[0], a[1], a[2], b[0], b[1], b[2], 1, 0)); }
+        l.fill(t, x, z, null, 1, -Model.LATTICE.off, place, seed);
+        if (l.supports.isEmpty()) { l.index(); return l; }
+        l.link(t, from[from.length - 1], l.supports.get(0));
+        if (to != null) l.link(t, to, l.supports.get(l.supports.size() - 1));
         l.index();
         return l;
     }
 
-    private static Support support(Terrain t, PowerLine l, float[] x, float[] z, int side, int extra, Place place, long seed, Rand r, int i, Model m) {
+    /** Une cada enganche suelto con el aislador más cercano de su altura, si no hay demasiada distancia ni un monte en medio. */
+    private void link(Terrain t, double[][] p, Support s) {
+        if (!s.stands()) return;
+        int[][] q = slots(s.model, s.h);
+        for (int k = 0; k < Math.min(p.length, q.length / 2); k++) {
+            double[] a = p[k], b = s.at(q[2 * k]), c = s.at(q[2 * k + 1]);
+            if (Math.hypot(a[0] - c[0], a[2] - c[2]) < Math.hypot(a[0] - b[0], a[2] - b[2])) b = c;
+            double len = Math.hypot(a[0] - b[0], a[2] - b[2]);
+            if (len > 150) continue;
+            Wire w = new Wire(a[0], a[1], a[2], b[0], b[1], b[2], len * .05, 0);
+            boolean ok = true;
+            for (int i = 2; i < 10 && ok; i++) { double f = i / 10.0; ok = t.at(a[0] + (b[0] - a[0]) * f, a[2] + (b[2] - a[2]) * f) + 1 < w.y(f); }
+            if (ok) wires.add(w);
+        }
+    }
+
+    /** y = null: sin calzada. */
+    private PowerLine fill(Terrain t, float[] x, float[] z, double[] y, int side, int extra, Place place, long seed) {
+        PowerLine l = this;
+        Rand r = new Rand(seed);
+        int n = x.length;
+        Support prev = null;
+        int pi = 0;
+        boolean solo = y == null;
+        for (int i = solo ? 12 : 24; i < n - (solo ? 8 : 24); ) {
+            // el tipo de línea se mantiene durante un buen trecho
+            double kind = Noise.n2(seed ^ 0x11, i / 620.0, .5);
+            Model m = solo || kind < .54 ? Model.LATTICE : kind < .72 ? Model.H : Model.POLE;
+            Support s = null;
+            int at = i;
+            for (int k = 0; k < 7 && s == null; k++) { at = i + (k + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, solo, prev == null, x, z, side, extra, place, seed, r.fork(at), at, m); }
+            if (s != null) {
+                l.supports.add(s);
+                if (prev != null && prev.model == s.model && at > pi && Math.hypot(s.x - prev.x, s.z - prev.z) < (solo ? 124 : m.step * 1.75)) l.span(t, x, z, y, prev, s, pi, at, extra, place, r.fork(at * 31L + 7));
+                prev = s; pi = at;
+            }
+            i = solo && s == null ? i + 14 : Math.max(at, i) + m.step + r.i(-2, 3);
+        }
+        if (!solo) l.index();
+        return l;
+    }
+
+    private static Support support(Terrain t, boolean solo, boolean first, float[] x, float[] z, int side, int extra, Place place, long seed, Rand r, int i, Model m) {
         double tx = x[i + 5] - x[i - 5], tz = z[i + 5] - z[i - 5], q = Math.hypot(tx, tz), off = m.off + extra + r.d(0, 1.5);
         int px = (int) Math.round(x[i] - tz / q * off * side), pz = (int) Math.round(z[i] + tx / q * off * side);
         // en la parte de dentro de una curva el recorrido puede volver a acercarse
@@ -123,11 +171,11 @@ public final class PowerLine {
         if (!place.free(px, pz, m.pad, i)) return null;
         double g = place.ground(px, pz, i), lo = g, hi = g;
         for (int k = 0; k < 4; k++) { double v = place.ground(px + (k - 1) % 2 * m.pad, pz + (k - 2) % 2 * m.pad, i); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-        if (hi - lo > 7 || lo < t.sea - 1) return null;
+        if (hi - lo > (solo ? 11 : 7) || lo < t.sea - 1) return null;
         boolean alongX = Math.abs(tx) > Math.abs(tz);
         int sign = alongX ? tx > 0 ? 1 : -1 : tz > 0 ? -1 : 1;
         // hay tramos enteros derribados y otros casi intactos
-        double bad = Noise.fbm(seed ^ 0x22, i / 210.0, 2.5), down = Math.max(.07, Math.min(.8, (bad - .4) * 2.4)), u = r.d();
+        double bad = Noise.fbm(seed ^ 0x22, i / 210.0, 2.5), down = solo ? Math.max(.05, Math.min(.5, (bad - .48) * 2)) : Math.max(.07, Math.min(.8, (bad - .4) * 2.4)), u = first && solo ? 1 : r.d();
         State st = u < down ? r.chance(.62) ? State.FALLEN : State.SNAPPED : u < down + .16 ? State.LEAN : State.UP;
         int fx = 0, fz = 0, h = switch (m) { case LATTICE -> r.i(33, 38); case H -> r.i(14, 16); case POLE -> r.i(10, 12); };
         if (st == State.LEAN) { // siempre hacia fuera del recorrido
@@ -138,7 +186,7 @@ public final class PowerLine {
                 double w = Math.abs(place.ground(px + (alongX ? k * h : 0), pz + (alongX ? 0 : k * h), i) - g) + r.d(0, 3);
                 boolean ok = true;
                 for (int c = 8; c <= h + 7 && ok; c += 8) ok = place.free(px + (alongX ? k * c : 0), pz + (alongX ? 0 : k * c), m.pad, i);
-                for (int c = 4; c <= h && ok; c += 4) for (int j = Math.max(0, i - 60); j < Math.min(x.length, i + 60) && ok; j += 2) ok = Math.hypot(x[j] - px - (alongX ? k * c : 0), z[j] - pz - (alongX ? 0 : k * c)) > (m == Model.LATTICE ? 13 : m.off - 1);
+                for (int c = 4; c <= h && ok && !solo; c += 4) for (int j = Math.max(0, i - 60); j < Math.min(x.length, i + 60) && ok; j += 2) ok = Math.hypot(x[j] - px - (alongX ? k * c : 0), z[j] - pz - (alongX ? 0 : k * c)) > (m == Model.LATTICE ? 13 : m.off - 1);
                 if (ok && w < best) { best = w; d = k; }
             }
             if (d == 0 || best > h * .7) st = State.UP; else if (alongX) fx = d; else fz = d;
@@ -176,6 +224,7 @@ public final class PowerLine {
     /** Ni roza el terreno ni cruza la calzada o un puente a poca altura. */
     private static boolean clear(Wire w, Terrain t, float[] x, float[] z, double[] y, int ia, int ib) {
         for (int k = 1; k < 10; k++) { double f = k / 10.0; if (t.at(w.x0 + (w.x1 - w.x0) * f, w.z0 + (w.z1 - w.z0) * f) + 3 > w.y(f)) return false; }
+        if (y == null) return true;
         double dx = w.x1 - w.x0, dz = w.z1 - w.z0, q = dx * dx + dz * dz;
         for (int i = ia; i <= ib; i += 2) {
             double f = ((x[i] - w.x0) * dx + (z[i] - w.z0) * dz) / q;

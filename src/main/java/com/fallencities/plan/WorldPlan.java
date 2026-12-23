@@ -27,12 +27,15 @@ public final class WorldPlan {
     private final Memo<Terminal> terminals = new Memo<>(k -> { Site s = this.sites.get(k); return s == null ? null : Terminal.find(this, s); });
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
-    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && !this.secret(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
+    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && this.dams.near(m.x(), m.z(), Mast.REACH) == null && !this.secret(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
     /** Centrales nucleares. */
     public final Plants plants = new Plants(this);
-    private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && !this.plants.near(c.x, c.z, Convoy.REACH) && !this.secret(c.x, c.z, Convoy.REACH) && c.clear(this) ? c : null; });
+    private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && !this.plants.near(c.x, c.z, Convoy.REACH) && this.dams.near(c.x, c.z, Convoy.REACH) == null && !this.secret(c.x, c.z, Convoy.REACH) && c.clear(this) ? c : null; });
     public final Bunkers bunkers = new Bunkers(this);
     public final Quarry.Map quarries = new Quarry.Map(this);
+    /** Represas, y líneas de alta tensión desde las centrales hasta las ciudades. */
+    public final Dams dams = new Dams(this);
+    public final Grid grid = new Grid(this);
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 
@@ -437,6 +440,7 @@ public final class WorldPlan {
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
+        if (dams.near(x, z, 32) != null) return true;
         if (plants.near(x, z, 60)) return true;
         Convoy c = convoyNear(x, z);
         if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;

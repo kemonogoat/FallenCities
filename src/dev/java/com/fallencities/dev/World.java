@@ -230,6 +230,7 @@ final class World {
                 shotAt(l, a[1] + "_b.png", o[0] - 12, o[2] + 5, o[1] - 14, -42, 8, 85, p);
             }
             case "metro" -> Tube.run(s, a);
+            case "presa" -> Presa.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
