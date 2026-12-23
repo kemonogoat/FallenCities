@@ -60,7 +60,7 @@ public final class FCConfig {
         BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 3600, 1000, 20000);
         BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
         MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
-        DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con un río donde quepa. 0 = ninguna.").defineInRange("represas_probabilidad", 1., 0, 1);
+        DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con un río donde quepa (con .25, más o menos una por cada dos metrópolis). 0 = ninguna.").defineInRange("represas_probabilidad", .25, 0, 1);
         FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 900, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
         NUCLEAR = B.comment("Parte de las metrópolis que buscan sitio para una central nuclear abandonada en las afueras; no todas encuentran un llano. 0 = ninguna.").defineInRange("nucleares_probabilidad", .45, 0, 1);
