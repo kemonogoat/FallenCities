@@ -2,21 +2,38 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [Sin publicar]
+## [2.2.0] - sin publicar
+
+**Hay que empezar un mundo nuevo.** Las ciudades cambian de sitio y de trazado.
 
 ### Añadido
 
+- Los trenes y los vehículos van dentro del mod: ya no hay que copiar archivos en `config`. Los que se pongan ahí siguen teniendo preferencia.
+- Trenes de 1 a 6 vagones en el metro, y trenes abandonados en mitad del campo (`trenes_perdidos_separacion`, `trenes_perdidos_probabilidad`).
+- Trazado de ciudad con rotondas, avenidas en diagonal, manzanas unidas, calles sin salida y contornos distintos.
+- Rascacielos muy altos en el centro de cada metrópolis, parques cuidados, plazas, estatuas y bibliotecas.
+- Edificios volcados, inclinados y partidos.
+- Casas de campo aisladas con buen botín (`casas_separacion`, `casas_probabilidad`, `/locate fallencities:farms`).
+- Refugios subterráneos secretos en laderas apartadas (`refugios_separacion`, `refugios_probabilidad`, `/locate fallencities:bunkers`), con torretas si está Scorched Guns.
+- Minas a cielo abierto en las afueras de los pueblos (`minas_probabilidad`, `/locate fallencities:mines`).
+- Represas con central hidroeléctrica en los ríos (`represas_probabilidad`, `/locate fallencities:dams`) y líneas de alta tensión que unen las centrales con las ciudades.
+- Centrales nucleares abandonadas a las afueras de alguna metrópolis: torres de refrigeración, reactores que se pueden recorrer (a veces uno reventado), turbinas, sala de control, piscina de combustible y subestación (`nucleares_probabilidad`, `/locate fallencities:nuclear`).
+- Zonas contaminadas junto al núcleo (`radiacion`). Un casco reduce el daño; la escafandra de buzo de Create y la leche lo evitan.
 - Cable colgante y conector, de adorno: clic en un conector y luego en otro. Se mueve con el viento, al cruzarlo y con las explosiones; se corta con tijeras o rompiendo un conector, y cae (`cables.distancia_maxima`).
+- Pasos a nivel, arcos y puentes donde una carretera cruza la vía de un mod de trenes. **Experimental.**
 
 ### Cambiado
 
-- Los tendidos eléctricos y los vientos de las torres usan esos cables en lugar de cadenas.
-## [2.2.0] - sin publicar
+- Ciudades y pueblos un 50 % más separados, del mismo tamaño.
+- Cada edificio importado sale una vez por ciudad; si se repite, lejos.
+- Más lianas, hiedra, cristales rotos y muros caídos en todos los edificios.
+- Más zombies en las ciudades, con un tope por jugador y una pausa si el servidor va cargado.
+- Vías del metro enteras durante tramos largos, con obstáculos y maleza.
+- Los tendidos eléctricos y los vientos de las torres usan el cable colgante en lugar de cadenas.
 
-### Añadido
+### Eliminado
 
-- Centrales nucleares abandonadas a las afueras de alguna metrópolis: torres de refrigeración, reactores que se pueden recorrer (a veces uno reventado), turbinas, sala de control, piscina de combustible y subestación (`nucleares_probabilidad`, `/locate fallencities:nuclear`).
-- Zonas contaminadas junto al núcleo (`radiacion`). Un casco reduce el daño; la escafandra de buzo de Create y la leche lo evitan.
+- Los trenes cuadrados de serie.
 
 ## [2.1.0] - 2026-12-22
 
