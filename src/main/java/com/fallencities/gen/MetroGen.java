@@ -76,14 +76,16 @@ public final class MetroGen {
 
     /** Bloque de estación de Create, junto a la cabeza del tren, en las dos estaciones del tramo que funciona. */
     private void signs(Metro.Station s) {
-        int u = s.u() + STOP;
+        // en la misma recta el tren llega a la segunda estación hacia u creciente: para con la cola en la otra punta del andén
+        boolean ahead = !s.works() && m.stations.get(0).works();
+        int u = ahead ? s.u() - STOP : s.u() + STOP;
         if (!m.intact(u)) return;
         CompoundTag t = new CompoundTag();
         t.putString("id", "create:track_station");
         t.putUUID("Id", new java.util.UUID(Rand.hash(seed, s.u(), 1), Rand.hash(seed, s.u(), 2)));
         BlockPos at = new BlockPos(x(u, 7), m.y + 3, z(u, 7)), tr = new BlockPos(x(u, 3), m.y, z(u, 3)).subtract(at);
         t.put("TargetTrack", new IntArrayTag(new int[]{tr.getX(), tr.getY(), tr.getZ()}));
-        t.putBoolean("TargetDirection", true);
+        t.putBoolean("TargetDirection", !ahead);
         t.putBoolean("Ortho", false);
         set(u, 7, m.y + 3, B.s("create:track_station|polished_andesite"), t);
     }
