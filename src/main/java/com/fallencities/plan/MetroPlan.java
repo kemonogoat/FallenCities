@@ -25,7 +25,6 @@ final class MetroPlan {
     private final Set<Long> near = new HashSet<>();
     private final List<int[]> fronts = new ArrayList<>();
 
-    public static boolean viejo; // TEMPORAL
     private final City c;
     private final Set<String> names = new HashSet<>();
     /** Parcelas ya elegidas para una boca. */
@@ -278,14 +277,13 @@ final class MetroPlan {
             for (int[] f : front) {
                 if (f[0] != side || Math.abs((f[1] + f[2]) / 2 - u) > 64) continue;
                 Lot q = c.lots.get(f[3]);
-                if (taken.contains(q)) continue;
+                if (taken.contains(q) || s.lots.contains(q)) continue;
                 int len = f[2] - f[1] + 1;
-                // cuanto más ancha la escalera, mejor; la estrecha solo sale donde no cabe otra
-                for (int fw = 9; fw >= 5; fw -= 2) for (int t = 0; t < 2; t++) {
-                    int need = Math.max(16, 2 * fw + 3), w = t == 0 ? Math.min(len, 32) : need;
+                // cuanto más ancha la escalera, mejor. El tramo de abajo puede ser un bloque más estrecho para que quepa en la parcela
+                for (int fw = 9; fw >= 7; fw -= 2) for (int t = 0; t < 2; t++) {
+                    int need = 2 * fw + 2, w = t == 0 ? Math.min(len, 32) : need, fw2 = Math.min(fw, w - fw - 3), rest = w - fw - fw2 - 3;
                     if (len < need || t == 1 && len == need) continue;
-                    double val = 12 - (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) / 420.0 + (q.empty() ? 4 : 0) + (w - 16) / 10.0 + (fw == 9 ? 11 : fw == 7 ? 9 : 0);
-                    if (viejo) { if (w != (len >= 32 ? 32 : 16) && !(len < 32 && t == 1 && w == 16) || fw != (len >= 32 ? 7 : 5)) continue; val -= fw == 7 ? 9 : 0; }
+                    double val = 12 - (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) / 420.0 + (q.empty() ? 4 : 0) + (w - 16) / 10.0 + (fw == 9 ? 3 : 0);
                     if (val <= top) continue;
                     for (int a = f[1]; a <= f[2] - w + 1; a = a == f[2] - w + 1 ? 999999999 : Math.min(a + 4, f[2] - w + 1)) {
                         int h2 = g.h2(c, a - 1);
@@ -294,13 +292,13 @@ final class MetroPlan {
                         if (N < 18 || N > 24) continue;
                         for (int v = 0; v < 4; v++) {
                             boolean flip = (v & 2) != 0;
-                            int k = a + ((v & 1) == 0 ? Math.min(1, w - 2 * fw - 3) : Math.max(0, w - 2 * fw - 4)), f1 = flip ? k + 2 + fw : k + 1, f2 = flip ? k + 1 : k + 2 + fw, e0 = f2 - 1 - u, e1 = f2 + fw - u;
+                            int k = a + ((v & 1) == 0 ? Math.min(1, rest) : Math.max(0, rest - 1)), f1 = flip ? k + 2 + fw2 : k + 1, f2 = flip ? k + 1 : k + 2 + fw, e0 = f2 - 1 - u, e1 = f2 + fw2 - u;
                             if (dir * e0 < 14 || dir * e1 < 14 || Math.max(Math.abs(e0), Math.abs(e1)) > 46) continue;
                             if (Math.min(Math.abs(u + e0 - mid), Math.abs(u + e1 - mid)) < 18) continue; // deja sitio al vestíbulo de la otra línea
                             double o = val - Math.abs(e0 + e1) / 24.0;
                             if (o <= top) continue;
                             top = o; lot = q;
-                            best = new Halt.Mouth(side, a, w, fw, f1, f2, y, ((h2 + 3) & 1) != 0, Math.min(10, N / 2), N - Math.min(10, N / 2), 0, Rand.hash(c.seed, a, g.line * 2L + side));
+                            best = new Halt.Mouth(side, a, w, fw, fw2, f1, f2, y, ((h2 + 3) & 1) != 0, Math.min(10, N / 2), N - Math.min(10, N / 2), 0, Rand.hash(c.seed, a, g.line * 2L + side));
                         }
                     }
                 }
@@ -382,7 +380,7 @@ final class MetroPlan {
             for (Stop s : l) {
                 List<Halt.Mouth> o = new ArrayList<>();
                 int look = r.i(4);
-                for (Halt.Mouth k : s.mouths) o.add(new Halt.Mouth(k.side(), k.u0(), k.w(), k.fw(), k.f1(), k.f2(), k.n(), k.half(), k.n1(), k.n2(), look, k.seed()));
+                for (Halt.Mouth k : s.mouths) o.add(new Halt.Mouth(k.side(), k.u0(), k.w(), k.fw(), k.fw2(), k.f1(), k.f2(), k.n(), k.half(), k.n1(), k.n2(), look, k.seed()));
                 m.stations.add(new Metro.Station(s.u, s.cross != 0 ? center(r) : name(r), s == from, new Halt(s.hall, Math.floorMod(style + g.stops.indexOf(s) + q.legs.indexOf(g), 4), o, s.cross, s.hub)));
             }
             int H = Metro.HALF + 6;

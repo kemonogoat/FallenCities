@@ -15,14 +15,14 @@ final class MetroMouth {
     private final MetroStation t;
     private final Halt.Mouth m;
     private final Rand r;
-    private final int sd, c0, c1, f1, f2, w, n, F, land;
+    private final int sd, c0, c1, f1, f2, w, w2, n, F, land;
     /** Primer y último bloque del hueco abierto, y primera fila libre del pavimento. */
     private final int top, back, deck;
     private final Direction out, in;
 
     MetroMouth(MetroStation t, Halt.Mouth m) {
         this.t = t; this.m = m; r = new Rand(m.seed());
-        sd = m.side(); c0 = m.u0() - t.s.u(); c1 = c0 + m.w() - 1; f1 = m.f1() - t.s.u(); f2 = m.f2() - t.s.u(); w = m.fw(); n = m.n(); F = t.F;
+        sd = m.side(); c0 = m.u0() - t.s.u(); c1 = c0 + m.w() - 1; f1 = m.f1() - t.s.u(); f2 = m.f2() - t.s.u(); w = m.fw(); w2 = m.fw2(); n = m.n(); F = t.F;
         back = 9 + Math.min(10, m.n2()); top = back + 1 - m.n1(); land = F + m.n2(); deck = n + (m.half() ? 2 : 1);
         out = t.out(sd); in = t.out(-sd);
     }
@@ -60,7 +60,7 @@ final class MetroMouth {
 
     /** Los dos tramos y el descansillo, forrados y sin huecos hacia la tierra. */
     private void shaft() {
-        int lo = Math.min(f1, f2) - 1, hi = Math.max(f1, f2) + w, mid = Math.max(f1, f2) - 1;
+        int lo = Math.min(f1, f2) - 1, hi = Math.max(f1 + w, f2 + w2), mid = Math.max(f1, f2) - 1;
         // tramo que baja desde la calle; el pasamanos va empotrado en la pared para no quitar ancho
         for (int q = 0; q < m.n1(); q++) {
             int a = top + q, y = n - q;
@@ -82,8 +82,8 @@ final class MetroMouth {
         // tramo que llega al vestíbulo
         for (int q = 0; q < m.n2(); q++) {
             int a = back - q, y = land - q;
-            for (int c = f2 - 1; c <= f2 + w; c++) {
-                boolean side = c < f2 || c == f2 + w;
+            for (int c = f2 - 1; c <= f2 + w2; c++) {
+                boolean side = c < f2 || c == f2 + w2;
                 if (side) { if (a >= 14) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, h == y + 2 ? t.k.rib() : wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); if (y < F + 5) set(c, a, y + 1, t.k.fence()); else mix(c, a, y + 1, wall()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
                 for (int h = y - 1; h >= Math.max(F + 1, y - 2); h--) set(c, a, h, "stone_bricks");
                 if (a < 14) for (int h = F + 1; h < y; h++) set(c, a, h, "stone_bricks");
@@ -97,7 +97,7 @@ final class MetroMouth {
         // luces
         boolean on = t.s.works();
         for (int c = f1 + 1; c < f1 + w; c += 3) set(c, back + 2, land + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
-        set(f2 + w / 2, 17, land - (back - 17) + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
+        set(f2 + w2 / 2, 17, land - (back - 17) + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
         t.sign(f1 + w / 2, 23 * sd, land + 3, in, "", "METRO", t.s.name(), "");
     }
 
@@ -199,7 +199,7 @@ final class MetroMouth {
     private void garden() {
         int[][] free = {{c0 + 1, f1 - 4}, {f1 + w + 2, c1 - 1}};
         for (int[] g : free) {
-            int len = g[1] - g[0] + 1, k = len / 6, from = g[0] + (len - k * 6 + 3) / 2 + 1;
+            int len = g[1] - g[0] + 1, k = (len + 1) / 6, from = g[0] + (len - k * 6 + 3) / 2 + 1;
             for (int j = 0; j < k; j++) for (int a = 13; a <= 21; a += 7) {
                 int c = from + j * 6;
                 planter(c, a);
