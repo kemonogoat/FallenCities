@@ -144,6 +144,7 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource(), false, "_nuclear")))
                 .then(Commands.literal(FallenCities.ID + ":nuclear_giant").executes(c -> nuclear(c.getSource(), true, "_place")));
         root.then(Commands.literal(FallenCities.ID + ":survivor_base").executes(c -> search(c.getSource(), "_place", (p, at) -> { var h = com.fallencities.plan.Hold.nearest(p, at.getX(), at.getZ(), 5); return h == null ? null : new Found(Component.translatable("fallencities.survivor_base"), h.arrival(), (int) h.lot.front.getOpposite().toYRot()); })));
+        root.then(Commands.literal(FallenCities.ID + ":crater").executes(c -> search(c.getSource(), "_place", (p, at) -> { var k = com.fallencities.plan.Crater.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.crater"), k.arrival(), k.yaw()); })));
         for (Struct t : Struct.values()) if (t.place != null) root.then(Commands.literal(FallenCities.ID + ":" + t.key).executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = p.landmarks.nearest(t, at.getX(), at.getZ(), 5); return q == null ? null : new Found(Component.translatable("fallencities." + t.key), q.arrival(), q.yaw()); })));
         e.getDispatcher().register(root);
     }
