@@ -195,6 +195,15 @@ final class World {
                 shotAt(l, a[1] + "_b.png", g[0] - 5, g[4] + 3.2, g[1] - 5, -20, 2, 85, p);
                 C.clear();
             }
+            case "traza" -> { // traza salida 0|1|2 k : rotonda, diagonal o calle cortada número k, en picado y a la altura de los ojos
+                List<int[]> l0 = city.odd(Integer.parseInt(a[2]));
+                System.out.println("DEV traza rotondas " + city.odd(0).size() + " diagonales " + city.odd(1).size() + " cortadas " + city.odd(2).size() + " rascacielos " + city.lots.stream().filter(o -> o.type.equals("skyscraper")).map(o -> (int) Math.hypot((o.x0 + o.x1) / 2.0 - city.cx, (o.z0 + o.z1) / 2.0 - city.cz) + "m/" + o.height + "p").toList());
+                if (l0.isEmpty()) return;
+                int[] o = l0.get(Integer.parseInt(a[3]) % l0.size());
+                run(s, new String[]{"gen", "" + o[0], "" + o[1], "5"});
+                shotAt(l, a[1] + "_a.png", o[0] - 38, o[2] + 62, o[1] - 38, -45, 48, 75, p);
+                shotAt(l, a[1] + "_b.png", o[0] - 12, o[2] + 5, o[1] - 14, -42, 8, 85, p);
+            }
             case "metro" -> Tube.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }

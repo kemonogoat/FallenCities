@@ -70,6 +70,9 @@ public final class Road {
         Arrays.fill(cost, 1e18);
         PriorityQueue<double[]> q = new PriorityQueue<>((p, o) -> Double.compare(p[0], o[0]));
         int s = (sz - z0) * w + sx - x0, e = (ez - z0) * w + ex - x0;
+        // el terreno se pregunta por cuadros de 8 x 8 y entre varios hilos, solo donde llega la búsqueda
+        int cols = (w + 7) / 8;
+        boolean[] seen = new boolean[cols * ((h + 7) / 8)];
         cost[s] = 0; from[s] = -1;
         q.add(new double[]{0, s, 0});
         while (!q.isEmpty()) {
@@ -78,6 +81,13 @@ public final class Road {
             if (c[2] > cost[i]) continue;
             if (i == e) break;
             int cx = i % w, cz = i / w;
+            for (int oz = -1; oz <= 1; oz++) for (int ox = -1; ox <= 1; ox++) {
+                int nx = cx + ox, nz = cz + oz, k = nz / 8 * cols + nx / 8;
+                if (nx < 0 || nz < 0 || nx >= w || nz >= h || seen[k]) continue;
+                seen[k] = true;
+                int tx = nx / 8 * 8 + x0, tz = nz / 8 * 8 + z0;
+                java.util.stream.IntStream.range(0, 64).parallel().forEach(o -> t.node((tx + o % 8) * 2, (tz + o / 8) * 2));
+            }
             int hy = Math.max(t.node((cx + x0) * 2, (cz + z0) * 2), t.sea);
             for (int k = 0; k < 9; k++) {
                 int ox = k % 3 - 1, oz = k / 3 - 1, nx = cx + ox, nz = cz + oz;
