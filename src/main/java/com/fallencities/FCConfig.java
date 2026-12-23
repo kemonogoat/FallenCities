@@ -74,7 +74,7 @@ public final class FCConfig {
         LOOT = B.comment("Cantidad de barriles con loot. Por encima de 1 solo hay mas en los edificios importados.").defineInRange("loot", 1.0, 0, 3);
         SPAWNERS = B.comment("Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia.").defineInRange("spawners", 1.0, 0, 3);
         VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (vienen con el mod; se pueden anadir esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
-        VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables.").defineInRange("vehiculos_proporcion", .22, 0, 1);
+        VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables, enteros.").defineInRange("vehiculos_proporcion", .05, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");
@@ -88,6 +88,9 @@ public final class FCConfig {
         B.pop();
         B.comment("Cables colgantes de adorno.").push("cables");
         CABLE_MAX = B.comment("Distancia máxima en bloques entre los dos conectores de un cable.").defineInRange("distancia_maxima", 96, 8, 160);
+        B.pop();
+        B.comment("Cada tipo de estructura: encenderla o apagarla y elegir los mobs de sus spawners. Solo afecta a chunks nuevos.").push("estructuras");
+        for (Struct s : Struct.values()) s.define(B);
         B.pop();
     }
 
@@ -104,14 +107,14 @@ public final class FCConfig {
      * cambian una sola vez por los nuevos; cualquier otro valor lo puso alguien y se respeta, igual que un 2800 escrito después.
      */
     static void loaded(net.neoforged.fml.event.config.ModConfigEvent.Loading e) {
-        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 2) return;
+        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 3) return;
         if (REVISION.get() < 1 && SPACING.get() == OLD_SPACING) {
             SPACING.set(SPACING.getDefault());
             FallenCities.LOG.info("[FallenCities] separacion pasa de {} a {}: es el nuevo valor normal", OLD_SPACING, SPACING.getDefault());
         }
-        if (ROAMERS.get() == ROAMERS_OLD) ROAMERS.set(ROAMERS_NOW);
-        if (VEHICLE_RATE.get() == .8) VEHICLE_RATE.set(.22); // lo normal de las 2.0 y 2.1
-        REVISION.set(2);
+        if (REVISION.get() < 2 && ROAMERS.get() == ROAMERS_OLD) ROAMERS.set(ROAMERS_NOW);
+        if (VEHICLE_RATE.get() == .22 || REVISION.get() < 2 && VEHICLE_RATE.get() == .8) VEHICLE_RATE.set(VEHICLE_RATE.getDefault()); // lo normal de la 2.2, y de las 2.0 y 2.1
+        REVISION.set(3);
         SPEC.save();
     }
 }

@@ -1,0 +1,68 @@
+package com.fallencities;
+
+import java.util.List;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** Cada tipo de estructura, con su apartado [estructuras.<clave>]: si se genera y qué mobs salen de sus spawners. */
+public enum Struct {
+    TOWN("town", "Pueblos."),
+    METROPOLIS("metropolis", "Metrópolis."),
+    METRO("metro", "Metro, con sus estaciones y túneles. Con false las ciudades no tienen metro."),
+    STADIUM("stadium", "Estadios, dentro de las metrópolis."),
+    MALL("mall", "Centros comerciales grandes, dentro de las metrópolis."),
+    EIFFEL("eiffel", "Torre Eiffel con catacumbas, en alguna metrópolis."),
+    CRATER("crater", "Ciudades muy raras con el cráter de una bomba nuclear."),
+    SURVIVOR_BASE("survivor_base", "Grupo grande de supervivientes que ocupa un edificio entero de una metrópolis: uno por ciudad como mucho."),
+    NUCLEAR("nuclear", "Centrales nucleares."),
+    NUCLEAR_GIANT("nuclear_giant", "Centrales nucleares gigantes, raras y muy radiactivas."),
+    DAM("dam", "Represas."),
+    AIRPORT("airport", "Aeropuertos gigantes.", 7000, .75, 210, 110, Place.LAND),
+    MILITARY("military", "Bases militares.", 4600, .6, 90, 90, Place.LAND),
+    HARBOR("harbor", "Puertos con muelles y barcos grandes, en la costa.", 2600, .85, 110, 100, Place.COAST),
+    LIBERTY("liberty", "Isla de la Estatua de la Libertad.", 9000, .7, 75, 75, Place.SEA),
+    OIL_RIG("oil_rig", "Plataformas petrolíferas, en el mar.", 3400, .7, 44, 44, Place.SEA),
+    MINE("mine", "Minas a cielo abierto."),
+    BUNKER("bunker", "Refugios subterráneos secretos."),
+    SURVIVOR_CAMP("survivor_camp", "Campamentos aislados de supervivientes, lejos de las ciudades.", 1700, .6, 26, 26, Place.LAND),
+    TOWER("tower", "Torres de comunicación."),
+    LOST_TRAIN("lost_train", "Trenes abandonados en el campo."),
+    FARM("farm", "Casas de campo aisladas.");
+
+    /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
+    public enum Place { LAND, COAST, SEA }
+
+    public final String key;
+    private final String text;
+    private final int spacing;
+    private final double chance;
+    /** Medio ancho y medio fondo en bloques, con el frente al norte. Solo en las que reparte {@link com.fallencities.plan.Landmarks}. */
+    public final int hw, hd;
+    public final Place place;
+    private ModConfigSpec.BooleanValue on;
+    private ModConfigSpec.ConfigValue<List<? extends String>> mobs;
+    private ModConfigSpec.IntValue gap;
+    private ModConfigSpec.DoubleValue odds;
+
+    Struct(String key, String text) { this(key, text, 0, 0, 0, 0, null); }
+
+    Struct(String key, String text, int spacing, double chance, int hw, int hd, Place place) { this.key = key; this.text = text; this.spacing = spacing; this.chance = chance; this.hw = hw; this.hd = hd; this.place = place; }
+
+    void define(ModConfigSpec.Builder b) {
+        b.comment(text).push(key);
+        on = b.comment("true = se genera; false = no aparece.").define("activa", true);
+        mobs = b.comment("Mobs de sus spawners, como 'mod:mob*peso'. Vacío = los de [mobs].").defineListAllowEmpty("mobs", List.of(), () -> "", o -> o instanceof String);
+        if (place != null) {
+            gap = b.comment("Bloques entre una y otra (media).").defineInRange("separacion", spacing, 600, 60000);
+            odds = b.comment("Probabilidad de que haya una en cada celda con sitio apto.").defineInRange("probabilidad", chance, 0, 1);
+        }
+        b.pop();
+    }
+
+    public boolean on() { return on.get(); }
+
+    public List<? extends String> mobs() { return mobs.get(); }
+
+    public int gap() { return gap.get(); }
+
+    public double odds() { return on() ? odds.get() : 0; }
+}

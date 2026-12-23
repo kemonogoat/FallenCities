@@ -69,7 +69,7 @@ public final class Bunkers {
 
     private Bunker spot(int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0xB0C4, gx, gz));
-        if (!r.chance(FCConfig.BUNKER_CHANCE.get())) return null;
+        if (!com.fallencities.Struct.BUNKER.on() || !r.chance(FCConfig.BUNKER_CHANCE.get())) return null;
         int s = FCConfig.BUNKER_SPACING.get(), bx = 0, bz = 0, bg = 0;
         Direction bf = null;
         double best = 0;
@@ -83,7 +83,7 @@ public final class Bunkers {
             if (f == null) continue;
             int g = (int) Math.round(t.at(x, z));
             double v = fits(x, z, g, f);
-            if (v > best && !w.inCity(x, z, 550) && !w.railBlocks(x, z, 90) && !w.plants.near(x, z, 260) && w.dams.near(x, z, 120) == null) { best = v; bx = x; bz = z; bg = g; bf = f; }
+            if (v > best && !w.inCity(x, z, 550) && !w.railBlocks(x, z, 90) && !w.plants.near(x, z, 260) && w.dams.near(x, z, 120) == null && !w.landmarks.near(x, z, 130)) { best = v; bx = x; bz = z; bg = g; bf = f; }
         }
         return bf == null ? null : new Bunker(bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
     }

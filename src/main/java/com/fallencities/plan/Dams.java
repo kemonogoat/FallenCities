@@ -95,7 +95,7 @@ public final class Dams {
     private Site spot(int gx, int gz) {
         int a = gx >> 1, b = gz >> 1, me = (gx & 1) + 2 * (gz & 1);
         Rand r = new Rand(Rand.hash(w.seed ^ 0xDA4, a, b));
-        if (!r.chance(FCConfig.DAM_CHANCE.get())) return null;
+        if (!com.fallencities.Struct.DAM.on() || !r.chance(FCConfig.DAM_CHANCE.get())) return null;
         int at = r.i(4), hop = r.chance(.5) ? 1 : 3;
         for (int k = 0; k < 4; k++, at = at + hop & 3) {
             Site d = found.get(Memo.key(2 * a + (at & 1), 2 * b + (at >> 1)));

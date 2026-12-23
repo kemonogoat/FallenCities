@@ -35,6 +35,8 @@ public final class WorldPlan {
     public final Quarry.Map quarries = new Quarry.Map(this);
     /** Represas, y líneas de alta tensión desde las centrales hasta las ciudades. */
     public final Dams dams = new Dams(this);
+    /** Aeropuertos, puertos, bases militares, plataformas, campamentos… */
+    public final Landmarks landmarks = new Landmarks(this);
     public final Grid grid = new Grid(this);
     /** Casas de campo aisladas. */
     public final Farms farms = new Farms(this);
@@ -84,7 +86,7 @@ public final class WorldPlan {
 
     private static boolean serverThread() { MinecraftServer s = ServerLifecycleHooks.getCurrentServer(); return s != null && s.isSameThread(); }
 
-    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); }
+    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); com.fallencities.build.Mobs.clear(); }
 
     /* ---------- ciudades ---------- */
 
@@ -93,10 +95,12 @@ public final class WorldPlan {
         int gx = Memo.a(k), gz = Memo.b(k);
         Rand r = new Rand(Rand.hash(seed, gx, gz));
         if (!r.chance(FCConfig.CHANCE.get())) return null;
-        boolean mega = r.chance(FCConfig.MEGA.get());
+        boolean mega = r.chance(FCConfig.MEGA.get()), town = com.fallencities.Struct.TOWN.on();
+        if (mega ? !com.fallencities.Struct.METROPOLIS.on() : !town) return null;
         // en terreno difícil se va probando con ciudades más pequeñas, hasta quedarse en pueblo
         for (int q = 0; q < 5; q++) {
             boolean big = mega && q < 3;
+            if (!big && !town) return null;
             int lo = big ? FCConfig.MIN_RADIUS.get() : FCConfig.TOWN_MIN.get(), hi = Math.max(lo, big ? FCConfig.MAX_RADIUS.get() : FCConfig.TOWN_MAX.get());
             int want = big ? (int) (r.i(lo, hi) * (1 - q * .12)) : r.i(lo, hi), bx = 0, bz = 0;
             // las ciudades de celdas vecinas nunca se tocan, y entre sus bordes queda campo: al menos un quinto de la separación
@@ -243,7 +247,7 @@ public final class WorldPlan {
     /** Los dos primeros sorteos de site(): descarta celdas sin mirar el terreno. */
     private boolean mayBeMega(int gx, int gz) {
         Rand r = new Rand(Rand.hash(seed, gx, gz));
-        return r.chance(FCConfig.CHANCE.get()) && r.chance(FCConfig.MEGA.get());
+        return com.fallencities.Struct.METROPOLIS.on() && r.chance(FCConfig.CHANCE.get()) && r.chance(FCConfig.MEGA.get());
     }
 
     /* ---------- carreteras ---------- */
@@ -448,7 +452,7 @@ public final class WorldPlan {
     }
 
     /** ¿Hay una mina o un refugio secreto a menos de m? Torres y trenes perdidos se apartan. Puede planear pueblos. */
-    boolean secret(int x, int z, int m) { return bunkers.spotNear(x, z, m) || !quarries.near(x, z, m).isEmpty(); }
+    boolean secret(int x, int z, int m) { return landmarks.near(x, z, m) || bunkers.spotNear(x, z, m) || !quarries.near(x, z, m).isEmpty(); }
 
     /** ¿Debe quedar libre de estructuras ajenas? */
     public boolean reserved(int chunkX, int chunkZ) {
@@ -458,6 +462,7 @@ public final class WorldPlan {
         if (!railsNear(x, z, 40).isEmpty()) return true;
         if (dams.near(x, z, 32) != null) return true;
         if (plants.near(x, z, 60)) return true;
+        if (landmarks.near(x, z, 40)) return true;
         Convoy c = convoyNear(x, z);
         if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;
         if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z)) return true;

@@ -824,7 +824,7 @@ public final class City {
     /* ---------- metro y viaducto ---------- */
 
     private void transit(Rand r) {
-        if (mega) {
+        if (mega && com.fallencities.Struct.METRO.on()) {
             tube = new MetroPlan(this, r.fork(31), nearest(xs, xw, cx), nearest(zs, zw, cz));
             for (Metro m : tube.legs) if (!m.stations.isEmpty()) metro.add(m);
         }

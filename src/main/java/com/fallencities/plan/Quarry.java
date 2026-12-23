@@ -84,7 +84,7 @@ public final class Quarry {
     private record Try(int x, int z, int[] size, Direction gate, double v) {}
 
     /** Una mina como mucho por pueblo, donde quepa. Solo mira el terreno hasta tener candidatos; después, el pueblo y sus carreteras. */
-    private static boolean lucky(Site s) { return new Rand(s.seed() ^ 0x417D).chance(FCConfig.MINE_CHANCE.get()); }
+    private static boolean lucky(Site s) { return com.fallencities.Struct.MINE.on() && new Rand(s.seed() ^ 0x417D).chance(FCConfig.MINE_CHANCE.get()); }
 
     /** Por qué se han descartado sitios: terreno, altura, vía, carretera, sin salida del pueblo, camino con puente. Para las órdenes de prueba. */
     public static final java.util.concurrent.atomic.AtomicIntegerArray WHY = new java.util.concurrent.atomic.AtomicIntegerArray(6);
@@ -107,7 +107,7 @@ public final class Quarry {
         City city = w.cityAt(s);
         for (Try o : l.subList(0, Math.min(40, l.size()))) {
             int R = o.size[0], g = level(w.t, city, o.x, o.z, R);
-            int no = g < w.t.sea + 4 || g - o.size[1] * o.size[2] < -48 ? 1 : w.railBlocks(o.x, o.z, R + 40) || w.plants.near(o.x, o.z, R + APRON + 60) || w.dams.near(o.x, o.z, R + APRON + 40) != null ? 2 : free(w, o) ? 0 : 3;
+            int no = g < w.t.sea + 4 || g - o.size[1] * o.size[2] < -48 ? 1 : w.railBlocks(o.x, o.z, R + 40) || w.plants.near(o.x, o.z, R + APRON + 60) || w.dams.near(o.x, o.z, R + APRON + 40) != null || w.landmarks.near(o.x, o.z, R + APRON + 40) ? 2 : free(w, o) ? 0 : 3;
             if (no > 0) { WHY.incrementAndGet(no); continue; }
             Direction in = o.gate; // del cráter hacia el pueblo
             int tx = o.x + in.getStepX() * (R + 7), tz = o.z + in.getStepZ() * (R + 7);

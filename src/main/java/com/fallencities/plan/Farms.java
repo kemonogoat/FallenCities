@@ -89,7 +89,7 @@ public final class Farms {
     /** El sitio más llano y seco de la celda, lejos de toda ciudad. Solo mira el terreno. */
     private Farm spot(int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0xFA23, gx, gz));
-        if (!r.chance(FCConfig.FARM_CHANCE.get())) return null;
+        if (!com.fallencities.Struct.FARM.on() || !r.chance(FCConfig.FARM_CHANCE.get())) return null;
         int s = FCConfig.FARM_SPACING.get(), bx = 0, bz = 0;
         double best = 1e9;
         Terrain t = w.t;

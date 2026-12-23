@@ -56,10 +56,13 @@ public final class CityGen {
         Cols cols = p.cols(cx, cz);
         CityGen q = new CityGen(l, ch, p, cols);
         q.city = p.cityNear(q.x0 + 8, q.z0 + 8, City.BLEND + 8);
+        com.fallencities.Struct kind = q.city == null ? null : q.city.mega ? com.fallencities.Struct.METROPOLIS : com.fallencities.Struct.TOWN;
+        q.w.struct = kind;
         long t = step(0, t0);
         if (cols.any || q.city != null && q.moved()) q.surface();
         t = step(1, t);
-        if (q.city != null) q.under();
+        if (q.city != null) { q.w.struct = com.fallencities.Struct.METRO; q.under(); }
+        q.w.struct = kind;
         t = step(2, t);
         Outskirts.run(q.w, p);
         t = step(3, t);

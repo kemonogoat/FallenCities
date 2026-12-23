@@ -46,7 +46,7 @@ public final class Mast {
     /** La mejor loma de la celda, lejos de toda ciudad; null si no hay sitio. Solo mira el terreno: no planea nada. */
     static Mast spot(WorldPlan w, int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x3A57, gx, gz));
-        if (!r.chance(FCConfig.MAST_CHANCE.get())) return null;
+        if (!com.fallencities.Struct.TOWER.on() || !r.chance(FCConfig.MAST_CHANCE.get())) return null;
         int s = FCConfig.MAST_SPACING.get(), bx = 0, bz = 0;
         double best = 0;
         Terrain t = w.t;

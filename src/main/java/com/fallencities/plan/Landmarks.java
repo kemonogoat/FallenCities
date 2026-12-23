@@ -1,0 +1,210 @@
+package com.fallencities.plan;
+
+import com.fallencities.FallenCities;
+import com.fallencities.Struct;
+import com.fallencities.build.Theme;
+import com.fallencities.util.Memo;
+import com.fallencities.util.Rand;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+
+/**
+ * Estructuras grandes de fuera de las ciudades: aeropuertos, bases militares, puertos, plataformas, campamentos… Una por celda como mucho y por tipo.
+ * Cada tipo se declara en {@link Struct} y se dibuja en gen/LandmarkGen. Función pura de la semilla y el terreno.
+ */
+public final class Landmarks {
+    /** Terreno que se suaviza alrededor de las de tierra. */
+    public static final int APRON = 32;
+    private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null).toList();
+    private final WorldPlan w;
+    private final EnumMap<Struct, Memo<Spot>> spots = new EnumMap<>(Struct.class), all = new EnumMap<>(Struct.class);
+    private final java.util.Set<Spot> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    Landmarks(WorldPlan w) {
+        this.w = w;
+        for (Struct s : TYPES) {
+            Memo<Spot> m = new Memo<>(k -> spot(s, Memo.a(k), Memo.b(k)));
+            spots.put(s, m);
+            all.put(s, new Memo<>(k -> { Spot p = m.get(k); return p != null && clear(p) ? p : null; }));
+        }
+    }
+
+    /** Sitio de una estructura. Su plano mide W de ancho (u) y D de fondo (v), con el frente (v = 0) hacia front. */
+    public static final class Spot {
+        public final Struct type;
+        /** Celda, centro, esquina noroeste y cota del suelo (en el mar, la del agua). */
+        public final int gx, gz, x, z, x0, z0, g, W, D;
+        public final Direction front;
+        public final long seed;
+        public final Theme theme;
+        /** Para lo que cada dibujo quiera guardar entre chunks (volúmenes ya construidos). Usar synchronized (spot). */
+        public Object cache;
+
+        Spot(Struct type, int gx, int gz, int x, int z, int g, Direction front, long seed, Theme theme) {
+            this.type = type; this.gx = gx; this.gz = gz; this.x = x; this.z = z; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
+            W = type.hw * 2; D = type.hd * 2;
+            boolean swap = front.getAxis() == Direction.Axis.X;
+            x0 = x - (swap ? type.hd : type.hw); z0 = z - (swap ? type.hw : type.hd);
+        }
+
+        public int sizeX() { return front.getAxis() == Direction.Axis.X ? D : W; }
+        public int sizeZ() { return front.getAxis() == Direction.Axis.X ? W : D; }
+
+        /** Del plano al mundo. */
+        public int[] world(int u, int v) {
+            return switch (front) { case EAST -> new int[]{x0 + D - 1 - v, z0 + u}; case SOUTH -> new int[]{x0 + W - 1 - u, z0 + D - 1 - v}; case WEST -> new int[]{x0 + v, z0 + W - 1 - u}; default -> new int[]{x0 + u, z0 + v}; };
+        }
+
+        /** Del mundo al plano. */
+        public int[] local(int x, int z) {
+            int a = x - x0, b = z - z0;
+            return switch (front) { case EAST -> new int[]{b, D - 1 - a}; case SOUTH -> new int[]{W - 1 - a, D - 1 - b}; case WEST -> new int[]{W - 1 - b, a}; default -> new int[]{a, b}; };
+        }
+
+        /** Distancia al recinto; 0 dentro. */
+        public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
+
+        /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar. */
+        public BlockPos arrival() { int[] a = world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], g + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+
+        public int yaw() { return (int) (type.place == Struct.Place.COAST ? front : front.getOpposite()).toYRot(); }
+    }
+
+    /* ---------- elección del sitio ---------- */
+
+    private boolean dice(Struct s, int gx, int gz) { return new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()); }
+
+    /** El mejor sitio de la celda. Solo mira el terreno, dónde hay ciudades y estaciones, y los sitios de las estructuras superiores. */
+    private Spot spot(Struct s, int gx, int gz) {
+        if (!dice(s, gx, gz)) return null;
+        Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
+        Terrain t = w.t;
+        int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), bx = 0, bz = 0, bg = 0;
+        Direction bf = null;
+        double best = 1e9;
+        for (int c = 0; c < (s.place == Struct.Place.COAST ? 160 : 60); c++) {
+            int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
+            Direction f = Direction.from2DDataValue(r.i(4));
+            boolean wet = t.near(x, z) < t.sea - 1;
+            if (s.place == Struct.Place.LAND ? wet : s.place == Struct.Place.SEA && !wet) continue;
+            double[] v = s.place == Struct.Place.LAND ? land(s, x, z, f) : s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
+            if (v == null || v[0] >= best || w.inCity(x, z, m + 90) || w.railBlocks(x, z, m + 50)) continue;
+            best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
+        }
+        return bf == null ? null : new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
+    }
+
+    /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto. */
+    private double[] land(Struct s, int x, int z, Direction f) {
+        boolean swap = f.getAxis() == Direction.Axis.X;
+        int a = swap ? s.hd : s.hw, b = swap ? s.hw : s.hd, lo = 999, hi = -999, wet = 0;
+        double sum = 0, dev = 0;
+        int[] h = new int[49];
+        for (int k = 0; k < 49; k++) {
+            int y = h[k] = w.t.near(x + (k % 7 - 3) * a / 3, z + (k / 7 - 3) * b / 3);
+            lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
+            if (y < w.t.sea && ++wet > 5 || hi - lo > Math.min(38, 12 + a / 8) || lo < w.t.sea - 7) return null;
+        }
+        for (int y : h) dev += Math.abs(y - sum / 49) / 49;
+        return new double[]{(hi - lo) * .5 + dev * 3 + wet, Math.max(w.t.sea + 1, Math.round(sum / 49))};
+    }
+
+    /** Todo agua, cuanto más honda mejor. */
+    private double[] sea(Struct s, int x, int z) {
+        double sum = 0;
+        for (int k = 0; k < 25; k++) { int y = w.t.near(x + (k % 5 - 2) * (s.hw + 12) / 2, z + (k / 5 - 2) * (s.hd + 12) / 2); if (y > w.t.sea - 7) return null; sum += w.t.sea - y; }
+        return new double[]{100 - Math.min(60, sum / 25), w.t.sea};
+    }
+
+    /** Delante agua navegable y detrás tierra baja. */
+    private double[] coast(Struct s, int x, int z, Direction f) {
+        Direction q = f.getClockWise();
+        double bad = 0;
+        for (int i = -2; i <= 2; i++) for (int j = -3; j <= 3; j++) {
+            int a = i * s.hw / 2, b = j * s.hd / 3, y = w.t.near(x + q.getStepX() * a + f.getStepX() * b, z + q.getStepZ() * a + f.getStepZ() * b);
+            if (j > 0) { if (y > w.t.sea - 3) bad += j == 1 ? 1 : 3; }
+            else if (j < -1) { if (y < w.t.sea) bad += 3; else if (y > w.t.sea + 12) bad += 2 + (y - w.t.sea - 12) * .3; }
+            if (bad > 16) return null;
+        }
+        return new double[]{bad, w.t.sea + 1};
+    }
+
+    /** ¿Lejos de carreteras, centrales, represas y estructuras superiores? Puede planear carreteras. */
+    private boolean clear(Spot p) {
+        int m = Math.max(p.type.hw, p.type.hd);
+        if (w.plants.near(p.x, p.z, m + 70) || w.dams.near(p.x, p.z, m + 50) != null) return false;
+        for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 60) != null) return false;
+        for (Road o : w.mainRoads(p.x, p.z, m + 40)) {
+            for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26) return false;
+            for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 40) return false;
+        }
+        Cable c = w.cableNear(p.x, p.z);
+        if (c != null) for (int[] q : c.p) if (p.dist(q[0], q[1]) < 30) return false;
+        return true;
+    }
+
+    /* ---------- consulta ---------- */
+
+    private interface Take { boolean take(Memo<Spot> spots, Memo<Spot> all, long key); }
+
+    private void cells(Struct s, int x, int z, int m, Take f) {
+        if (s.odds() == 0) return;
+        int g = s.gap(), q = Math.max(s.hw, s.hd) + m;
+        for (int j = Math.floorDiv(z - q, g); j <= Math.floorDiv(z + q, g); j++) for (int i = Math.floorDiv(x - q, g); i <= Math.floorDiv(x + q, g); i++) if (f.take(spots.get(s), all.get(s), Memo.key(i, j))) return;
+    }
+
+    private Spot nearSpot(Struct s, int x, int z, int m) {
+        Spot[] r = {null};
+        cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.dist(x, z) > m) return false; r[0] = p; return true; });
+        return r[0];
+    }
+
+    /** ¿Hay alguna a menos de m? Barato: solo mira los sitios elegidos. Para que la eviten las estructuras inferiores. */
+    public boolean near(int x, int z, int m) { for (Struct s : TYPES) if (nearSpot(s, x, z, m) != null) return true; return false; }
+
+    /** Las confirmadas a menos de m. Puede planear carreteras: fuera del hilo del servidor. */
+    public List<Spot> touching(int x, int z, int m) {
+        List<Spot> l = null;
+        for (Struct s : TYPES) {
+            Spot[] r = {null};
+            cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.dist(x, z) > m) return false; r[0] = b.get(k); return r[0] != null; });
+            if (r[0] != null) { if (l == null) l = new ArrayList<>(1); l.add(r[0]); }
+        }
+        return l == null ? List.of() : l;
+    }
+
+    /** Para el hilo del servidor: la de ese tipo a menos de m, solo si ya está calculada; si no, la encarga. */
+    public Spot ready(Struct s, int x, int z, int m) {
+        Spot[] r = {null};
+        cells(s, x, z, m, (a, b, k) -> {
+            if (!a.ready(k)) return false; // si hay jugador, el chunk ya se generó y el sitio se sabe; tras reiniciar lo encarga warm
+            Spot p = a.peek(k);
+            if (p == null || p.dist(x, z) > m) return false;
+            if (b.ready(k)) return (r[0] = b.peek(k)) != null;
+            if (asked.add(p)) net.minecraft.Util.backgroundExecutor().execute(() -> { try { b.get(k); } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo situar {}", s.key, e); } });
+            return false;
+        });
+        return r[0];
+    }
+
+    private final java.util.Set<Long> warmed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Tras reiniciar el servidor nada está calculado: lo encarga una vez por zona de 512 bloques. Se puede llamar desde el hilo del servidor. */
+    public void warm(int x, int z) {
+        if (!warmed.add(Memo.key(x >> 9, z >> 9))) return;
+        net.minecraft.Util.backgroundExecutor().execute(() -> { try { touching(x, z, 700); } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudieron situar las estructuras", e); } });
+    }
+
+    /** La de esa celda, o null. Fuera del hilo del servidor. */
+    public Spot at(Struct s, int gx, int gz) { return s.odds() == 0 ? null : all.get(s).get(Memo.key(gx, gz)); }
+
+    /** La más cercana de ese tipo. Tarda: fuera del hilo del servidor. */
+    public Spot nearest(Struct s, int x, int z, int rings) {
+        if (s.odds() == 0) return null;
+        Memo<Spot> a = spots.get(s), b = all.get(s);
+        return Bunkers.nearest(x, z, rings, s.gap(), k -> { Spot p = a.get(k); return p == null ? Double.NaN : Math.hypot(x - p.x, z - p.z); }, b::get, p -> Math.hypot(x - p.x, z - p.z));
+    }
+}

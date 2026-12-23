@@ -18,6 +18,8 @@ final class W {
     final WorldGenLevel level;
     final ChunkAccess chunk;
     final int x0, z0, min, max;
+    /** Estructura que se está dibujando: si tiene mobs propios en la configuración, son los que salen de sus spawners. */
+    com.fallencities.Struct struct;
     private final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
 
     W(WorldGenLevel l, ChunkAccess c) { level = l; chunk = c; x0 = c.getPos().getMinBlockX(); z0 = c.getPos().getMinBlockZ(); min = c.getMinBuildHeight(); max = c.getMaxBuildHeight(); }
@@ -37,6 +39,8 @@ final class W {
 
     void set(int x, int y, int z, BlockState s, CompoundTag t) {
         if (y <= min || y >= max || !in(x, z)) return;
+        if (struct != null && s.is(net.minecraft.world.level.block.Blocks.SPAWNER) && com.fallencities.build.Mobs.custom(struct))
+            t = com.fallencities.build.Mobs.spawner(struct, com.fallencities.build.Mobs.Kind.WALKERS, new com.fallencities.util.Rand(com.fallencities.util.Rand.hash(0x5BA3, x, z, y)));
         p.set(x, y, z);
         if (chunk instanceof net.minecraft.world.level.chunk.LevelChunk) { live(p, s, t); return; }
         BlockState old = chunk.setBlockState(p, s, false);

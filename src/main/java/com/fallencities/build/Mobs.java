@@ -1,6 +1,7 @@
 package com.fallencities.build;
 
 import com.fallencities.FCConfig;
+import com.fallencities.Struct;
 import com.fallencities.util.Rand;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,21 +21,40 @@ public final class Mobs {
 
     private static final ConcurrentHashMap<Kind, List<W>> CACHE = new ConcurrentHashMap<>();
 
+    private static final ConcurrentHashMap<Struct, List<W>> OWN = new ConcurrentHashMap<>();
+
     private Mobs() {}
+
+    /** Al parar el servidor: el siguiente mundo puede arrancar con otra configuración. */
+    public static void clear() { CACHE.clear(); OWN.clear(); }
+
+    private static List<W> parse(List<? extends String> t) {
+        List<W> l = new ArrayList<>();
+        for (String e : t) {
+            String[] p = e.split("\\*");
+            ResourceLocation id = ResourceLocation.tryParse(p[0].trim());
+            if (id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)) l.add(new W(id.toString(), weight(p)));
+        }
+        return l;
+    }
+
+    /** Los mobs puestos en el apartado de esa estructura; vacía si manda la lista general. */
+    private static List<W> own(Struct s) { return s == null ? List.of() : OWN.computeIfAbsent(s, k -> parse(k.mobs())); }
+
+    /** ¿Tiene esa estructura mobs propios? */
+    public static boolean custom(Struct s) { return !own(s).isEmpty(); }
+
+    /** Uno de los de la estructura o, si no tiene lista propia, de la general. */
+    public static String pick(Struct s, Kind k, Rand r) { List<W> l = own(s); return l.isEmpty() ? pick(k, r) : pick(l, r); }
 
     private static List<W> table(Kind k) {
         return CACHE.computeIfAbsent(k, kk -> {
-            List<W> l = new ArrayList<>();
-            for (String e : switch (kk) {
+            List<W> l = parse(switch (kk) {
                 case WALKERS -> FCConfig.WALKERS.get();
                 case SPECIAL -> FCConfig.SPECIALS.get();
                 case SEWER -> FCConfig.SEWER.get();
                 case INFECTED_LAB -> FCConfig.LAB.get();
-            }) {
-                String[] p = e.split("\\*");
-                ResourceLocation id = ResourceLocation.tryParse(p[0].trim());
-                if (id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)) l.add(new W(id.toString(), weight(p)));
-            }
+            });
             if (l.isEmpty()) l.add(new W("minecraft:zombie", 1));
             return l;
         });
@@ -45,7 +65,10 @@ public final class Mobs {
     }
 
     public static String pick(Kind k, Rand r) {
-        List<W> t = table(k);
+        return pick(table(k), r);
+    }
+
+    private static String pick(List<W> t, Rand r) {
         int n = 0;
         for (W w : t) n += w.w;
         int q = r.i(n);
@@ -93,7 +116,10 @@ public final class Mobs {
         }
     }
 
-    public static CompoundTag spawner(Kind k, Rand r) {
+    public static CompoundTag spawner(Kind k, Rand r) { return spawner(null, k, r); }
+
+    /** El de una estructura concreta. Normalmente no hace falta: gen/W cambia los mobs al escribir el spawner si la estructura tiene lista propia. */
+    public static CompoundTag spawner(Struct own, Kind k, Rand r) {
         CompoundTag t = new CompoundTag();
         t.putString("id", "minecraft:mob_spawner");
         t.putShort("Delay", (short) r.i(20, 200));
@@ -107,7 +133,7 @@ public final class Mobs {
         CompoundTag first = null;
         for (int i = 0; i < 4; i++) {
             CompoundTag data = new CompoundTag();
-            data.put("entity", entity(pick(k, r), r));
+            data.put("entity", entity(pick(own, k, r), r));
             CompoundTag rules = new CompoundTag();
             CompoundTag light = new CompoundTag();
             light.putString("type", "minecraft:uniform");

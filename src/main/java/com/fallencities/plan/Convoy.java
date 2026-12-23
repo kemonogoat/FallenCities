@@ -45,7 +45,7 @@ public final class Convoy {
     static Convoy spot(WorldPlan w, int gx, int gz) {
         long seed = Rand.hash(w.seed ^ 0x7C09, gx, gz);
         Rand r = new Rand(seed);
-        if (!FCConfig.TRAINS.get() || !r.chance(FCConfig.CONVOY_CHANCE.get())) return null;
+        if (!com.fallencities.Struct.LOST_TRAIN.on() || !FCConfig.TRAINS.get() || !r.chance(FCConfig.CONVOY_CHANCE.get())) return null;
         List<Models.Car> k = cars(r);
         if (k.isEmpty()) return null;
         int len = k.size() - 1;

@@ -1,0 +1,44 @@
+package com.fallencities.dev;
+
+import com.fallencities.Struct;
+import com.fallencities.gen.LandmarkGen;
+import com.fallencities.plan.*;
+import java.util.Locale;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+/** Pruebas de las estructuras de plan/Landmarks. Las alturas son relativas a su cota g; u y v, las de su plano (frente al norte, v = 0). */
+final class Hito {
+    private static Landmarks.Spot s;
+
+    static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
+        switch (a[1]) {
+            case "ir" -> { // hito ir TIPO [x z]: elige la más cercana
+                long t = System.nanoTime();
+                s = p.landmarks.nearest(Struct.valueOf(a[2]), a.length > 4 ? Integer.parseInt(a[3]) : 0, a.length > 4 ? Integer.parseInt(a[4]) : 0, 6);
+                System.out.println("DEV hito " + a[2] + (s == null ? " ninguno" : " en " + s.x + " " + s.g + " " + s.z + " frente " + s.front + " llegada " + s.arrival().toShortString()) + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "gen" -> { // hito gen [margen en bloques]
+                if (s == null) return;
+                int e = a.length > 2 ? Integer.parseInt(a[2]) : 24, k = s.type.ordinal();
+                LandmarkGen.NANOS.set(k, 0); LandmarkGen.CHUNKS.set(k, 0);
+                World.run(m, new String[]{"gen", "" + s.x, "" + s.z, "" + ((Math.max(s.type.hw, s.type.hd) + e) / 16 + 1)});
+                System.out.printf(Locale.ROOT, "DEV hito %s: %d chunks, %.2f ms cada uno%n", s.type, LandmarkGen.CHUNKS.get(k), LandmarkGen.NANOS.get(k) / 1e6 / Math.max(1, LandmarkGen.CHUNKS.get(k)));
+            }
+            case "ver" -> { // hito ver salida u alto v  u alto v [fov]: desde el primer punto hacia el segundo
+                if (s == null) return;
+                double[] c = at(a, 3), d = at(a, 6);
+                double x = d[0] - c[0], y = c[1] - d[1], z = d[2] - c[2];
+                World.shotAt(l, a[2], c[0], c[1], c[2], Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), a.length > 9 ? Double.parseDouble(a[9]) : 75, p);
+            }
+            case "cuenta" -> { // hito cuenta TIPO n: cuántas hay en n celdas a la redonda
+                Struct k = Struct.valueOf(a[2]); int n = Integer.parseInt(a[3]), c = 0; long t = System.nanoTime(); java.util.Set<Landmarks.Spot> q = new java.util.HashSet<>();
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(k, i, j); if (o != null) { c++; System.out.println("DEV   " + o.x + " " + o.g + " " + o.z); } }
+                System.out.println("DEV hito " + k + ": " + c + " en " + 4 * n * n + " celdas, " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            default -> System.out.println("DEV hito: ir, gen, ver, cuenta");
+        }
+    }
+
+    private static double[] at(String[] a, int k) { int[] q = s.world(Integer.parseInt(a[k]), Integer.parseInt(a[k + 2])); return new double[]{q[0] + .5, s.g + Double.parseDouble(a[k + 1]), q[1] + .5}; }
+}

@@ -111,7 +111,7 @@ public final class Events {
         BlockPos at = new BlockPos(x, y, z);
         if (!l.getBlockState(at).getCollisionShape(l, at).isEmpty() || !l.getFluidState(at).isEmpty() || l.getNearestPlayer(x, y, z, 22, false) != null) return false;
         Rand q = new Rand(l.random.nextLong());
-        String id = Mobs.pick(q.chance(.1) ? Mobs.Kind.SPECIAL : Mobs.Kind.WALKERS, q);
+        String id = Mobs.pick(c.mega ? Struct.METROPOLIS : Struct.TOWN, q.chance(.1) ? Mobs.Kind.SPECIAL : Mobs.Kind.WALKERS, q);
         EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id));
         Entity e = t.create(l);
         if (!(e instanceof Mob m)) return false;
@@ -132,7 +132,7 @@ public final class Events {
     /** Se suman al /locate de Minecraft, con sus mismos permisos y su misma respuesta. */
     @SubscribeEvent
     static void commands(RegisterCommandsEvent e) {
-        e.getDispatcher().register(Commands.literal("locate").requires(s -> s.hasPermission(2))
+        var root = Commands.literal("locate").requires(s -> s.hasPermission(2))
                 .then(Commands.literal(FallenCities.ID + ":towns").executes(c -> locate(c.getSource(), WorldPlan.Kind.TOWN)))
                 .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS)))
                 .then(Commands.literal(FallenCities.ID + ":farms").executes(c -> farms(c.getSource())))
@@ -140,7 +140,9 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":bunkers").executes(c -> search(c.getSource(), "_bunker", (p, at) -> { var b = p.bunkers.nearest(at.getX(), at.getZ(), 6); return b == null ? null : new Found(Component.translatable("fallencities.bunker"), b.arrival(), (int) b.front.getOpposite().toYRot()); })))
                 .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); })))
                 .then(Commands.literal(FallenCities.ID + ":dams").executes(c -> dams(c.getSource())))
-                .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource()))));
+                .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource())));
+        for (Struct t : Struct.values()) if (t.place != null) root.then(Commands.literal(FallenCities.ID + ":" + t.key).executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = p.landmarks.nearest(t, at.getX(), at.getZ(), 5); return q == null ? null : new Found(Component.translatable("fallencities." + t.key), q.arrival(), q.yaw()); })));
+        e.getDispatcher().register(root);
     }
 
     /** Lo encontrado: nombre, dónde aparece quien viaja y hacia dónde mira. */

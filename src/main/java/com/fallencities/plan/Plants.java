@@ -121,7 +121,7 @@ public final class Plants {
     /* ---------- elección del sitio ---------- */
 
     /** Sorteo de la celda, sin mirar el terreno. */
-    private boolean dice(int gx, int gz) { return new Rand(Rand.hash(w.seed ^ 0x4E55C, gx, gz)).chance(FCConfig.NUCLEAR.get()); }
+    private boolean dice(int gx, int gz) { return com.fallencities.Struct.NUCLEAR.on() && new Rand(Rand.hash(w.seed ^ 0x4E55C, gx, gz)).chance(FCConfig.NUCLEAR.get()); }
 
     /** El llano más tranquilo alrededor de la metrópolis de la celda, mejor si hay agua cerca. Solo mira el terreno. */
     private Plant spot(int gx, int gz) {

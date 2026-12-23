@@ -1,0 +1,61 @@
+package com.fallencities.gen;
+
+import com.fallencities.Struct;
+import com.fallencities.build.Vox;
+import com.fallencities.plan.Landmarks;
+import com.fallencities.plan.WorldPlan;
+import com.fallencities.util.Noise;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Reparte el dibujo de las estructuras de plan/Landmarks. Las de tierra reciben el recinto ya llano a la cota g. */
+public final class LandmarkGen {
+    /** Tiempo y chunks por tipo; los leen las pruebas de src/dev. */
+    public static final java.util.concurrent.atomic.AtomicLongArray NANOS = new java.util.concurrent.atomic.AtomicLongArray(Struct.values().length), CHUNKS = new java.util.concurrent.atomic.AtomicLongArray(Struct.values().length);
+
+    static void run(W w, WorldPlan p) {
+        for (Landmarks.Spot s : p.landmarks.touching(w.x0 + 8, w.z0 + 8, Landmarks.APRON + 26)) {
+            long t0 = System.nanoTime();
+            Struct old = w.struct;
+            w.struct = s.type;
+            Outskirts.Land l = new Outskirts.Land(w);
+            if (s.type.place == Struct.Place.LAND) level(w, l, s, p.t.sea);
+            boolean in = s.x0 < w.x0 + 16 && s.x0 + s.sizeX() > w.x0 && s.z0 < w.z0 + 16 && s.z0 + s.sizeZ() > w.z0;
+            if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | CityGen.NATURE);
+            switch (s.type) {
+                case AIRPORT -> AirportGen.run(w, s, l, p);
+                case MILITARY -> MilitaryGen.run(w, s, l, p);
+                case HARBOR -> HarborGen.run(w, s, l, p);
+                case LIBERTY -> LibertyGen.run(w, s, l, p);
+                case OIL_RIG -> OilRigGen.run(w, s, l, p);
+                case SURVIVOR_CAMP -> CampGen.run(w, s, l, p);
+                default -> { }
+            }
+            w.struct = old;
+            NANOS.addAndGet(s.type.ordinal(), System.nanoTime() - t0); CHUNKS.incrementAndGet(s.type.ordinal());
+        }
+    }
+
+    /** Recinto llano a la cota g y taludes tendidos alrededor, como en PlantGen. */
+    static void level(W w, Outskirts.Land l, Landmarks.Spot s, int sea) {
+        for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+            double e = s.dist(x, z);
+            if (e > Landmarks.APRON) continue;
+            double f = Math.max(0, e - 4), q = f * .3 + f * f * .017, wob = (Noise.n2(s.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
+            int t = l.top(x, z), y = f == 0 ? s.g : (int) Math.round(Math.max(s.g - q + wob, Math.min(s.g + q + wob, t)));
+            if (t < sea - 6 && y < sea) continue;
+            MastGen.level(w, l, x, z, y, e < 3, sea);
+        }
+    }
+
+    /** Copia un volumen con su capa de suelo en g, sin reescribir el aire que ya lo es. */
+    static void blit(W w, Vox v, int ox, int g, int oz) {
+        for (int x = Math.max(w.x0, ox); x < Math.min(w.x0 + 16, ox + v.sx); x++) for (int z = Math.max(w.z0, oz); z < Math.min(w.z0 + 16, oz + v.sz); z++) for (int y = 0; y < v.sy; y++) {
+            BlockState b = v.get(x - ox, y, z - oz);
+            if (b == null || b.isAir() && w.get(x, g - v.g + y, z).isAir()) continue;
+            w.set(x, g - v.g + y, z, b, v.tagAt(x - ox, y, z - oz));
+        }
+        for (Vox.Ent e : v.ents) w.entity(ox + e.x(), g - v.g + e.y(), oz + e.z(), e.tag());
+    }
+
+    private LandmarkGen() {}
+}
