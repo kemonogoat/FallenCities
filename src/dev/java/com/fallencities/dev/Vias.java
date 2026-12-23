@@ -43,6 +43,28 @@ final class Vias {
                 on = true;
                 NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> { if (e.isNewChunk() && e.getLevel() == l && e.getChunk() instanceof LevelChunk c) SEEN.put(c.getPos().toLong(), new int[]{tracks(c, null), l.getServer().getTickCount()}); });
             }
+            // red falsa n : a falta de otro mod que la trace, un viaducto recto de n bloques lejos de todo, con el chunk recién generado como si lo hubiera puesto él
+            case "falsa" -> {
+                int n = Integer.parseInt(a[2]), y = 120, x0 = 0, z = 0;
+                var p = com.fallencities.plan.WorldPlan.of(l);
+                all: for (int k = 0; k < 4000; k++) {
+                    x0 = -6000 + k % 25 * 480; z = -6000 + k / 25 * 300 + 8;
+                    for (int x = x0; x <= x0 + n; x += 100) if (!com.fallencities.plan.Convoy.apart(p, x, z)) continue all;
+                    break;
+                }
+                long t0 = System.nanoTime();
+                for (int cx = (x0 >> 4) - 2; cx <= (x0 + n >> 4) + 2; cx++) for (int j = -2; j <= 2; j++) { l.setChunkForced(cx, (z >> 4) + j, true); l.getChunk(cx, (z >> 4) + j); }
+                var top = com.fallencities.build.B.s("create:track[shape=xo]");
+                for (int x = x0; x <= x0 + n; x++) {
+                    for (int q = -2; q <= 2; q++) l.setBlock(new BlockPos(x, y - 1, z + q), com.fallencities.build.B.s(q == 2 || q == -2 ? "polished_andesite" : "gravel"), 2);
+                    if (x % 24 == 0) for (int h = y - 2; h > l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z + 1) - 1 || h > y - 4; h--) l.setBlock(new BlockPos(x, h, z), com.fallencities.build.B.s("stone_bricks"), 2);
+                    l.setBlock(new BlockPos(x, y, z), top, 3);
+                }
+                com.fallencities.DevHook.player(l, x0 + n / 2, y + 2, z + 40);
+                System.out.println("DEV via falsa de " + x0 + " a " + (x0 + n) + " en z " + z + " " + (System.nanoTime() - t0) / 1000000 + " ms");
+            }
+            // red varados p : probabilidad por chunk de que haya un tren abandonado sobre la vía ajena que se genere desde ahora
+            case "varados" -> com.fallencities.DevHook.stray(Double.parseDouble(a[2]));
             // red hecho : cruces, apartaderos y trenes puestos en la vía ajena, con los peores tiempos
             case "hecho" -> { com.fallencities.DevHook.lines(l); com.fallencities.DevHook.state(); }
             // red sigue f : exporta el plano de Infinite Railways hecho antes con «cmd railway export» y lleva al jugador al punto f (0 a 1) de la primera ruta trazada; sin rutas, a un extremo del primer tramo planeado
@@ -68,7 +90,7 @@ final class Vias {
                     com.fallencities.DevHook.player(l, x, 110, z);
                 } catch (java.io.IOException e) { System.out.println("DEV sin plano: " + e); }
             }
-            // red vista salida cruce|apartadero|tren k : mira el k-ésimo de los hechos, separados 60 bloques
+            // red vista salida cruce|apartadero|varado|tren k : mira el k-ésimo de los hechos, separados 60 bloques
             case "vista" -> {
                 List<double[]> q = new ArrayList<>();
                 if (a[3].equals("tren")) for (var t : Create.RAILWAYS.trains.values()) { var c = t.carriages.get(t.carriages.size() / 2).getLeadingPoint(); if (c.edge != null && t.graph != null && t.name.getString().startsWith("Línea")) { var v = c.getPosition(t.graph); q.add(new double[]{v.x, v.y, v.z}); System.out.println("DEV " + t.name.getString() + " vagones " + t.carriages.size() + " en " + v + " velocidad " + t.speed + " descarrilado " + t.derailed); } }

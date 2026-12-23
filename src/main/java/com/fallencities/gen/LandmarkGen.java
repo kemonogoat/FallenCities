@@ -13,7 +13,7 @@ public final class LandmarkGen {
     public static final java.util.concurrent.atomic.AtomicLongArray NANOS = new java.util.concurrent.atomic.AtomicLongArray(Struct.values().length), CHUNKS = new java.util.concurrent.atomic.AtomicLongArray(Struct.values().length);
 
     static void run(W w, WorldPlan p) {
-        for (Landmarks.Spot s : p.landmarks.touching(w.x0 + 8, w.z0 + 8, Landmarks.APRON + 26)) {
+        for (Landmarks.Spot s : p.landmarks.touching(w.x0 + 8, w.z0 + 8, Landmarks.APRON + 12)) {
             long t0 = System.nanoTime();
             Struct old = w.struct;
             w.struct = s.type;
@@ -37,13 +37,15 @@ public final class LandmarkGen {
 
     /** Recinto llano a la cota g y taludes tendidos alrededor, como en PlantGen. */
     static void level(W w, Outskirts.Land l, Landmarks.Spot s, int sea) {
+        if (s.dist(w.x0 + 8, w.z0 + 8) > s.apron() + 12) return;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             double e = s.dist(x, z);
-            if (e > Landmarks.APRON) continue;
-            double f = Math.max(0, e - 4), q = f * .3 + f * f * .017, wob = (Noise.n2(s.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
+            if (e > s.apron()) continue;
+            double f = Math.max(0, e - 4), q = s.fall(e), wob = (Noise.n2(s.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
             int t = l.top(x, z), y = f == 0 ? s.g : (int) Math.round(Math.max(s.g - q + wob, Math.min(s.g + q + wob, t)));
             if (t < sea - 6 && y < sea) continue;
             MastGen.level(w, l, x, z, y, e < 3, sea);
+            if (y >= sea && w.get(x, y, z).is(net.minecraft.world.level.block.Blocks.DIRT) && w.get(x, y + 1, z).isAir()) w.set(x, y, z, "grass_block"); // relleno sobre agua
         }
     }
 

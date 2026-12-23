@@ -146,6 +146,19 @@ final class Tube {
                     see(l, p, a[2] + k + "_b.png", m, q[1] + 6, -q[2] * 2, m.y + 4, q[1] - 20, q[2] * 2, m.y + 2.5, 85);
                 }
             }
+            case "libre" -> { // metro libre [n] : genera 240 bloques de n tramos y cuenta lo que estorba en el hueco de los trenes
+                int n = a.length > 2 ? Integer.parseInt(a[2]) : 2;
+                for (Metro m : legs()) {
+                    if (n == 0) break;
+                    int from = -1;
+                    for (Metro.Station t : m.stations) if (!t.works() && !m.intact(t.u())) { from = t.u() - 120; break; }
+                    if (from < 0 && m.stations.stream().noneMatch(t -> !t.works())) continue;
+                    if (from < 0) from = m.u0;
+                    n--;
+                    for (int u = Math.max(m.u0, from) >> 4; u <= Math.min(m.u1, from + 240) >> 4; u++) for (int o = m.line - 6 >> 4; o <= m.line + 6 >> 4; o++) l.getChunk(m.alongX ? u : o, m.alongX ? o : u);
+                    System.out.println("DEV libre tramo " + legs().indexOf(m) + " " + from + ": " + com.fallencities.gen.MetroProbe.gap(l, m, from, from + 240));
+                }
+            }
             case "resumen" -> { // metro resumen : vagones del tren de cada estación y largo de los tramos de vía unida
                 for (Metro m : legs()) for (Metro.Station t : m.stations) { var q = com.fallencities.gen.MetroGen.parts(m, t); System.out.println("DEV tren " + t.name() + (t.works() ? " EN SERVICIO " : " ") + q.size() + " vagones " + com.fallencities.Models.length(q) + " bloques " + q.stream().map(k -> k.car().name().replaceAll("_.*", "")).toList()); }
                 List<Integer> r = new ArrayList<>(); for (Metro m : legs()) r.addAll(com.fallencities.gen.MetroProbe.runs(m)); Collections.sort(r); System.out.println("DEV tramos de via unida " + r);
