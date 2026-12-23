@@ -6,10 +6,13 @@ import com.fallencities.build.B;
 import com.fallencities.build.Depot;
 import com.fallencities.plan.Terminal;
 import com.fallencities.plan.Rail;
+import com.fallencities.plan.Road;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import com.simibubi.create.content.trains.track.BezierConnection;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,7 +21,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Vía de superficie: balasto, viaductos, vías y trenes de la estación de {@link Rail}. */
-final class RailGen {
+public final class RailGen {
     /** Balasto de una columna de la plataforma. d = distancia al eje, en décimas. y = bloque de suelo; half = medio bloque más. */
     static void bed(W w, Rail r, int x, int y, int z, boolean half, int aux, int f, BlockState nat) {
         double d = (aux & 255) / 10.0, k = Rand.at(r.seed ^ 0x61, x, z), n = Noise.fbm(r.seed ^ 0x62, x * .09, z * .09);
@@ -140,6 +143,7 @@ final class RailGen {
         trains(w, r, out);
         crossings(w, r);
         if (r.whole < r.cells || !Rail.LIVE) wreck(w, r, out);
+        for (Dead d : dead(r)) TrainGen.train(w, d.parts, h.dx() != 0, h.x(d.f, d.q), d.y, h.z(d.f, d.q), h.dx() + h.dz(), d.seed, 1.1, "metro", false, d.off);
     }
 
     /** Pasado el tramo bueno faltan vías: primero alguna y al final casi todas. Los 3 primeros bloques nunca están, para cortar la red. */
@@ -159,25 +163,61 @@ final class RailGen {
             Rand own = q.fork(k + 1);
             if (!main && n++ == skip) continue;
             int f = Depot.STOP + 1 + (main ? 0 : own.i(0, 4));
-            TrainGen.train(w, Models.train(own, main ? 62 : own.i(24, 36), main), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
+            TrainGen.train(w, main ? r.train() : Models.train(own, own.i(24, 36), false), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
         }
     }
 
     /** Señales en los pasos a nivel. */
     private static void crossings(W w, Rail r) {
-        // la calzada ya la dibuja bed(); aquí van los postes, a los lados de la vía y del camino
+        // la calzada ya la dibuja bed(); aquí van los postes, a los lados de la vía y antes de la calzada, sin pisarla
         for (int f = Terminal.START; f < Terminal.START + r.cells * Terminal.CELL; f++) {
             double[] p = r.at(f);
             int x = (int) Math.round(p[0]), z = (int) Math.round(p[2]);
             if (!r.crossed(f) || r.crossed(f - 1)) continue;
             for (int s = -1; s <= 1; s += 2) {
-                int a = x - 4 * s * r.h.dz() - 2 * r.h.dx(), b = z + 4 * s * r.h.dx() - 2 * r.h.dz(), y = (int) p[1];
+                int e = Road.HW + 1, a = x - 4 * s * r.h.dz() - e * r.h.dx(), b = z + 4 * s * r.h.dx() - e * r.h.dz(), y = (int) p[1];
                 if (!w.in(a, b)) continue;
                 w.set(a, y - 1, b, "stone_bricks");
                 for (int q = 0; q < 4; q++) w.set(a, y + q, b, q == 3 ? B.s("redstone_lamp") : q % 2 == 0 ? B.s("red_concrete") : B.s("white_concrete"));
             }
         }
     }
+
+    /** Tren abandonado en la vía principal: primer bogie en f, sobre la vía q a la altura y. off = lo que se salieron los últimos vagones. */
+    record Dead(int f, int q, int y, List<Models.Part> parts, int off, long seed) {}
+
+    /**
+     * Trenes parados en la línea, también sobre los viaductos: en tramos rectos y llanos, a partir del segundo, así que la playa de
+     * vías y la parada del tren que funciona quedan libres. Tampoco en pasos a nivel ni en el último tramo, donde se une la red de
+     * otro mod. Al menos uno por línea si cabe. La vía sigue entera debajo.
+     */
+    static List<Dead> dead(Rail r) {
+        List<Dead> o = new ArrayList<>();
+        if (!FCConfig.TRAINS.get() || !com.fallencities.Struct.LOST_TRAIN.on()) return o;
+        int[] path = r.h.path();
+        Dead spare = null;
+        for (int i = 1; i < r.whole - 1; i++) {
+            int n = i;
+            while (n < r.whole - 1 && n - i < 4 && path[n] == path[n + 1] && r.y[n] == r.y[n + 1]) n++;
+            if (n == i) continue;
+            Rand own = new Rand(Rand.hash(r.seed ^ 0x7E3, i, 1));
+            boolean want = own.chance(.6);
+            int lo = Terminal.START + i * Terminal.CELL + 4, hi = Terminal.START + n * Terminal.CELL - 4;
+            for (int f = lo; f <= hi; f++) if (r.crossed(f)) { if (f - lo > hi - f) hi = f - Road.HW - 5; else lo = f + Road.HW + 5; } // el lado más largo del paso a nivel
+            List<Models.Part> l = Models.train(own, Math.min(hi - lo, own.i(30, 100)), false);
+            if (!l.isEmpty()) {
+                int f = lo + 3 + own.i(0, Math.max(0, hi - lo - 6 - Models.length(l)));
+                Dead d = new Dead(f, path[i], r.y[i], l, own.chance(.35) ? own.pick(-1, 1) : 0, own.next());
+                if (want) o.add(d); else if (spare == null) spare = d;
+            }
+            i = n - 1; // el siguiente empieza donde acaba este
+        }
+        if (o.isEmpty() && spare != null) o.add(spare);
+        return o;
+    }
+
+    /** Lo que toca en este chunk de un tren abandonado en plena vía ajena. No toca la vía ni nada de lo que haya. */
+    public static void stranded(net.minecraft.server.level.ServerLevel l, net.minecraft.world.level.chunk.LevelChunk ch, List<Models.Part> parts, boolean alongX, int x, int y, int z, long seed) { TrainGen.train(new W(l, ch), parts, alongX, x, y, z, 1, seed, 1.1, "metro", true, 0); }
 
     /** Un convoy que se quedó en el campo, donde empieza a faltar la vía. */
     private static void wreck(W w, Rail r, Direction out) {

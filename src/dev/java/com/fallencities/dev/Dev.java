@@ -76,6 +76,43 @@ public class Dev {
                 }
                 javax.imageio.ImageIO.write(img, "png", new File(a[1]));
             }
+            // enganche salida : dos vagones de cada modelo unidos, por fuera y sin techo; antes comprueba miles de formaciones
+            case "enganche" -> {
+                var bad = new java.util.TreeMap<String, Integer>(); int most = 0, len = 0;
+                for (int k = 0; k < 4000; k++) for (int wk = 0; wk < 2; wk++) {
+                    var l = com.fallencities.Models.train(new com.fallencities.util.Rand(k * 91L + wk), 124, wk > 0);
+                    if (l.isEmpty()) { bad.merge("vacia", 1, Integer::sum); continue; }
+                    most = Math.max(most, l.size()); len = Math.max(len, com.fallencities.Models.length(l));
+                    for (int i = 0; i < l.size(); i++) {
+                        var p = l.get(i); var v = p.car().vox(true); int f = 0, b = 0;
+                        for (int x = 0; x < v.sx; x++) for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) if (v.get(x, y, z) != null && com.simibubi.create.AllBlocks.TRAIN_CONTROLS.has(v.get(x, y, z))) {
+                            var d = v.get(x, y, z).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING); int in = d.getStepX();
+                            if (in > 0) f++; else b++;
+                            if (in == 0 || !com.fallencities.Models.head(v.get(x + in, y + 1, z)) || v.empty(x, y - 1, z)) bad.merge("mando mal puesto " + p.car().name(), 1, Integer::sum);
+                        }
+                        if (i == 0 != f > 0) bad.merge("mando delante " + f + " en " + i + " " + p.car().name(), 1, Integer::sum);
+                        if (i == l.size() - 1 != b > 0) bad.merge("mando detras " + b + " en " + i + "/" + l.size() + " " + p.car().name(), 1, Integer::sum);
+                        if (i > 0 && l.get(i - 1).at() + l.get(i - 1).car().len() != p.at()) bad.merge("hueco", 1, Integer::sum);
+                        for (int q : new int[]{p.car().first(), p.car().last()}) if (!com.fallencities.Models.bogey(v.get(q, p.car().low(), v.sz / 2))) bad.merge("bogie " + p.car().name(), 1, Integer::sum);
+                    }
+                }
+                System.out.println("DEV formaciones 8000, hasta " + most + " vagones y " + len + " bloques, fallos " + bad);
+                var all = java.util.List.copyOf(com.fallencities.Models.cars().values()); int w = 760, h = 330;
+                var img = new java.awt.image.BufferedImage(w * 2, h * Math.max(1, all.size()), java.awt.image.BufferedImage.TYPE_INT_RGB); var q = img.createGraphics();
+                for (int k = 0; k < all.size(); k++) for (int e = 0; e < 2; e++) {
+                    var c = all.get(k); Vox one = com.fallencities.Models.link(c.front() || !c.back() ? c : c.flip(), false, true).vox(true), two = com.fallencities.Models.link(c.back() || !c.front() ? c : c.flip(), true, false).vox(true); File f = new File(a[1] + ".tmp.png");
+                    int cut = e == 0 ? 99 : c.low() + 3;
+                    Shot.Grid g = new Shot.Grid() {
+                        Vox of(int x) { return x < one.sx ? one : two; }
+                        public BlockState at(int x, int y, int z) { return y >= cut ? null : of(x).get(x < one.sx ? x : x - one.sx, y, z); }
+                        public Tex.Box[] boxes(BlockState b, int x, int y, int z) { var t = of(x).tagAt(x < one.sx ? x : x - one.sx, y, z); BlockState m = t == null || !t.contains("Material") && !t.contains("material_data") ? b : World.camo(t, b); return m == b ? Tex.boxes(b) : Tex.boxes(b, m); }
+                    };
+                    int n = one.sx + two.sx;
+                    Shot.render(g, new int[]{0, 0, 0}, new int[]{n, one.sy, one.sz}, e == 0 ? new double[]{one.sx + 7, 6, -9} : new double[]{one.sx - 5, 11, -5}, e == 0 ? 35 : -25, e == 0 ? 15 : 50, 78, w, h, f);
+                    q.drawImage(javax.imageio.ImageIO.read(f), e * w, k * h, null); q.setColor(java.awt.Color.RED); q.drawString(c.name(), e * w + 6, k * h + 14); f.delete();
+                }
+                javax.imageio.ImageIO.write(img, "png", new File(a[1]));
+            }
             // cat salida columnas yaw pitch tipo[/ancho/fondo/plantas] ... : lámina con varios edificios
             case "cat" -> {
                 int cols = n(a[2]), N = a.length - 5, w = 380, h = 340;
