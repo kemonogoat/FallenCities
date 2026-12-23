@@ -45,6 +45,7 @@ public final class LandmarkGen {
             int t = l.top(x, z), y = f == 0 ? s.g : (int) Math.round(Math.max(s.g - q + wob, Math.min(s.g + q + wob, t)));
             if (t < sea - 6 && y < sea) continue;
             MastGen.level(w, l, x, z, y, e < 3, sea);
+            if (y >= sea && w.get(x, y, z).is(net.minecraft.world.level.block.Blocks.DIRT) && w.get(x, y + 1, z).isAir()) w.set(x, y, z, "grass_block"); // relleno sobre agua
         }
     }
 

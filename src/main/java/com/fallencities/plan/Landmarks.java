@@ -98,7 +98,7 @@ public final class Landmarks {
         return true;
     }
 
-    private static int apronOf(Struct s) { return s.hw > 100 ? 72 : s.hw > 60 ? 48 : 32; }
+    private static int apronOf(Struct s) { return s.hw > 100 ? 72 : s.hw > 60 ? 60 : 32; }
 
     private static double fallOf(Struct s, double e) { double f = Math.max(0, e - 4); return s.hw > 60 ? f * .25 + f * f * .0065 : f * .3 + f * f * .017; }
 
@@ -171,7 +171,7 @@ public final class Landmarks {
     }
 
     /** Desnivel que se admite dentro del recinto. */
-    private static int drop(Struct s) { return s.hw > 100 ? 46 : s.hw > 60 ? 32 : 12 + Math.max(s.hw, s.hd) / 8; }
+    private static int drop(Struct s) { return s.hw > 100 ? 46 : s.hw > 60 ? 38 : 12 + Math.max(s.hw, s.hd) / 8; }
 
     /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto, y que los taludes de alrededor lleguen al terreno sin cortarse. */
     private double[] land(Struct s, int x, int z, Direction f) {
