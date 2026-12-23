@@ -47,7 +47,6 @@ public final class Wrecks {
         if (kind == 1 || kind == 2) { v.set(0, 3, 3, "redstone_lamp"); v.set(2, 3, 3, kind == 1 ? "lapis_block" : "redstone_block"); }
         if (kind == 3) v.set(1, 3, 3, "yellow_wool");
         if (r.chance(.45)) new Rooms(v, r).loot(1, 1, 4, kind == 1 ? "police" : kind == 2 ? "medicine" : "vehicle", Direction.SOUTH);
-        if (r.chance(.3)) v.set(r.i(3), 3, 1, r.pick("moss_carpet", "vine[south=true]", "air"));
         return v;
     }
 

@@ -130,6 +130,38 @@ final class World {
                 System.out.println("DEV estructuras " + st);
                 System.out.println("DEV " + n + " chunks en " + d + " ms = " + d / n + " ms/chunk; memoria " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576 + " MB");
             }
+            case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
+            case "olvida" -> C.clear();
+            case "codo", "cuesta" -> { // codo|cuesta salida k : k-ésimo codo en curva de la ciudad, o k-ésima calle con más desnivel
+                java.util.function.Function<String, byte[][]> f = o -> { try { var q = City.class.getDeclaredField(o); q.setAccessible(true); return (byte[][]) q.get(city); } catch (Exception e) { throw new RuntimeException(e); } };
+                byte[][] b = f.apply("bend"), v = f.apply("v"), h = f.apply("h");
+                List<int[]> at = new ArrayList<>(); int turns = 0;
+                for (int i = 0; i < b.length; i++) for (int j = 0; j < b[0].length; j++) {
+                    int x = city.centerX(i), z = city.centerZ(j), y = city.nodeY(i, j);
+                    if (b[i][j] != 0) { turns++; if (a[0].equals("codo")) at.add(new int[]{0, x, z, y, 0}); }
+                    if (a[0].equals("codo")) continue;
+                    if (j < v[i].length && v[i][j] == City.ROAD) at.add(new int[]{Math.abs(city.nodeY(i, j + 1) - y), x, (z + city.centerZ(j + 1)) / 2, (y + city.nodeY(i, j + 1)) / 2, 0});
+                    if (i < h.length && h[i][j] == City.ROAD) at.add(new int[]{Math.abs(city.nodeY(i + 1, j) - y), (x + city.centerX(i + 1)) / 2, z, (y + city.nodeY(i + 1, j)) / 2, 1});
+                }
+                at.sort(Comparator.comparingInt(o -> -o[0]));
+                int[] o = at.get(Integer.parseInt(a[2]) % at.size());
+                System.out.println("DEV " + a[0] + " " + Arrays.toString(o) + " codos " + turns);
+                run(s, new String[]{"gen", "" + o[1], "" + o[2], "3"});
+                if (a[0].equals("codo")) shotAt(l, a[1], o[1] - 15.5, o[3] + 26, o[2] - 15.5, -45, 48, 70, p);
+                else if (o[4] == 0) shotAt(l, a[1], o[1] - 2.5, o[3] + 7, o[2] - 26, 0, 14, 75, p); else shotAt(l, a[1], o[1] - 26, o[3] + 7, o[2] + 2.5, -90, 14, 75, p);
+            }
+            case "curva" -> { // curva salida k : k-ésima curva más cerrada de las carreteras de la ciudad, y radio mínimo de todas
+                List<double[]> at = new ArrayList<>();
+                for (Road r : p.roadsNear(city.cx, city.cz, 64)) for (int i = 24; i < r.n - 24; i += 12) {
+                    double q = Math.atan2(r.z[i] - r.z[i - 6], r.x[i] - r.x[i - 6]), e = Math.atan2(r.z[i + 6] - r.z[i], r.x[i + 6] - r.x[i]), g = Math.abs(Math.IEEEremainder(e - q, 2 * Math.PI));
+                    at.add(new double[]{g < 1e-4 ? 9999 : 6 / g, r.x[i], r.z[i], r.h2[i] / 2.0, r.quality[i]});
+                }
+                at.sort(Comparator.comparingDouble(o -> o[0]));
+                double[] o = at.get(Integer.parseInt(a[2]));
+                System.out.println("DEV curva radio " + at.get(0)[0] + " esta " + Arrays.toString(o));
+                run(s, new String[]{"gen", "" + (int) o[1], "" + (int) o[2], "4"});
+                shotAt(l, a[1], o[1] - 22, o[3] + 34, o[2] - 22, -45, 48, 75, p);
+            }
             case "shot" -> { // shot salida x y z yaw pitch fov  (y con ~ = sobre el suelo)
                 int x = co(a[2], city.cx), z = co(a[4], city.cz);
                 double y = a[3].startsWith("~") ? Double.parseDouble(a[3].substring(1)) + (city != null && city.near(x, z, 0) ? city.surf(x, z) : p.t.at(x, z)) : Double.parseDouble(a[3]);

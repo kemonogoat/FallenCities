@@ -109,6 +109,7 @@ public final class CityGen {
                 lt[k] = (float) Math.min(c.h2[k] / 2 + 8, plan.t.at(X, Z) + (city == null ? 0 : city.shift(X, Z)));
             }
         }
+        flatten(hi, lo);
         float s = .8f, d = 1.13f;
         for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
             int k = z * N + x;
@@ -130,7 +131,7 @@ public final class CityGen {
             }
             if (c.kind[k] != Cols.NONE) continue;
             int t = top[(z - z0) * 16 + x - x0];
-            double wob = Rand.at(seed ^ 5, x, z) * .9;
+            double wob = Noise.n2(seed ^ 5, x / 5.0, z / 5.0) * .9; // ondulación suave, sin dientes
             int l = (int) Math.ceil(Math.max(lo[k], lt[k]) - wob), h = Math.max(l, (int) Math.floor(hi[k] + wob));
             if (t > h) { BlockState skin = w.get(x, t, z), under = w.get(x, t - 1, z); clear(x, z, h + 1, t); w.set(x, h, z, h - 1 > plan.t.sea - 2 ? soil(skin) : skin); if (t - h < 6) w.set(x, h - 1, z, under); top[(z - z0) * 16 + x - x0] = h; }
             else if (t < l) {
@@ -139,6 +140,23 @@ public final class CityGen {
                 for (int y = t; y < l; y++) w.set(x, y, z, l - y > 3 ? B.s("stone") : B.s("dirt"));
                 w.set(x, l, z, l < plan.t.sea ? B.s("gravel") : soil(skin));
                 top[(z - z0) * 16 + x - x0] = l;
+            }
+        }
+    }
+
+    /** Junto a calles, carreteras y parcelas el terreno sigue llano un par de bloques antes de empezar el talud. */
+    private static void flatten(float[] hi, float[] lo) {
+        int N = Cols.N;
+        for (int pass = 0; pass < 2; pass++) {
+            float[] h = hi.clone(), l = lo.clone();
+            for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
+                int k = z * N + x;
+                if (h[k] < 999) continue;
+                for (int q = 0; q < 4; q++) {
+                    int a = x + (q == 0 ? 1 : q == 1 ? -1 : 0), b = z + (q == 2 ? 1 : q == 3 ? -1 : 0), o = b * N + a;
+                    if (a < 0 || b < 0 || a >= N || b >= N || h[o] == 999) continue;
+                    hi[k] = Math.min(hi[k], h[o]); lo[k] = Math.max(lo[k], l[o]);
+                }
             }
         }
     }
@@ -185,7 +203,8 @@ public final class CityGen {
 
     static final String[] ASPHALT = {"gray_concrete*14,gray_concrete_powder*4,cyan_terracotta", "gray_concrete*7,gray_concrete_powder*5,cyan_terracotta*2,cobbled_deepslate*2,tuff,gravel",
             "gravel*4,coarse_dirt*2,gray_concrete_powder,cobbled_deepslate,tuff,cobblestone", "dirt_path*6,coarse_dirt*3,gravel*2,rooted_dirt"};
-    static final String PAVE = "smooth_stone*14,andesite*2,stone*2,cobblestone", PAVE_SLAB = "smooth_stone_slab*14,andesite_slab*2,stone_slab*2,cobblestone_slab";
+    static final String PAVE = "smooth_stone*14,andesite*2,stone*2,cobblestone", PAVE_SLAB = "smooth_stone_slab*14,andesite_slab*2,stone_slab*2,cobblestone_slab",
+            OLD_SLAB = "smooth_stone_slab*8,andesite_slab*3,cobblestone_slab*3,mossy_cobblestone_slab*4,mossy_stone_brick_slab*2";
 
     private void column(int x, int z) {
         int k = i(x, z), kind = c.kind[k];
@@ -208,15 +227,17 @@ public final class CityGen {
                 level(x, z, y);
                 boolean bed = Math.floorMod(x, 13) < 4 && Math.floorMod(z, 13) < 4, gone = wear > .66;
                 w.set(x, y, z, bed || gone && fine < .6 ? ground(x, y, z, B.s("grass_block"), true) : B.mix("smooth_stone*9,polished_andesite*4,andesite*2,stone").at(seed, x, y, z));
-                if (bed || gone) weeds(x, y + 1, z, bed ? 1.4 : .8);
+                if (rises(k, y)) w.set(x, y + 1, z, "andesite_slab"); // escalón suave hasta la terraza de al lado
+                else if (bed || gone) weeds(x, y + 1, z, bed ? 1.4 : .8);
             }
             case Cols.WALK -> {
                 level(x, z, y);
-                boolean gone = wear > .74;
-                if (half) w.set(x, y, z, "stone");
-                else w.set(x, y, z, "smooth_stone");
-                if (gone) { w.set(x, y, z, ground(x, y, z, B.s(fine < .6 ? "grass_block" : "rooted_dirt"), true)); if (half) w.set(x, y + 1, z, fine < .5 ? "cobblestone_slab" : "andesite_slab"); else weeds(x, y + 1, z, .7); }
-                else w.set(x, y + 1, z, half ? B.mix(PAVE).at(seed, x, y, z) : B.mix(PAVE_SLAB).at(seed, x, y, z));
+                // la hierba asoma en baldosas sueltas; el resto de la acera sigue llano
+                boolean gone = wear > .7 && fine < .22, old = wear > .62, curb = curb(k);
+                w.set(x, y, z, half ? "stone" : "smooth_stone");
+                if (half) w.set(x, y + 1, z, curb ? B.s("polished_andesite") : B.mix(PAVE).at(seed, x, y, z));
+                else if (gone && !curb) { w.set(x, y, z, ground(x, y, z, B.s("grass_block"), true)); weeds(x, y + 1, z, 1.6); }
+                else w.set(x, y + 1, z, curb ? B.s("polished_andesite_slab") : B.mix(old ? OLD_SLAB : PAVE_SLAB).at(seed, x, y, z));
             }
             case Cols.LANE, Cols.MEDIAN -> { level(x, z, y); lane(x, z, y, half, kind == Cols.MEDIAN, off, hw, c.along[k], wear, fine, aux < 0); }
             case Cols.ROAD -> { level(x, z, y); road(x, z, y, half, off, aux >> 20, c.along[k], wear, fine); }
@@ -225,6 +246,14 @@ public final class CityGen {
             default -> {}
         }
     }
+
+    private static final int[] AROUND = {1, -1, Cols.N, -Cols.N, Cols.N + 1, Cols.N - 1, 1 - Cols.N, -1 - Cols.N};
+
+    /** Fila de la acera que toca la calzada: el bordillo sigue las curvas sin cortes. */
+    private boolean curb(int k) { for (int o : AROUND) if (c.kind[k + o] == Cols.LANE) return true; return false; }
+
+    /** ¿Hay al lado otra terraza un bloque más alta? */
+    private boolean rises(int k, int y) { for (int q = 0; q < 4; q++) { int o = k + AROUND[q]; if (c.kind[o] == Cols.PLAZA && c.h2[o] == 2 * y + 2) return true; } return false; }
 
     /** Centro de una metrópolis: entre los edificios hay pavimento, no campo. */
     private boolean urban(int x, int z) { return city != null && city.mega && city.dist(x, z) < .62 + (Noise.fbm(seed ^ 0x5A, x * .04, z * .04) - .5) * .16; }
@@ -266,9 +295,9 @@ public final class CityGen {
         }
         if (q < 2 && !cross && fine > .18) {
             int o = Math.abs(off);
-            if (e == 1 || e == 2) { if ((off & 1) != 0) s = B.s("white_concrete"); } // paso de cebra
+            if (e == 2 || e == 3) { if ((off & 1) != 0) s = B.s("white_concrete"); } // paso de cebra
             else if (hw == 5 && o == 0 && e % 7 < 3) s = B.s("yellow_terracotta");
-            else if (hw == 8 && o == 3 && e % 7 < 3) s = B.s("white_concrete_powder");
+            else if (hw == 8 && o == 3 && e % 7 < 3) s = B.s("white_concrete");
         }
         if (q == 2 && fine < .45 && theme != Theme.DRY) s = B.s(fine < .2 ? "grass_block" : "moss_block");
         w.set(x, y, z, s);
@@ -283,25 +312,37 @@ public final class CityGen {
     private void road(int x, int z, int y, boolean half, int off, int q, int along, double wear, double fine) {
         int o = Math.abs(off);
         if (q == 4) { // el camino se pierde
-            w.set(x, y, z, o <= 2 && fine < .5 ? B.s("coarse_dirt") : soil(w.get(x, y - 1, z)));
-            if (o > 1) weeds(x, y + 1, z, .5);
+            w.set(x, y, z, o <= 2 && fine < .5 ? B.s("packed_mud") : soil(w.get(x, y - 1, z)));
+            if (half && o < 5) w.set(x, y + 1, z, fine < .6 ? "mud_brick_slab" : "mossy_cobblestone_slab");
+            else if (o > 1) weeds(x, y + 1, z, .5);
             return;
         }
         if (q >= 2) {
-            if (o == 5 || o == 4 && fine < .5) { w.set(x, y, z, soil(w.get(x, y - 1, z))); weeds(x, y + 1, z, .5); return; }
-            w.set(x, y, z, B.mix(ASPHALT[q]).at(seed, x, y, z));
-            if (q == 3 && sandy && fine < .4) w.set(x, y, z, "sand");
+            if (o == 5) { w.set(x, y, z, soil(w.get(x, y - 1, z))); weeds(x, y + 1, z, .5); return; }
+            w.set(x, y, z, B.mix(DIRT[q - 2]).at(seed, x, y, z));
+            if (half) w.set(x, y + 1, z, q == 3 ? "mud_brick_slab" : fine < .5 ? "cobblestone_slab" : "cobbled_deepslate_slab");
+            else if (q == 3 && sandy && fine < .4) w.set(x, y, z, "sand");
+            else if (o == 4 && fine < .3) weeds(x, y + 1, z, .8);
             return;
         }
-        if (o == 5) { w.set(x, y, z, fine < .5 ? B.s("gravel") : soil(w.get(x, y - 1, z))); if (fine > .6) weeds(x, y + 1, z, .6); return; }
+        if (o == 5) { // arcén
+            w.set(x, y, z, fine < .72 ? "gravel" : fine < .86 ? "coarse_dirt" : "andesite");
+            if (half) w.set(x, y + 1, z, "cobblestone_slab");
+            else if (fine > .72 && fine < .86) weeds(x, y + 1, z, 1.5);
+            return;
+        }
         BlockState s = B.mix(ASPHALT[q]).at(seed, x, y, z);
         boolean broken = q == 1 && wear > .56;
         if (broken && fine < .5) s = sandy ? B.s("sand") : B.s(fine < .25 ? "grass_block" : "coarse_dirt");
         else if (o == 0 && along % 9 < 5 && fine > .2) s = B.s("yellow_terracotta");
+        else if (o == 4 && fine > (q == 0 ? .14 : .5)) s = B.s("white_concrete"); // línea del borde, gastada
         w.set(x, y, z, s);
         if (half) w.set(x, y + 1, z, B.mix(HALF).at(seed, x, y, z));
         else if (broken && fine < .25) weeds(x, y + 1, z, 1);
     }
+
+    /** Firme de tierra; sin tierra vegetal en el centro, para que no crezcan árboles en mitad del camino. */
+    private static final String[] DIRT = {"gravel*5,packed_mud*2,gray_concrete_powder,cobbled_deepslate*2,tuff*2,cobblestone", "dirt_path*6,packed_mud*3,gravel*3"};
 
     private void bridge(int x, int z, int y, boolean half, int off, int hw, int aux, int along, double wear, double fine) {
         int o = Math.abs(off), u = along < 0 ? 0 : (aux >> 20) >= 0 && hw == 5 && c.ref[i(x, z)] instanceof Road ? along : along >> 1, t = top[(z - z0) * 16 + x - x0];
@@ -315,7 +356,7 @@ public final class CityGen {
         if (gap || lost) return;
         w.set(x, y, z, o == hw ? B.s("polished_andesite") : B.mix(ASPHALT[wear > .55 ? 1 : 0]).at(seed ^ 1, x, y, z).is(Blocks.GRAVEL) ? B.s("cobbled_deepslate") : solidMix(x, y, z));
         if (o == 0 && u % 9 < 5) w.set(x, y, z, "yellow_terracotta");
-        if (half) w.set(x, y + 1, z, o == hw ? "andesite_slab" : "cobbled_deepslate_slab");
+        if (half) w.set(x, y + 1, z, o == hw ? "polished_andesite" : "cobbled_deepslate_slab"); // el pretil se apoya en bloque entero
         if (o == hw && fine > .15 && !merged(x, z)) w.set(x, y + (half ? 2 : 1), z, u % 6 == 0 ? "stone_brick_wall" : "stone_brick_slab");
     }
 
@@ -390,13 +431,13 @@ public final class CityGen {
         }
     }
 
-    /** Pega sin pisar nada construido. */
+    /** Pega sin pisar nada construido, salvo el pie: el tronco o la basa sustituyen a la losa y llegan al suelo macizo. */
     private void soft(Vox v, int ox, int oy, int oz) {
         for (int x = Math.max(x0, ox); x < Math.min(x0 + 16, ox + v.sx); x++) for (int z = Math.max(z0, oz); z < Math.min(z0 + 16, oz + v.sz); z++) for (int y = 0; y < v.sy; y++) {
             BlockState s = v.get(x - ox, y, z - oz);
             if (s == null || s.isAir()) continue;
             BlockState b = w.get(x, oy + y, z);
-            if (y == 0 || b.isAir() || b.canBeReplaced()) w.set(x, oy + y, z, s);
+            if (y <= 1 || b.isAir() || b.canBeReplaced()) w.set(x, oy + y, z, s);
         }
     }
 
@@ -444,7 +485,7 @@ public final class CityGen {
             if (torn && Rand.at(seed, x, z) < .5) { if (Rand.at(seed, z, x) < .5) w.set(x, y, z, "createdeco:industrial_iron_bars|iron_bars"); continue; }
             w.set(x, y, z, a == Viaduct.W ? con : a == 0 && u % 8 < 4 ? B.s("yellow_terracotta") : solidMix(x, y, z));
             for (int k = y + 1; k < y + 5; k++) if (k > g + 1) w.set(x, k, z, B.AIR);
-            if (half) w.set(x, y + 1, z, a == Viaduct.W ? "andesite_slab" : "cobbled_deepslate_slab");
+            if (half) w.set(x, y + 1, z, a == Viaduct.W ? "polished_andesite" : "cobbled_deepslate_slab");
             if (a == Viaduct.W && y - g > 1) w.set(x, y + (half ? 2 : 1), z, "stone_brick_wall");
             if (a == 2 && Rand.at(seed ^ 9, x, z) < .02) w.set(x, y + 1, z, half ? "cobblestone" : "cobblestone_slab");
             else if (a < Viaduct.W && theme.green > .3 && !half && Noise.fbm(seed ^ 0x99, x * .1, z * .1) > .62) { w.set(x, y, z, "moss_block"); weeds(x, y + 1, z, 1.2); }

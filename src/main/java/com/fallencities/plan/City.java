@@ -37,6 +37,8 @@ public final class City {
     private final short[] colX, colZ;
     final int[][] node;
     final byte[][] v, h;
+    /** Cruces con solo dos brazos en ángulo: ahí la calle gira en curva. 0 = no; si no, 4 + (1 brazo hacia +x) + (2 brazo hacia +z). */
+    private final byte[][] bend;
     final double indAngle;
     public final List<Lot> lots = new ArrayList<>();
     private final Region[][] blk;
@@ -85,6 +87,7 @@ public final class City {
         blend = blending();
         big(r.fork(8));
         streets();
+        bend = bends();
         build(r.fork(5));
         transit(r.fork(6));
         furnish(r.fork(7));
@@ -283,9 +286,7 @@ public final class City {
     /** Altura (en medios bloques) del eje de una calle. */
     private int streetH2(boolean vert, int i, int j, int at) {
         int a = vert ? zs[j] + zw[j] : xs[i] + xw[i], b = vert ? zs[j + 1] - 1 : xs[i + 1] - 1;
-        double f = b <= a ? 0 : Math.max(0, Math.min(1, (at - a + .5) / (b - a + 1.0)));
-        int p = node[i][j], q = vert ? node[i][j + 1] : node[i + 1][j];
-        return (int) Math.round((p + (q - p) * f) * 2);
+        return Levels.ramp(node[i][j], vert ? node[i][j + 1] : node[i + 1][j], at - a, b - a + 1);
     }
 
     /* ---------- parcelas ---------- */
@@ -344,6 +345,12 @@ public final class City {
     private double flat(int i0, int j0, int i1, int j1, double x, double z) {
         double fx = Math.max(0, Math.min(1, (x - mx(i0)) / (mx(i1 + 1) - mx(i0)))), fz = Math.max(0, Math.min(1, (z - mz(j0)) / (mz(j1 + 1) - mz(j0))));
         return (node[i0][j0] * (1 - fx) + node[i1 + 1][j0] * fx) * (1 - fz) + (node[i0][j1 + 1] * (1 - fx) + node[i1 + 1][j1 + 1] * fx) * fz;
+    }
+
+    /** Suelo de un patio: llano junto a cada calle, con el desnivel reunido en el centro como en las cuestas. */
+    private int yard(Region g, double x, double z) {
+        double fx = Math.max(0, Math.min(1, (x - (g.x0 + g.x1) / 2.0) / 16 + .5)), fz = Math.max(0, Math.min(1, (z - (g.z0 + g.z1) / 2.0) / 16 + .5));
+        return (int) Math.round((node[g.i0][g.j0] * (1 - fx) + node[g.i1 + 1][g.j0] * fx) * (1 - fz) + (node[g.i0][g.j1 + 1] * (1 - fx) + node[g.i1 + 1][g.j1 + 1] * fx) * fz);
     }
 
     private static int turns(int w, int d, Direction f) { return f.getAxis() == Direction.Axis.Z ? w : d; }
@@ -479,7 +486,7 @@ public final class City {
             for (Lot q : g.lots) if (x <= q.x1 && x + 15 >= q.x0 && z <= q.z1 && z + 15 >= q.z0) { ok = false; z = Math.max(z, q.z1); break; }
             if (!ok || r.chance(.35)) continue;
             Pool.Choice c = park(r, g.zone);
-            g.lots.add(new Lot(x, z, x + 15, z + 15, N, c.type(), 1, r.next(), .3, theme, (int) Math.round(flat(g.i0, g.j0, g.i1, g.j1, x + 8, z + 8))));
+            g.lots.add(new Lot(x, z, x + 15, z + 15, N, c.type(), 1, r.next(), .3, theme, yard(g, x + 8, z + 8)));
             z += 15;
         }
     }
@@ -555,9 +562,11 @@ public final class City {
         int k = c[1];
         int[] s = span(alongX, k);
         if (s[1] - s[0] < 3) return null;
-        int u0 = (alongX ? mx(s[0]) : mz(s[0])) + 6, u1 = (alongX ? mx(s[1]) : mz(s[1])) - 6;
+        int u0 = (alongX ? mx(s[0]) : mz(s[0])) + (bend(alongX, s[0], k) ? 14 : 6), u1 = (alongX ? mx(s[1]) : mz(s[1])) - (bend(alongX, s[1], k) ? 14 : 6);
         return new Viaduct(this, alongX, alongX ? mz(k) : mx(k), u0, u1, r.next());
     }
+
+    private boolean bend(boolean alongX, int c, int k) { return (alongX ? bend[c][k] : bend[k][c]) != 0; }
 
     /** Altura del suelo de la avenida en un punto de su eje. */
     public int axisY(boolean alongX, int line, int u) {
@@ -566,7 +575,7 @@ public final class City {
         int q = (alongX ? colZ : colX)[line - (alongX ? bz : bx)];
         if (c == Short.MIN_VALUE || q < 0) return (int) surf(alongX ? u : line, alongX ? line : u);
         if (c >= 0) return alongX ? node[c][q] : node[q][c];
-        return (alongX ? streetH2(false, ~c, q, u) : streetH2(true, q, ~c, u)) / 2;
+        return (alongX ? streetH2(false, ~c, q, u) : streetH2(true, q, ~c, u))  >> 1;
     }
 
     /* ---------- mobiliario ---------- */
@@ -631,13 +640,16 @@ public final class City {
         if (mouth(x, z, w, d)) return false;
         // todo el apoyo debe estar a la misma altura: nada flota ni se clava en una cuesta
         int y = Integer.MIN_VALUE;
+        Cell c = new Cell();
         for (int a = 0; a < w; a++) for (int b = 0; b < d; b++) {
-            int q = at(x + a, z + b);
-            if (q == Integer.MIN_VALUE) return false;
+            int q = at(c, x + a, z + b);
+            if (q == Integer.MIN_VALUE || c.k == Cols.MEDIAN && !type.equals("collapse")) return false;
             if (y == Integer.MIN_VALUE) y = q; else if (y != q) return false;
         }
-        if (w * d > 1 && (y & 1) != 0 && !type.equals("busstop")) return false;
-        props.add(new Prop(type, x, z, w, d, dir, (y + 1) / 2, r.next()));
+        // en la acera la losa se quita debajo (o es bloque entero, ver PropArt): el objeto llega al suelo macizo
+        boolean walk = c.k == Cols.WALK;
+        if ((y & 1) != 0 && !walk) return false;
+        props.add(new Prop(type, x, z, w, d, dir, y >> 1, r.next()));
         return true;
     }
 
@@ -653,57 +665,111 @@ public final class City {
         return false;
     }
 
-    /** Altura planeada en medios bloques o MIN si no hay calle. */
-    private int at(int x, int z) {
-        int ox = x - bx, oz = z - bz;
-        if (ox < 0 || oz < 0 || ox >= size || oz >= size) return Integer.MIN_VALUE;
-        short a = colX[ox], b = colZ[oz];
-        if (a == Short.MIN_VALUE || b == Short.MIN_VALUE) return Integer.MIN_VALUE;
-        if (a >= 0 && b >= 0) return live(a, b) ? node[a][b] * 2 : Integer.MIN_VALUE;
-        if (a >= 0) { int j = ~b, o = Math.abs(x - mx(a)), hw = xw[a] / 2; return v[a][j] == 0 ? Integer.MIN_VALUE : streetH2(true, a, j, z) + (o > hw - (xw[a] == AVE ? 3 : 2) ? 1 : 0); }
-        if (b >= 0) { int i = ~a, o = Math.abs(z - mz(b)), hw = zw[b] / 2; return h[i][b] == 0 ? Integer.MIN_VALUE : streetH2(false, i, b, x) + (o > hw - (zw[b] == AVE ? 3 : 2) ? 1 : 0); }
-        return Integer.MIN_VALUE;
+    /** Una columna del plano. */
+    private static final class Cell {
+        byte k;
+        int h2, aux, along;
+        Object ref;
+
+        void set(byte k, int h2, int aux, int along, Object ref) { this.k = k; this.h2 = h2; this.aux = aux; this.along = along; this.ref = ref; }
+    }
+
+    /** Altura de lo que se pisa en la calle, en medios bloques, o MIN si no hay calle. */
+    private int at(Cell c, int x, int z) {
+        cell(c, x, z);
+        return c.k == Cols.NONE || c.k == Cols.LOT || c.k == Cols.GREEN || c.k == Cols.PLAZA || c.k == Cols.TUNNEL || c.k == Cols.BRIDGE ? Integer.MIN_VALUE : c.h2 + (c.k == Cols.WALK ? 1 : 0);
     }
 
     /* ---------- consulta por columnas ---------- */
 
     public void sample(Cols c) {
         if (!near(c.x0 + Cols.N / 2, c.z0 + Cols.N / 2, Cols.N)) return;
+        Cell o = new Cell();
         for (int z = c.z0; z < c.z0 + Cols.N; z++) for (int x = c.x0; x < c.x0 + Cols.N; x++) {
-            int ox = x - bx, oz = z - bz;
-            if (ox < 0 || oz < 0 || ox >= size || oz >= size) continue;
-            short a = colX[ox], b = colZ[oz];
-            if (a == Short.MIN_VALUE || b == Short.MIN_VALUE) continue;
-            if (a >= 0 && b >= 0) cross(c, x, z, a, b);
-            else if (a >= 0) street(c, x, z, true, a, ~b);
-            else if (b >= 0) street(c, x, z, false, ~a, b);
-            else {
-                Region g = blk[~a][~b];
-                if (g != null) inside(c, g, x, z);
-            }
+            cell(o, x, z);
+            if (o.k != Cols.NONE) c.set(x, z, o.k, o.h2, o.aux, o.along, o.ref);
+        }
+    }
+
+    private void cell(Cell c, int x, int z) {
+        c.k = Cols.NONE;
+        int ox = x - bx, oz = z - bz;
+        if (ox < 0 || oz < 0 || ox >= size || oz >= size) return;
+        short a = colX[ox], b = colZ[oz];
+        if (a == Short.MIN_VALUE || b == Short.MIN_VALUE) return;
+        if (a >= 0 && b >= 0) cross(c, x, z, a, b);
+        else if (a >= 0) street(c, x, z, true, a, ~b);
+        else if (b >= 0) street(c, x, z, false, ~a, b);
+        else {
+            Region g = blk[~a][~b];
+            if (g != null) inside(c, g, x, z);
         }
     }
 
     /** Columna dentro de una manzana: edificio, o patio entre edificios. */
-    private void inside(Cols c, Region g, int x, int z) {
-        for (Lot q : g.lots) if (q.has(x, z)) { c.set(x, z, Cols.LOT, q.level * 2, 0, 0, q); return; }
-        c.set(x, z, g.zone == Pool.Zone.HOME || !mega ? Cols.GREEN : Cols.PLAZA, (int) Math.round(flat(g.i0, g.j0, g.i1, g.j1, x, z)) * 2, 0, 0, this);
+    private void inside(Cell c, Region g, int x, int z) {
+        for (Lot q : g.lots) if (q.has(x, z)) { c.set(Cols.LOT, q.level * 2, 0, 0, q); return; }
+        c.set(g.zone == Pool.Zone.HOME || !mega ? Cols.GREEN : Cols.PLAZA, yard(g, x, z) * 2, 0, 0, this);
     }
 
-    private void cross(Cols c, int x, int z, int i, int j) {
+    private static int walk(int w) { return w == AVE ? 3 : 2; }
+
+    private boolean armX(int i, int j, boolean plus) { return plus ? i < h.length && h[i][j] != 0 : i > 0 && h[i - 1][j] != 0; }
+
+    private boolean armZ(int i, int j, boolean plus) { return plus ? j < v[i].length && v[i][j] != 0 : j > 0 && v[i][j - 1] != 0; }
+
+    private byte[][] bends() {
+        byte[][] b = new byte[xs.length][zs.length];
+        for (int i = 0; i < xs.length; i++) for (int j = 0; j < zs.length; j++) {
+            boolean e = armX(i, j, true), s = armZ(i, j, true);
+            if (e != armX(i, j, false) && s != armZ(i, j, false)) b[i][j] = (byte) (4 + (e ? 1 : 0) + (s ? 2 : 0));
+        }
+        // por las puertas entra una carretera de frente: ahí no se gira
+        int ci = nearest(xs, xw, cx), cj = nearest(zs, zw, cz);
+        int[] a = ends(true, cj), c = ends(false, ci);
+        b[a[0]][cj] = b[a[1]][cj] = b[ci][c[0]] = b[ci][c[1]] = 0;
+        return b;
+    }
+
+    /** Hasta dónde llega la curva de una esquina, contado desde el bordillo. */
+    private int radius(int i, int j) { return xw[i] == AVE && zw[j] == AVE ? 7 : xw[i] == AVE || zw[j] == AVE ? 5 : 4; }
+
+    /**
+     * Esquina redondeada de un cruce. En los codos la calle entera gira con el mismo ancho (calzada, bordillo y acera son arcos
+     * con el mismo centro); en los demás cruces solo se redondea el bordillo. Devuelve false si la columna no es de la esquina.
+     */
+    private boolean corner(Cell c, int x, int z, int i, int j) {
+        int dx = x - mx(i), dz = z - mz(j), lx = xw[i] / 2 - walk(xw[i]), lz = zw[j] / 2 - walk(zw[j]), R = radius(i, j), b = bend[i][j];
+        if (b == 0) {
+            int px = Math.abs(dx) - lx, pz = Math.abs(dz) - lz;
+            if (px <= 0 || pz <= 0 || px > R || pz > R || !armX(i, j, dx > 0) || !armZ(i, j, dz > 0)) return false;
+            if (Math.hypot(R - px + .5, R - pz + .5) <= R) return false;
+            c.set(Cols.LANE, node[i][j] * 2, -1, dist(x, z) < .55 ? 0 : 1, this);
+            return true;
+        }
+        double u = lx + .5 + R - dx * ((b & 1) != 0 ? 1 : -1), t = lz + .5 + R - dz * ((b & 2) != 0 ? 1 : -1);
+        if (u <= 0 || t <= 0) return false;
+        double f = Math.atan2(t, u) / (Math.PI / 2), s = f * f * (3 - 2 * f), half = lx + (lz - lx) * s, wide = walk(xw[i]) + (walk(zw[j]) - walk(xw[i])) * s, mid = R + .5 + half, off = Math.hypot(u, t) - mid;
+        if (off > half + .5 + wide) return true; // fuera de la curva: campo
+        boolean lane = Math.abs(off) <= half + .5;
+        int hw = half < 4 ? 5 : 8;
+        c.set(lane ? Cols.LANE : Cols.WALK, node[i][j] * 2, ((int) Math.round(off) + 64) | hw << 8, 100 + (int) (f * Math.PI / 2 * mid) << 1 | (dist(x, z) < .55 ? 0 : 1), this);
+        return true;
+    }
+
+    private void cross(Cell c, int x, int z, int i, int j) {
         Region in = at2(i, j);
         if (in != null && in == at2(i - 1, j) && in == at2(i, j - 1) && in == at2(i - 1, j - 1)) { inside(c, in, x, z); return; }
-        if (!live(i, j)) return;
-        int dx = Math.abs(x - mx(i)), dz = Math.abs(z - mz(j)), lx = xw[i] / 2 - (xw[i] == AVE ? 3 : 2), lz = zw[j] / 2 - (zw[j] == AVE ? 3 : 2);
-        double d = dist(x, z);
+        if (!live(i, j) || corner(c, x, z, i, j)) return;
+        int dx = Math.abs(x - mx(i)), dz = Math.abs(z - mz(j)), lx = xw[i] / 2 - walk(xw[i]), lz = zw[j] / 2 - walk(zw[j]);
         boolean walk = dx > lx && dz > lz;
         // si falta un brazo, la acera cierra el lado
-        if (!walk && dx > lx) walk = x > mx(i) ? i >= h.length || h[i][j] == 0 : i == 0 || h[i - 1][j] == 0;
-        if (!walk && dz > lz) walk = z > mz(j) ? j >= v[i].length || v[i][j] == 0 : j == 0 || v[i][j - 1] == 0;
-        c.set(x, z, walk ? Cols.WALK : Cols.LANE, node[i][j] * 2, -1, d < .55 ? 0 : 1, this);
+        if (!walk && dx > lx) walk = !armX(i, j, x > mx(i));
+        if (!walk && dz > lz) walk = !armZ(i, j, z > mz(j));
+        c.set(walk ? Cols.WALK : Cols.LANE, node[i][j] * 2, -1, dist(x, z) < .55 ? 0 : 1, this);
     }
 
-    private void street(Cols c, int x, int z, boolean vert, int i, int j) {
+    private void street(Cell c, int x, int z, boolean vert, int i, int j) {
         byte m = vert ? v[i][j] : h[i][j];
         int off = vert ? x - mx(i) : z - mz(j), w = vert ? xw[i] : zw[j], hw = w / 2, o = Math.abs(off);
         if (m == 0) {
@@ -712,12 +778,13 @@ public final class City {
             return;
         }
         int u = vert ? z : x, h2 = streetH2(vert, i, j, u), from = vert ? zs[j] + zw[j] : xs[i] + xw[i], to = vert ? zs[j + 1] - 1 : xs[i + 1] - 1;
-        int walk = w == AVE ? 3 : 2, edge = Math.min(u - from, to - u);
+        int edge = Math.min(u - from, to - u);
+        if (edge < 6 && corner(c, x, z, vert || edge == u - from ? i : i + 1, !vert || edge == u - from ? j : j + 1)) return;
         if (m == TUNNEL && !deep(vert, i, j, u, edge, h2)) m = ROAD;
         double d = dist(x, z);
-        byte k = m == BRIDGE ? Cols.BRIDGE : m == TUNNEL ? Cols.TUNNEL : o > hw - walk ? Cols.WALK : w == AVE && o == 0 && edge > 2 ? Cols.MEDIAN : Cols.LANE;
+        byte k = m == BRIDGE ? Cols.BRIDGE : m == TUNNEL ? Cols.TUNNEL : o > hw - walk(w) ? Cols.WALK : w == AVE && o == 0 && edge > 4 ? Cols.MEDIAN : Cols.LANE;
         // aux: desplazamiento con signo + 64, y ancho; along: distancia al cruce y zona
-        c.set(x, z, k, h2, (off + 64) | (hw << 8) | (vert ? 1 << 16 : 0), edge << 1 | (d < .55 ? 0 : 1), this);
+        c.set(k, h2, (off + 64) | (hw << 8) | (vert ? 1 << 16 : 0), edge << 1 | (d < .55 ? 0 : 1), this);
     }
 
     /** Una avenida solo va en túnel donde de verdad tiene un monte encima; el resto es calle normal con taludes. */
@@ -780,7 +847,7 @@ public final class City {
 
     public int nodeY(int i, int j) { return node[i][j]; }
 
-    public int streetY(boolean vert, int i, int j, int at) { return Math.floorDiv(streetH2(vert, i, j, at), 2); }
+    public int streetY(boolean vert, int i, int j, int at) { return streetH2(vert, i, j, at) >> 1; }
 
     public boolean sewerNode(int i, int j) {
         return j < v[i].length && sewer(true, i, j) || j > 0 && sewer(true, i, j - 1) || i < h.length && sewer(false, i, j) || i > 0 && sewer(false, i - 1, j);
