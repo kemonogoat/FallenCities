@@ -11,6 +11,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Estadios, centros comerciales de tres plantas y, en algunas metrópolis, una Torre Eiffel de más de 200 bloques con catacumbas debajo. Todo se recorre a pie (`/locate fallencities:stadium`, `mall` y `eiffel`).
 - Aeropuertos gigantes: terminal de tres plantas, torre de control, pista de más de 400 bloques, hangares y aviones en los que se puede entrar. Siempre hay uno cerca del origen si el terreno lo permite (`/locate fallencities:airport`).
 - Bases militares amuralladas con cuarteles, hangar de vehículos, helipuertos, armería, campo de tiro y un búnker bajo el puesto de mando. Una parte aparece bombardeada (`/locate fallencities:military`).
+- Puertos en la costa con grúas, contenedores, faro y barcos: un carguero de 100 bloques que se recorre por dentro, otro hundido y dos menores (`/locate fallencities:harbor`).
+- Isla de la Estatua de la Libertad, con museo y escaleras hasta el mirador de la corona (`/locate fallencities:liberty`).
 - Plataformas petrolíferas en el mar, con cuatro plantas, helipuerto y torre de perforación. Se sube desde el agua (`/locate fallencities:oil_rig`).
 - Centrales nucleares gigantes, raras y más radiactivas (`/locate fallencities:nuclear_giant`).
 - Campamentos de supervivientes aislados y, en algunas metrópolis, un edificio entero ocupado por un grupo. Pueden ser pasivos, neutrales u hostiles (`[supervivientes]`, `/locate fallencities:survivor_camp` y `survivor_base`).

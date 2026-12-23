@@ -170,6 +170,8 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:stadium`, `mall` o `eiffel` | Busca el estadio, el centro comercial o la Torre Eiffel más cercanos |
 | `/locate fallencities:airport` | Busca el aeropuerto más cercano |
 | `/locate fallencities:military` | Busca la base militar más cercana |
+| `/locate fallencities:harbor` | Busca el puerto más cercano |
+| `/locate fallencities:liberty` | Busca la Estatua de la Libertad más cercana. Puede tardar medio minuto |
 | `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |

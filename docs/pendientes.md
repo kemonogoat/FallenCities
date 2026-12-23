@@ -20,7 +20,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 | Alta | Unión de la estación con la red de Infinite Railways | La red reconoce la parada, pero en las pruebas cortas aún no había trazado ninguna línea hasta ella. Esperar a que termine los ramales y mirar `enlace` |
 | Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
 | Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. Los edificios que queden bajo una vía ajena no se quitan |
-| Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. También con Terralith y Tectonic |
+| Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. También con Terralith y Tectonic |
 | Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
 | Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
@@ -47,6 +47,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.2.0. Al cerrar un punto,
 
 ### Baja
 
+- **`/locate` de la Estatua de la Libertad tarda** entre 5 y 33 segundos según la semilla. No para el servidor.
 - **Una columna en medio del pasillo del cine** del centro comercial.
 - **Imágenes de `docs/` anticuadas.** Las del barrio y del tren son de la 1.0.
 - **La versión se escribe en dos archivos.** Gradle podría rellenar la de `neoforge.mods.toml`.

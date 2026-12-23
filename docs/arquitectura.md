@@ -192,6 +192,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Stadium`, `Mall`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos |
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
+| `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
@@ -362,6 +363,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`AirportGen`**: las cuatro celdas que tocan el origen lo tienen siempre que haya sitio; si en ninguna cabe, las del anillo siguiente.
 - **`MilitaryGen`**: seis sectores de 62 × 38 repartidos por la semilla. Uno sale bombardeado, nunca el de mando.
 - **`OilRigGen`**: las patas, los pilotes y el pozo bajan hasta el fondo real de cada columna.
+- **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
 
 `Finish.settle` borra lo que solo se toca en diagonal. Las vigas inclinadas y las escaleras de estas piezas se dibujan unidas por las caras.
 
