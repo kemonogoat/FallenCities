@@ -28,6 +28,7 @@ public final class WorldPlan {
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
     private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) ? m : null; });
+    private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && c.clear(this) ? c : null; });
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 
@@ -396,6 +397,20 @@ public final class WorldPlan {
         return best;
     }
 
+    /* ---------- trenes perdidos en el campo ---------- */
+
+    /** Tren abandonado cuyo dibujo puede llegar a este punto. */
+    public Convoy convoyNear(int x, int z) {
+        int s = FCConfig.CONVOY_SPACING.get(), q = Convoy.REACH;
+        for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
+            Convoy c = lost.get(Memo.key(i, j));
+            if (c != null && Math.abs(x - c.x) <= q && Math.abs(z - c.z) <= q) { c = convoys.get(Memo.key(i, j)); if (c != null) return c; }
+        }
+        return null;
+    }
+
+    public Convoy convoyAt(int i, int j) { return convoys.get(Memo.key(i, j)); }
+
     /* ---------- consulta ---------- */
 
     public Cols cols(int chunkX, int chunkZ) {
@@ -414,6 +429,8 @@ public final class WorldPlan {
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
+        Convoy c = convoyNear(x, z);
+        if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;
         Mast m = mastNear(x, z);
         return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
     }

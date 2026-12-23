@@ -266,6 +266,24 @@ final class World {
                 for (long[] c : m.rails) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) l.setChunkForced((int) c[0] + i, (int) c[1] + j, true);
                 com.fallencities.DevHook.trial(l, m);
             }
+            case "perdido" -> { // perdido salida k [vagones] : tres vistas del tren abandonado k-ésimo (con al menos tantos vagones), de cerca a lejos
+                List<Convoy> q = new ArrayList<>(); int none = 0; long t0 = System.nanoTime();
+                for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) { Convoy c = p.convoyAt(i, j); if (c == null) none++; else q.add(c); }
+                q.sort(Comparator.comparingDouble(c -> Math.hypot(c.x, c.z)));
+                int[] n = new int[7]; for (Convoy c : q) n[c.cars.size()]++;
+                System.out.println("DEV perdidos " + q.size() + " sin sitio " + none + " por vagones " + Arrays.toString(n) + " en " + (System.nanoTime() - t0) / 1000000 + " ms");
+                int least = a.length > 3 ? Integer.parseInt(a[3]) : 1;
+                q.removeIf(c -> c.cars.size() < least);
+                Convoy c = q.get(Integer.parseInt(a[2]) % q.size());
+                System.out.println("DEV perdido " + c.x + " " + c.g + " " + c.z + " x=" + c.alongX + " " + c.from + ".." + c.to + " " + c.cars.stream().map(o -> o.car().name() + ":" + o.pose() + o.side()).toList());
+                for (int u = c.from; u <= c.to; u += 48) run(s, new String[]{"gen", "" + c.bx(u, 0), "" + c.bz(u, 0), "3"});
+                int len = c.cars.get(c.cars.size() - 1).u() + 20;
+                for (int k = 0; k < 3; k++) {
+                    double u = k == 0 ? -len - 14 : k == 1 ? 6 : len + 6, v = k == 0 ? -22 : k == 1 ? -15 : 13, y = k == 0 ? 22 : k == 1 ? 5 : 4;
+                    double ex = c.bx((int) u, (int) v) + .5, ez = c.bz((int) u, (int) v) + .5, tu = k == 0 ? -4 : k == 1 ? -2 : len - 20, tx = c.bx((int) tu, 0), tz = c.bz((int) tu, 0);
+                    shotAt(l, a[1].replace(".png", "_" + k + ".png"), ex, c.g + y, ez, Math.toDegrees(Math.atan2(-(tx - ex), tz - ez)), k == 0 ? 24 : 8, 78, p);
+                }
+            }
             case "rotulo" -> { for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(rail.stop()).inflate(60))) { var t = e.saveWithoutId(new net.minecraft.nbt.CompoundTag()); System.out.println("DEV rótulo " + t.getString("text") + " en " + e.position() + " giro " + e.getYRot() + " " + t.getCompound("transformation").get("scale")); } }
             case "cofre" -> com.fallencities.DevHook.chest(l, rail);
             case "antes" -> com.fallencities.DevHook.old(l, rail);
