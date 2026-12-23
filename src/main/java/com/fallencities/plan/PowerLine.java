@@ -139,7 +139,8 @@ public final class PowerLine {
             int d = 0; double best = 1e9;
             for (int k = -1; k <= 1; k += 2) {
                 double w = Math.abs(place.ground(px + (alongX ? k * h : 0), pz + (alongX ? 0 : k * h), i) - g) + r.d(0, 3);
-                boolean ok = place.free(px + (alongX ? k * h / 2 : 0), pz + (alongX ? 0 : k * h / 2), m.pad, i) && place.free(px + (alongX ? k * h : 0), pz + (alongX ? 0 : k * h), m.pad, i);
+                boolean ok = true;
+                for (int c = 8; c <= h + 7 && ok; c += 8) ok = place.free(px + (alongX ? k * c : 0), pz + (alongX ? 0 : k * c), m.pad, i);
                 for (int c = 4; c <= h && ok; c += 4) for (int j = Math.max(0, i - 60); j < Math.min(x.length, i + 60) && ok; j += 2) ok = Math.hypot(x[j] - px - (alongX ? k * c : 0), z[j] - pz - (alongX ? 0 : k * c)) > (m == Model.LATTICE ? 13 : m.off - 1);
                 if (ok && w < best) { best = w; d = k; }
             }
@@ -168,8 +169,8 @@ public final class PowerLine {
             for (int e = 0; e < 2; e++) {
                 double[] c = e == 0 ? p : q, d = e == 0 ? q : p;
                 if (!(e == 0 ? up : on) || o.chance(.2)) continue;
-                if (o.chance(.3)) { // cae en curva hacia el otro apoyo
-                    double f = o.d(.3, .62), x1 = c[0] + (d[0] - c[0]) * f, z1 = c[2] + (d[2] - c[2]) * f;
+                double f = o.d(.3, .62), x1 = c[0] + (d[0] - c[0]) * f, z1 = c[2] + (d[2] - c[2]) * f;
+                if (o.chance(.3) && place.free((int) x1, (int) z1, 3, e == 0 ? ia : ib) && place.free((int) (c[0] + x1) / 2, (int) (c[2] + z1) / 2, 2, e == 0 ? ia : ib)) { // cae en curva hacia el otro apoyo
                     wires.add(new Wire(c[0], c[1], c[2], x1, t.at(x1, z1) - 3, z1, 0, 1));
                     if (left-- > 0) trail(x, z, x1, z1, Math.atan2(d[2] - c[2], d[0] - c[0]), extra, place, e == 0 ? ia : ib, o);
                 } else wires.add(new Wire(c[0], c[1], c[2], c[0], c[1] - (o.chance(.3) ? 60 : o.i(3, 11)), c[2], 0, 0)); // a plomo
@@ -243,7 +244,8 @@ public final class PowerLine {
     }
 
     /** Tendido de una carretera entre ciudades. */
-    static PowerLine of(Road r, Terrain t, City a, City b) {
+    static PowerLine of(Road r, WorldPlan w, City a, City b) {
+        Terrain t = w.t;
         double[] y = new double[r.n];
         for (int i = 0; i < r.n; i++) y[i] = r.h2[i] / 2.0;
         return along(t, r.x, r.z, y, Rand.at(r.seed, 3, 7) < .5 ? 1 : -1, 0, new Place() {
@@ -257,7 +259,7 @@ public final class PowerLine {
             @Override public boolean free(int x, int z, int m, int i) {
                 if (a.dist(x, z) < 1.14 || b.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
                 for (Lot o : r.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
-                return true;
+                return !w.railBlocks(x, z, m);
             }
         }, Rand.hash(r.seed, 0x7E1D, 0));
     }

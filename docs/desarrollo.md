@@ -102,8 +102,10 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
-| `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`) y hasta dónde llega su escalera |
-| `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`) y recuento de todos |
+| `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`), qué pisos se alcanzan a pie desde la entrada y cuántos cables quedan sin unión |
+| `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`), recuento de todos y cables sin unión |
+| `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
+| `vias [n]` | Apoyos de carretera y torres que pisan una estación de tren o su vía, en `n` celdas a la redonda. Tiene que dar 0 |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
 | `at x y z` | Bloque en esa posición |
 

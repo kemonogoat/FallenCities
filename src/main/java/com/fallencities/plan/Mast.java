@@ -60,7 +60,7 @@ public final class Mast {
             for (int k = 0; k < 8; k++) around += t.near(x + (int) (Math.cos(k * Math.PI / 4) * 96), z + (int) (Math.sin(k * Math.PI / 4) * 96));
             // destaca sobre lo que tiene alrededor, sin ser un pico donde no cabe el recinto
             double v = 40 + Math.max(-12, Math.min(34, h - around / 8)) + Math.min(60, h - t.sea) * .1 - Math.max(0, hi - lo - 4) * 2.2;
-            if (v > best && !w.inCity(x, z, 260)) { best = v; bx = x; bz = z; }
+            if (v > best && !w.inCity(x, z, 260) && !w.railBlocks(x, z, 34)) { best = v; bx = x; bz = z; }
         }
         if (best == 0) return null;
         double sum = 0;
@@ -88,6 +88,7 @@ public final class Mast {
     /** ¿Ninguna carretera pasa por el recinto ni por donde está caída? */
     boolean clear(WorldPlan w) {
         boolean down = kind == Masts.Kind.FALLEN || kind == Masts.Kind.SNAPPED;
+        for (int k = 30; down && k <= h + 16; k += 20) if (w.railBlocks(x + fx * k, z + fz * k, 14)) return false;
         for (Road o : w.roadsNear(x, z, REACH)) {
             for (int i = 0; i < o.n; i += 4) {
                 double a = o.x[i] - x, b = o.z[i] - z;

@@ -133,7 +133,7 @@ public final class Masts {
                 if (e - last >= 14 && H - e > 8) { deck(q[e], e, q[e] > 3 ? q[e] : q[e] + 2, q[e] <= 3); last = e; }
                 k = e;
             }
-            if (q[H] == 1) for (int j = last + 16; j < H - 8; j += 16) if (q[j] == 1) { ring(1, j); deck(1, j, 2, true); }
+            if (q[H] == 1) for (int j = last + 16; j < H - 8; j += 16) if (q[j] == 1) { ring(1, j); deck(1, j, 3, true); }
             ring(q[H], H);
             int w = Math.max(deck, q[H] + 1);
             deck(q[H], H, w, true);
@@ -177,14 +177,14 @@ public final class Masts {
         /** Plataforma de rejilla que la escalera atraviesa: dentro de la torre y, si w > i, volada con barandilla. */
         void deck(int i, int k, int w, boolean rail) {
             BlockState fl = B.s(FLOOR);
-            decks.add(k);
+            if (w > i) decks.add(k);
             for (int a = -w; a <= w; a++) for (int b = -w; b <= w; b++) {
                 int m = Math.max(Math.abs(a), Math.abs(b));
                 boolean step = Math.abs(a) < 2 && b < 1 && b > -4; // junto a la escalera nunca falta suelo
                 if (a == 0 && (b == 0 || b == -1) || m == i && (i > 1 || a != 0) || !step && Rand.at(seed ^ 0x63, a, k, b) < .06) continue;
                 if (i > 3 && Math.abs(a) > 1 && Math.abs(b) > 1) continue; // en lo ancho solo hay pasarelas en cruz
                 fit(a, k, b, fl);
-                if (rail && w > i && m == w && Rand.at(seed ^ 0x64, a, k, b) > .1) {
+                if (rail && w > i && m == w && !(a == 0 && b == -2) && Rand.at(seed ^ 0x64, a, k, b) > .1) {
                     BlockState s = B.s(RAIL);
                     if (!s.is(net.minecraft.world.level.block.Blocks.IRON_BARS)) { if (a == w) s = B.set(s, "east", "true"); if (a == -w) s = B.set(s, "west", "true"); if (b == w) s = B.set(s, "south", "true"); if (b == -w) s = B.set(s, "north", "true"); }
                     fit(a, k + 1, b, s);
@@ -217,14 +217,18 @@ public final class Masts {
         void dishes(int H, int q0) {
             int[] last = {-9, -9, -9, -9};
             int side = r.i(3);
-            for (int k = (int) (H * .36); k < H - 4; k += r.i(3, 7)) {
-                int f = r.chance(.6) ? side : r.i(q[k] > 1 ? 4 : 3), rad = q0 > 2 && k < H * .8 && r.chance(.55) ? 3 : 2;
-                boolean busy = k - rad <= last[f] + 1 || k + rad > H - 2;
-                for (int j = k - rad - 1; j <= k + rad; j++) busy |= decks.contains(j);
-                if (busy) continue;
-                last[f] = k + rad;
-                ring(q[k], k);
-                dish(SIDES[f], k, q[k], rad, r.chance(.1));
+            for (int k = (int) (H * .3), left = Math.max(4, H / 9); k < H - 4 && left > 0; k++) {
+                int f = r.chance(.6) ? side : r.i(q[k] > 1 ? 4 : 3);
+                for (int rad = q0 > 2 && k < H * .85 && r.chance(.65) ? 3 : 2; rad > 1; rad--) {
+                    boolean busy = k - rad <= last[f] + 1 || k + rad > H - 2;
+                    for (int j = k - rad; j <= k + rad; j++) busy |= decks.contains(j);
+                    if (busy) continue;
+                    last[f] = k + rad;
+                    ring(q[k], k);
+                    dish(SIDES[f], k, q[k], rad, r.chance(.1));
+                    left--; k += r.i(0, 4);
+                    break;
+                }
             }
         }
 

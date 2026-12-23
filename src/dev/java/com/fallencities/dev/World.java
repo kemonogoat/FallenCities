@@ -327,7 +327,7 @@ final class World {
                 if (m == null) return;
                 System.out.println("DEV torre " + m.kind + " en " + m.x() + " " + m.g() + " " + m.z() + " alto " + m.h() + " cae " + m.fx + "," + m.fz + " llegada " + m.arrival());
                 C.clear(); boolean down = m.kind.name().matches("FALLEN|SNAPPED"); int cx = m.x() + (down ? m.fx * 32 : 0), cz = m.z() + (down ? m.fz * 32 : 0);
-                run(s, new String[]{"gen", "" + cx, "" + cz, down ? "6" : "5"});
+                run(s, new String[]{"gen", "" + cx, "" + cz, down ? "5" : "4"});
                 shotAt(l, a[1] + "_a.png", cx - 52, m.g() + 34, cz - 60, -40, 8, 75, p);
                 shotAt(l, a[1] + "_b.png", m.arrival().getX() + .5, m.g() + 2.7, m.arrival().getZ() + .5, m.front.getOpposite().toYRot() + 8, -22, 95, p);
                 shotAt(l, a[1] + "_c.png", cx + .5, m.g() + (down ? 85 : 110), cz + .5, 0, 89.9, down ? 75 : 45, p);
@@ -344,12 +344,26 @@ final class World {
                 System.out.println("DEV tendido " + ls.size() + " lineas " + n);
                 if (f == null) return;
                 System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size() + ", por el suelo " + line.trails.size());
-                C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "5"});
+                C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "4"});
                 System.out.println("DEV " + Loose.chains(l, C.values(), f.g() - 12));
                 double yw = f.alongX() ? 65 : 155, w = Math.toRadians(yw);
                 shotAt(l, a[1] + "_a.png", f.x() + Math.sin(w) * 46, f.g() + 24, f.z() - Math.cos(w) * 46, yw, 8, 75, p);
                 double bx = f.x() + Math.sin(w + .5) * 24, bz = f.z() - Math.cos(w + .5) * 24; shotAt(l, a[1] + "_b.png", bx, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) bx, (int) bz) + 2, bz, yw + 29, -12, 90, p);
                 shotAt(l, a[1] + "_c.png", f.x() + .5, f.g() + 80, f.z() + .5, 0, 89.9, 60, p);
+            }
+            case "vias" -> { // vias [n] : apoyos de carretera y torres que pisan una estación de tren o su vía real, en n celdas a la redonda
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 2, st = 0, sup = 0, mst = 0, bad = 0, badM = 0; Set<Road> seen = new HashSet<>(); StringBuilder sb = new StringBuilder(); Set<Mast> ms = new HashSet<>();
+                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+                    Terminal h = p.terminalAt(i, j); if (h == null) continue; st++;
+                    var rl = p.railsNear(h.x(20, 0), h.z(20, 0), 0); float[] rx = rl.isEmpty() ? new float[0] : rl.get(0).route().x(), rz = rl.isEmpty() ? new float[0] : rl.get(0).route().z();
+                    for (int f = 0; f <= Terminal.END; f += 64) for (Road r : p.roadsNear(h.x(f, 0), h.z(f, 0), 120)) if (seen.add(r) && r.power != null) for (PowerLine.Support o : r.power.supports) {
+                        sup++; int len = o.stands() ? 0 : o.h() + 4; boolean no = false;
+                        for (int c = 0; c <= len; c += 4) { int x = o.x() + o.fx() * c, z = o.z() + o.fz() * c, u = h.f(x, z), q = h.q(x, z); no |= u > -Terminal.FORE && u < Terminal.DEPTH + 44 && q > Terminal.LEFT - o.model().pad && q < Terminal.RIGHT + o.model().pad; for (int k = 0; k < rx.length && !no; k++) no = Math.hypot(rx[k] - x, rz[k] - z) < o.model().pad + 5; if (o.stands()) break; }
+                        if (no) { bad++; sb.append(' ').append(o.x()).append(',').append(o.z()); }
+                    }
+                    for (int f = 0; f <= Terminal.END; f += 32) { Mast m = p.mastNear(h.x(f, 0), h.z(f, 0)); if (m == null || !ms.add(m)) continue; mst++; boolean down = m.kind.name().matches("FALLEN|SNAPPED"), no = false; for (int c = 0; c <= (down ? m.h() + 10 : 0); c += 4) for (int k = 0; k < rx.length && !no; k++) no = Math.hypot(rx[k] - m.x() - m.fx * c, rz[k] - m.z() - m.fz * c) < (c == 0 ? 24 : 12); if (no) badM++; }
+                }
+                System.out.println("DEV vias: " + st + " estaciones, " + sup + " apoyos de carreteras cercanas, SOBRE LA VIA " + bad + "; torres cercanas " + mst + ", MAL " + badM + sb);
             }
             case "azoteas" -> { // azoteas salida [n] : n edificios altos de tipos distintos con antenas, ya colocados, y si todas las antenas se apoyan
                 int n = a.length > 2 ? Integer.parseInt(a[2]) : 3, tot = 0, with = 0; Map<String, Integer> bad = new TreeMap<>(); Set<String> seen = new HashSet<>(); List<Lot> pick = new ArrayList<>();

@@ -44,6 +44,17 @@ public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
         return q >= Math.min(path[n], path[n + 1]) - 6 - m && q <= Math.max(path[n], path[n + 1]) + 6 + m;
     }
 
+    /** ¿Algo de radio m en (x,z) pisaría la estación, sus desvíos o la vía? Lo usa quien pone cosas en el campo. */
+    public boolean blocks(int x, int z, int m) {
+        int f = f(x, z), q = q(x, z);
+        if (f < -40 - m || f > END + 8 + m) return false;
+        if (f - m < DEPTH + 44 && q >= LEFT - m && q <= RIGHT + m) return true;
+        int n = Math.max(0, Math.min(CELLS - 1, Math.floorDiv(f - START, CELL)));
+        double u = Math.max(0, Math.min(1, (f - START - n * CELL) / (double) CELL));
+        // la vía va en diagonal y con curvas: algo más que la distancia a la recta entre nudos
+        return f + m >= DEPTH && Math.abs(q - path[n] - (path[n + 1] - path[n]) * u) <= (m + 8) * 1.15;
+    }
+
     /* ---------- elección ---------- */
 
     static Terminal find(WorldPlan w, Site s) {

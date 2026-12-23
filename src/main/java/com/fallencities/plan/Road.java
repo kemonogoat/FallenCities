@@ -48,7 +48,7 @@ public final class Road {
         r.profile(w.t, a, b, ga[2], gb[2]);
         r.dress(w, a, b);
         r.index();
-        if (com.fallencities.FCConfig.POWER.get()) r.power = PowerLine.of(r, w.t, a, b);
+        if (com.fallencities.FCConfig.POWER.get()) r.power = PowerLine.of(r, w, a, b);
         return r;
     }
 
