@@ -71,7 +71,7 @@ final class World {
                     }
                     double min = 1e9, sum = 0; int copies = 0, near = 0, pairs = 0; String who = "";
                     for (var e : by.values()) { copies += e.size() - 1; for (int u = 0; u < e.size(); u++) for (int v = 0; v < u; v++) { double d = Math.hypot(e.get(u).x0 - e.get(v).x0, e.get(u).z0 - e.get(v).z0); pairs++; sum += d; if (d < 150) near++; if (d < min) { min = d; who = e.get(u).type; } } }
-                    System.out.printf("DEV variedad %s R%d: %d edificios + %d parques; importados %d de %d modelos (%d copias, la mas cercana a %.0f %s, media %.0f, %d pares a menos de 150); torres %d; propios %d %s; plan %d ms%n", c.name, q.R(), all, parks, copies + by.size(), by.size(), copies, pairs == 0 ? 0 : min, who, pairs == 0 ? 0 : sum / pairs, near, tall, own.values().stream().mapToInt(x -> x).sum(), own, t / 1000000);
+                    System.out.printf("DEV variedad %s R%d: %d edificios + %d parques; importados %d de %d modelos (%d copias, la mas cercana a %.0f %s, media %.0f, %d pares a menos de 150; el que mas sale, %d veces); torres %d; propios %d %s; plan %d ms%n", c.name, q.R(), all, parks, copies + by.size(), by.size(), copies, pairs == 0 ? 0 : min, who, pairs == 0 ? 0 : sum / pairs, near, by.values().stream().mapToInt(List::size).max().orElse(0), tall, own.values().stream().mapToInt(x -> x).sum(), own, t / 1000000);
                 }
                 System.gc();
                 System.out.println("DEV memoria usada " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20) + " MB");
