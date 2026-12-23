@@ -109,7 +109,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `loot` | 1.0 | 0 – 3 | Cantidad de barriles con loot. Por encima de 1 solo hay más en los edificios importados |
 | `spawners` | 1.0 | 0 – 3 | Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia |
 | `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
-| `vehiculos_proporcion` | 0.22 | 0 – 1 | Parte de los coches de la calle que son utilizables |
+| `vehiculos_proporcion` | 0.05 | 0 – 1 | Parte de los coches de la calle que son utilizables |
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
 
@@ -118,6 +118,25 @@ En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `al
 Si el terreno es difícil, una metrópolis puede salir más pequeña que el mínimo o quedarse en pueblo. Si todo es montaña o mar, no hay ciudad.
 
 Los cambios solo afectan a chunks nuevos. La sección `[ciudades]` conviene fijarla antes de crear el mundo: cambiarla después mueve las ciudades y corta las que estén a medio generar.
+
+### Estructuras
+
+Cada tipo tiene su apartado `[estructuras.<clave>]`:
+
+| Opción | Normal | Efecto |
+| --- | --- | --- |
+| `activa` | true | Con `false` no se genera |
+| `mobs` | vacío | Mobs de sus spawners, como `"mod:mob*peso"`. Vacío usa los de `[mobs]` |
+| `separacion` | según el tipo | Bloques entre una y otra, de media. Solo en las marcadas con * |
+| `probabilidad` | según el tipo | Probabilidad en cada zona con sitio. Solo en las marcadas con * |
+
+Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `nuclear_giant`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
+
+```toml
+[estructuras.dam]
+activa = true
+mobs = ["minecraft:drowned*3", "minecraft:zombie"]
+```
 
 ## Órdenes
 
@@ -162,7 +181,7 @@ La primera convierte los edificios de tu copia de DeceasedCraft y los deja en `c
 
 ## Vehículos
 
-Unos 22 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Llevan pintura variada, poco combustible, loot en sus barriles y casi siempre una avería fácil de arreglar; los demás son restos de adorno.
+Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Llevan pintura variada, poco combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
 
 Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 

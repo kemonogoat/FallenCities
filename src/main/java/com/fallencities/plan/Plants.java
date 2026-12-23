@@ -2,7 +2,9 @@ package com.fallencities.plan;
 
 import com.fallencities.FCConfig;
 import com.fallencities.FallenCities;
+import com.fallencities.Struct;
 import com.fallencities.build.Nuclear;
+import com.fallencities.build.NuclearGiant;
 import com.fallencities.build.Theme;
 import com.fallencities.build.Vox;
 import com.fallencities.util.Memo;
@@ -16,9 +18,13 @@ import net.minecraft.core.Direction;
 
 /** Centrales nucleares abandonadas: alguna metrópolis tiene la suya, a unos cientos de bloques de sus afueras. */
 public final class Plants {
-    /** Lo que se suaviza alrededor del recinto. */
-    public static final int APRON = 34;
-    private static final int HALF = Nuclear.S / 2, OUT = 190, FAR = 570;
+    /** Lo que se suaviza alrededor del recinto, como mucho. */
+    public static final int APRON = 48;
+    /** Desde cuántos bloques del recinto se nota la radiación de una gigante. */
+    public static final int REACH = 120;
+    private static final int HALF = NuclearGiant.S / 2, OUT = 190, FAR = 820;
+    /** Una de cada tantas centrales se intenta que sea gigante; no siempre hay un llano así de grande. */
+    private static final double GIANT = .25;
     private final WorldPlan w;
     private final Memo<Plant> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), plants = new Memo<>(k -> { Plant p = this.spots.get(k); return p != null && clear(p) ? p : null; });
     private final java.util.Set<Long> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -28,8 +34,8 @@ public final class Plants {
     /** Punto del que sale el tendido: lo alto del pórtico de la subestación. dir = hacia la ciudad; delante hay 16 bloques libres dentro del llano. */
     public record Outlet(BlockPos pos, int ground, Direction dir, int width) {}
 
-    /** Bola contaminada. hot = radio en el que además envenena. */
-    public record Zone(double x, double y, double z, double r, double hot) {}
+    /** Bola contaminada. hot = radio en el que además envenena; core = radio en el que mata, solo en las gigantes. */
+    public record Zone(double x, double y, double z, double r, double hot, double core) {}
 
     /** Edificio de la central, ya girado y en su sitio. Se construye la primera vez que un chunk lo toca. */
     public final class Part {
@@ -46,14 +52,15 @@ public final class Plants {
 
         public synchronized Vox vox() {
             Vox v = vox == null ? null : vox.get();
-            if (v == null) vox = new SoftReference<>(v = Nuclear.make(p, Rand.hash(o.seed, p.x(), p.z()), o.theme).facing(o.front));
+            if (v == null) vox = new SoftReference<>(v = (o.giant ? NuclearGiant.make(p, Rand.hash(o.seed, p.x(), p.z()), o.seed, o.theme) : Nuclear.make(p, Rand.hash(o.seed, p.x(), p.z()), o.theme)).facing(o.front));
             return v;
         }
     }
 
     public final class Plant {
-        /** Esquina noroeste, cota del suelo y lado que mira a la ciudad. */
-        public final int x0, z0, g;
+        public final boolean giant;
+        /** Lado del recinto, su esquina noroeste, cota del suelo y lado que mira a la ciudad. */
+        public final int size, x0, z0, g;
         public final Site site;
         public final Direction front;
         public final long seed;
@@ -64,36 +71,43 @@ public final class Plants {
         /** Camino de acceso: de la puerta (ax,az) al borde de la ciudad (bx,bz). */
         private final double ax, az, ux, uz, len;
 
-        private Plant(Site s, int x, int z, int g, Direction front, long seed, Theme theme) {
-            site = s; x0 = x - HALF; z0 = z - HALF; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
-            for (Nuclear.Part p : Nuclear.parts(new Rand(seed))) {
+        private Plant(boolean giant, Site s, int x, int z, int g, Direction front, long seed, Theme theme) {
+            this.giant = giant; size = giant ? NuclearGiant.S : Nuclear.S;
+            site = s; x0 = x - size / 2; z0 = z - size / 2; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
+            for (Nuclear.Part p : giant ? NuclearGiant.parts(new Rand(seed)) : Nuclear.parts(new Rand(seed))) {
                 parts.add(new Part(this, p));
-                double[] q = Nuclear.zone(p);
-                if (q != null) { int[] c = world((int) q[0], (int) q[2]); zones.add(new Zone(c[0] + .5, g + q[1], c[1] + .5, q[3], q[4])); }
+                double[] q = giant ? NuclearGiant.zone(p) : Nuclear.zone(p);
+                if (q != null) { int[] c = world((int) q[0], (int) q[2]); zones.add(new Zone(c[0] + .5, g + q[1], c[1] + .5, q[3], q[4], giant ? q[5] : 0)); }
             }
-            int[] o = world(Nuclear.OUT_X, Nuclear.OUT_Z), a = world(Nuclear.GATE, -20);
+            int[] o = world(giant ? NuclearGiant.OUT_X : Nuclear.OUT_X, Nuclear.OUT_Z), a = world(gate(), -20);
             outlet = new Outlet(new BlockPos(o[0], g + Nuclear.OUT_Y, o[1]), g, front, Nuclear.OUT_W);
             ax = a[0]; az = a[1];
             double dx = s.cx() - ax, dz = s.cz() - az, l = Math.hypot(dx, dz);
             ux = dx / l; uz = dz / l; len = l - s.R() * 1.03;
         }
 
-        public int x() { return x0 + HALF; }
-        public int z() { return z0 + HALF; }
+        public int x() { return x0 + size / 2; }
+        public int z() { return z0 + size / 2; }
+
+        /** Eje de la puerta en el plano. */
+        private int gate() { return giant ? NuclearGiant.GATE : Nuclear.GATE; }
+
+        /** Lo que se suaviza alrededor del recinto. */
+        public int apron() { return giant ? APRON : 34; }
 
         /** Del plano (frente al norte) al mundo. */
         public int[] world(int x, int z) {
-            int m = Nuclear.S - 1;
+            int m = size - 1;
             return switch (front) { case EAST -> new int[]{x0 + m - z, z0 + x}; case SOUTH -> new int[]{x0 + m - x, z0 + m - z}; case WEST -> new int[]{x0 + z, z0 + m - x}; default -> new int[]{x0 + x, z0 + z}; };
         }
 
         /** Distancia al recinto; 0 dentro. */
-        public double dist(double x, double z) { return Math.hypot(Math.max(0, Math.max(x0 - x, x - x0 - Nuclear.S + 1)), Math.max(0, Math.max(z0 - z, z - z0 - Nuclear.S + 1))); }
+        public double dist(double x, double z) { return Math.hypot(Math.max(0, Math.max(x0 - x, x - x0 - size + 1)), Math.max(0, Math.max(z0 - z, z - z0 - size + 1))); }
 
         /** Distancia a lo que se deja llano: el recinto y, delante, el pasillo de la línea y la llegada. */
         public double flat(double x, double z) {
             int e = 14;
-            double a = x0 - (front == Direction.WEST ? e : 0), b = z0 - (front == Direction.NORTH ? e : 0), c = x0 + Nuclear.S - 1 + (front == Direction.EAST ? e : 0), d = z0 + Nuclear.S - 1 + (front == Direction.SOUTH ? e : 0);
+            double a = x0 - (front == Direction.WEST ? e : 0), b = z0 - (front == Direction.NORTH ? e : 0), c = x0 + size - 1 + (front == Direction.EAST ? e : 0), d = z0 + size - 1 + (front == Direction.SOUTH ? e : 0);
             return Math.hypot(Math.max(0, Math.max(a - x, x - c)), Math.max(0, Math.max(b - z, z - d)));
         }
 
@@ -101,7 +115,7 @@ public final class Plants {
         public double lane(double x, double z) {
             double u = (x - ax) * ux + (z - az) * uz;
             if (u < 0) { // de la puerta al primer punto, recto
-                int[] q = world(Nuclear.GATE, -2);
+                int[] q = world(gate(), -2);
                 boolean ns = front.getAxis() == Direction.Axis.Z;
                 double a = ns ? z : x, lo = Math.min(ns ? q[1] : q[0], ns ? az : ax), hi = Math.max(ns ? q[1] : q[0], ns ? az : ax);
                 return Math.hypot(ns ? x - ax : z - az, Math.max(0, Math.max(lo - a, a - hi)));
@@ -112,48 +126,62 @@ public final class Plants {
         }
 
         /** ¿Escribe algo en ese chunk? */
-        boolean touches(int cx, int cz) { return dist(cx * 16 + 8, cz * 16 + 8) <= APRON + 26 || lane(cx * 16 + 8, cz * 16 + 8) < 16; }
+        boolean touches(int cx, int cz) { return dist(cx * 16 + 8, cz * 16 + 8) <= apron() + 26 || lane(cx * 16 + 8, cz * 16 + 8) < 16; }
 
         /** Dónde aparece quien viaja hasta aquí: en el camino, delante de la puerta. */
-        public BlockPos arrival() { int[] a = world(Nuclear.GATE, -6); return new BlockPos(a[0], g + 1, a[1]); }
+        public BlockPos arrival() { int[] a = world(gate(), -6); return new BlockPos(a[0], g + 1, a[1]); }
     }
 
     /* ---------- elección del sitio ---------- */
 
-    /** Sorteo de la celda, sin mirar el terreno. */
-    private boolean dice(int gx, int gz) { return com.fallencities.Struct.NUCLEAR.on() && new Rand(Rand.hash(w.seed ^ 0x4E55C, gx, gz)).chance(FCConfig.NUCLEAR.get()); }
+    /** Sorteo de la celda, sin mirar el terreno: 0 nada, 1 normal, 2 gigante. */
+    private int kind(int gx, int gz) {
+        boolean small = Struct.NUCLEAR.on(), big = Struct.NUCLEAR_GIANT.on();
+        if (!small && !big || !new Rand(Rand.hash(w.seed ^ 0x4E55C, gx, gz)).chance(FCConfig.NUCLEAR.get())) return 0;
+        return big && new Rand(Rand.hash(w.seed ^ 0x4E55E, gx, gz)).chance(GIANT) ? 2 : small ? 1 : 0;
+    }
 
-    /** El llano más tranquilo alrededor de la metrópolis de la celda, mejor si hay agua cerca. Solo mira el terreno. */
+    private boolean dice(int gx, int gz) { return kind(gx, gz) > 0; }
+
+    /** Si no hay llano para la gigante, se queda en una normal. */
     private Plant spot(int gx, int gz) {
-        if (!dice(gx, gz)) return null;
+        int k = kind(gx, gz);
+        if (k == 0) return null;
         Site s = w.siteAt(gx, gz);
         if (s == null || !s.mega()) return null;
+        Plant p = k == 2 ? spot(gx, gz, s, true) : null;
+        return p != null || !Struct.NUCLEAR.on() ? p : spot(gx, gz, s, false);
+    }
+
+    /** El llano más tranquilo alrededor de la metrópolis de la celda, mejor si hay agua cerca. Solo mira el terreno. */
+    private Plant spot(int gx, int gz, Site s, boolean giant) {
+        int half = (giant ? NuclearGiant.S : Nuclear.S) / 2, step = giant ? 60 : 30, tall = giant ? 46 : 34, far = giant ? FAR : 570;
         Rand r = new Rand(Rand.hash(w.seed ^ 0x4E55D, gx, gz));
         Terrain t = w.t;
         Site[] near = {w.siteAt(gx + 1, gz), w.siteAt(gx - 1, gz), w.siteAt(gx, gz + 1), w.siteAt(gx, gz - 1)};
         double best = 1e9;
         int bx = 0, bz = 0, bg = 0;
         for (int c = 0; c < 170; c++) {
-            double a = r.d(0, Math.PI * 2), q = s.R() * 1.12 + HALF * 1.2 + r.d(OUT, FAR - HALF * 1.2);
+            double a = r.d(0, Math.PI * 2), q = s.R() * 1.12 + half * 1.2 + r.d(OUT, far - half * 1.2);
             int x = s.cx() + (int) (Math.cos(a) * q), z = s.cz() + (int) (Math.sin(a) * q), h = t.near(x, z);
             if (h < t.sea + 1) continue;
             double sum = 0, lo = h, hi = h, rough = 0;
             int n = 0, wet = 0;
             int[] v7 = new int[49];
             // una orilla o una charca se rellenan; un lago o una ladera no valen
-            for (int k = 0; k < 49 && hi - lo <= 34 && wet < 7 && lo > t.sea - 9; k++) { int o = k * 24 % 49, v = t.near(x + (o % 7 - 3) * 30, z + (o / 7 - 3) * 30); sum += v7[k] = v; n++; lo = Math.min(lo, v); hi = Math.max(hi, v); if (v < t.sea - 1) wet++; }
-            if (n < 49 || hi - lo > 34 || wet > 6 || lo < t.sea - 8) continue;
+            for (int k = 0; k < 49 && hi - lo <= tall && wet < 7 && lo > t.sea - 9; k++) { int o = k * 24 % 49, v = t.near(x + (o % 7 - 3) * step, z + (o / 7 - 3) * step); sum += v7[k] = v; n++; lo = Math.min(lo, v); hi = Math.max(hi, v); if (v < t.sea - 1) wet++; }
+            if (n < 49 || hi - lo > tall || wet > 6 || lo < t.sea - 8) continue;
             for (int v : v7) rough += Math.abs(v - sum / 49) / 49;
             boolean water = false;
-            for (int k = 0; k < 12 && !water; k++) water = t.near(x + (int) (Math.cos(k * Math.PI / 6) * 170), z + (int) (Math.sin(k * Math.PI / 6) * 170)) < t.sea - 1;
+            for (int k = 0; k < 12 && !water; k++) water = t.near(x + (int) (Math.cos(k * Math.PI / 6) * (half + 82)), z + (int) (Math.sin(k * Math.PI / 6) * (half + 82))) < t.sea - 1;
             double v = (hi - lo) * .5 + rough * 3 + wet + (water ? 0 : 5) + q * .002;
-            for (Site o : near) if (o != null && along(x, z, s, o) < HALF + 40) v += 12; // por ahí irá la carretera
-            if (v < best && !w.inCity(x, z, HALF + 70) && !w.railBlocks(x, z, HALF + 40)) { best = v; bx = x; bz = z; bg = Math.max(t.sea + 1, (int) Math.round(sum / n)); }
+            for (Site o : near) if (o != null && along(x, z, s, o) < half + 40) v += 12; // por ahí irá la carretera
+            if (v < best && !w.inCity(x, z, half + 70) && !w.railBlocks(x, z, half + 40)) { best = v; bx = x; bz = z; bg = Math.max(t.sea + 1, (int) Math.round(sum / n)); }
         }
         if (best > 1e8) return null;
         int dx = s.cx() - bx, dz = s.cz() - bz;
         Direction f = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
-        return new Plant(s, bx, bz, bg, f, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
+        return new Plant(giant, s, bx, bz, bg, f, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
     }
 
     private static double along(int x, int z, Site a, Site b) {
@@ -163,7 +191,7 @@ public final class Plants {
 
     /** ¿Ninguna carretera ni teleférico pasa por el recinto? Puede planear carreteras. */
     private boolean clear(Plant p) {
-        for (Road o : w.mainRoads(p.x(), p.z(), HALF + 40)) {
+        for (Road o : w.mainRoads(p.x(), p.z(), p.size / 2 + 40)) {
             for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26) return false;
             for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 44) return false;
         }
@@ -212,15 +240,15 @@ public final class Plants {
         return r[0];
     }
 
-    /** La más cercana, por anillos de celdas. Tarda: fuera del hilo del servidor. */
-    public Plant nearest(int x, int z, int rings) {
+    /** La normal o la gigante más cercana, por anillos de celdas. Tarda: fuera del hilo del servidor. */
+    public Plant nearest(boolean giant, int x, int z, int rings) {
         int gx = Math.floorDiv(x, w.spacing), gz = Math.floorDiv(z, w.spacing);
         Plant best = null;
         for (int q = 0; q <= rings; q++) {
             // una central puede salirse casi una celda de la de su ciudad
             if (best != null && best.dist(x, z) <= (q - 2.) * w.spacing) break;
             List<Plant> ring = new ArrayList<>();
-            for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) { Plant p = spotAt(gx + i, gz + j); if (p != null) ring.add(p); }
+            for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) { Plant p = giant && kind(gx + i, gz + j) != 2 ? null : spotAt(gx + i, gz + j); if (p != null && p.giant == giant) ring.add(p); }
             for (Plant p : ring) if (best == null || p.dist(x, z) < best.dist(x, z)) { p = at(p.site.gx(), p.site.gz()); if (p != null) best = p; }
         }
         return best;
