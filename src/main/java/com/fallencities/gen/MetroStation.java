@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class MetroStation {
     /** Medio ancho del volumen: llega hasta el fondo de las plazoletas. */
-    static final int W = 25;
+    static final int W = com.fallencities.plan.City.AVE / 2 + 17;
     private static final int H = Metro.HALF, DEEP = 4;
 
     interface Put { void at(int x, int y, int z, String s); }
@@ -166,7 +166,7 @@ final class MetroStation {
         for (int r = lo; r <= hi; r++) for (int o = -W; o <= W; o++) {
             if (h.cross != 0 && !h.hub && Math.hypot(r - h.cross, o) < 13) continue; // lo cierra la rotonda de la otra línea
             int up = F + 17;
-            for (Halt.Mouth b : h.mouths) if (o * b.side() > 8 && r >= b.u0() - s.u() && r < b.u0() - s.u() + b.w()) up = b.n();
+            for (Halt.Mouth b : h.mouths) if (o * b.side() > com.fallencities.plan.City.AVE / 2 && r >= b.u0() - s.u() && r < b.u0() - s.u() + b.w()) up = b.n();
             for (int y = base; y < up; y++) {
                 BlockState b = get(r, o, y);
                 if (b != null && y >= F && b.is(net.minecraft.world.level.block.Blocks.STONE)) { mix(r, o, y, "cracked_stone_bricks*2,andesite"); continue; } // la piedra lisa parecería roca sin revestir
