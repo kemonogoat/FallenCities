@@ -81,7 +81,7 @@ public final class City {
         Rand r = new Rand(seed);
         this.name = name;
         population = (int) (R * R * (.35 + r.d() * .4));
-        form = form(seed); loose = .5 + 1.1 * Rand.at(seed ^ 0x10C, 0, 0);
+        form = form(seed); loose = .7 + .8 * Rand.at(seed ^ 0x10C, 0, 0);
         half = half(R); bx = cx - half; bz = cz - half; size = 2 * half + 1;
         theme = Terrain.theme(t.biome(cx, t.near(cx, cz), cz));
         indAngle = r.d(0, Math.PI * 2);
@@ -429,8 +429,8 @@ public final class City {
         if (c.isEmpty()) return;
         for (int q = c.size() - 1; q > 0; q--) java.util.Collections.swap(c, q, r.i(q + 1));
         // diagonales: de rotonda en rotonda
-        int len = 0, most = R / 2 + 60;
-        for (int n = 0; n < 80 && len < most; n++) {
+        int len = 0, most = R * 6 / 5;
+        for (int n = 0; n < 160 && len < most; n++) {
             int[] a = at.isEmpty() || r.chance(.3) ? r.pick(c) : r.pick(at), b = r.pick(c);
             double x = Math.abs(mx(b[0]) - mx(a[0])), z = Math.abs(mz(b[1]) - mz(a[1])), h = Math.hypot(x, z);
             if (h < 150 || h > 420 || Math.min(x, z) < .4 * Math.max(x, z) || !apart(at, a, 150) || !apart(at, b, 150)) continue;
@@ -440,8 +440,8 @@ public final class City {
             round(at, a, true); round(at, b, true);
             len += (int) h;
         }
-        int want = 2 + R / 220;
-        for (int[] o : c) if (at.size() < want && apart(at, o, 260)) round(at, o, r.chance(.6) && !ways.hits(mx(o[0]) - 19, mz(o[1]) - 19, mx(o[0]) + 19, mz(o[1]) + 19));
+        int want = 3 + R / 130;
+        for (int[] o : c) if (at.size() < want && apart(at, o, 200)) round(at, o, r.chance(.6) && !ways.hits(mx(o[0]) - 19, mz(o[1]) - 19, mx(o[0]) + 19, mz(o[1]) + 19));
     }
 
     private void round(List<int[]> at, int[] o, boolean large) {
@@ -501,7 +501,7 @@ public final class City {
         for (int i = 0; i < blk.length; i++) for (int j = 0; j < blk[0].length; j++) if (blk[i][j] != null) l.add(new int[]{i, j});
         for (int q = l.size() - 1; q > 0; q--) java.util.Collections.swap(l, q, r.i(q + 1));
         for (int[] o : l) {
-            if (!r.chance(loose * switch (blk[o[0]][o[1]].zone) { case CORE -> .06; case CITY -> .14; case SHOP -> .2; case HOME -> .26; default -> .3; })) continue;
+            if (!r.chance(loose * switch (blk[o[0]][o[1]].zone) { case CORE -> .1; case CITY -> .2; case SHOP -> .28; case HOME -> .34; default -> .34; })) continue;
             int w = r.pick(1, 1, 1, 2, 2), d = w == 1 ? 2 : r.pick(1, 1, 2); // dos seguidas, y a veces cuatro
             join(o[0], o[1], w, d);
         }
@@ -1140,6 +1140,17 @@ public final class City {
         l.sort(java.util.Comparator.comparingDouble((Region g) -> zone.equals("EDGE") ? -g.d : g.d));
         Region g = l.get(Math.min(k, l.size() - 1));
         return new int[]{g.x0, g.z0, g.x1, g.z1, node[g.i0][g.j0]};
+    }
+
+    /** Para pruebas: {x, z, y} de cada rotonda (what 0), del centro de cada diagonal (1) y de cada calle cortada (2). */
+    public List<int[]> odd(int what) {
+        List<int[]> l = new ArrayList<>();
+        Cell c = new Cell();
+        if (what == 0) for (Ways.Round q : ways.rounds) l.add(new int[]{q.x(), q.z(), 0});
+        else if (what == 1) for (Ways.Line q : ways.lines) l.add(new int[]{(int) q.x()[q.x().length / 2], (int) q.z()[q.x().length / 2], 0});
+        else for (int k = 0; k < 2; k++) for (int i = 0; i < (k == 0 ? cutV : cutH).length; i++) for (int j = 0; j < (k == 0 ? cutV : cutH)[i].length; j++) if ((k == 0 ? cutV : cutH)[i][j] != 0) l.add(k == 0 ? new int[]{mx(i), (mz(j) + mz(j + 1)) / 2, 0} : new int[]{(mx(i) + mx(i + 1)) / 2, mz(j), 0});
+        for (int[] o : l) { cell(c, o[0], o[1]); o[2] = c.h2 >> 1; }
+        return l;
     }
 
     /** Cruces con alcantarilla debajo. */

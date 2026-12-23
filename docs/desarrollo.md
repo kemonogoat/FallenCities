@@ -93,6 +93,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `curva salida k` | Curva número `k` de las carreteras de la ciudad, de más cerrada a más abierta, con su radio |
 | `shot salida x y z yaw pitch [fov]` | Vista de lo generado. `~N` en `y` cuenta desde la calle |
 | `zone salida distrito k [altura]` | Genera y dibuja una manzana: `CORE`, `CITY`, `SHOP`, `HOME`, `IND`, o `EDGE` para las más alejadas |
+| `traza salida 0\|1\|2 k` | Rotonda, diagonal o calle cortada número `k`: vista en picado y a la altura de los ojos. Dice también cuántas hay y dónde están los rascacielos |
 | `lot salida tipo` | Genera y dibuja la primera parcela de ese tipo |
 | `metro lista`, `metro plano salida lado paso` | Líneas, estaciones, bocas y curvas de la ciudad; las líneas sobre el plano de calles |
 | `metro est salida k [abcde]`, `metro boca salida k [j]`, `metro bocas salida [estilos]` | Vistas de una estación, de una boca y de una boca de cada estilo |
