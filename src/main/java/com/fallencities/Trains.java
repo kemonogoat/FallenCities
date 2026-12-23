@@ -27,9 +27,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 final class Trains extends SavedData {
     /**
      * Un tren por montar. at = bloque de estación; el tren sale de él hacia dir y ocupa len bloques; name = nombre de la parada.
-     * chunks = los de toda la vía unida; tracks = un bloque de cada vía que hay que apuntar en la red; end = estación de destino, o null.
+     * cars = vagones que tiene que llevar; chunks = los de toda la vía unida; tracks = un bloque de cada vía que hay que apuntar en la red; end = estación de destino, o null.
      */
-    record Stop(BlockPos at, Direction dir, int len, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end) {}
+    record Stop(BlockPos at, Direction dir, int len, int cars, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end) {}
 
     private final CompoundTag done;
     private static final Map<BlockPos, Integer> TRIES = new HashMap<>();
@@ -75,12 +75,13 @@ final class Trains extends SavedData {
         List<ChunkPos> l = new ArrayList<>();
         for (long[] c : m.rails) l.add(new ChunkPos((int) c[0], (int) c[1])); // también los de la curva, si la vía gira
         int u = m.stations.get(0).u();
+        List<Models.Part> p = MetroGen.parts(m, m.stations.get(0));
         List<BlockPos> t = new ArrayList<>();
         for (int o = -3; o <= 3; o += 6) t.add(m.alongX ? new BlockPos(u, m.y, m.line + o) : new BlockPos(m.line + o, m.y, u));
-        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(MetroGen.parts(m, m.stations.get(0))), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]));
+        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(p), p.size(), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]));
     }
 
-    static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.city.name, r.chunks(), List.of(r.first()), null); }
+    static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.train().size(), r.city.name, r.chunks(), List.of(r.first()), null); }
 
     /**
      * Apunta las vías en la red de Create, que las recorre enteras: si faltara algún chunk lo generaría en el acto y
@@ -161,6 +162,7 @@ final class Trains extends SavedData {
         int n = TRIES.merge(at, 1, Integer::sum);
         if (n < 3) return false; // deja que la estación encuentre su vía
         boolean ok = false;
+        int cars = 0;
         long t = System.nanoTime();
         try {
             if (s.edgePoint.hasValidTrack() && s.getStation() != null) {
@@ -168,15 +170,18 @@ final class Trains extends SavedData {
                 s.enterAssemblyMode(null);
                 s.assemble(new java.util.UUID(0, 0));
                 s.exitAssemblyMode();
-                ok = s.getStation().getPresentTrain() != null;
+                var got = s.getStation().getPresentTrain();
+                ok = got != null;
+                if (ok) cars = got.carriages.size();
             }
         } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo montar el tren en {}", at, e); n = 99; }
         if (!ok && n < 12) return false;
         if (!ok) FallenCities.LOG.warn("[FallenCities] tren de {}: vía {}, estación {}, {}", k.name, s.edgePoint.hasValidTrack(), s.getStation() != null, s.saveWithoutMetadata(l.registryAccess()).get("LastException"));
+        if (ok && cars != k.cars) FallenCities.LOG.warn("[FallenCities] tren de {}: se ha montado con {} vagones de {}", k.name, cars, k.cars);
         data.done.putBoolean(key, ok);
         data.setDirty();
         TRIES.remove(at);
-        FallenCities.LOG.info("[FallenCities] tren de {} en {}: {} ({} bloques, {} ms)", k.name, at.toShortString(), ok ? "en servicio" : "averiado", k.len, (System.nanoTime() - t) / 1000000);
+        FallenCities.LOG.info("[FallenCities] tren de {} en {}: {} ({} vagones, {} bloques, {} ms)", k.name, at.toShortString(), ok ? "en servicio" : "averiado", k.cars, k.len, (System.nanoTime() - t) / 1000000);
         return ok;
     }
 }

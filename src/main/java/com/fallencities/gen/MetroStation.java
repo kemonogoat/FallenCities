@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class MetroStation {
     /** Medio ancho del volumen: llega hasta el fondo de las plazoletas. */
-    static final int W = 25;
+    static final int W = com.fallencities.plan.City.AVE / 2 + 17;
     private static final int H = Metro.HALF, DEEP = 4;
 
     interface Put { void at(int x, int y, int z, String s); }
@@ -166,7 +166,7 @@ final class MetroStation {
         for (int r = lo; r <= hi; r++) for (int o = -W; o <= W; o++) {
             if (h.cross != 0 && !h.hub && Math.hypot(r - h.cross, o) < 13) continue; // lo cierra la rotonda de la otra línea
             int up = F + 17;
-            for (Halt.Mouth b : h.mouths) if (o * b.side() > 8 && r >= b.u0() - s.u() && r < b.u0() - s.u() + b.w()) up = b.n();
+            for (Halt.Mouth b : h.mouths) if (o * b.side() > com.fallencities.plan.City.AVE / 2 && r >= b.u0() - s.u() && r < b.u0() - s.u() + b.w()) up = b.n();
             for (int y = base; y < up; y++) {
                 BlockState b = get(r, o, y);
                 if (b != null && y >= F && b.is(net.minecraft.world.level.block.Blocks.STONE)) { mix(r, o, y, "cracked_stone_bricks*2,andesite"); continue; } // la piedra lisa parecería roca sin revestir
@@ -436,7 +436,7 @@ final class MetroStation {
 
     /* ---------- ruina y naturaleza ---------- */
 
-    /** Derrumbe de una esquina del andén y vías inundadas. Nunca tapa las escaleras. */
+    /** Techo hundido y escombros en una esquina del andén, y vías inundadas. Nunca tapa las escaleras ni el hueco del tren. */
     private void wreck() {
         double k = FCConfig.RUIN.get();
         boolean open = !m.crossed(s.u(), H + 12);
@@ -449,7 +449,7 @@ final class MetroStation {
             for (int r = c - 8; r <= c + 8; r++) for (int o = -13; o <= 13; o++) {
                 double e = Math.hypot((r - c) / 7.0, (o - oc) / 6.0) + (Noise.n2(seed ^ 0x61, r / 3.0, o / 3.0) - .5) * .5;
                 if (e > 1 || Math.abs(r) > H) continue;
-                int a = Math.abs(o), y = a >= 6 ? P + 1 : m.y, top = ceil(a), n = (int) Math.round((1 - e * e) * 5);
+                int a = Math.abs(o), y = a >= 6 ? P + 1 : m.y, top = ceil(a), n = a < 7 ? 0 : Math.min(a - 6, (int) Math.round((1 - e * e) * 4)); // baja hacia el borde y no llega a las vías
                 for (int q = 0; q < n; q++) if (y + q < top - 2) mix(r, o, y + q, MetroTunnel.RUBBLE);
                 if (n > 0 && empty(r, o, y + n) && at(51, r, o) < .5) mix(r, o, y + n, MetroTunnel.RUBBLE_SLAB);
                 if (e < .75 && open) { int up = (int) Math.round((.75 - e) * 4); for (int q = top - 2; q <= Math.max(top, ceil(Math.max(0, a - 1))) + 1; q++) if (q <= top + up - 1) { if (q < m.y + 13) set(r, o, q, B.AIR); } else mix(r, o, q, MetroTunnel.EARTH); }
@@ -467,7 +467,7 @@ final class MetroStation {
         double g = Math.min(1.3, Math.max(.35, theme.green)) * FCConfig.GREEN.get() * (s.works() ? .35 : dead ? 1.05 : .75);
         for (int lvl = 0; lvl < 2; lvl++) for (int r = lo; r <= hi; r++) for (int o = -14; o <= 14; o++) {
             int a = Math.abs(o), y = lvl == 0 ? P : F;
-            if (lvl == 0 && (a < 6 || Math.abs(r) > H)) continue;
+            if (lvl == 0 && (a < 7 || Math.abs(r) > H)) continue; // ni en el borde: caería sobre los trenes
             double n = Noise.fbm(seed ^ 0x71 + lvl, r * .11, o * .13), e = at(61 + lvl, r, o);
             boolean wild = n > .78 - .26 * g;
             if (solid(r, o, y) && empty(r, o, y + 1) && get(r, o, y + 1) != null && a > 7 - lvl * 7) {

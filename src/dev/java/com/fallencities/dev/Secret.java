@@ -108,6 +108,7 @@ final class Secret {
         int mega = 0, hit = 0, gx = Math.floorDiv(c.x, p.spacing), gz = Math.floorDiv(c.z, p.spacing);
         for (int i = -10; i <= 10; i++) for (int j = -10; j <= 10; j++) { Site o = p.siteAt(gx + i, gz + j); if (o != null && o.mega()) { mega++; if (Crater.lucky(p, gx + i, gz + j)) hit++; } }
         System.out.println("DEV cráter: " + hit + " de " + mega + " metrópolis cercanas");
+        for (Big o : city.bigs) System.out.printf("DEV   recinto %s a %.1f radios%n", o.type.key, c.at((o.x0 + o.x1) / 2., (o.z0 + o.z1) / 2.));
         for (Metro m : city.metro) if (!m.stations.isEmpty() && m.stations.get(0).works()) { System.out.println("DEV   tren en servicio en " + m.stations.get(0).name() + (c.cuts(m) ? ": cortado, no se monta" : ": intacto")); }
         com.fallencities.gen.CraterGen.NANOS.reset(); com.fallencities.gen.CraterGen.CHUNKS.reset();
         gen(s, c.x, c.z, (int) (c.R * far) / 16 + 1);
@@ -135,7 +136,6 @@ final class Secret {
         while (h < e) { int v = q[h++], x = v % n, z = v / n % n, y = v / n / n; for (int d = 0; d < 6; d++) { int m = switch (d) { case 0 -> x > 0 ? v - 1 : -1; case 1 -> x < n - 1 ? v + 1 : -1; case 2 -> z > 0 ? v - n : -1; case 3 -> z < n - 1 ? v + n : -1; case 4 -> y > 0 ? v - n * n : -1; default -> y < H - 1 ? v + n * n : -1; }; if (m >= 0 && solid.get(m) && !held.get(m)) { held.set(m); q[e++] = m; } } }
         for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) if (!held.get(v)) { int x = v % n - half + c.x, z = v / n % n - half + c.z; if (c.at(x, z) < 1.9 && loose++ % 400 == 0 && where.length() < 200) where += " " + x + "," + (v / n / n + lo) + "," + z; }
         System.out.println("DEV cráter: spawners " + spawn + ", agua fuera de la charca " + wet + ", bloques en el aire " + loose + where + ", block entities huérfanas " + orphan);
-        if (a.length > 5) { com.fallencities.DevHook.player(l, c.x + .5, c.pool() + 2, c.z + .5); return; }
         double k = c.R, ex = c.x + k * 2, ez = c.z + k * 1.5;
         World.shotAt(l, a[1] + "_a.png", ex, c.g + k * 1.35, ez, yaw(ex, ez, c.x, c.z), 32, 75, p);
         World.shotAt(l, a[1] + "_b.png", c.x + .5, Math.min(640, c.g + k * 3.4), c.z + .5, 0, 89.9, 65, p);
@@ -149,6 +149,7 @@ final class Secret {
         // un esqueleto, de lado a la onda
         Crater.Frame f = c.frames().stream().max(Comparator.comparingInt(Crater.Frame::floors)).get(); double fd = Math.hypot(f.x() - c.x, f.z() - c.z);
         ex = f.x() - (f.z() - c.z) / fd * 34; ez = f.z() + (f.x() - c.x) / fd * 34; World.shotAt(l, a[1] + "_g.png", ex, c.floor(ex, ez, c.at(ex, ez)) + 22, ez, yaw(ex, ez, f.x(), f.z()), 12, 80, p);
+        if (a.length > 5) com.fallencities.DevHook.player(l, c.x + .5, c.pool() + 2, c.z + .5);
     }
 
     static double yaw(double x, double z, double tx, double tz) { return Math.toDegrees(Math.atan2(-(tx - x), tz - z)); }

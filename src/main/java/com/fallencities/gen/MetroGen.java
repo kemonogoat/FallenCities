@@ -118,8 +118,8 @@ public final class MetroGen {
     /** Cada cuánto puede haber un tren abandonado en el túnel. */
     private static final int SLOT = 130;
 
-    /** Tren parado en mitad del túnel. off = lado al que se salen sus últimos vagones; heap = centro de los escombros que tiene encima, o MIN_VALUE. */
-    record Lost(int from, int side, List<Models.Part> parts, int off, int heap, double ruin, long seed) {}
+    /** Tren parado en mitad del túnel. off = hacia dónde se salen sus últimos vagones: solo un bloque, para no cerrar la otra vía. */
+    record Lost(int from, int side, List<Models.Part> parts, int off, double ruin, long seed) {}
 
     /** El del hueco k, o null: no toca estaciones ni la vía en servicio. */
     static Lost lost(Metro m, int k) {
@@ -132,24 +132,12 @@ public final class MetroGen {
         if (from - 6 < m.u0 || end + 4 > m.u1 || m.first() <= end + 4 && m.last() >= from - 6) return null;
         for (Metro.Station s : m.stations) if (end > s.u() - Metro.HALF - 4 && from - 4 < s.u() + STOP + (m.intact(s.u()) ? Metro.HALF * 2 : 112)) return null;
         double q = r.d();
-        return new Lost(from, side, l, q < .4 ? -side : 0, q > .3 ? from + r.i(4, Math.max(5, end - from - 6)) : Integer.MIN_VALUE, r.d(.8, 1.5), r.next());
+        return new Lost(from, side, l, q < .4 ? -side : 0, r.d(.8, 1.5), r.next());
     }
 
     private void lost(int k) {
         Lost t = lost(m, k);
         if (t == null) return;
         TrainGen.train(w, t.parts, m.alongX, x(t.from, 3 * t.side), m.y, z(t.from, 3 * t.side), 1, t.seed, t.ruin, "metro", true, t.off);
-        if (t.heap != Integer.MIN_VALUE) bury(t.heap, 3 * t.side, t.seed ^ 1);
-    }
-
-    /** Montón de escombros sobre un vagón: rellena huecos sin quitar nada y deja libre la otra vía. */
-    private void bury(int mid, int side, long own) {
-        for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
-            int u = m.alongX ? x : z, o = (m.alongX ? z : x) - m.line;
-            double e = Math.hypot((u - mid) / 8.0, (o - side) / 3.6) + Rand.at(own, x, z) * .25;
-            if (e >= 1 || Math.abs(o) > 6) continue;
-            int top = m.y + Math.min(6, 1 + (int) ((1 - e * e) * 7));
-            for (int y = m.y; y <= top; y++) if (w.get(x, y, z).isAir()) w.set(x, y, z, y == top ? B.mix(MetroTunnel.RUBBLE_SLAB).at(own, x, y, z) : B.mix(MetroTunnel.RUBBLE).at(own, x, y, z));
-        }
     }
 }

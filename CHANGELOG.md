@@ -2,6 +2,32 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.3.0] - Sin publicar
+
+**Hay que empezar un mundo nuevo.** Las ciudades cambian de trazado y aparecen estructuras grandes entre ellas.
+
+### Añadido
+
+- Aeropuertos gigantes: terminal de tres plantas, torre de control, pista de más de 400 bloques, hangares y aviones en los que se puede entrar. Siempre hay uno cerca del origen si el terreno lo permite (`/locate fallencities:airport`).
+- Bases militares amuralladas con cuarteles, hangar de vehículos, helipuertos, armería, campo de tiro y un búnker bajo el puesto de mando. Una parte aparece bombardeada (`/locate fallencities:military`).
+- Plataformas petrolíferas en el mar, con cuatro plantas, helipuerto y torre de perforación. Se sube desde el agua (`/locate fallencities:oil_rig`).
+- Centrales nucleares gigantes, raras y más radiactivas (`/locate fallencities:nuclear_giant`).
+- Campamentos de supervivientes aislados y, en algunas metrópolis, un edificio entero ocupado por un grupo. Pueden ser pasivos, neutrales u hostiles (`[supervivientes]`, `/locate fallencities:survivor_camp` y `survivor_base`).
+- Compatibilidad opcional con TaCZ y TaCZ NPCs: munición en el loot, pocas armas, y supervivientes armados.
+- Trenes dañados sobre las vías principales: las de las estaciones y las de Infinite Railways. Los aislados en el campo siguen.
+- Un apartado `[estructuras.<tipo>]` por cada tipo, con `activa` para apagarlo y `mobs` para elegir lo que sale de sus spawners.
+
+### Cambiado
+
+- Las represas tienen un solo muro y la central queda a un costado, a la vista.
+- Los trenes son una sola pieza: vagones enganchados por un fuelle que se cruza a pie, con mandos y asiento en las dos puntas, también en los dañados.
+- 5 de cada 100 vehículos de la calle son utilizables, y salen enteros.
+
+### Corregido
+
+- Lianas y hojas mal puestas en los trenes dañados.
+- Montones de piedra que cortaban los túneles del metro: los escombros quedan junto a la pared.
+
 ## [2.2.0] - 2026-12-23
 
 **Hay que empezar un mundo nuevo.** Las ciudades cambian de sitio y de trazado.
