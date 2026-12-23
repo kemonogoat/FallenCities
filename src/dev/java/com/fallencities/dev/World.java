@@ -359,7 +359,7 @@ final class World {
                 double bx = f.x() + Math.sin(w + .5) * 24, bz = f.z() - Math.cos(w + .5) * 24; shotAt(l, a[1] + "_b.png", bx, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) bx, (int) bz) + 2, bz, yw + 29, -12, 90, p);
                 shotAt(l, a[1] + "_c.png", f.x() + .5, f.g() + 80, f.z() + .5, 0, 89.9, 60, p);
             }
-            case "vias" -> { // vias [n] : apoyos de carretera y torres que pisan una estación de tren o su vía real, en n celdas a la redonda
+            case "libres" -> { // libres [n] : apoyos de carretera y torres que pisan una estación de tren o su vía real, en n celdas a la redonda
                 int n = a.length > 1 ? Integer.parseInt(a[1]) : 2, st = 0, sup = 0, mst = 0, bad = 0, badM = 0; Set<Road> seen = new HashSet<>(); StringBuilder sb = new StringBuilder(); Set<Mast> ms = new HashSet<>();
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
                     Terminal h = p.terminalAt(i, j); if (h == null) continue; st++;
