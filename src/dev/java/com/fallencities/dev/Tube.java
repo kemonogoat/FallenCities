@@ -95,6 +95,19 @@ final class Tube {
                 World.shotAt(l, a[2] + "_a.png", x, b.y + 3.4, z, Math.toDegrees(Math.atan2(b.sx, b.sz * .25)), 8, 85, p);
                 World.shotAt(l, a[2] + "_b.png", b.nx + b.sx * 13 + .5, b.y + 5.5, b.nz + b.sz * 13 + .5, Math.toDegrees(Math.atan2(-b.sx, -b.sz)) + 90, 25, 95, p);
             }
+            case "baja" -> { // metro baja desde hasta : baja por todas las bocas de esas estaciones en el mundo generado
+                int from = Integer.parseInt(a[2]), to = Math.min(all().size(), Integer.parseInt(a[3])), n = 0, bad = 0;
+                for (int k = from; k < to; k++) {
+                    Metro m = (Metro) all().get(k)[0]; Metro.Station t = (Metro.Station) all().get(k)[1];
+                    int lo = t.u() - Metro.HALF - 2, hi = t.u() + Metro.HALF + 2;
+                    for (Halt.Mouth b : t.at().mouths) { lo = Math.min(lo, b.u0()); hi = Math.max(hi, b.u0() + b.w()); }
+                    for (int u = lo - 2 >> 4; u <= hi + 2 >> 4; u++) for (int o = m.line - 25 >> 4; o <= m.line + 25 >> 4; o++) l.getChunk(m.alongX ? u : o, m.alongX ? o : u);
+                    String r = com.fallencities.gen.MetroProbe.walk(l, m, t);
+                    n += t.at().mouths.size();
+                    if (r != null) { bad++; System.out.println("DEV MAL " + k + " " + t.name() + " u=" + t.u() + " estilo " + t.at().style + " vest " + t.at().hall + ":" + r); }
+                }
+                System.out.println("DEV baja " + c.name + ": estaciones " + from + ".." + (to - 1) + " de " + all().size() + ", " + n + " bocas, estaciones mal " + bad);
+            }
             case "todas" -> { // metro todas [segundos] : monta todas las estaciones de las metrópolis cercanas y comprueba que se llega andando de la calle al andén
                 long fin = System.currentTimeMillis() + 1000L * (a.length > 2 ? Integer.parseInt(a[2]) : 40); int n = 0, bad = 0, lines = 0, curves = 0, cities = 0, works = 0, bent = 0; long ns = 0; double len = 0;
                 for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) {
@@ -102,7 +115,7 @@ final class Tube {
                     if (q == null || !q.mega() || System.currentTimeMillis() > fin) continue;
                     City k = p.cityAt(q); cities++;
                     Set<Integer> no = new HashSet<>();
-                    for (Metro m : k.metro) { no.add(m.number); len += m.u1 - m.u0; for (Metro.Station t : m.stations) { n++; if (t.works()) works++; long t0 = System.nanoTime(); String r = com.fallencities.gen.MetroProbe.walk(m, t); ns += System.nanoTime() - t0; if (r != null) { bad++; System.out.println("DEV MAL " + k.name + " " + t.name() + " u=" + t.u() + " estilo " + t.at().style + ": " + r); } } }
+                    for (Metro m : k.metro) { no.add(m.number); len += m.u1 - m.u0; for (Metro.Station t : m.stations) { n++; if (t.works()) works++; long t0 = System.nanoTime(); String r = com.fallencities.gen.MetroProbe.walk(null, m, t); ns += System.nanoTime() - t0; if (r != null) { bad++; System.out.println("DEV MAL " + k.name + " " + t.name() + " u=" + t.u() + " estilo " + t.at().style + ": " + r); } } }
                     lines += no.size(); curves += k.curves().size(); for (Bend b : k.curves()) if (b.intact) bent++;
                 }
                 System.out.println("DEV metro: " + cities + " metropolis, " + lines + " lineas, " + (int) len + " bloques, " + curves + " curvas (" + bent + " con tren), " + n + " estaciones (" + works + " en servicio), mal " + bad + ", " + ns / 1000000 / Math.max(1, n) + " ms por estacion");

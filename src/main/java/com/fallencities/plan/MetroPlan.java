@@ -275,7 +275,7 @@ final class MetroPlan {
                     double val = 12 - (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) / 420.0 + (q.empty() ? 4 : 0) - Math.abs(e0 + e1) / 24.0 + (w == 32 ? 1.5 : 0);
                     if (val <= top) continue;
                     top = val; lot = q;
-                    best = new Halt.Mouth(side, a, w, fw, f1, f2, y, ((h2 + 3) & 1) != 0, N / 2, N - N / 2, 0, Rand.hash(c.seed, a, g.line * 2L + side));
+                    best = new Halt.Mouth(side, a, w, fw, f1, f2, y, ((h2 + 3) & 1) != 0, Math.min(10, N / 2), N - Math.min(10, N / 2), 0, Rand.hash(c.seed, a, g.line * 2L + side));
                 }
             }
             if (best == null) continue;

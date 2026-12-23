@@ -23,7 +23,7 @@ final class MetroMouth {
     MetroMouth(MetroStation t, Halt.Mouth m) {
         this.t = t; this.m = m; r = new Rand(m.seed());
         sd = m.side(); c0 = m.u0() - t.s.u(); c1 = c0 + m.w() - 1; f1 = m.f1() - t.s.u(); f2 = m.f2() - t.s.u(); w = m.fw(); n = m.n(); F = t.F;
-        top = 10 + m.n2() - m.n1(); back = 9 + m.n2(); land = F + m.n2(); deck = n + (m.half() ? 2 : 1);
+        back = 9 + Math.min(10, m.n2()); top = back + 1 - m.n1(); land = F + m.n2(); deck = n + (m.half() ? 2 : 1);
         out = t.out(sd); in = t.out(-sd);
     }
 
@@ -76,7 +76,7 @@ final class MetroMouth {
             int a = back - q, y = land - q;
             for (int c = f2 - 1; c <= f2 + w; c++) {
                 boolean side = c < f2 || c == f2 + w;
-                if (side) { if (a >= 14) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); set(c, a, y + 1, t.k.fence()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
+                if (side) { if (a >= 14) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); if (y < F + 5) set(c, a, y + 1, t.k.fence()); else mix(c, a, y + 1, wall()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
                 for (int h = y - 1; h >= Math.max(F + 1, y - 2); h--) set(c, a, h, "stone_bricks");
                 if (a < 14) for (int h = F + 1; h < y; h++) set(c, a, h, "stone_bricks");
                 t.set(c, a * sd, y, B.f("stone_brick_stairs", out));
@@ -86,8 +86,7 @@ final class MetroMouth {
         }
         // muro entre los dos tramos, hasta el techo del descansillo
         for (int a = 14; a <= back; a++) for (int h = land - 1; h < n; h++) if (t.empty(mid, a * sd, h) && t.get(mid, a * sd, h) != null) mix(mid, a, h, wall());
-        // pasamanos y luz
-        if (w >= 7) for (int q = 1; q < m.n1(); q++) set(f1 + w / 2, top + q, n - q + 1, t.k.fence());
+        // luces
         boolean on = t.s.works();
         for (int c = f1 + 1; c < f1 + w; c += 3) set(c, back + 2, land + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
         set(f2 + w / 2, 17, land - (back - 17) + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
@@ -180,7 +179,7 @@ final class MetroMouth {
 
     /** Poste con el cubo de la línea junto a la entrada. */
     private void post() {
-        int c = f1 - 2 >= c0 ? f1 - 2 : f1 + w + 1, a = 9;
+        int c = c1 - f1 - w >= f1 - 1 - c0 ? Math.min(c1 - 1, f1 + w + 3) : Math.max(c0 + 1, f1 - 4), a = 9; // apartado, para no tapar la entrada
         set(c, a, n + 1, "polished_deepslate");
         for (int y = n + 2; y <= n + 4; y++) set(c, a, y, "polished_deepslate_wall");
         set(c, a, n + 5, t.line + "_concrete"); set(c, a, n + 6, t.s.works() ? "sea_lantern" : "white_concrete"); set(c, a, n + 7, t.line + "_concrete");
@@ -191,9 +190,19 @@ final class MetroMouth {
     /** Lo que queda de plazoleta a cada lado de la escalera: jardineras con árbol y bancos entre ellas. */
     private void garden() {
         int[][] free = {{c0 + 1, f1 - 4}, {f1 + w + 2, c1 - 1}};
-        for (int[] g : free) for (int c = g[0] + 1; c + 1 <= g[1]; c += 6) for (int a = 13; a <= 21; a += 7) {
-            planter(c, a);
-            if (a == 13) for (int e = -1; e <= 1; e++) set(c + e, 17, n + 1, "another_furniture:spruce_bench|spruce_stairs");
+        for (int[] g : free) {
+            int len = g[1] - g[0] + 1, k = len / 6, from = g[0] + (len - k * 6 + 3) / 2 + 1;
+            for (int j = 0; j < k; j++) for (int a = 13; a <= 21; a += 7) {
+                int c = from + j * 6;
+                planter(c, a);
+                if (a != 13) continue;
+                for (int e = -1; e <= 1; e++) set(c + e, 17, n + 1, "another_furniture:spruce_bench|spruce_stairs");
+                set(c + 2, 17, n + 1, "cauldron");
+            }
+            if (len >= 3) for (int j = 0; j < len / 2; j++) { // hojarasca, cajas y cascotes
+                int c = r.i(g[0], g[1]), a = r.i(10, 23);
+                if (t.empty(c, a * sd, n + 1)) mix(c, a, n + 1, "cobblestone_slab*3,moss_carpet*4,brown_carpet");
+            }
         }
         if (back < 17) for (int c = f1; c < f1 + w - 1; c += 6) planter(c + 1, 21);
     }
