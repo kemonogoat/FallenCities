@@ -17,7 +17,7 @@ final class MetroPlan {
     /** Del suelo de la calle al del vestíbulo (cabe bajo la alcantarilla), del vestíbulo a la vía y entre líneas que se cruzan. */
     static final int HALL = 19, BOX = 15, LAYER = 11;
     /** Desnivel máximo entre vestíbulo y andén: lo que cabe en una escalera a lo largo del andén. */
-    private static final int DROP = 45;
+    private static final int DROP = 42;
 
     final List<Metro> legs = new ArrayList<>();
     final List<Bend> bends = new ArrayList<>();

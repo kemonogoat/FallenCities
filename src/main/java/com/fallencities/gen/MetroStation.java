@@ -145,7 +145,7 @@ final class MetroStation {
     private Vox build() {
         int drop = F - P;
         if (3 + drop <= H - 2) for (int sd = -1; sd <= 1; sd += 2) for (int e = -1; e <= 1; e += 2) flights.add(new int[]{sd, e, 3});
-        else for (int sd = -1; sd <= 1; sd += 2) flights.add(new int[]{sd, sd, -10});
+        else for (int sd = -1; sd <= 1; sd += 2) flights.add(new int[]{sd, sd, -7});
         for (int[] f : flights) for (int q = 0; q <= drop + 1; q++) book(f[1] * (f[2] + q), f[0], 0);
         platform();
         hall();
