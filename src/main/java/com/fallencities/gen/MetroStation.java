@@ -263,7 +263,7 @@ final class MetroStation {
     /** Fila de tornos: máquinas con paso entre ellas. */
     private void gates(int r, int d) {
         for (int o = -13; o <= 13; o++) {
-            if (!empty(r, o, F + 1)) continue;
+            if (!empty(r, o, F + 1) || Math.abs(o) <= 2) continue; // en el centro, el paso ancho
             if (Math.floorMod(o, 2) == 0) {
                 set(r, o, F + 1, "polished_andesite");
                 set(r, o, F + 2, at(21, r, o) < .85 ? "smooth_stone_slab" : "air");
