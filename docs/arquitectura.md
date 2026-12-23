@@ -274,7 +274,7 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 1. `fallencities:train_station` es una estructura vacía, 150 bloques más allá del final de la vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
 2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
-3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
+3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1000 bloques de una parada nuestra: IR separa sus paradas 1000 bloques o más y podía quedarse con la aldea.
 4. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
 
 Los conjuntos de estructuras de 1 y 2 solo se cargan si está `railwaysuntold` (`neoforge:conditions`), y `RailLink` solo trabaja en ese caso.
@@ -283,7 +283,7 @@ En el hilo del servidor las preguntas se contestan con lo ya calculado; lo demá
 
 ### El enlace
 
-`RailLink` mira 24 chunks por tick, calcula las rutas en segundo plano sobre una copia de las vías halladas y comprueba una por tick. Exige 64 bloques de vía ajena y encontrar dos veces seguidas el mismo punto. Si no lo consigue, espera 5 s, 30 s, 2 min y luego 10 min entre intentos.
+`RailLink` mira 12 chunks por tick, calcula las rutas en segundo plano sobre una copia de las vías halladas y comprueba una por tick. Exige 64 bloques de vía ajena y encontrar dos veces seguidas el mismo punto. Mientras no haya vía ajena vuelve a mirar cada 30 s; si la hay y no encuentra ruta, espera 5 s, 30 s, 2 min y luego 10 min.
 
 Una ruta se descarta si en todo el ancho de la obra hay un bloque con datos (cofres, máquinas, camas), más de 6 bloques puestos a mano u otra vía, o si entra en una ciudad. Se vuelve a comprobar justo antes de empezar, y la obra nunca quita un bloque con datos. Al acabar lo apunta en `fallencities_links`, dentro de los datos del mundo.
 
