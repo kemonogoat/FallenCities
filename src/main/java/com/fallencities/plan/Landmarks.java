@@ -93,9 +93,13 @@ public final class Landmarks {
             double[] v = s.place == Struct.Place.LAND ? land(s, x, z, f) : s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
             if (v == null || v[0] >= best || w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50)) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
+            if (best <= enough(s)) break; // mirar más candidatos obligaría a situar todas las ciudades de la celda
         }
         return bf == null ? null : new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
     }
+
+    /** Nota con la que un sitio de mar o costa ya es bueno y no se busca más. */
+    private static double enough(Struct s) { return s == Struct.LIBERTY ? 80 : s.place == Struct.Place.SEA ? 88 : s.place == Struct.Place.COAST ? 1 : -1; }
 
     /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto. */
     private double[] land(Struct s, int x, int z, Direction f) {
@@ -112,11 +116,17 @@ public final class Landmarks {
         return new double[]{(hi - lo) * .5 + dev * 3 + wet, Math.max(w.t.sea + 1, Math.round(sum / 49))};
     }
 
-    /** Todo agua, cuanto más honda mejor. */
+    /** Todo agua, honda pero sin pasarse. La estatua, además, mejor con tierra a la vista. */
     private double[] sea(Struct s, int x, int z) {
         double sum = 0;
-        for (int k = 0; k < 25; k++) { int y = w.t.near(x + (k % 5 - 2) * (s.hw + 12) / 2, z + (k / 5 - 2) * (s.hd + 12) / 2); if (y > w.t.sea - 7) return null; sum += w.t.sea - y; }
-        return new double[]{100 - Math.min(60, sum / 25), w.t.sea};
+        for (int i = 0; i < 25; i++) { int k = i * 6 % 25, y = w.t.near(x + (k % 5 - 2) * (s.hw + 12) / 2, z + (k / 5 - 2) * (s.hd + 12) / 2); if (y > w.t.sea - 7) return null; sum += w.t.sea - y; } // salteadas: así la orilla se descubre antes
+        double n = 100 - Math.min(s == Struct.LIBERTY ? 14 : 30, sum / 25);
+        if (s == Struct.LIBERTY) {
+            int land = 9;
+            for (int k = 0; k < 16; k++) { double a = k * Math.PI / 4, r = k < 8 ? 190 : 330; if (w.t.near((int) (x + Math.cos(a) * r), (int) (z + Math.sin(a) * r)) >= w.t.sea) { land = k / 8; break; } }
+            n -= land == 9 ? 0 : 20 - land * 6;
+        }
+        return new double[]{n, w.t.sea};
     }
 
     /** Delante agua navegable y detrás tierra baja. */

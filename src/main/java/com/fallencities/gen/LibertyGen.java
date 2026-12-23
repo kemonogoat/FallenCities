@@ -2,7 +2,6 @@ package com.fallencities.gen;
 
 import com.fallencities.build.B;
 import com.fallencities.build.Liberty;
-import com.fallencities.build.Ship;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Noise;

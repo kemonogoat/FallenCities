@@ -145,7 +145,7 @@ public final class Liberty {
     /* ---------- pedestal y estatua ---------- */
 
     /** Radio de la túnica por alturas: {altura, ancho, fondo}. */
-    private static final double[][] ROBE = {{0, 10.6, 9.6}, {4, 10.2, 9.2}, {14, 9.2, 8.4}, {26, 8.4, 7.4}, {32, 8.8, 7.2}, {38, 9.4, 6.8}, {41, 8, 6.2}, {43, 5.2, 5.4}};
+    private static final double[][] ROBE = {{0, 10.6, 9.6}, {4, 10.2, 9.2}, {14, 9.2, 8.4}, {26, 8.4, 7.4}, {31, 8.9, 7.2}, {35.5, 9.4, 6.7}, {38, 8.2, 5.8}, {40, 5.6, 4.8}, {43, 3.6, 4}};
 
     private static double[] robe(double h) {
         for (int k = 1; k < ROBE.length; k++) if (h <= ROBE[k][0]) {
@@ -178,12 +178,12 @@ public final class Liberty {
             if (z < 0 && h < 24) k += .1 * Math.max(0, 1 - Math.hypot((x - 4) / 4., (h - 14) / 10.));
             if (Math.hypot(x / q[0], z / q[1]) <= k) return true;
         }
-        if (h >= 38 && h < 49 && ball(x, 0, z - .8, 5.9, 1, 5.7)) return true; // cuello y pelo recogido
+        if (h >= 38 && h < 49 && ball(x, 0, z - (h > 42 ? 1.2 : .9), 5.5, 1, h > 42 ? 5.6 : 5)) return true; // cuello y pelo recogido
         if (ball(x, h - 47.5, z + .3, 6.3, 8, 6.7)) return true;
         if (h >= 46 && h < 51 && ball(x, h - 47.5, z - 3.5, 5.4, 4.6, 5)) return true; // moño
         // brazo de la antorcha con la manga caída, y el de la tablilla
-        return rod(x, h, z, 6.5, 38, 0, 12, 48, -1, 4, 3.4) || rod(x, h, z, 12, 48, -1, 13.5, 60, -2, 3, 2.1) || h < 49 && rod(x, h, z, 10, 43, 0, 11.5, 36, 1.5, 3, 1.2)
-                || rod(x, h, z, -7, 37, 0, -11, 29, -2, 3.7, 3.4) || rod(x, h, z, -11, 29, -2, -10, 27, -8, 3, 2);
+        return rod(x, h, z, 6.5, 36, 0, 12, 47, -1, 3.8, 3.2) || rod(x, h, z, 12, 47, -1, 13.5, 60, -2, 3, 2.1) || h < 49 && rod(x, h, z, 10, 43, 0, 11.5, 36, 1.5, 3, 1.2)
+                || rod(x, h, z, -7, 35, 0, -11, 28, -2, 3.5, 3.3) || rod(x, h, z, -11, 28, -2, -10, 27, -8, 3, 2);
     }
 
     /** Del suelo de la terraza (capa 0) a la llama. */
@@ -213,7 +213,7 @@ public final class Liberty {
         hole(v, s + 1, c - Math.cos(q + .6) * 9, f + r.i(19, 24), c - Math.sin(q - .4) * 8, 2.8);
         hole(v, s + 2, c + 12, f + 50, c - 4, 2.2);
         Finish.weather(v, r, .5);
-        Finish.overgrow(v, r, .55 * FCConfig.GREEN.get(), th);
+        Finish.overgrow(v, r, .25 * FCConfig.GREEN.get(), th);
         Finish.connect(v);
         return v;
     }
@@ -275,11 +275,12 @@ public final class Liberty {
             while (z < c && v.empty(x + c, f + h, z)) z++;
             if (z >= c) continue;
             int a = Math.abs(x);
-            if (h == 46 && a >= 2 && a <= 3) { v.set(x + c, f + h, z, "dark_prismarine"); v.set(x + c, f + 47, z - 1, "waxed_oxidized_cut_copper_slab"); }
+            if ((h == 45 || h == 46) && a >= 2 && a <= 3) v.set(x + c, f + h, z, h == 46 ? "gray_concrete" : "dark_prismarine");
+            if (h == 47 && a >= 1 && a <= 4) v.set(x + c, f + h, z - 1, "waxed_oxidized_cut_copper_slab[type=top]");
             if (x == 0 && h >= 43 && h <= 46) v.set(c, f + h, z - 1, h == 43 ? "waxed_oxidized_copper" : h == 44 ? "waxed_oxidized_copper" : "waxed_oxidized_cut_copper_stairs[facing=south]");
             if (h == 41 && a <= 1) v.set(x + c, f + h, z, "dark_prismarine");
             if (h == 40 && a <= 1) v.set(x + c, f + h, z - 1, "waxed_oxidized_cut_copper_slab[type=top]");
-            if (h == 45 && a == 3) v.set(x + c, f + h, z, "waxed_weathered_copper");
+            if (h == 42 && a == 1) v.set(x + c, f + h, z - 1, "waxed_oxidized_cut_copper_slab");
         }
     }
 
@@ -336,6 +337,7 @@ public final class Liberty {
         for (int h = 12; h <= 36; h += 12) {
             for (int x = -10; x <= 10; x++) for (int z = -9; z <= 9; z++) if (figure(x, h, z) && v.empty(x + c, f + h, z + c)) v.set(x + c, f + h, z + c, TRUSS);
             m.loot(c - 5, f + h + 1, c + 3, r.pick("lookout", "survivor", "camp"));
+            v.set(c - 5, f + h + 1, c - 4, "lantern");
             if (h < 36) m.spawner(c + 5, f + h + 1, c + 4, Mobs.Kind.WALKERS); else m.loot(c + 5, f + h + 1, c + 3, "guns");
         }
         // mirador
