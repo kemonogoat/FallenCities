@@ -14,7 +14,7 @@ public final class Masts {
     public enum Kind { LATTICE, GUYED, POLE, SNAPPED, FALLEN }
 
     /** Recinto de la torre: medidas y centro de la torre, con el frente al norte. La caseta queda al oeste y la torre cae al este. */
-    public static final int CW = 27, CD = 23, CX = 15, CZ = 11;
+    public static final int CW = 29, CD = 23, CX = 17, CZ = 11;
 
     private static final String RED = "red_concrete*9,red_terracotta*2", WHITE = "white_concrete*9,calcite*2,white_terracotta", GRAY = "light_gray_concrete*8,andesite,light_gray_terracotta",
             RUST = "terracotta*2,granite*3,waxed_exposed_copper*2,brown_terracotta,waxed_weathered_copper", CORE = "waxed_exposed_copper_grate", THIN_RED = "mangrove_fence", THIN_WHITE = "birch_fence", THIN_RUST = "acacia_fence",
@@ -29,8 +29,8 @@ public final class Masts {
     public static void draw(Pen p, Kind kind, int cx, int g, int cz, int h, int fx, int fz, long seed) {
         Art a = new Art(p, cx, g, cz, h, fx, fz, seed);
         switch (kind) {
-            case LATTICE -> a.lattice(base(h), 3, true);
-            case GUYED -> { a.lattice(1, 3, true); a.guys(); }
+            case LATTICE -> { boolean even = h < 74 && a.r.fork(9).chance(.3); a.lattice(even ? 2 : base(h), 3, true, even); }
+            case GUYED -> { a.lattice(1, 3, true, false); a.guys(); }
             case POLE -> a.pole();
             case SNAPPED -> a.broken(base(h), .42 + a.r.d() * .16);
             case FALLEN -> a.broken(base(h), .05);
@@ -38,7 +38,7 @@ public final class Masts {
     }
 
     /** Medio ancho de la base según la altura. */
-    public static int base(int h) { return h < 24 ? 1 : h < 40 ? 2 : h < 50 ? 3 : h < 60 ? 4 : h < 74 ? 5 : 6; }
+    public static int base(int h) { return h < 24 ? 1 : h < 40 ? 2 : h < 50 ? 4 : h < 62 ? 5 : h < 75 ? 6 : 7; }
 
     private static final class Art {
         final Pen p;
@@ -54,6 +54,8 @@ public final class Masts {
         boolean lying;
         /** En una azotea no pisa lo que ya hay. */
         boolean gentle;
+        /** Alturas con plataforma. */
+        final java.util.Set<Integer> decks = new java.util.HashSet<>();
         int from;
 
         Art(Pen p, int cx, int g, int cz, int h, int fx, int fz, long seed) {
@@ -95,7 +97,7 @@ public final class Masts {
             return B.mix(rusty(a, k, b) ? RUST : red(k) ? RED : WHITE).at(seed, a, k, b);
         }
 
-        boolean red(int k) { return (h - k) / Math.max(5, h / 8) % 2 == 0; }
+        boolean red(int k) { return (h - k) / (gentle ? 5 : Math.max(8, Math.min(12, h / 8))) % 2 == 0; }
 
         boolean rusty(int a, int k, int b) { return Noise.n3(seed ^ 0x77, a * .35, k * .16, b * .35) * .75 + Rand.at(seed ^ 0x78, a, k, b) * .25 < rust * .62; }
 
@@ -106,74 +108,81 @@ public final class Masts {
 
         /* ---------- celosía ---------- */
 
-        void lattice(int q0, int deck, boolean full) {
-            int mast = Math.max(6, h / 7), H = h - mast, body = q0 == 1 ? H : (int) (H * (q0 > 3 ? .24 : .3)), sum = 0, k = 0, nq = 0;
-            for (int i = 2; i <= q0; i++) sum += i + 1;
-            for (int i = q0; i >= 2; i--) {
-                int e = i == 2 ? H - body : k + (int) Math.round((H - body) * (i + 1.0) / sum);
-                section(i, k, e);
-                if (nq++ % 2 == 1 || q0 < 4) deck(i, e, i + 2, true); else deck(i, e, i, false);
+        /** Torre de medio ancho q0 en la base que se estrecha bloque a bloque hasta el mástil. even = del mismo ancho hasta arriba. */
+        void lattice(int q0, int deck, boolean full, boolean even) {
+            int mast = Math.max(6, h / 7), H = h - mast, T = (int) (H * .78), k = 0, last = 0;
+            for (int j = 0; j < q.length; j++) q[j] = even ? q0 : j >= T ? 1 : 1 + (int) Math.round((q0 - 1) * Math.pow(1 - j / (double) T, 1.15));
+            for (int j = 1; j <= H; j++) {
+                int i = q[j], n = q[j + 1];
+                for (int c = 0; c < 4; c++) {
+                    int f = c % 2 == 0 ? -1 : 1, e = c < 2 ? -1 : 1;
+                    leg(f * i, j, e * i);
+                    // donde la pata se mete hacia dentro, un codo la une con el tramo siguiente
+                    if (n < i && j < H) { put(f * n, j, e * i, thin(f * n, j, e * i)); put(f * n, j, e * n, thin(f * n, j, e * n)); }
+                }
+                put(0, j, 0, CORE);
+            }
+            while (k < H) {
+                int i = q[k];
+                if (i == 1) { if (k > 0) ring(1, k); for (int j = k + 3; j < H; j += 3) ring(1, j); break; }
+                int e = Math.min(H, k + 2 * i + 1);
+                while (e > k + 3 && q[e - 1] == 1) e--;
+                if (H - e < 3) e = H;
+                brace(k, e);
+                ring(q[e], e);
+                if (e - last >= 14 && H - e > 8) { deck(q[e], e, q[e] > 3 ? q[e] : q[e] + 2, q[e] <= 3); last = e; }
                 k = e;
             }
-            section(1, k, H);
-            for (int j = 1; j <= H; j++) put(0, j, 0, CORE);
-            deck(1, H, deck, true);
+            if (q[H] == 1) for (int j = last + 16; j < H - 8; j += 16) if (q[j] == 1) { ring(1, j); deck(1, j, 2, true); }
+            ring(q[H], H);
+            int w = Math.max(deck, q[H] + 1);
+            deck(q[H], H, w, true);
             spire(H, mast);
             ladder(1, H + mast / 2, -1);
             if (q0 > 1 && !lying) for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) for (int i = 0; i < 9; i++) { // zapatas
                 int x = a * q0 + i % 3 - 1, z = b * q0 + i / 3 - 1;
                 if (i != 4) p.set(cx + x, g + 1, cz + z, B.mix("smooth_stone_slab*3,andesite_slab,cobblestone_slab").at(seed, x, 0, z));
             }
-            if (full) { dishes(H, q0 == 1 ? 1 : 0); sectors(H, deck); }
+            if (full) { dishes(H, q0); sectors(H, w); }
         }
 
-        /** Tramo de medio ancho i entre dos alturas: patas, aro superior y aspas en las cuatro caras. */
-        void section(int i, int k0, int k1) {
-            for (int k = k0; k <= k1; k++) if (k > k0 || k0 == 0) q[k] = i;
-            for (int k = Math.max(1, k0); k <= k1; k++) for (int c = 0; c < 4; c++) leg(c % 2 == 0 ? -i : i, k, c < 2 ? -i : i);
-            ring(i, k1, false);
-            if (k0 > 0) ring(i, k0, false);
-            if (i == 1) {
-                for (int k = k0 + 1; k < k1; k++) {
-                    if ((k - k0) % 4 == 0) { ring(1, k, true); continue; }
-                    int f = (k - k0) % 4 == 2 ? 2 : k / 4 % 2; // cara norte abierta: por ahí va la escalera
-                    if (Rand.at(seed ^ 0x61, f, k) > .1) put(f == 0 ? 1 : f == 1 ? -1 : 0, k, f == 2 ? 1 : 0, BARS);
-                }
-                return;
-            }
-            int bays = k1 - k0 > 3.4 * i + 3 ? 2 : 1;
-            for (int n = 0; n < bays; n++) {
-                int a = k0 + (k1 - k0) * n / bays, b = k0 + (k1 - k0) * (n + 1) / bays;
-                if (n > 0) ring(i, a, true);
-                for (int k = a + 1; k < b; k++) {
-                    // cada fila llega hasta donde empieza la siguiente: el aspa queda unida, sin postes sueltos
-                    int o0 = (int) Math.round(-i + 2.0 * i * (k - a) / (b - a)), o1 = (int) Math.round(-i + 2.0 * i * (k + 1 - a) / (b - a));
-                    for (int o = Math.max(o0, 1 - i); o <= Math.min(o1, i - 1); o++) for (int f = 0; f < 4; f++) for (int m = -1; m <= 1; m += 2) {
-                        if (o == 0 && m > 0 || Rand.at(seed ^ 0x62, f * 7 + m, k) < .04) continue;
-                        int u = o * m, x = f == 0 ? i : f == 1 ? -i : u, z = f == 2 ? i : f == 3 ? -i : u;
-                        if (k < 4 && f == 3 && Math.abs(u) < 2) continue; // paso hacia la escalera
-                        put(x, k, z, thin(x, k, z));
-                    }
+        /** Aspa entre dos alturas en las cuatro caras, siguiendo la inclinación de las patas. */
+        void brace(int k0, int k1) {
+            for (int k = Math.max(1, k0); k < k1; k++) {
+                int i = q[k];
+                if (i < 2) continue;
+                int o0 = (int) Math.round(i * (2.0 * (k - k0) / (k1 - k0) - 1)), o1 = (int) Math.round(q[k + 1] * (2.0 * (k + 1 - k0) / (k1 - k0) - 1));
+                // cada fila llega hasta donde empieza la siguiente: el aspa queda unida, sin postes sueltos
+                for (int o = Math.max(Math.min(o0, o1), 1 - i); o <= Math.min(Math.max(o0, o1), i - 1); o++) for (int f = 0; f < 4; f++) for (int m = -1; m <= 1; m += 2) {
+                    if (o == 0 && m > 0 || Rand.at(seed ^ 0x62, f * 7 + m, k0) < .05) continue;
+                    int u = o * m;
+                    if (k < 4 && f == 3 && Math.abs(u) < 2) continue; // paso hacia la escalera
+                    for (int j = q[k + 1]; j <= i; j++) { int x = f == 0 ? j : f == 1 ? -j : u, z = f == 2 ? j : f == 3 ? -j : u; if (x != 0 || z != -1) put(x, k, z, thin(x, k, z)); }
                 }
             }
         }
 
-        private void leg(int a, int k, int b) { put(a, k, b, paint(a, k, b)); }
+        /** Patas macizas mientras la torre es ancha; en la parte estrecha, finas para que se vea el cielo. */
+        private void leg(int a, int k, int b) { put(a, k, b, q[k] == 1 ? thin(a, k, b) : paint(a, k, b)); }
 
-        void ring(int i, int k, boolean fine) {
+        /** Aro de barras finas; en el tramo estrecho deja libre la cara de la escalera. */
+        void ring(int i, int k) {
             for (int o = -i; o <= i; o++) for (int f = 0; f < 4; f++) {
                 int x = f == 0 ? i : f == 1 ? -i : o, z = f == 2 ? i : f == 3 ? -i : o;
                 if (i == 1 && x == 0 && z == -1) continue;
-                put(x, k, z, fine && Math.abs(o) < i ? thin(x, k, z) : paint(x, k, z));
+                if (Math.abs(o) < i) put(x, k, z, thin(x, k, z));
             }
         }
 
-        /** Plataforma de rejilla: dentro de la torre y, si w > i, volada con barandilla. */
+        /** Plataforma de rejilla que la escalera atraviesa: dentro de la torre y, si w > i, volada con barandilla. */
         void deck(int i, int k, int w, boolean rail) {
             BlockState fl = B.s(FLOOR);
+            decks.add(k);
             for (int a = -w; a <= w; a++) for (int b = -w; b <= w; b++) {
                 int m = Math.max(Math.abs(a), Math.abs(b));
-                if (a == 0 && (b == 0 || b == -1) || m == i || Rand.at(seed ^ 0x63, a, k, b) < .06) continue;
+                boolean step = Math.abs(a) < 2 && b < 1 && b > -4; // junto a la escalera nunca falta suelo
+                if (a == 0 && (b == 0 || b == -1) || m == i && (i > 1 || a != 0) || !step && Rand.at(seed ^ 0x63, a, k, b) < .06) continue;
+                if (i > 3 && Math.abs(a) > 1 && Math.abs(b) > 1) continue; // en lo ancho solo hay pasarelas en cruz
                 fit(a, k, b, fl);
                 if (rail && w > i && m == w && Rand.at(seed ^ 0x64, a, k, b) > .1) {
                     BlockState s = B.s(RAIL);
@@ -204,29 +213,33 @@ public final class Masts {
             }
         }
 
-        /** Parábolas por las caras, sin tocarse entre ellas. min = radio menor. */
-        void dishes(int H, int less) {
+        /** Parábolas en brazos por las caras, sin tocarse entre ellas ni con las plataformas. */
+        void dishes(int H, int q0) {
             int[] last = {-9, -9, -9, -9};
-            int side = r.i(4);
-            for (int k = (int) (H * .34); k < H - 4; k += r.i(3, 7)) {
-                int f = r.chance(.55) ? side : r.i(4), rad = Math.max(1, (k < H * .72 && r.chance(.7) ? 3 : r.chance(.75) ? 2 : 1) - less);
-                if (k - rad <= last[f] + 1 || k + rad > H - 2) continue;
+            int side = r.i(3);
+            for (int k = (int) (H * .36); k < H - 4; k += r.i(3, 7)) {
+                int f = r.chance(.6) ? side : r.i(q[k] > 1 ? 4 : 3), rad = q0 > 2 && k < H * .8 && r.chance(.55) ? 3 : 2;
+                boolean busy = k - rad <= last[f] + 1 || k + rad > H - 2;
+                for (int j = k - rad - 1; j <= k + rad; j++) busy |= decks.contains(j);
+                if (busy) continue;
                 last[f] = k + rad;
-                dish(SIDES[f], k, q[k], rad, r.chance(.12));
+                ring(q[k], k);
+                dish(SIDES[f], k, q[k], rad, r.chance(.1));
             }
         }
 
-        /** Parábola con tambor: disco blanco con la cara gris hacia fuera. lost = solo queda el soporte. */
+        /** Parábola con tambor en la punta de un brazo: disco blanco con la cara gris hacia fuera. lost = solo queda el brazo. */
         void dish(Direction d, int k, int i, int rad, boolean lost) {
-            int dx = d.getStepX(), dz = d.getStepZ();
-            for (int o = i + 1; o <= i + 2; o++) { put(dx * o, k, dz * o, paint(dx * o, k, dz * o)); if (rad > 2) for (int u = -1; u <= 1; u += 2) put(dx * o + dz * u, k - 1, dz * o + dx * u, BARS); }
+            int dx = d.getStepX(), dz = d.getStepZ(), n = rad == 1 ? 1 : 2, near = i + n + 1, far = near + (rad == 1 ? 0 : 1);
+            for (int o = i + 1; o <= i + n; o++) put(dx * o, k, dz * o, thin(dx * o, k, dz * o));
+            if (rad > 1) put(dx * (i + n), k - 1, dz * (i + n), thin(dx * (i + n), k - 1, dz * (i + n)));
             if (lost) return;
             double lim = rad == 1 ? 2 : rad == 2 ? 5.5 : 10.5, in = rad == 1 ? .5 : rad == 2 ? 2.5 : 5.5;
             for (int u = -rad; u <= rad; u++) for (int v = -rad; v <= rad; v++) {
                 double q2 = u * u + v * v;
                 if (q2 > lim) continue;
                 boolean dirty = Rand.at(seed ^ k, u, v) < rust * .3;
-                for (int o = i + 3; o <= i + (rad == 1 ? 3 : 4); o++) put(dx * o + dz * u, k + v, dz * o + dx * u, o == i + (rad == 1 ? 3 : 4) && q2 <= in ? dirty ? "light_gray_terracotta" : "light_gray_concrete" : dirty ? "white_terracotta" : "white_concrete");
+                for (int o = near; o <= far; o++) put(dx * o + dz * u, k + v, dz * o + dx * u, o == far && q2 <= in ? dirty ? "light_gray_terracotta" : "light_gray_concrete" : dirty ? "white_terracotta" : "white_concrete");
             }
         }
 
@@ -238,11 +251,14 @@ public final class Masts {
             BlockState cable = B.s("chain[axis=y]");
             for (int l = 0; l < 3; l++) for (Direction d : SIDES) {
                 int k = (int) (H * (l == 0 ? .36 : l == 1 ? .66 : .95)), R = l == 0 ? near : far, dx = d.getStepX(), dz = d.getStepZ();
-                if (r.chance(.16)) { for (int j = 0, n = r.i(5, k - 4); j < n; j++) p.soft(cx + dx * 2, g + k - j, cz + dz * 2, cable); continue; }
-                for (int i = 2; i <= R; i++) {
+                ring(1, k);
+                if (d == N) for (int o = -1; o <= 1; o++) put(o, k, -2, thin(o, k, -2)); // por esa cara sube la escalera
+                int from = d == N ? 3 : 2;
+                if (r.chance(.16)) { for (int j = 0, n = r.i(5, k - 4); j < n; j++) p.soft(cx + dx * from, g + k - j, cz + dz * from, cable); continue; }
+                for (int i = from; i <= R; i++) {
                     int x = cx + dx * i, z = cz + dz * i;
                     if (!p.in(x, z)) continue;
-                    int t = p.top(x, z), hi = g + (int) Math.round(k * (R - i) / (R - 2.0)), lo = i == R ? t + 1 : g + (int) Math.round(k * (R - i - 1) / (R - 2.0)) + 1;
+                    int t = p.top(x, z), hi = g + (int) Math.round(k * (R - i) / (double) (R - from)), lo = i == R ? t + 1 : g + (int) Math.round(k * (R - i - 1) / (double) (R - from));
                     for (int y = Math.max(t + 1, Math.min(lo, hi)); y <= Math.max(hi, i == R ? t + 2 : hi); y++) p.soft(x, y, z, cable);
                 }
             }
@@ -273,7 +289,7 @@ public final class Masts {
             spire(H, mast);
             ladder(1, H, -2);
             sectors(H, 3);
-            for (int k = (int) (H * .5), f = r.i(3); k < H - 4; k += r.i(4, 7), f = (f + 1 + r.i(2)) % 3) dish(SIDES[f], k, 1, r.i(1, 2), r.chance(.15));
+            for (int k = (int) (H * .5), f = r.i(3); k < H - 4; k += r.i(4, 7), f = (f + 1 + r.i(2)) % 3) dish(SIDES[f], k, 1, 2, r.chance(.15));
         }
 
         /** Partida: lo de abajo queda en pie y lo de arriba, tendido en el suelo hacia (fx,fz). */
@@ -281,10 +297,10 @@ public final class Masts {
             cut = Math.max(4, h * at);
             Rand keep = r.fork(1);
             Art top = new Art(p, cx, g, cz, h, fx, fz, seed);
-            lattice(q0, 3, true);
+            lattice(q0, 3, true, false);
             top.cut = cut; top.lying = true;
             top.from = at < .1 ? q0 - 1 : q0 + keep.i(3, 6);
-            top.lattice(q0, 3, true);
+            top.lattice(q0, 3, true, false);
             // hierros retorcidos en el corte
             for (int a = -q0; a <= q0; a++) for (int b = -q0; b <= q0; b++) if (Math.max(Math.abs(a), Math.abs(b)) == q[(int) cut] && keep.chance(.3)) p.soft(cx + a, g + (int) cut + keep.i(1, 3), cz + b, B.s(BARS));
         }
@@ -299,7 +315,7 @@ public final class Masts {
         a.style(r.pick(Arch.CONCRETE), Arch.F_CONCRETE[0]);
         long s = a.seed;
         for (int z = 0; z < CD; z++) for (int x = 0; x < CW; x++) {
-            boolean slab = Math.max(Math.abs(x - CX), Math.abs(z - CZ)) <= 7;
+            boolean slab = Math.max(Math.abs(x - CX), Math.abs(z - CZ)) <= 8;
             double n = Noise.fbm(s, x * .17, z * .17);
             v.set(x, 1, z, n > .62 && Rand.at(s, x, z) < .8 ? th == Theme.DRY ? B.s("coarse_dirt") : B.s("grass_block") : slab ? B.mix("smooth_stone*7,stone*2,andesite*2,cobblestone").at(s, x, 1, z) : B.mix("gravel*6,coarse_dirt*3,andesite,cobblestone").at(s, x, 1, z));
         }
@@ -345,7 +361,7 @@ public final class Masts {
 
     /** Solar de la ciudad con su torre. */
     static Vox telecom(Rand r, int w, int d, double decay, Theme th) {
-        int h = r.i(36, 60);
+        int h = r.i(44, 68);
         Vox v = new Vox(w, h + 6, d, 1);
         v.fill(0, 1, 0, w - 1, 1, d - 1, B.mix("gravel*3,coarse_dirt*3,andesite,smooth_stone*2,grass_block*2"), r.next());
         int x = (w - CW) / 2, z = (d - CD) / 2;
@@ -407,9 +423,9 @@ public final class Masts {
     private static void tower(Vox v, Rand r, int x, int y, int z, int h) {
         Art a = new Art(Pen.of(v), x, y - 1, z, h, 1, 0, r.next());
         a.gentle = true;
-        a.lattice(1, 2, false);
+        a.lattice(1, 2, false, false);
         int H = h - Math.max(6, h / 7);
-        for (int k = 3, f = r.i(4); k < H - 2; k += 4, f = (f + 1 + r.i(3)) % 4) a.dish(SIDES[f], k, 1, r.chance(.4) ? 2 : 1, false);
+        for (int k = 3, f = r.i(3); k < H - 2; k += 4, f = (f + 1 + r.i(2)) % 3) { a.ring(1, k); a.dish(SIDES[f], k, 1, r.chance(.4) ? 2 : 1, false); }
         a.sectors(H, 2);
     }
 

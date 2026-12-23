@@ -98,7 +98,7 @@ public final class Buildings {
             case "park" -> new int[]{20, 20};
             case "house", "cabin" -> new int[]{15, 21};
             case "water_tower", "radio" -> new int[]{15, 15};
-            case "telecom" -> new int[]{28, 24};
+            case "telecom" -> new int[]{29, 24};
             case "crater" -> new int[]{16, 16};
             default -> new int[]{9, 14};
         };

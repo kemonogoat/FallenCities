@@ -68,7 +68,7 @@ public final class Mast {
         int g = (int) Math.round(sum / 9), room = w.roof - g - 6;
         double u = r.d();
         Masts.Kind kind = u < .36 ? Masts.Kind.LATTICE : u < .56 ? Masts.Kind.GUYED : u < .7 ? Masts.Kind.POLE : u < .87 ? Masts.Kind.SNAPPED : Masts.Kind.FALLEN;
-        int h = switch (kind) { case LATTICE -> r.i(52, 88); case GUYED -> r.i(56, 90); case POLE -> r.i(42, 58); case SNAPPED -> r.i(56, 82); case FALLEN -> r.i(50, 74); };
+        int h = switch (kind) { case LATTICE -> r.i(62, 92); case GUYED -> r.i(60, 92); case POLE -> r.i(44, 60); case SNAPPED -> r.i(64, 90); case FALLEN -> r.i(56, 78); };
         Direction front = Direction.from2DDataValue(r.i(4));
         if (kind == Masts.Kind.FALLEN || kind == Masts.Kind.SNAPPED) { // cae por donde el terreno acompaña
             double flat = 1e9;

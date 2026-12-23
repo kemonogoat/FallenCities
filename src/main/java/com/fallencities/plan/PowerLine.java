@@ -36,20 +36,20 @@ public final class PowerLine {
 
         public boolean stands() { return state == State.UP || state == State.LEAN; }
 
-        /** Punto del mundo de la cruceta: a = distancia lateral, k = altura. */
-        double[] at(int a, int k) { return new double[]{x + (alongX ? 0 : a * sign) + fx * lean(k), g + k, z + (alongX ? a * sign : 0) + fz * lean(k)}; }
+        /** Punto del mundo de un enganche de {@link #slots}. */
+        double[] at(int[] s) { int e = lean(s[2]); return new double[]{x + (alongX ? 0 : s[0] * sign) + fx * e, g + s[1], z + (alongX ? s[0] * sign : 0) + fz * e}; }
     }
 
     /**
-     * Cable de (x0,y0,z0) a (x1,y1,z1). Con drag = 0 cuelga entre los dos con una flecha de sag bloques; si no, baja desde el primero,
-     * toca el suelo en esa fracción del recorrido y sigue arrastrando. Al dibujarlo nunca baja del terreno: una altura muy baja lo deja tendido encima.
+     * Cable enganchado en (x0,y0,z0). Con drop = 0 cuelga hasta (x1,y1,z1) con una flecha de sag bloques. Con drop = 1 está suelto por el
+     * otro extremo y baja en curva hasta el suelo. Si x y z no cambian, cuelga a plomo.
      */
-    public record Wire(double x0, double y0, double z0, double x1, double y1, double z1, double sag, double drag, long seed) {
-        public double y(double t) {
-            if (drag > 0) { double q = Math.max(0, 1 - t / drag); return y1 + (y0 - y1) * q * q; }
-            return y0 + (y1 - y0) * t - 4 * sag * t * (1 - t);
-        }
+    public record Wire(double x0, double y0, double z0, double x1, double y1, double z1, double sag, int drop) {
+        public double y(double t) { return drop > 0 ? y1 + (y0 - y1) * (1 - t) * (1 - t) : y0 + (y1 - y0) * t - 4 * sag * t * (1 - t); }
     }
+
+    /** Trozo de cable tirado por el suelo: columnas seguidas, cada una pegada a la anterior. */
+    public record Trail(int[] x, int[] z) {}
 
     /** Lo que quien pide la línea sabe del entorno. i = punto del recorrido más cercano. */
     public interface Place {
@@ -62,8 +62,10 @@ public final class PowerLine {
 
     public final List<Support> supports = new ArrayList<>();
     public final List<Wire> wires = new ArrayList<>();
+    public final List<Trail> trails = new ArrayList<>();
     private final Map<Long, List<Support>> sup = new HashMap<>();
     private final Map<Long, List<Wire>> wir = new HashMap<>();
+    private final Map<Long, List<Trail>> tra = new HashMap<>();
 
     private PowerLine() {}
 
@@ -71,12 +73,14 @@ public final class PowerLine {
 
     public List<Wire> wiresAt(int cx, int cz) { return wir.getOrDefault(Memo.key(cx, cz), List.of()); }
 
-    /** Puntos {lateral, altura} de los que cuelga cada cable. */
+    public List<Trail> trailsAt(int cx, int cz) { return tra.getOrDefault(Memo.key(cx, cz), List.of()); }
+
+    /** Puntos {lateral, altura, altura de la pieza que los sujeta} de los que cuelga cada cable: siempre pegados a un aislador o al cuerno. */
     public static int[][] slots(Model m, int h) {
         return switch (m) {
-            case LATTICE -> new int[][]{{-7, h - 18}, {7, h - 18}, {-6, h - 13}, {6, h - 13}, {-5, h - 8}, {5, h - 8}, {0, h + 2}};
-            case H -> new int[][]{{-4, h - 4}, {0, h - 4}, {4, h - 4}};
-            case POLE -> new int[][]{{-2, h + 1}, {0, h + 2}, {2, h + 1}};
+            case LATTICE -> new int[][]{{-7, h - 18, h - 15}, {7, h - 18, h - 15}, {-6, h - 13, h - 10}, {6, h - 13, h - 10}, {-5, h - 8, h - 5}, {5, h - 8, h - 5}, {0, h + 2, h + 1}};
+            case H -> new int[][]{{-4, h - 4, h - 1}, {0, h - 4, h - 1}, {4, h - 4, h - 1}};
+            case POLE -> new int[][]{{-2, h + 1, h - 1}, {0, h + 2, h}, {2, h + 1, h - 1}};
         };
     }
 
@@ -105,7 +109,7 @@ public final class PowerLine {
             for (int k = 0; k < 7 && s == null; k++) { at = i + (k + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, l, x, z, side, extra, place, seed, r.fork(at), at, m); }
             if (s != null) {
                 l.supports.add(s);
-                if (prev != null && prev.model == s.model && at > pi && Math.hypot(s.x - prev.x, s.z - prev.z) < m.step * 1.75) l.span(t, x, z, y, prev, s, pi, at, r.fork(at * 31L + 7));
+                if (prev != null && prev.model == s.model && at > pi && Math.hypot(s.x - prev.x, s.z - prev.z) < m.step * 1.75) l.span(t, x, z, y, prev, s, pi, at, extra, place, r.fork(at * 31L + 7));
                 prev = s; pi = at;
             }
             i = Math.max(at, i) + m.step + r.i(-2, 3);
@@ -146,34 +150,50 @@ public final class PowerLine {
         return new Support(px, pz, (int) Math.round(g), h, m, st, alongX, sign, fx, fz, (int) (h * r.d(.3, .5)), rust, r.chance(Math.min(.6, .3 * th.green)), r.next());
     }
 
-    /** Cables entre dos apoyos seguidos: enteros, sueltos o por el suelo. */
-    private void span(Terrain t, float[] x, float[] z, double[] y, Support a, Support b, int ia, int ib, Rand r) {
+    /** Cables entre dos apoyos seguidos: enteros, colgando de un extremo o caídos. */
+    private void span(Terrain t, float[] x, float[] z, double[] y, Support a, Support b, int ia, int ib, int extra, Place place, Rand r) {
         int[][] sa = slots(a.model, a.h), sb = slots(b.model, b.h);
-        double len = Math.hypot(a.x - b.x, a.z - b.z), sag = len * r.d(.07, .1);
+        double len = Math.hypot(a.x - b.x, a.z - b.z), sag = len * r.d(.07, .1), rot = Math.max(a.rust, b.rust);
+        boolean up = a.stands(), on = b.stands();
+        int left = r.i(1, 2); // trozos que quedan a la vista por el suelo; los demás se los tragó la tierra
         for (int k = 0; k < sa.length; k++) {
-            double[] p = a.at(sa[k][0], sa[k][1]), q = b.at(sb[k][0], sb[k][1]);
-            double u = r.d(), f = r.d(.35, .75);
-            long s = r.next();
-            boolean up = a.stands(), on = b.stands();
-            if (up && on) {
-                double rot = Math.max(a.rust, b.rust);
-                if (u < 1.12 - rot * .75) {
-                    Wire w = new Wire(p[0], p[1], p[2], q[0], q[1], q[2], sag * (1 + (k & 1) * .12), 0, s);
-                    if (clear(w, t, x, z, y, ia, ib)) wires.add(w);
-                } else if (u < 1.32 - rot * .75) drag(t, p, q, f, s);
-                else { hang(p, r.i(3, 9), s); hang(q, r.i(2, 7), s + 1); }
-            } else if (up) { if (u < .7) drag(t, p, q, f, s); else hang(p, r.i(3, 9), s); }
-            else if (on) { if (u < .7) drag(t, q, p, f, s); else hang(q, r.i(3, 9), s); }
-            else if (u < .4) wires.add(new Wire(p[0], -500, p[2], q[0], -500, q[2], 0, 0, s)); // por el suelo de punta a punta
+            double[] p = a.at(sa[k]), q = b.at(sb[k]);
+            double u = r.d();
+            Rand o = r.fork(k);
+            if (up && on && u < 1.12 - rot * .75) {
+                Wire w = new Wire(p[0], p[1], p[2], q[0], q[1], q[2], sag * (1 + (k & 1) * .12), 0);
+                if (clear(w, t, x, z, y, ia, ib)) wires.add(w);
+                continue;
+            }
+            for (int e = 0; e < 2; e++) {
+                double[] c = e == 0 ? p : q, d = e == 0 ? q : p;
+                if (!(e == 0 ? up : on) || o.chance(.2)) continue;
+                if (o.chance(.3)) { // cae en curva hacia el otro apoyo
+                    double f = o.d(.3, .62), x1 = c[0] + (d[0] - c[0]) * f, z1 = c[2] + (d[2] - c[2]) * f;
+                    wires.add(new Wire(c[0], c[1], c[2], x1, t.at(x1, z1) - 3, z1, 0, 1));
+                    if (left-- > 0) trail(x, z, x1, z1, Math.atan2(d[2] - c[2], d[0] - c[0]), extra, place, e == 0 ? ia : ib, o);
+                } else wires.add(new Wire(c[0], c[1], c[2], c[0], c[1] - (o.chance(.3) ? 60 : o.i(3, 11)), c[2], 0, 0)); // a plomo
+            }
+            if (!up && !on && left > 0 && u < .4) { left--; double f = o.d(.15, .7); trail(x, z, p[0] + (q[0] - p[0]) * f, p[2] + (q[2] - p[2]) * f, o.d(0, 2 * Math.PI), extra, place, ia, o); }
         }
     }
 
-    private void hang(double[] p, int n, long s) { wires.add(new Wire(p[0], p[1], p[2], p[0], p[1] - n, p[2], 0, 0, s)); }
-
-    /** Suelto por un extremo: baja hasta el suelo y se queda ahí, casi siempre antes de llegar al otro apoyo. */
-    private void drag(Terrain t, double[] p, double[] q, double f, long s) {
-        double e = .55 + f * .5, x1 = p[0] + (q[0] - p[0]) * e, z1 = p[2] + (q[2] - p[2]) * e;
-        wires.add(new Wire(p[0], p[1], p[2], x1, t.at(x1, z1) - 3, z1, 0, f, s));
+    /** Serpentea por el suelo unos bloques, sin meterse en el recorrido ni donde no cabe. */
+    private void trail(float[] x, float[] z, double px, double pz, double dir, int extra, Place place, int i, Rand r) {
+        int n = r.i(7, 16), c = 0, cx = (int) Math.round(px), cz = (int) Math.round(pz);
+        int[] ax = new int[2 * n + 2], az = new int[2 * n + 2];
+        double turn = r.d(-.22, .22);
+        for (int k = 0; k < n; k++) {
+            int nx = (int) Math.round(px), nz = (int) Math.round(pz);
+            boolean ok = place.free(nx, nz, 1, i);
+            for (int j = Math.max(0, i - 70); j < Math.min(x.length, i + 70) && ok; j += 2) ok = Math.hypot(x[j] - nx, z[j] - nz) > 7 + extra;
+            if (!ok) break;
+            if (nx != cx && nz != cz) { ax[c] = nx; az[c++] = cz; } // en diagonal, por el codo
+            if (k == 0 || nx != cx || nz != cz) { ax[c] = nx; az[c++] = nz; }
+            cx = nx; cz = nz;
+            turn += r.d(-.16, .16); turn *= .92; dir += turn; px += Math.cos(dir); pz += Math.sin(dir);
+        }
+        if (c > 3) trails.add(new Trail(java.util.Arrays.copyOf(ax, c), java.util.Arrays.copyOf(az, c)));
     }
 
     /** Ni roza el terreno ni cruza la calzada o un puente a poca altura. */
@@ -196,6 +216,7 @@ public final class PowerLine {
         }
         for (Wire w : wires) for (int cx = (int) Math.floor(Math.min(w.x0, w.x1) - 1) >> 4; cx <= (int) Math.floor(Math.max(w.x0, w.x1) + 1) >> 4; cx++)
             for (int cz = (int) Math.floor(Math.min(w.z0, w.z1) - 1) >> 4; cz <= (int) Math.floor(Math.max(w.z0, w.z1) + 1) >> 4; cz++) wir.computeIfAbsent(Memo.key(cx, cz), k -> new ArrayList<>(4)).add(w);
+        for (Trail o : trails) { var in = new java.util.HashSet<Long>(); for (int i = 0; i < o.x.length; i++) if (in.add(Memo.key(o.x[i] >> 4, o.z[i] >> 4))) tra.computeIfAbsent(Memo.key(o.x[i] >> 4, o.z[i] >> 4), k -> new ArrayList<>(2)).add(o); }
     }
 
     /** Tendido de una carretera entre ciudades. */

@@ -5,6 +5,7 @@ import com.fallencities.plan.PowerLine;
 import com.fallencities.plan.PowerLine.Model;
 import com.fallencities.plan.PowerLine.State;
 import com.fallencities.plan.PowerLine.Support;
+import com.fallencities.plan.PowerLine.Trail;
 import com.fallencities.plan.PowerLine.Wire;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
@@ -35,38 +36,53 @@ final class PowerGen {
     static void run(W w, PowerLine l) {
         List<Support> s = l.supportsAt(w.x0 >> 4, w.z0 >> 4);
         List<Wire> c = l.wiresAt(w.x0 >> 4, w.z0 >> 4);
-        if (s.isEmpty() && c.isEmpty()) return;
+        List<Trail> f = l.trailsAt(w.x0 >> 4, w.z0 >> 4);
+        if (s.isEmpty() && c.isEmpty() && f.isEmpty()) return;
         Outskirts.Land p = new Outskirts.Land(w);
         for (Support o : s) new Art(p, o).draw();
         for (Wire o : c) wire(p, w, o);
+        for (Trail o : f) trail(p, o);
     }
 
     /* ---------- cables ---------- */
 
+    /**
+     * Cada columna depende solo del cable y une su altura con la de la anterior, con codos: el cable sale entero del enganche y,
+     * se corte donde se corte entre chunks, nunca quedan trozos en el aire. Lo que queda bajo tierra no se dibuja.
+     */
     private static void wire(Outskirts.Land p, W w, Wire c) {
+        BlockState down = B.s("chain[axis=y]");
+        int x0 = (int) Math.round(c.x0()), z0 = (int) Math.round(c.z0()), y0 = (int) Math.round(c.y0());
         double dx = c.x1() - c.x0(), dz = c.z1() - c.z0();
         if (Math.abs(dx) + Math.abs(dz) < 1) { // cuelga a plomo
-            int x = (int) Math.round(c.x0()), z = (int) Math.round(c.z0());
-            for (int y = (int) c.y0(); y > c.y1() && y > p.top(x, z); y--) p.soft(x, y, z, B.s("chain[axis=y]"));
+            for (int y = y0; y > c.y1() && y > p.top(x0, z0); y--) p.soft(x0, y, z0, down);
             return;
         }
         boolean ax = Math.abs(dx) >= Math.abs(dz);
-        double u0 = ax ? c.x0() : c.z0(), du = ax ? dx : dz, v0 = ax ? c.z0() : c.x0(), dv = ax ? dz : dx;
-        int lo = Math.max(ax ? w.x0 : w.z0, (int) Math.round(Math.min(u0, u0 + du))), hi = Math.min((ax ? w.x0 : w.z0) + 15, (int) Math.round(Math.max(u0, u0 + du)));
-        BlockState flat = B.s(ax ? "chain[axis=x]" : "chain[axis=z]"), down = B.s("chain[axis=y]");
-        boolean low = c.y0() < -400;
-        for (int u = lo; u <= hi; u++) {
-            double t = (u - u0) / du, e = t + 1 / Math.abs(du);
-            int v = (int) Math.round(v0 + dv * t), x = ax ? u : v, z = ax ? v : u;
-            if (!p.in(x, z)) continue;
-            int g = p.top(x, z), y = (int) Math.floor(c.y(t)), n = (int) Math.floor(c.y(Math.min(1, e)));
-            if (y <= g) { // por el suelo, con trozos que faltan
-                if (Noise.n2(c.seed(), u / 5.0, .5) < (low ? .62 : .8)) p.soft(x, g + 1, z, flat);
-                continue;
-            }
-            // cuando baja más de un bloque por paso, la bajada se rellena en vertical
-            for (int k = y; k > n + 1 && k > g; k--) p.soft(x, k, z, down);
-            if (y - n < 2) p.soft(x, y, z, flat);
+        int u0 = ax ? x0 : z0, v0 = ax ? z0 : x0, n = (int) Math.round(Math.abs(ax ? dx : dz)), d = (ax ? dx : dz) > 0 ? 1 : -1, b = ax ? w.x0 : w.z0;
+        double dv = ax ? dz : dx;
+        BlockState flat = B.s(ax ? "chain[axis=x]" : "chain[axis=z]"), side = B.s(ax ? "chain[axis=z]" : "chain[axis=x]");
+        int i0 = Math.max(0, d > 0 ? b - u0 : u0 - b - 15), i1 = Math.min(n, d > 0 ? b + 15 - u0 : u0 - b);
+        for (int i = i0; i <= i1; i++) {
+            int u = u0 + d * i, v = v0 + (int) Math.round(dv * i / n), y = (int) Math.round(c.y(i / (double) n));
+            int pv = i == 0 ? v : v0 + (int) Math.round(dv * (i - 1) / n), py = i == 0 ? y0 : (int) Math.round(c.y((i - 1) / (double) n));
+            if (pv != v) cell(p, ax ? u : pv, py, ax ? pv : u, side);
+            for (int k = Math.min(y, py); k <= Math.max(y, py); k++) cell(p, ax ? u : v, k, ax ? v : u, k == y ? flat : down);
+        }
+    }
+
+    private static void cell(Outskirts.Land p, int x, int y, int z, BlockState s) { if (p.in(x, z) && y > p.top(x, z)) p.soft(x, y, z, s); }
+
+    /** Por el suelo: cada eslabón descansa en su columna y sube el escalón que tenga al lado. */
+    private static void trail(Outskirts.Land p, Trail o) {
+        int[] x = o.x(), z = o.z();
+        for (int i = 0; i < x.length; i++) {
+            if (!p.in(x[i], z[i])) continue;
+            int t = p.top(x[i], z[i]), hi = t, j = i + 1 < x.length ? i + 1 : i - 1;
+            for (int k = i - 1; k <= i + 1; k += 2) if (k >= 0 && k < x.length && p.in(x[k], z[k])) hi = Math.max(hi, p.top(x[k], z[k]));
+            if (hi - t > 3) hi = t;
+            p.soft(x[i], t + 1, z[i], B.s(x[j] != x[i] ? "chain[axis=x]" : "chain[axis=z]"));
+            for (int y = t + 2; y <= hi + 1; y++) p.soft(x[i], y, z[i], B.s("chain[axis=y]"));
         }
     }
 
@@ -79,6 +95,8 @@ final class PowerGen {
         final int[] q;
         /** Se está dibujando la parte tendida en el suelo. */
         boolean lying;
+        /** Altura de la pieza que sujeta a la que se dibuja: si el apoyo está inclinado, se desplazan juntas. */
+        int hold;
 
         Art(Outskirts.Land p, Support s) { this.p = p; this.s = s; r = new Rand(s.seed()); q = new int[s.h() + 8]; }
 
@@ -100,7 +118,7 @@ final class PowerGen {
             }
             int x, y, z, world;
             if (!lying) {
-                int e = s.lean(k);
+                int e = s.lean(hold > 0 ? hold : k);
                 x = s.x() + (ax ? l : a * s.sign()) + s.fx() * e; z = s.z() + (ax ? a * s.sign() : l) + s.fz() * e; y = s.g() + k;
                 if (!p.in(x, z)) return;
                 world = (axes & K) != 0 ? 2 : 0;
@@ -129,8 +147,8 @@ final class PowerGen {
 
         void bars(int a, int k, int l) { if (Rand.at(s.seed() ^ 7, a, k, l) > .12) put(a, k, l, K, B.s(BARS)); }
 
-        /** Aislador de dos discos que cuelga de la cruceta, o de pie sobre ella. */
-        void insulator(int a, int k, int n) { if (Rand.at(s.seed() ^ 8, a, k) > .08) for (int i = 0; i < n; i++) put(a, k + i, 0, K, B.s("brown_stained_glass_pane")); }
+        /** Aislador que cuelga de la cruceta a la altura by, o de pie sobre ella. */
+        void insulator(int a, int k, int n, int by) { hold = by; for (int i = 0; i < n; i++) put(a, k + i, 0, K, B.s("brown_stained_glass_pane")); hold = 0; }
 
         /** Cimiento de hormigón: baja hasta encontrar el terreno. */
         void foot(int a, int l) {
@@ -181,10 +199,10 @@ final class PowerGen {
 
         /** Cruceta de w bloques a cada lado, más gruesa junto al cuerpo y con aisladores en las puntas. */
         private void arm(int k, int w) {
-            for (int a = -w; a <= w; a++) put(a, k, 0, A, null);
+            for (int a = -w; a <= w; a++) put(a, k, 0, A, Math.abs(a) == w ? beam(s.alongX() ? 4 : 1) : null);
             for (int f = -1; f <= 1; f += 2) {
                 for (int a = 2; a < w - 1; a++) put(f * a, k + 1, 0, A, null);
-                insulator(f * w, k - 2, 2);
+                insulator(f * w, k - 2, 2, k);
             }
         }
 
@@ -195,7 +213,7 @@ final class PowerGen {
             for (int i = 1; i <= h; i++) { boolean c = i == k; put(-3, i, 0, c ? A | K : K, null); put(3, i, 0, c ? A | K : K, null); }
             for (int a = -5; a <= 5; a++) if (Math.abs(a) != 3) put(a, k, 0, A, null);
             for (int i = 0; i <= 4; i++) { bars(-2 + i, k - 6 + i, 0); if (i != 2) bars(2 - i, k - 6 + i, 0); }
-            for (int a = -4; a <= 4; a += 4) insulator(a, k - 2, 2);
+            for (int a = -4; a <= 4; a += 4) insulator(a, k - 2, 2, k);
         }
 
         /** Poste simple; uno de cada cuatro lleva transformador. */
@@ -204,7 +222,7 @@ final class PowerGen {
             foot(0, 0);
             for (int k = 1; k <= h; k++) put(0, k, 0, k == h - 1 ? A | K : K, null);
             for (int a = -2; a <= 2; a++) if (a != 0) put(a, h - 1, 0, A, null);
-            insulator(-2, h, 1); insulator(2, h, 1); insulator(0, h + 1, 1);
+            insulator(-2, h, 1, h - 1); insulator(2, h, 1, h - 1); insulator(0, h + 1, 1, h);
             if (r.fork(2).chance(.25)) { put(1, h - 4, 0, K, B.s("create:fluid_tank|cauldron")); put(1, h - 3, 0, K, B.s("createdeco:industrial_iron_hull|iron_block")); put(1, h - 2, 0, K, B.s("lightning_rod")); }
         }
 
