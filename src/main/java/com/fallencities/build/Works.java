@@ -42,7 +42,7 @@ final class Works {
     /** Barandilla en el borde de una losa: donde al lado no hay suelo. */
     static void rails(Vox v, int x0, int z0, int x1, int z1, int y, String rail) {
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
-            if (v.empty(x, y - 1, z) || !v.empty(x, y, z)) continue;
+            if (v.empty(x, y - 1, z) || !v.empty(x, y, z) || v.get(x, y - 1, z).getBlock() instanceof net.minecraft.world.level.block.StairBlock) continue; // sobre un peldaño taparía la escalera
             BlockState s = B.s(rail);
             boolean edge = false;
             for (Direction d : Direction.Plane.HORIZONTAL) if (v.empty(x + d.getStepX(), y - 1, z + d.getStepZ()) && v.empty(x + d.getStepX(), y, z + d.getStepZ())) { edge = true; s = B.set(s, d.getName(), "true"); }
