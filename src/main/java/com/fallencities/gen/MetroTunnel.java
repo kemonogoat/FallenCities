@@ -18,15 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Túneles entre estaciones. Fuera del tramo que funciona, cada 28 bloques puede haber un destrozo: techo caído, escombros,
- * agua, un socavón, raíces o un control abandonado. Siempre se puede pasar andando.
+ * Túneles entre estaciones. Fuera del tramo que funciona, casi cada 28 bloques hay un estorbo: techo caído, escombros, agua, un
+ * socavón, raíces, lianas con telarañas o un control abandonado. La vía sigue debajo. Siempre se puede pasar andando.
  */
 final class MetroTunnel {
     static final String BRICK = "stone_bricks*5,cracked_stone_bricks*2,mossy_stone_bricks,deepslate_bricks*2";
     private static final String BASE = "deepslate_tiles*5,cracked_deepslate_tiles*2,polished_deepslate*2", BED = "tuff*4,andesite*2,cobblestone,stone,cobbled_deepslate";
     static final String RUBBLE = "cobblestone*4,cracked_stone_bricks*3,stone_bricks*2,cobbled_deepslate*3,tuff*2,coarse_dirt*2,mossy_cobblestone";
     static final String EARTH = "dirt*4,coarse_dirt*3,rooted_dirt*2,stone*3,andesite", RUBBLE_SLAB = "cobblestone_slab*3,stone_brick_slab*2,cobbled_deepslate_slab*2";
-    private static final int CAVE = 1, HEAP = 2, FLOOD = 3, PIT = 4, ROOTS = 5, POST = 6, LONG = 28;
+    private static final int CAVE = 1, HEAP = 2, FLOOD = 3, PIT = 4, ROOTS = 5, POST = 6, VINES = 7, LONG = 28;
 
     /** Destrozo de un tramo, centrado en mid; oc = cuánto se aparta del eje. */
     private record Hurt(int kind, int mid, double oc, long seed) {}
@@ -41,13 +41,25 @@ final class MetroTunnel {
 
     MetroTunnel(W w, Metro m) { this.w = w; this.m = m; du = m.alongX ? Direction.EAST : Direction.SOUTH; dv = m.alongX ? Direction.SOUTH : Direction.EAST; }
 
-    /** ¿Sigue ahí la vía? El tramo del tren queda cortado del resto: Create recorre toda la vía unida, y así solo mira esos chunks (Trains.rails). */
+    /**
+     * ¿Sigue ahí la vía? Va unida en tramos de 80 a 200 bloques con cortes de 3 a 6 entre ellos; los destrozos la tapan, pero no la
+     * quitan: con limpiarlos basta. El tramo del tren queda cortado del resto: Create recorre toda la vía unida, y así solo mira
+     * esos chunks (Trains.rails). Por lo mismo ningún tramo es más largo.
+     */
     static boolean railed(Metro m, int u, int o) {
         if (Math.abs(o) != 3) return false;
         if (m.intact(u)) return true;
         if (m.intact(u - 2) || m.intact(u - 1) || m.intact(u + 1) || m.intact(u + 2)) return false;
-        return Math.floorMod(u, 48) > 1 && Noise.n2(m.seed ^ o, u / 7.0, 2) <= .7 && Rand.at(m.seed ^ 3, u, o) >= .05;
+        for (int k = Math.floorDiv(u - 36, WHOLE); k <= Math.floorDiv(u + 36, WHOLE); k++) {
+            long q = Rand.hash(m.seed ^ 3, k, o);
+            int c = k * WHOLE + (int) Math.floorMod(q, 57L) - 28;
+            if (u >= c && u < c + 3 + (int) Math.floorMod(q >> 20, 4L)) return false;
+        }
+        return true;
     }
+
+    /** Media entre dos cortes de la vía. */
+    private static final int WHOLE = 140;
 
     /** Derrumbe a la salida de una estación fuera de servicio, para que se vea desde el andén. */
     private Hurt gate(int u) {
@@ -76,7 +88,7 @@ final class MetroTunnel {
         if (mid - 15 < m.u0 || mid + 15 > m.u1) return hurt;
         for (int d = -16; d <= 16; d += 4) if (m.intact(mid + d)) return hurt;
         for (Metro.Station s : m.stations) if (Math.abs(s.u() - mid) < Metro.HALF + 17) return hurt;
-        int kind = q < .24 ? CAVE : q < .36 ? HEAP : q < .48 ? FLOOD : q < .57 ? PIT : q < .7 ? ROOTS : q < .78 ? POST : 0;
+        int kind = q < .24 ? CAVE : q < .36 ? HEAP : q < .48 ? FLOOD : q < .57 ? PIT : q < .7 ? ROOTS : q < .78 ? POST : q < .94 ? VINES : 0;
         if ((kind == CAVE || kind == PIT) && m.crossed(mid, 28)) kind = HEAP; // hay otra línea justo encima o debajo
         return hurt = kind == 0 ? NONE : new Hurt(kind, mid, r.d(-3, 3), r.next());
     }
@@ -88,7 +100,7 @@ final class MetroTunnel {
         if (!m.open0 && u < m.u0 + 2 || !m.open1 && u > m.u1 - 2) { for (int q = y - 1; q <= y + 7; q++) w.set(x, q, z, B.mix(BRICK).at(m.seed, x, q, z)); return; }
         Hurt h = gate(u);
         if (h.kind == 0) h = hurt(u);
-        boolean gone = cell(w, x, z, y, u, o, a == 7, ok, m.seed, h);
+        cell(w, x, z, y, u, o, a == 7, ok, m.seed, h);
         if (a == 6) {
             Direction in = o > 0 ? dv.getOpposite() : dv;
             if (Math.floorMod(u, 20) == 5) {
@@ -96,11 +108,11 @@ final class MetroTunnel {
                 w.set(x, y + 4, z, B.set(B.f("createdeco:yellow_iron_lamp|lantern[hanging=true]", in), "lit", String.valueOf(on)));
             } else if (Math.floorMod(u, 10) != 0 && Noise.n2(m.seed ^ 0x44 ^ o, u / 9.0, 3) > (ok ? .15 : .42) && w.get(x, y + 5, z).isAir()) w.set(x, y + 5, z, m.alongX ? "chain[axis=x]" : "chain[axis=z]"); // cables
         }
-        if (!gone && railed(m, u, o)) w.set(x, y, z, B.s("create:track[shape=" + (m.alongX ? "xo" : "zo") + "]|rail"));
+        if (railed(m, u, o)) w.set(x, y, z, B.s("create:track[shape=" + (m.alongX ? "xo" : "zo") + "]|rail"));
     }
 
-    /** Una columna de túnel. s = avance; o = distancia al eje. Devuelve true si ahí no puede haber vía. */
-    private static boolean cell(W w, int x, int z, int y, int s, int o, boolean wall, boolean ok, long seed, Hurt h) {
+    /** Una columna de túnel. s = avance; o = distancia al eje. */
+    private static void cell(W w, int x, int z, int y, int s, int o, boolean wall, boolean ok, long seed, Hurt h) {
         int a = Math.abs(o), ds = s - h.mid;
         boolean rib = Math.floorMod(s, 10) == 0;
         double fine = Rand.at(seed ^ 0x12, x, z), n = Noise.n2(seed ^ 0x11, x / 3.5, z / 3.5);
@@ -108,7 +120,7 @@ final class MetroTunnel {
             for (int q = y - 2; q <= y + 8; q++) w.set(x, q, z, rib ? B.s("polished_deepslate") : B.mix(q < y + 2 ? BASE : BRICK).at(seed, x, q, z));
             if (h.kind == CAVE) for (int q = y + 8; q <= y + 14; q++) w.set(x, q, z, B.mix(EARTH).at(seed, x, q, z));
             if ((h.kind == ROOTS || h.kind == CAVE) && fine < .5) for (int q = y + 2; q <= y + 6; q++) if (Rand.at(seed ^ 0x77, x, q, z) < .3) w.set(x, q, z, "mossy_stone_bricks");
-            return true;
+            return;
         }
         w.set(x, y - 2, z, "stone");
         w.set(x, y - 1, z, B.mix(BED).at(seed, x, y - 1, z));
@@ -120,7 +132,7 @@ final class MetroTunnel {
             w.set(x, y + 6, z, rib ? "polished_deepslate" : "stone_brick_slab[type=top]");
             if (rib) w.set(x, y + 5, z, "polished_deepslate_slab[type=top]");
         }
-        if (ok) return false;
+        if (ok) return;
         boolean clean = a != 3;
         if (fine > .985 && clean) { SewerGen.barrel(w, x, y + (a == 6 ? 1 : 0), z, "metro", seed); if (a == 6) w.set(x, y, z, "stone_bricks"); }
         else if (a == 0 && fine < .014 && Rand.at(seed ^ 6, x, z) < FCConfig.SPAWNERS.get()) w.set(x, y, z, B.s("spawner"), Mobs.spawner(Mobs.Kind.SEWER, new Rand(Rand.hash(seed, x, z))));
@@ -129,26 +141,25 @@ final class MetroTunnel {
         switch (h.kind) {
             case CAVE -> {
                 double e = Math.hypot(ds / 9.5, (o - h.oc) / 8.5) + (n - .5) * .4;
-                if (e > 1.45) return false;
+                if (e > 1.45) return;
                 int up = e < .95 ? (int) Math.round((.95 - e) * 6) + 1 : 0;
                 for (int q = y + 7; q <= y + 14; q++) w.set(x, q, z, q < y + 7 + up ? B.AIR : B.mix(EARTH).at(seed, x, q, z));
                 if (up > 0 && fine < .3) w.set(x, y + 6 + up, z, "hanging_roots");
                 else if (up == 0 && fine < .4) w.set(x, y + 7, z, B.mix(BRICK).at(seed, x, y, z));
                 boolean g = pile(w, x, z, y, e < 1 ? (1 - e * e) * 5.4 : e < 1.2 && fine < .35 ? .6 : 0, seed);
                 beams(w, x, z, y, ds, o, h.seed, up);
-                if (!g && a < 6 && e > 1.05 && n > .5) { w.set(x, y - 1, z, "water"); w.set(x, y - 2, z, "mud"); w.set(x, y - 3, z, "stone"); return true; } // charcos de lo que se filtra
-                return g;
+                if (!g && a < 6 && e > 1.05 && n > .5) { w.set(x, y - 1, z, "water"); w.set(x, y - 2, z, "mud"); w.set(x, y - 3, z, "stone"); } // charcos de lo que se filtra
             }
-            case HEAP -> { double e = Math.hypot(ds / 7.0, (o - h.oc * 1.6) / 5.0) + (n - .5) * .5; return e < 1 && pile(w, x, z, y, (1 - e * e) * 3.6, seed); }
+            case HEAP -> { double e = Math.hypot(ds / 7.0, (o - h.oc * 1.6) / 5.0) + (n - .5) * .5; if (e < 1) pile(w, x, z, y, (1 - e * e) * 3.6, seed); }
             case FLOOD -> {
-                if (Math.abs(ds) > 12 || a == 6 && fine > .3) return false;
+                if (Math.abs(ds) > 12 || a == 6 && fine > .3) return;
                 if (a < 6) { w.set(x, y - 3, z, "stone"); w.set(x, y - 2, z, B.mix("mud*3,gravel*2,clay").at(seed, x, y, z)); w.set(x, y - 1, z, fine < .1 ? "seagrass" : "water"); if (w.get(x, y, z).isAir() && clean && fine > .96) w.set(x, y, z, "lily_pad"); }
                 if (fine > .2 && fine < .34) { w.set(x, y + 7, z, "dripstone_block"); if (a < 6) w.set(x, y + 6, z, "pointed_dripstone[vertical_direction=down,thickness=tip]"); }
-                return false;
+                return;
             }
             case PIT -> {
                 double e = Math.hypot(ds / 6.5, (o - h.oc * .6) / 5.2) + (n - .5) * .45;
-                if (e >= 1 || a == 6) return false;
+                if (e >= 1 || a == 6) return;
                 int d = 1 + (int) Math.round((1 - e) * 10);
                 for (int q = y - 1; q > y - 1 - d; q--) w.set(x, q, z, B.AIR);
                 for (int q = y - 1 - d; q > y - 4 - d; q--) w.set(x, q, z, B.mix(RUBBLE).at(seed, x, q, z));
@@ -156,25 +167,34 @@ final class MetroTunnel {
                 for (int q = y - 8; q > y - 1 - d; q--) w.set(x, q, z, "water");
                 w.set(x, y, z, B.AIR);
                 if (o == (h.oc > 0 ? -1 : 1) && fine > .15) w.set(x, y - 1, z, "spruce_slab[type=top]"); // tablas para cruzar
-                return d > 2 && fine < .75;
+                // la vía queda colgando sobre el hueco
             }
             case ROOTS -> {
                 double e = Math.abs(ds) / 13.0 + (n - .5) * .5;
-                if (e > 1) return false;
+                if (e > 1) return;
                 double k = Rand.at(seed ^ 0x51, x, z);
                 if (n > .3) { if (a < 6) w.set(x, y - 1, z, k < .6 ? "moss_block" : "rooted_dirt"); if (clean && a < 6) w.set(x, y, z, k < .4 ? B.s("short_grass") : k < .55 ? B.s("fern") : k < .8 ? B.s("moss_carpet") : B.AIR); }
                 if (k > .86 && a < 6) MetroStation.hang(w::set, x, y + 6, z, 1 + (int) (fine * 4), k > .95);
                 else if (k > .7) w.set(x, y + 6, z, a == 6 ? "moss_block" : "hanging_roots");
-                return false;
+                return;
             }
             case POST -> { // control abandonado: barricada con paso, sacos y cajas
-                if (Math.abs(ds) <= 1 && a < 6 && Math.abs(o - (h.oc > 0 ? 3 : -3)) > 1) { if (ds == 0 || fine < .4) w.set(x, y, z, fine < .5 ? "spruce_planks" : "smooth_sandstone"); if (ds == 0 && fine < .75) w.set(x, y + 1, z, fine < .4 ? "createdeco:industrial_iron_bars|iron_bars" : "spruce_slab"); return true; }
-                if (ds == 4 && a == 5) { SewerGen.barrel(w, x, y, z, o > 0 ? "camp" : "medicine", seed); return false; }
-                if (ds == 5 && o == 0) { w.set(x, y, z, "campfire[lit=false]"); return false; }
+                if (Math.abs(ds) <= 1 && a < 6 && Math.abs(o - (h.oc > 0 ? 3 : -3)) > 1) { if (ds == 0 || fine < .4) w.set(x, y, z, fine < .5 ? "spruce_planks" : "smooth_sandstone"); if (ds == 0 && fine < .75) w.set(x, y + 1, z, fine < .4 ? "createdeco:industrial_iron_bars|iron_bars" : "spruce_slab"); }
+                if (ds == 4 && a == 5) { SewerGen.barrel(w, x, y, z, o > 0 ? "camp" : "medicine", seed); return; }
+                if (ds == 5 && o == 0) { w.set(x, y, z, "campfire[lit=false]"); return; }
                 if (ds == 6 && (a == 5 || a == 1)) w.set(x, y, z, fine < .5 ? "crafting_table" : "white_wool");
-                return false;
+                return;
             }
-            default -> { return false; }
+            case VINES -> { // cortina de lianas y telarañas de lado a lado
+                double e = Math.abs(ds) / 6.0 + (n - .5) * .8, k = Rand.at(seed ^ 0x52, x, z);
+                if (e > 1 || k > .55) return;
+                int l = 1 + (int) (k * 8);
+                if (a == 6) l = Math.min(l, 3);
+                if (fine < .75) MetroStation.hang(w::set, x, y + (a == 6 ? 5 : 6), z, l, k < .1);
+                else w.set(x, y + 1 + (int) (k * 7), z, "cobweb");
+                if (clean && a < 6 && k < .2) w.set(x, y, z, "moss_carpet");
+            }
+            default -> { }
         }
     }
 
@@ -216,14 +236,12 @@ final class MetroTunnel {
             cell(w, x, z, b.y, s, k == 2 ? 7 : o, k == 2, b.intact, b.seed, h);
             if (k == 1 && Math.abs(o) == 6 && Math.floorMod(s, 14) == 6) w.set(x, b.y + 4, z, b.intact || Rand.at(b.seed, x, z) < .12 ? "createdeco:yellow_iron_lamp[facing=down,lit=true]|lantern[hanging=true]" : "cobweb");
         }
-        boolean whole = kind != CAVE;
+        int cut = b.intact || r.chance(.5) ? -99 : r.i(12, 40); // como mucho un corte corto
         for (int[] t : b.rails) {
-            if (!w.in(t[0], t[1]) || !b.intact && (!whole || Rand.at(b.seed ^ 3, t[0], t[1]) < .12)) continue;
+            if (!w.in(t[0], t[1]) || Math.abs(b.run(t[0], t[1]) - cut) < 2 && !joint(b, t)) continue;
             w.set(t[0], b.y, t[1], rail(b, t[2], false));
         }
-        if (!whole) return;
         for (Bend.Arc a : b.arcs) {
-            if (!b.intact && Rand.at(b.seed ^ 8, a.x1(), a.z1()) < .4) continue;
             if (!w.in(a.x1(), a.z1()) && !w.in(a.x2(), a.z2())) continue;
             BlockPos p = new BlockPos(a.x1(), b.y, a.z1()), t = new BlockPos(a.x2(), b.y, a.z2());
             Vec3 up = new Vec3(0, 1, 0);
@@ -232,6 +250,9 @@ final class MetroTunnel {
             end(w, b, t, c.secondary());
         }
     }
+
+    /** ¿Sale de aquí una curva? Ese bloque lo guarda la propia curva y no se puede quitar. */
+    private static boolean joint(Bend b, int[] t) { for (Bend.Arc a : b.arcs) if (a.x1() == t[0] && a.z1() == t[1] || a.x2() == t[0] && a.z2() == t[1]) return true; return false; }
 
     /** Vía de la que sale una curva: Create guarda la unión en los datos del bloque de los dos extremos. */
     private static void end(W w, Bend b, BlockPos p, BezierConnection c) {

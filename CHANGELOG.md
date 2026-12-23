@@ -2,6 +2,22 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Sin publicar]
+
+### Añadido
+
+- Cable colgante y conector, de adorno: clic en un conector y luego en otro. Se mueve con el viento, al cruzarlo y con las explosiones; se corta con tijeras o rompiendo un conector, y cae (`cables.distancia_maxima`).
+
+### Cambiado
+
+- Los tendidos eléctricos y los vientos de las torres usan esos cables en lugar de cadenas.
+## [2.2.0] - sin publicar
+
+### Añadido
+
+- Centrales nucleares abandonadas a las afueras de alguna metrópolis: torres de refrigeración, reactores que se pueden recorrer (a veces uno reventado), turbinas, sala de control, piscina de combustible y subestación (`nucleares_probabilidad`, `/locate fallencities:nuclear`).
+- Zonas contaminadas junto al núcleo (`radiacion`). Un casco reduce el daño; la escafandra de buzo de Create y la leche lo evitan.
+
 ## [2.1.0] - 2026-12-22
 
 **Hay que empezar un mundo nuevo.** Las calles, el metro y las afueras se construyen de otra forma: en un mundo de la 2.0, las ciudades a medio generar quedarían cortadas.

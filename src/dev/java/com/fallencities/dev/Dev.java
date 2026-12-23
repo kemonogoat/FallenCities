@@ -114,7 +114,18 @@ public class Dev {
                     for (int z = 0; z < v.sz; z++) { var b = new StringBuilder("CAPA "); for (int x = 0; x < v.sx; x++) { BlockState q = v.get(x, y, z); b.append(q != null && q.is(net.minecraft.world.level.block.Blocks.SPAWNER) ? 'S' : Access.ladder(v, x, y, z) ? ok[Access.at(v, x, y, z)] ? 'H' : 'h' : ok[Access.at(v, x, y, z)] ? '.' : Access.stand(v, x, y, z) ? 'o' : pass(v, x, y, z) ? ' ' : '#'); } System.out.println(b); } }
             }
             case "arregla" -> { Access.only = a.length > 3 ? java.util.Set.of(a[3].split(",")) : null; Access.zip(a[1], a[2]); }
+            case "red" -> Vias.run(s.overworld(), a);
             case "aero" -> Aero.run(s.overworld(), a);
+            case "monta" -> { // monta prefijo : construye cada edificio importado de ese paquete; fallos y tiempos
+                int k = 0, bad = 0; long all = 0, worst = 0; String who = "";
+                for (var it : Pack.items().values()) {
+                    if (!it.name().startsWith(a[1])) continue;
+                    long t = System.nanoTime(); Vox v = Buildings.make("pack:" + it.name(), it.width(), it.depth(), 1, 77, .4, Theme.TEMPERATE); t = System.nanoTime() - t;
+                    k++; all += t; if (t > worst) { worst = t; who = it.name(); }
+                    if (v.sy <= 1 || v.sx != it.width() || v.sz != it.depth()) { bad++; System.out.println("DEV mal " + it.name()); }
+                }
+                System.out.println("DEV monta " + a[1] + ": " + k + " edificios, " + bad + " fallos, media " + (k == 0 ? 0 : all / k / 1000000) + " ms, peor " + worst / 1000000 + " ms " + who);
+            }
             case "packs" -> Files.writeString(Path.of(a[1]), String.join("\n", Pack.items().keySet()));
             default -> World.run(s, a);
         }

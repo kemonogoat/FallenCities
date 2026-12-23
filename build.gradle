@@ -52,6 +52,9 @@ dependencies {
     compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
 }
 
+// Modelos y edificios de otros autores (trains, stations, vehicles, packs): carpeta local fuera del repositorio. Sin ella compila igual.
+tasks.named('processResources') { from('incluido') { into 'incluido' } }
+
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 // Escribe el classpath y los argumentos para lanzar sin Gradle (tools/run.sh).

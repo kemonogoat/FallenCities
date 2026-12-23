@@ -218,6 +218,12 @@ public final class CityGen {
                     weeds(x, y + 1, z, urban(x, z) && !((Lot) c.ref[k]).empty() ? .08 : .3);
             }
             case Cols.GREEN -> { level(x, z, y); w.set(x, y, z, fine < .12 ? B.s("coarse_dirt") : ground(x, y, z, B.s("grass_block"), true)); weeds(x, y + 1, z, .55); }
+            case Cols.LAWN -> { // isleta: césped cuidado con alguna flor
+                level(x, z, y);
+                w.set(x, y, z, "grass_block");
+                if (half) w.set(x, y + 1, z, "mossy_stone_brick_slab");
+                else if (fine < .16) w.set(x, y + 1, z, fine < .06 ? "short_grass" : new String[]{"dandelion", "poppy", "oxeye_daisy", "cornflower"}[(int) (Rand.at(seed ^ 0xF1, x >> 4, z >> 4) * 4)]);
+            }
             case Cols.PLAZA -> {
                 level(x, z, y);
                 if (c.ref[k] instanceof Rail r) { RailGen.plaza(w, r, x, y, z, wear, fine); return; }

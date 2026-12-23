@@ -17,7 +17,7 @@ import net.minecraft.core.Direction;
 public final class Farms {
     /** Hasta dónde llega lo que se dibuja desde el centro, camino de entrada incluido. */
     public static final int REACH = 72;
-    private static final int CITY = 320, ROAD = 130, MAST = 170;
+    private static final int CITY = 320, ROAD = 130, MAST = 170, PLANT = 160;
     private final WorldPlan w;
     private final Memo<Farm> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), farms = new Memo<>(k -> { Farm f = this.spots.get(k); return f != null && clear(f) ? f : null; });
 
@@ -107,8 +107,10 @@ public final class Farms {
         return f.parts.isEmpty() ? null : f;
     }
 
-    /** ¿Lejos de carreteras y de torres? Puede planear las carreteras de alrededor. */
+    /** ¿Lejos de carreteras, torres, centrales y trenes perdidos? Puede planear las carreteras de alrededor. */
     private boolean clear(Farm f) {
+        if (w.plants.near(f.x, f.z, PLANT)) return false;
+        for (int k = 0; k < 5; k++) if (w.convoyNear(f.x + (k == 4 ? 0 : (k & 1) * 120 - 60), f.z + (k == 4 ? 0 : (k >> 1) * 120 - 60)) != null) return false;
         int s = FCConfig.MAST_SPACING.get();
         for (int i = Math.floorDiv(f.x - MAST, s); i <= Math.floorDiv(f.x + MAST, s); i++) for (int j = Math.floorDiv(f.z - MAST, s); j <= Math.floorDiv(f.z + MAST, s); j++) {
             Mast m = w.spotAt(i, j);

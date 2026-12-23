@@ -36,12 +36,15 @@ public final class Terrain {
     private final LevelHeightAccessor lh;
     private final ConcurrentHashMap<Long, Integer> cache = new ConcurrentHashMap<>();
     public final int sea;
+    /** Primera altura en la que ya no se puede construir. */
+    final int roof;
     private volatile Shape shape;
     private volatile Climates climates;
 
     public Terrain(ChunkGenerator gen, RandomState rs, LevelHeightAccessor lh) {
         this.gen = gen; this.rs = rs; this.lh = lh;
         sea = gen.getSeaLevel();
+        roof = lh.getMaxBuildHeight();
         shape = gen instanceof NoiseBasedChunkGenerator n ? choose(n.generatorSettings().value(), rs) : null;
         climates = shape == null ? null : Climates.of(gen, rs);
     }

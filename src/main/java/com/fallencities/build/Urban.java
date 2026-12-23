@@ -90,7 +90,7 @@ final class Urban {
     }
 
     /** Núcleo: caja de escalera y hueco de ascensor. */
-    private static void core(Arch a, int kx0, int kz0, int kx1, int kz1, int cx, int cz, int y, int H, int f) {
+    static void core(Arch a, int kx0, int kz0, int kx1, int kz1, int cx, int cz, int y, int H, int f) {
         Vox v = a.v;
         v.walls(kx0, y + 1, kz0, kx1, y + H - 1, kz1, B.mix("smooth_stone*3,stone,andesite"), a.seed);
         v.fill(cx + 2, y + 1, kz0, cx + 2, y + H - 1, kz1, B.mix("smooth_stone*3,stone"), a.seed);
@@ -109,7 +109,7 @@ final class Urban {
         v.tag(cx + 2, y + 2, kz0 - 1, Arch.signTag("white", false, "", "PLANTA " + f));
     }
 
-    private static void basement(Arch a, Rand r, int x0, int z0, int x1, int z1, int kx0, int kz0, int kx1, int kz1, int cx, int cz) {
+    static void basement(Arch a, Rand r, int x0, int z0, int x1, int z1, int kx0, int kz0, int kx1, int kz1, int cx, int cz) {
         Vox v = a.v;
         int H = v.g;
         v.walls(kx0, 1, kz0, kx1, H - 1, kz1, B.mix("stone_bricks*3,cracked_stone_bricks"), a.seed);
