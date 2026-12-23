@@ -110,6 +110,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Models` | Lee los trenes y la estación de otros autores, sustituye lo que falta, los gira y compone los convoyes |
 | `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para las carreteras del mod, trenes muertos en apartaderos y trenes que circulan |
 | `LineTrains` | Monta un tren sobre una vía ajena y lo conduce |
+| `Survivors` | Supervivientes: aparecen desde un marcador guardado en el chunk, una sola vez. El bando va en los datos del mob y se hace cumplir con eventos, sin clases de TaCZ |
 | `RailLink` | Une la vía de una estación con la que otro mod ponga cerca de su final |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
@@ -142,6 +143,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
 | `Dams` | Represas: tramo de río, forma y foso de la central |
 | `Landmarks` | Estructuras grandes sueltas: busca llano, orilla o mar abierto según `Struct.place`. `Spot` da el sitio y convierte coordenadas |
+| `Hold` | Qué edificio de una metrópolis ocupan los supervivientes. `gen/HoldGen` lo fortifica encima |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Bunkers` | Refugios secretos en laderas |
 | `Farms` | Casas de campo aisladas, por piezas |

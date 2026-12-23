@@ -60,6 +60,9 @@ public enum Struct {
 
     public boolean on() { return on.get(); }
 
+    /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
+    public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }
+
     public List<? extends String> mobs() { return mobs.get(); }
 
     public int gap() { return gap.get(); }
