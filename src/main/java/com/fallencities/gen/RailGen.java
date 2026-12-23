@@ -159,8 +159,7 @@ final class RailGen {
             Rand own = q.fork(k + 1);
             if (!main && n++ == skip) continue;
             int f = Depot.STOP + 1 + (main ? 0 : own.i(0, 4));
-            String c = own.pick("red", "blue", "green", "orange", "brown");
-            TrainGen.train(w, Models.train(own, main ? 62 : own.i(24, 36), main, Models.own(c, main)), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
+            TrainGen.train(w, Models.train(own, main ? 62 : own.i(24, 36), main), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
         }
     }
 
@@ -185,7 +184,7 @@ final class RailGen {
         if (r.cells <= r.whole + 1 || r.y[r.whole] != r.y[r.whole + 1] || r.h.path()[r.whole] != r.h.path()[r.whole + 1]) return;
         int f = r.good() + 6, q = r.h.path()[r.whole];
         Rand own = new Rand(r.seed ^ 0x7E2);
-        TrainGen.train(w, Models.train(own, 24, false, Models.own("brown", false)), r.h.dx() != 0, r.h.x(f, q), r.y[r.whole], r.h.z(f, q), r.h.dx() + r.h.dz(), r.seed ^ 5, 1.6, "metro");
+        TrainGen.train(w, Models.train(own, 24, false), r.h.dx() != 0, r.h.x(f, q), r.y[r.whole], r.h.z(f, q), r.h.dx() + r.h.dz(), r.seed ^ 5, 1.6, "metro");
     }
 
     private RailGen() {}

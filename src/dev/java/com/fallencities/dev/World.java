@@ -51,6 +51,31 @@ final class World {
                 }
                 System.out.println("DEV todo: " + cities + " ciudades, " + done.values().stream().mapToInt(x -> x).sum() + " edificios de " + done.size() + " tipos; fallos " + bad + "; propios " + new TreeMap<>(done).headMap("pack:") );
             }
+            case "variedad" -> { // variedad [n]: en las n primeras metrópolis, edificios distintos, copias y distancia entre ellas
+                int max = a.length > 1 ? Integer.parseInt(a[1]) : 4;
+                for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
+                    Site q = p.siteAt(i, j);
+                    if (q == null || !q.mega() || max <= 0) continue;
+                    max--;
+                    long t = System.nanoTime();
+                    City c = p.cityAt(q);
+                    t = System.nanoTime() - t;
+                    Map<String, List<Lot>> by = new TreeMap<>(); Map<String, Integer> own = new TreeMap<>();
+                    int parks = 0, all = 0, tall = 0;
+                    for (Lot o : c.lots) {
+                        if (o.empty()) continue;
+                        var it = o.type.startsWith("pack:") ? com.fallencities.build.Pack.items().get(o.type.substring(5)) : null;
+                        if (it != null && it.use("park") > 0) { parks++; continue; }
+                        all++;
+                        if (it == null) own.merge(o.type, 1, Integer::sum); else { by.computeIfAbsent(o.type, k -> new java.util.ArrayList<>()).add(o); if (it.h() - it.g() > 75) tall++; }
+                    }
+                    double min = 1e9, sum = 0; int copies = 0, near = 0, pairs = 0; String who = "";
+                    for (var e : by.values()) { copies += e.size() - 1; for (int u = 0; u < e.size(); u++) for (int v = 0; v < u; v++) { double d = Math.hypot(e.get(u).x0 - e.get(v).x0, e.get(u).z0 - e.get(v).z0); pairs++; sum += d; if (d < 150) near++; if (d < min) { min = d; who = e.get(u).type; } } }
+                    System.out.printf("DEV variedad %s R%d: %d edificios + %d parques; importados %d de %d modelos (%d copias, la mas cercana a %.0f %s, media %.0f, %d pares a menos de 150); torres %d; propios %d %s; plan %d ms%n", c.name, q.R(), all, parks, copies + by.size(), by.size(), copies, pairs == 0 ? 0 : min, who, pairs == 0 ? 0 : sum / pairs, near, tall, own.values().stream().mapToInt(x -> x).sum(), own, t / 1000000);
+                }
+                System.gc();
+                System.out.println("DEV memoria usada " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20) + " MB");
+            }
             case "sitios" -> { // sitios [n] [max]: reparto de metrópolis y pueblos, y cuánto se llena cada metrópolis según lo rugoso del sitio
                 int n = a.length > 1 ? Integer.parseInt(a[1]) : 6, max = a.length > 2 ? Integer.parseInt(a[2]) : 20, mega = 0, town = 0, none = 0;
                 var sc = com.fallencities.plan.WorldPlan.class.getDeclaredMethod("score", int.class, int.class, int.class); sc.setAccessible(true);
@@ -93,7 +118,7 @@ final class World {
                     double h = p.t.at(x, z), sh = Math.max(.35, Math.min(1.25, .75 + (h - p.t.at(x + 8, z + 8)) * .05));
                     int col = h < p.t.sea - 1 ? 0x3355aa : h > 130 ? 0xb0b0b0 : 0x6a9a50;
                     if (kd == Cols.LOT) { String ty = ((Lot) q.ref[k]).type; col = ty.equals("house") || ty.equals("cabin") ? 0xd9a066 : ty.equals("shop") ? 0xcc6655 : ty.equals("green") ? 0x88cc66 : List.of("office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning").contains(ty) ? 0x7777dd : 0xeedd44; if (x == ((Lot) q.ref[k]).x0 || z == ((Lot) q.ref[k]).z0) col = 0x222222; }
-                    else if (kd != 0) col = switch (kd) { case Cols.GREEN -> 0x44aa44; case Cols.WALK -> 0xbbbbbb; case Cols.BRIDGE -> 0xff44ff; case Cols.TUNNEL -> 0x00ffff; case Cols.RAIL -> 0xff3020; case Cols.TRESTLE -> 0xffaa00; case Cols.ROAD -> new int[]{0x202020, 0x404040, 0x8a7a60, 0xa07040, 0xc09060}[q.aux[k] >> 20]; default -> 0x333333; };
+                    else if (kd != 0) col = switch (kd) { case Cols.GREEN -> 0x44aa44; case Cols.LAWN -> 0x22ee44; case Cols.WALK -> 0xbbbbbb; case Cols.BRIDGE -> 0xff44ff; case Cols.TUNNEL -> 0x00ffff; case Cols.RAIL -> 0xff3020; case Cols.TRESTLE -> 0xffaa00; case Cols.ROAD -> new int[]{0x202020, 0x404040, 0x8a7a60, 0xa07040, 0xc09060}[q.aux[k] >> 20]; default -> 0x333333; };
                     int r = (int) Math.min(255, (col >> 16 & 255) * sh), g = (int) Math.min(255, (col >> 8 & 255) * sh), b = (int) Math.min(255, (col & 255) * sh);
                     im.setRGB(i, j, r << 16 | g << 8 | b);
                 }
@@ -196,6 +221,7 @@ final class World {
                 C.clear();
             }
             case "metro" -> Tube.run(s, a);
+            case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
             }
@@ -265,6 +291,59 @@ final class World {
                 Metro m = city.metro.stream().filter(o -> !o.stations.isEmpty() && o.stations.get(0).works()).findFirst().orElseThrow();
                 for (long[] c : m.rails) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) l.setChunkForced((int) c[0] + i, (int) c[1] + j, true);
                 com.fallencities.DevHook.trial(l, m);
+            }
+            case "perdido" -> { // perdido salida k [vagones] : tres vistas del tren abandonado k-ésimo (con al menos tantos vagones), de cerca a lejos
+                List<Convoy> q = new ArrayList<>(); int none = 0; long t0 = System.nanoTime();
+                for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) { Convoy c = p.convoyAt(i, j); if (c == null) none++; else q.add(c); }
+                q.sort(Comparator.comparingDouble(c -> Math.hypot(c.x, c.z)));
+                int[] n = new int[7]; for (Convoy c : q) n[c.cars.size()]++;
+                System.out.println("DEV perdidos " + q.size() + " sin sitio " + none + " por vagones " + Arrays.toString(n) + " en " + (System.nanoTime() - t0) / 1000000 + " ms");
+                int least = a.length > 3 ? Integer.parseInt(a[3]) : 1;
+                q.removeIf(c -> c.cars.size() < least);
+                Convoy c = q.get(Integer.parseInt(a[2]) % q.size());
+                System.out.println("DEV perdido " + c.x + " " + c.g + " " + c.z + " x=" + c.alongX + " " + c.from + ".." + c.to + " " + c.cars.stream().map(o -> o.car().name() + ":" + o.pose() + o.side()).toList());
+                for (int u = c.from; u <= c.to; u += 48) run(s, new String[]{"gen", "" + c.bx(u, 0), "" + c.bz(u, 0), "3"});
+                int len = c.cars.get(c.cars.size() - 1).u() + 20;
+                for (int k = 0; k < 3; k++) {
+                    double u = k == 0 ? -len - 14 : k == 1 ? 6 : len + 6, v = k == 0 ? -22 : k == 1 ? -15 : 13, y = k == 0 ? 22 : k == 1 ? 5 : 4;
+                    double ex = c.bx((int) u, (int) v) + .5, ez = c.bz((int) u, (int) v) + .5, tu = k == 0 ? -4 : k == 1 ? -2 : len - 20, tx = c.bx((int) tu, 0), tz = c.bz((int) tu, 0);
+                    shotAt(l, a[1].replace(".png", "_" + k + ".png"), ex, c.g + y, ez, Math.toDegrees(Math.atan2(-(tx - ex), tz - ez)), k == 0 ? 24 : 8, 78, p);
+                }
+            }
+            case "cruce" -> { // cruce salida k alto(-20..30) [terraplen|puente] : pone una vía ajena atravesada sobre una carretera, a tantos bloques, la arregla y la mira
+                int k = Integer.parseInt(a[2]), dy = Integer.parseInt(a[3]);
+                boolean bank = a.length < 5 || a[4].equals("terraplen");
+                Road r = null; int at = 0;
+                for (int gx = -2; gx <= 2 && r == null; gx++) for (int gz = -2; gz <= 2 && r == null; gz++) for (Road o : p.roadsNear((int) (gx * p.spacing + p.spacing / 2), (int) (gz * p.spacing + p.spacing / 2), 300)) {
+                    for (int i = 90; i < o.n - 90 && r == null; i += 60) {
+                        boolean flat = true;
+                        for (int j = i - 40; j <= i + 40; j++) flat &= o.mode[j] != com.fallencities.plan.City.BRIDGE && o.mode[j] != com.fallencities.plan.City.TUNNEL && Math.abs(o.h2[j] - o.h2[i]) < 12;
+                        double w = Math.min(Math.abs(o.x[i + 20] - o.x[i - 20]), Math.abs(o.z[i + 20] - o.z[i - 20]));
+                        if (flat && w < 12 && k-- == 0) { r = o; at = i; }
+                    }
+                    if (r != null) break;
+                }
+                if (r == null) { System.out.println("DEV sin carretera"); return; }
+                int bx = Math.round(r.x[at]), bz = Math.round(r.z[at]), g = Math.floorDiv(r.h2[at], 2), t = g + 1 + dy;
+                boolean ax = Math.abs(r.z[at + 20] - r.z[at - 20]) > Math.abs(r.x[at + 20] - r.x[at - 20]);
+                run(s, new String[]{"gen", "" + bx, "" + bz, "4"});
+                BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+                List<int[]> rails = new ArrayList<>();
+                for (int u = -44; u <= 44; u++) for (int v = -16; v <= 16; v++) {
+                    int x = bx + (ax ? u : v), z = bz + (ax ? v : u), d = Math.abs(v), top = bank ? t - 1 - Math.max(0, d - 2) : d <= 2 ? t - 1 : -99;
+                    for (int y = bank ? Math.min(t - 1, g - 12) : t - 2; y <= top; y++) if (!l.getBlockState(q.set(x, y, z)).isSolid()) l.setBlock(q, (y == t - 1 && d <= 2 ? net.minecraft.world.level.block.Blocks.GRAVEL : bank ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.STONE_BRICKS).defaultBlockState(), 18);
+                    if (d <= 3) for (int y = t; y <= t + 5; y++) l.setBlock(q.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18);
+                    if (d == 0) { l.setBlock(q.set(x, t, z), com.simibubi.create.AllBlocks.TRACK.getDefaultState().setValue(com.simibubi.create.content.trains.track.TrackBlock.SHAPE, ax ? com.simibubi.create.content.trains.track.TrackShape.XO : com.simibubi.create.content.trains.track.TrackShape.ZO), 18); rails.add(new int[]{x, t, z}); }
+                }
+                long t0 = System.nanoTime(); int n = 0, cs = 0;
+                for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { int cx = (bx >> 4) + i, cz = (bz >> 4) + j; Cols c = p.cols(cx, cz); if (com.fallencities.gen.RailCross.any(c)) { cs++; n += com.fallencities.gen.RailCross.run(l, l.getChunk(cx, cz), p, c, rails); } }
+                System.out.println("DEV cruce " + bx + " " + t + " " + bz + " calzada " + g + " vía por x=" + ax + ": " + n + " columnas en " + cs + " chunks, " + (System.nanoTime() - t0) / 1000000 + " ms; vía entera " + rails.stream().allMatch(o -> l.getBlockState(new BlockPos(o[0], o[1], o[2])).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock && !l.getBlockState(new BlockPos(o[0], o[1] - 1, o[2])).isAir()));
+                for (int i = 0; i < 2; i++) {
+                    int o = i == 0 ? 26 : 20, y = i == 0 ? Math.min(0, dy) + 4 : Math.max(dy, 0) + 16, side = i == 0 ? 0 : 24;
+                    double ex = bx + (ax ? side : o) + .5, ez = bz + (ax ? o : side) + .5;
+                    if (i == 0) { ex = r.x[at + 26] + .5; ez = r.z[at + 26] + .5; }
+                    shotAt(l, a[1].replace(".png", "_" + i + ".png"), ex, g + y, ez, Math.toDegrees(Math.atan2(-(bx + .5 - ex), bz + .5 - ez)), i == 0 ? 6 : 30, 78, p);
+                }
             }
             case "rotulo" -> { for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(rail.stop()).inflate(60))) { var t = e.saveWithoutId(new net.minecraft.nbt.CompoundTag()); System.out.println("DEV rótulo " + t.getString("text") + " en " + e.position() + " giro " + e.getYRot() + " " + t.getCompound("transformation").get("scale")); } }
             case "cofre" -> com.fallencities.DevHook.chest(l, rail);
@@ -363,6 +442,15 @@ final class World {
                 System.out.println("DEV " + Loose.climb(l, m.arrival(), m.x(), m.g(), m.z(), m.h()));
                 System.out.println("DEV " + Loose.chains(l, C.values(), m.g() - 12));
             }
+            case "conectores" -> { // conectores : los de los chunks de "gen", si cada cable esta en sus dos extremos y si alguno flota
+                int n = 0, whole = 0, loose = 0, plumb = 0, bad = 0, out = 0, air = 0; double max = 0; StringBuilder sb = new StringBuilder();
+                for (LevelChunk c : C.values()) for (var be : c.getBlockEntities().values()) if (be instanceof com.fallencities.cable.ConnectorEntity o) {
+                    n++; var d = o.getBlockState().getValue(net.minecraft.world.level.block.DirectionalBlock.FACING);
+                    if (l.getBlockState(o.getBlockPos().relative(d.getOpposite())).isAir()) { air++; if (sb.length() < 300) sb.append(" flota ").append(o.getBlockPos().toShortString()); }
+                    for (var k : o.links) { max = Math.max(max, k.length()); if (k.kind() == 1) loose++; else if (k.kind() == 2) plumb++; else { whole++; BlockPos q = k.end(o.getBlockPos()); if (!C.containsKey(com.fallencities.util.Memo.key(q.getX() >> 4, q.getZ() >> 4))) out++; else if (!(l.getBlockEntity(q) instanceof com.fallencities.cable.ConnectorEntity e && e.find(k.back()) != null)) { bad++; if (sb.length() < 300) sb.append(" sin par ").append(o.getBlockPos().toShortString()).append(' ').append(k); } } }
+                }
+                System.out.println("DEV conectores " + n + ", extremos de cable " + whole + " (fuera de lo generado " + out + ", sin pareja " + bad + "), sueltos " + loose + ", a plomo " + plumb + ", flotan " + air + ", el mas largo " + (int) max + sb);
+            }
             case "tendido" -> { // tendido salida MODELO ESTADO [k] [via] : apoyo k de ese modelo y estado junto a una carretera cercana o a la vía de la última estación
                 int k = a.length > 4 ? Integer.parseInt(a[4]) : 0; Map<String, Integer> n = new TreeMap<>(); PowerLine.Support f = null; PowerLine line = null;
                 Set<Road> rs = new LinkedHashSet<>();
@@ -372,7 +460,7 @@ final class World {
                 for (PowerLine r : ls) if (r != null) for (PowerLine.Support o : r.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r; } }
                 System.out.println("DEV tendido " + ls.size() + " lineas " + n);
                 if (f == null) return;
-                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size() + ", por el suelo " + line.trails.size());
+                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size());
                 C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "4"});
                 System.out.println("DEV " + Loose.chains(l, C.values(), f.g() - 12));
                 double yw = f.alongX() ? 65 : 155, w = Math.toRadians(yw);

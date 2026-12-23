@@ -131,7 +131,8 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS)))
                 .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":bunkers").executes(c -> search(c.getSource(), "_bunker", (p, at) -> { var b = p.bunkers.nearest(at.getX(), at.getZ(), 6); return b == null ? null : new Found(Component.translatable("fallencities.bunker"), b.arrival(), (int) b.front.getOpposite().toYRot()); })))
-                .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); }))));
+                .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); })))
+                .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource()))));
     }
 
     /** Lo encontrado: nombre, dónde aparece quien viaja y hacia dónde mira. */
@@ -143,6 +144,10 @@ public final class Events {
 
     private static int towers(CommandSourceStack s) {
         return search(s, "_tower", (p, at) -> { Mast m = p.nearestMast(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.tower"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
+    }
+
+    private static int nuclear(CommandSourceStack s) {
+        return search(s, "_nuclear", (p, at) -> { var m = p.plants.nearest(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.nuclear"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
     }
 
     /** Buscar puede llevar segundos: se hace aparte y se contesta desde el hilo del servidor. key = final de los textos de búsqueda. */

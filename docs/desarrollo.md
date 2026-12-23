@@ -72,6 +72,7 @@ No necesitan generar mundo.
 | `mina salida x z` | Genera la mina más cercana: tiempos por chunk, vetas a la vista, agua que corre y cinco vistas |
 | `refugio salida x z` | Genera el refugio más cercano: por fuera, plantas, corte y salas. Después, `refugio gira 0/1 0/1` da un toque a la manivela (dentro, atrás), `refugio palanca` baja la de las torretas, `refugio jugador lz` pone al jugador en la explanada y `refugio estado` cuenta puerta y torretas |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |
+| `monta prefijo` | Construye todos los de un paquete: fallos y tiempo medio y peor |
 
 ### Ciudades y mundo
 
@@ -83,6 +84,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `big [clima]`, `town k` | Elige la mayor de las celdas cercanas, o el pueblo número `k` |
 | `busca x z TOWN\|METROPOLIS` | Prueba la búsqueda de `/locate`: tiempo, punto de llegada y vehículos de esa ciudad |
 | `sitios [n] [max]` | Cuenta metrópolis, pueblos y celdas vacías, y cuánto se llena cada metrópolis |
+| `variedad [n]` | En `n` metrópolis: modelos distintos, copias, distancia mínima entre ellas, tiempo del plano y memoria |
 | `todo [segundos] [propios]` | Construye todos los edificios de las ciudades y carreteras cercanas y cuenta los fallos |
 | `map salida x z lado paso` | Plano de calles y parcelas |
 | `wmap salida lado` | Relieve, ciudades y carreteras de una zona grande |
@@ -108,8 +110,13 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
 | `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`), qué pisos se alcanzan a pie desde la entrada y cuántos cables quedan sin unión |
 | `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`), recuento de todos y cables sin unión |
+| `conectores` | En los chunks de `gen`: cables en sus dos extremos, sueltos y conectores sin apoyo |
 | `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
 | `libres [n]` | Apoyos de carretera y torres que pisan una estación de tren o su vía, en `n` celdas a la redonda. Tiene que dar 0 |
+| `centrales n [si]` | Reparto de las centrales nucleares en `n` celdas a la redonda; con `si`, confirma que no las pisa una carretera |
+| `central [x z]` | Va a la más cercana, la genera entera y da tiempos |
+| `cshot salida x alto z giro cabeceo [fov]`, `cjugador x alto z`, `cefectos` | Vista, jugador de mentira y efectos, en el plano de la central (frente al norte) |
+| `pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ]` | Un edificio de la central suelto; no necesita mundo |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
 | `at x y z` | Bloque en esa posición |
@@ -127,6 +134,8 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `rtrain`, `drive ticks sentido`, `trains` | Monta su tren, conduce todos los trenes (1 o -1) y dice dónde están |
 | `vias` | Coloca, monta y conduce cada modelo de tren en el metro. Una línea `TREN` por modelo |
 | `player x z [y]`, `rplayer f alto`, `cmd orden` | Pone un jugador de mentira y ejecuta una orden en su nombre |
+| `red orden`, `red mira`, `red hecho` | Vía de otros mods: apunta cuándo aparece en cada chunk; redes de Create y vías cargadas; cruces, apartaderos, trenes y peores tiempos |
+| `perdido salida k [vagones]` | Tres vistas del tren abandonado número `k` con al menos esos vagones, y cuántos hay |
 | `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
@@ -170,6 +179,9 @@ SHIM=/ruta/shim.so tools/client.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 | `tostation línea estación`, `drive ticks` | Va a una estación; conduce el tren |
 | `tocable base\|top`, `spin` | Va al teleférico; velocidad de sus transportadores |
 | `info`, `chunks`, `holes` | Mobs, tick y memoria; chunks que faltan; diferencias entre servidor y cliente |
+| `linea MODELO k dx dy dz yaw pitch`, `vientos dx dy dz yaw pitch` | Junto a un apoyo de un tendido o a una torre con vientos |
+| `mide n`, `cuadros n` | Coste de preparar los cables a la vista; milisegundos por cuadro |
+| `usa atacar\|usar`, `vuela` | Pulsa esa tecla; vuelo creativo |
 
 Tras un salto puede dejar secciones sin dibujar, también donde no hay ciudades. Es del arnés, no del mod: usa `redraw`.
 
@@ -311,14 +323,16 @@ Añadir o quitar vehículos cambia el plano, así que conviene hacerlo antes de 
 | --- | --- |
 | DeceasedCraft (DCTweaks extraído) | `python3 tools/pack/bake_dc.py <carpeta> <salida.zip>` |
 | Mapa de Bedrock | `python3 -I tools/pack/bake_bedrock.py <mapa/db> <lista.txt> <salida.zip>` |
-| Mapa de Java | `mapa abre` y `mapa saca` |
+| Mapa de Java anterior a 1.18 | `mapa abre` y `mapa saca` |
+| Mapa de Java 1.18 o posterior, también más nuevo que 1.21.1 | `python -I tools/pack/bake_java.py laminas` y `saca` (numpy, scipy y pillow) |
 
 1. **Lista**, con un edificio por línea: `nombre x0 z0 x1 z1 frente usos botin`.
    - `frente` es el lado de la entrada: `N`, `S`, `E` u `W`.
    - `usos` son distritos con peso, por ejemplo `shop:7,wild:3`. Valen `core`, `city`, `shop`, `home`, `ind`, `army`, `park` y `wild` (carretera).
    - `botin` es una tabla de loot.
    - En Java se puede añadir una zona que borrar: `x0,z0,x1,z1,y`. En Bedrock hace falta `suelo=Y` y son opcionales `techo=Y` y `mella=lado`.
-   - Ejemplos: `tools/pack/mcza.txt`, `phobos.txt` y `bedrock.txt`.
+   - `bake_java.py` admite `suelo=Y`, `techo=Y`, `sotano=N`, `borrar=x0,z0,x1,z1,y`, `arboles=no` y `tierra=no`. La parcela mide lo mismo que el recorte (16 como mínimo).
+   - Ejemplos: `tools/pack/meikarta.txt`, `mcza.txt`, `phobos.txt` y `bedrock.txt`.
 2. **Repaso** con `mapa laminas` antes de recortar y con `arregla` después.
 3. **Prueba**: copia el zip en `config/fallencities/packs/` de la carpeta de ejecución y usa `packs`, `cat` y `walk pack:<nombre> 16 16 1 3`.
 

@@ -23,7 +23,7 @@ abstract class StructurePlacementMixin {
         WorldPlan p = WorldPlan.of(s);
         if (p == null) return;
         // con trenes de fuera, la parada de la zona es la de la ciudad: una aldea cercana se la quitaría
-        if (Rail.LIVE && fallencities$village(s) && !p.terminalsNear((x << 4) + 8, (z << 4) + 8, 1000).isEmpty()) { cir.setReturnValue(false); return; }
+        if (Rail.LIVE && fallencities$village(s) && !p.terminalsNear((x << 4) + 8, (z << 4) + 8, 1500).isEmpty()) { cir.setReturnValue(false); return; }
         if (!p.inCityKnown((x << 4) + 8, (z << 4) + 8, 8)) return;
         List<? extends String> ok = FCConfig.STRUCTURES.get();
         if (!ok.isEmpty()) for (var set : s.possibleStructureSets()) if (set.value().placement() == (Object) this)

@@ -78,6 +78,20 @@ public final class Client {
                     st.merge(ch == null ? "nada" : ch instanceof net.minecraft.world.level.chunk.LevelChunk ? "completo" : ((net.minecraft.world.level.chunk.ChunkAccess) ch).getPersistedStatus().toString(), 1, Integer::sum); } sb.append('\n'); }
                 log("vista " + rd + " (servidor " + l.getServer().getPlayerList().getViewDistance() + "), cliente tiene " + have + ", faltan " + miss + " " + st + "; " + mc().levelRenderer.getSectionStatistics() + " todo dibujado " + mc().levelRenderer.hasRenderedAllSections() + "\n" + sb);
             }
+            case "mide" -> { // mide n : coste de preparar los vertices de todos los cables a la vista, n veces
+                int n = Integer.parseInt(a[1]), be = 0, links = 0; var d = mc().getBlockEntityRenderDispatcher(); var fr = mc().levelRenderer.getFrustum(); var cam = mc().gameRenderer.getMainCamera().getPosition();
+                List<com.fallencities.cable.ConnectorEntity> ls = new ArrayList<>(); int rd = mc().options.getEffectiveRenderDistance(); var c0 = mc().player.chunkPosition();
+                for (int x = -rd; x <= rd; x++) for (int z = -rd; z <= rd; z++) if (mc().level.hasChunk(c0.x + x, c0.z + z)) for (var o : mc().level.getChunk(c0.x + x, c0.z + z).getBlockEntities().values()) if (o instanceof com.fallencities.cable.ConnectorEntity k) { be++; var r = d.getRenderer(k); if (r.shouldRender(k, cam) && fr.isVisible(r.getRenderBoundingBox(k))) { ls.add(k); links += k.links.size(); } }
+                long best = Long.MAX_VALUE, sum = 0; int vert = 0;
+                try (var bb = new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 20)) { for (int j = 0; j < n; j++) {
+                    int[] v = {0}; var b = new com.mojang.blaze3d.vertex.BufferBuilder(bb, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY); var ps = new com.mojang.blaze3d.vertex.PoseStack();
+                    long t0 = System.nanoTime(); for (var k : ls) d.getRenderer(k).render(k, j / (float) n, ps, q -> b, 0, 0); long e = System.nanoTime() - t0; best = Math.min(best, e); if (j >= n / 2) sum += e;
+                    var m = b.build(); if (m != null) { vert = m.drawState().vertexCount(); m.close(); } } }
+                log(String.format(Locale.ROOT, "conectores %d, a la vista %d con %d extremos; %d vertices; %.3f ms de media, %.3f el mejor", be, ls.size(), links, vert, sum / (n - n / 2) / 1e6, best / 1e6));
+            }
+            case "cuadros" -> { frames = Integer.parseInt(a[1]); fn = 0; fsum = 0; wait = 0; busy = true; }
+            case "usa" -> { // usa atacar|usar : pulsa la tecla mirando a donde se mire
+                var k = a[1].equals("atacar") ? mc().options.keyAttack : mc().options.keyUse; net.minecraft.client.KeyMapping.click(k.getKey()); }
             case "redraw" -> mc().levelRenderer.allChanged();
             case "shot" -> {
                 net.minecraft.client.Screenshot.takeScreenshot(mc().getMainRenderTarget()).writeToFile(new File(a[1]));
@@ -87,6 +101,12 @@ public final class Client {
             default -> { busy = true; mc().getSingleplayerServer().execute(() -> { try { server(a, l); } catch (Throwable x) { x.printStackTrace(); log("fallo al " + line + " " + x); } busy = false; }); }
         }
     }
+
+    private static int frames, fn; private static long fsum, f0;
+
+    @SubscribeEvent static void f0(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) { f0 = System.nanoTime(); }
+
+    @SubscribeEvent static void f1(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) { if (frames <= 0) return; fsum += System.nanoTime() - f0; fn++; if (--frames == 0) { log(String.format(Locale.ROOT, "%.3f ms por cuadro en %d cuadros", fsum / 1e6 / fn, fn)); busy = false; } }
 
     private static City city;
 
@@ -165,6 +185,20 @@ public final class Client {
                 p.getAbilities().flying = true; p.onUpdateAbilities();
                 int[] s = cb.p[n];
                 p.teleportTo(l, s[0] + 9.5, s[2] + 9, s[1] + 9.5, 135, 25);
+            }
+            case "vuela" -> { p.getAbilities().flying = true; p.onUpdateAbilities(); }
+            case "linea" -> { // linea MODELO k dx dy dz yaw pitch : junto al apoyo en pie k de ese modelo de las carreteras cercanas al origen
+                Set<Road> rs = new LinkedHashSet<>(); int n = Integer.parseInt(a[2]);
+                for (int gx = -1; gx <= 0; gx++) for (int gz = -1; gz <= 0; gz++) { Site o = w.siteAt(gx, gz); if (o != null) rs.addAll(w.roadsNear(o.cx() + o.R() + 200, o.cz(), 0)); }
+                for (Road r : rs) if (r.power != null) for (var o : r.power.supports) if (o.model().name().equals(a[1]) && o.stands() && n-- == 0) {
+                    log("apoyo " + o); p.getAbilities().flying = true; p.onUpdateAbilities();
+                    p.teleportTo(l, o.x() + Double.parseDouble(a[3]), o.g() + Double.parseDouble(a[4]), o.z() + Double.parseDouble(a[5]), Float.parseFloat(a[6]), Float.parseFloat(a[7]));
+                }
+            }
+            case "vientos" -> { // vientos dx dy dz yaw pitch : junto a la primera torre con vientos
+                for (int gx = -4; gx <= 4; gx++) for (int gz = -4; gz <= 4; gz++) { Mast o = w.mastAt(gx, gz); if (o == null || o.kind != com.fallencities.build.Masts.Kind.GUYED) continue;
+                    log("torre " + o.x() + " " + o.g() + " " + o.z() + " alto " + o.h()); p.getAbilities().flying = true; p.onUpdateAbilities();
+                    p.teleportTo(l, o.x() + Double.parseDouble(a[1]), o.g() + Double.parseDouble(a[2]), o.z() + Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5])); return; }
             }
             case "spin" -> { // velocidad de los transportadores cercanos
                 int n = 0;

@@ -83,7 +83,7 @@ public final class Bunkers {
             if (f == null) continue;
             int g = (int) Math.round(t.at(x, z));
             double v = fits(x, z, g, f);
-            if (v > best && !w.inCity(x, z, 550) && !w.railBlocks(x, z, 90)) { best = v; bx = x; bz = z; bg = g; bf = f; }
+            if (v > best && !w.inCity(x, z, 550) && !w.railBlocks(x, z, 90) && !w.plants.near(x, z, 260)) { best = v; bx = x; bz = z; bg = g; bf = f; }
         }
         return bf == null ? null : new Bunker(bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
     }
@@ -111,6 +111,9 @@ public final class Bunkers {
 
     /** ¿Hay que impedir aquí estructuras ajenas? También las que crecen bajo tierra desde lejos. */
     boolean keepsOut(int x, int z) { return near(x, z, REACH + 100, spots) != null; }
+
+    /** ¿Puede haber uno a menos de m? Sin mirar carreteras. */
+    boolean spotNear(int x, int z, int m) { return near(x, z, REACH + m, spots) != null; }
 
     private Bunker near(int x, int z, int q, Memo<Bunker> from) {
         int s = FCConfig.BUNKER_SPACING.get();

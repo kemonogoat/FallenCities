@@ -1,0 +1,9 @@
+# nombre x0 z0 x1 z1 frente usos botin [opciones]
+coloso 394 -270 466 -198 S core:12 office suelo=110 arboles=no tierra=no
+inclinada_1 406 -197 443 -152 S core:9 office suelo=70 arboles=no tierra=no sotano=0
+inclinada_2 320 -85 375 -47 W core:9 office suelo=106 arboles=no tierra=no sotano=0
+aguja -284 323 -232 375 S core:12 office suelo=83 arboles=no tierra=no
+abierta 565 199 618 287 W core:9 office suelo=67 arboles=no tierra=no
+partida 438 120 500 182 S core:9 office suelo=68 arboles=no tierra=no
+muralla 474 -475 561 -389 S core:8 office suelo=64 arboles=no tierra=no
+hueca 213 -50 300 30 S core:8 office suelo=108 arboles=no tierra=no

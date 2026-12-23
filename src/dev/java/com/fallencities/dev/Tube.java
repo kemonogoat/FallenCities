@@ -134,6 +134,40 @@ final class Tube {
                 }
                 System.out.println("DEV baja " + c.name + ": estaciones " + from + ".." + (to - 1) + " de " + all().size() + ", " + n + " bocas, estaciones mal " + bad);
             }
+            case "perdidos" -> { // metro perdidos salida [cuántos] : trenes abandonados en los túneles, uno con derrumbe y otro descarrilado primero
+                List<Object[]> t = new ArrayList<>();
+                for (Metro m : legs()) for (int[] q : com.fallencities.gen.MetroProbe.lost(m)) t.add(new Object[]{m, q});
+                t.sort(Comparator.comparingInt(q -> ((int[]) q[1])[3] != 0 ? 0 : 1));
+                System.out.println("DEV perdidos " + t.size() + ": " + t.stream().map(q -> Arrays.toString((int[]) q[1])).toList());
+                for (int k = 0, n = a.length > 3 ? Integer.parseInt(a[3]) : 2; k < n && k < t.size(); k++) {
+                    Object[] o = t.get(k % 2 == 0 ? k / 2 : t.size() - 1 - k / 2); Metro m = (Metro) o[0]; int[] q = (int[]) o[1];
+                    gen(s, m, (q[0] + q[1]) / 2, 5);
+                    see(l, p, a[2] + k + "_a.png", m, q[0] - 6, -q[2] * 2, m.y + 4, q[0] + 20, q[2] * 2, m.y + 2.5, 85);
+                    see(l, p, a[2] + k + "_b.png", m, q[1] + 6, -q[2] * 2, m.y + 4, q[1] - 20, q[2] * 2, m.y + 2.5, 85);
+                }
+            }
+            case "resumen" -> { // metro resumen : vagones del tren de cada estación y largo de los tramos de vía unida
+                for (Metro m : legs()) for (Metro.Station t : m.stations) { var q = com.fallencities.gen.MetroGen.parts(m, t); System.out.println("DEV tren " + t.name() + (t.works() ? " EN SERVICIO " : " ") + q.size() + " vagones " + com.fallencities.Models.length(q) + " bloques " + q.stream().map(k -> k.car().name().replaceAll("_.*", "")).toList()); }
+                List<Integer> r = new ArrayList<>(); for (Metro m : legs()) r.addAll(com.fallencities.gen.MetroProbe.runs(m)); Collections.sort(r); System.out.println("DEV tramos de via unida " + r);
+                Map<Integer, Integer> n = new TreeMap<>(), w = new TreeMap<>();
+                for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega() || Math.abs(i) + Math.abs(j) > 3) continue; for (Metro m : p.cityAt(q).metro) for (Metro.Station t : m.stations) (t.works() ? w : n).merge(com.fallencities.gen.MetroGen.parts(m, t).size(), 1, Integer::sum); }
+                System.out.println("DEV vagones en servicio " + w + ", abandonados " + n);
+            }
+            case "tren" -> { // metro tren n : va a la estación cuyo tren en servicio tiene n vagones (o el que más se acerque) y deja allí un jugador de mentira
+                int want = Integer.parseInt(a[2]), best = 99; Metro b = null;
+                for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega() || Math.abs(i) + Math.abs(j) > 3) continue; for (Metro m : p.cityAt(q).metro) for (Metro.Station t : m.stations) if (t.works()) { int d = Math.abs(com.fallencities.gen.MetroGen.parts(m, t).size() - want); if (d < best) { best = d; b = m; } } }
+                if (b == null) { System.out.println("DEV sin trenes"); return; }
+                World.city = b.city; BlockPos at = stop(b, b.stations.get(0)); var q = com.fallencities.gen.MetroGen.parts(b, b.stations.get(0));
+                System.out.println("DEV tren de " + q.size() + " vagones, " + com.fallencities.Models.length(q) + " bloques, en " + b.city.name + " " + at.toShortString() + " intacto " + b.first() + ".." + b.last() + " x=" + b.alongX + " " + q.stream().map(k -> k.car().name().replaceAll("_.*", "") + (k.car().flipped() ? "<" : ">")).toList());
+                com.fallencities.DevHook.player(l, at.getX() + .5, at.getY() + 1, at.getZ() + .5);
+            }
+            case "foto" -> { // metro foto salida : el tren en servicio más cercano al jugador, desde el andén y desde el túnel
+                Metro m = null; for (Metro o : legs()) if (o.stations.size() > 0 && o.stations.get(0).works() && l.players().get(0).blockPosition().distManhattan(stop(o, o.stations.get(0))) < 200) m = o;
+                int u = m.stations.get(0).u(); gen(s, m, u, 5);
+                see(l, p, a[2] + "_a.png", m, u - 20, -7, m.y + 4.7, u + 6, 3, m.y + 3, 95);
+                see(l, p, a[2] + "_b.png", m, u + 44, -1, m.y + 3, u + 20, 4, m.y + 3, 95);
+            }
+            case "ms" -> { long[] t = s.getTickTimesNanos().clone(); Arrays.sort(t); System.out.printf(Locale.ROOT, "DEV ms por tick: media %.1f, mediana %.1f, p95 %.1f, peor %.1f; chunks cargados %d, trenes %d%n", Arrays.stream(t).average().orElse(0) / 1e6, t[t.length / 2] / 1e6, t[t.length * 95 / 100] / 1e6, t[t.length - 1] / 1e6, l.getChunkSource().getLoadedChunksCount(), com.simibubi.create.Create.RAILWAYS.trains.size()); }
             case "todas" -> { // metro todas [segundos] : monta todas las estaciones de las metrópolis cercanas y comprueba que se llega andando de la calle al andén
                 long fin = System.currentTimeMillis() + 1000L * (a.length > 2 ? Integer.parseInt(a[2]) : 40); int n = 0, bad = 0, lines = 0, curves = 0, cities = 0, works = 0, bent = 0; long ns = 0; double len = 0;
                 for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) {

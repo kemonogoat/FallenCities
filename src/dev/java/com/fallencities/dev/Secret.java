@@ -25,6 +25,7 @@ final class Secret {
             case "secretos" -> { // secretos [n] : cuántas minas y refugios hay en n celdas a la redonda
                 int n = a.length > 1 ? Integer.parseInt(a[1]) : 3, towns = 0, mines = 0; StringBuilder sb = new StringBuilder(); long t = System.nanoTime();
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site o = p.siteAt(i, j); if (o == null || o.mega()) continue; towns++; List<Quarry> m = p.quarries.near(o.cx() + 1, o.cz(), 400); for (Quarry k : m) if (Math.hypot(k.x - o.cx(), k.z - o.cz()) < 700) { mines++; sb.append(" mina ").append(k.x).append(',').append(k.g).append(',').append(k.z).append(" R").append(k.R).append(" hondo ").append(k.depth()).append(" camino ").append(k.track.n).append(';'); break; } }
+                System.out.println("DEV minas: descartes " + Quarry.WHY + " (sin terreno, altura, vía o central, carretera, sin salida, puente)");
                 System.out.println("DEV pueblos " + towns + " con mina " + mines + " en " + (System.nanoTime() - t) / 1000000 + " ms:" + sb);
                 t = System.nanoTime(); Set<Bunkers.Bunker> bs = new LinkedHashSet<>(); int sp = com.fallencities.FCConfig.BUNKER_SPACING.get();
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.bunkers.nearest(i * sp + sp / 2, j * sp + sp / 2, 0); if (o != null) bs.add(o); }

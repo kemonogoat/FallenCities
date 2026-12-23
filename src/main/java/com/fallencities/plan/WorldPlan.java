@@ -27,7 +27,10 @@ public final class WorldPlan {
     private final Memo<Terminal> terminals = new Memo<>(k -> { Site s = this.sites.get(k); return s == null ? null : Terminal.find(this, s); });
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
-    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) ? m : null; });
+    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && !this.secret(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
+    /** Centrales nucleares. */
+    public final Plants plants = new Plants(this);
+    private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && !this.plants.near(c.x, c.z, Convoy.REACH) && !this.secret(c.x, c.z, Convoy.REACH) && c.clear(this) ? c : null; });
     public final Bunkers bunkers = new Bunkers(this);
     public final Quarry.Map quarries = new Quarry.Map(this);
     /** Primera altura en la que ya no se puede construir. */
@@ -91,8 +94,8 @@ public final class WorldPlan {
             boolean big = mega && q < 3;
             int lo = big ? FCConfig.MIN_RADIUS.get() : FCConfig.TOWN_MIN.get(), hi = Math.max(lo, big ? FCConfig.MAX_RADIUS.get() : FCConfig.TOWN_MAX.get());
             int want = big ? (int) (r.i(lo, hi) * (1 - q * .12)) : r.i(lo, hi), bx = 0, bz = 0;
-            // las ciudades de celdas vecinas nunca se tocan
-            double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing), best = 1e9;
+            // las ciudades de celdas vecinas nunca se tocan, y entre sus bordes queda campo: al menos un quinto de la separación
+            double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing + .1), best = 1e9;
             for (int c = 0; c < 28; c++) {
                 int x = (int) ((gx + r.d(edge, 1 - edge)) * spacing), z = (int) ((gz + r.d(edge, 1 - edge)) * spacing);
                 double s = score(x, z, want);
@@ -252,7 +255,7 @@ public final class WorldPlan {
     public List<Road> roadsNear(int x, int z, int m) {
         List<Road> l = highways(x, z, m);
         for (Rail r : railsNear(x, z, m)) if (r.street != null) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(r.street); }
-        for (Quarry q : quarries.near(x, z, m + 260)) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(q.track); }
+        for (Quarry q : quarries.tracks(x, z, m)) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(q.track); }
         return l;
     }
 
@@ -399,6 +402,20 @@ public final class WorldPlan {
         return best;
     }
 
+    /* ---------- trenes perdidos en el campo ---------- */
+
+    /** Tren abandonado cuyo dibujo puede llegar a este punto. */
+    public Convoy convoyNear(int x, int z) {
+        int s = FCConfig.CONVOY_SPACING.get(), q = Convoy.REACH;
+        for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
+            Convoy c = lost.get(Memo.key(i, j));
+            if (c != null && Math.abs(x - c.x) <= q && Math.abs(z - c.z) <= q) { c = convoys.get(Memo.key(i, j)); if (c != null) return c; }
+        }
+        return null;
+    }
+
+    public Convoy convoyAt(int i, int j) { return convoys.get(Memo.key(i, j)); }
+
     /* ---------- consulta ---------- */
 
     public Cols cols(int chunkX, int chunkZ) {
@@ -411,12 +428,18 @@ public final class WorldPlan {
         return c;
     }
 
+    /** ¿Hay una mina o un refugio secreto a menos de m? Torres y trenes perdidos se apartan. Puede planear pueblos. */
+    private boolean secret(int x, int z, int m) { return bunkers.spotNear(x, z, m) || !quarries.near(x, z, m).isEmpty(); }
+
     /** ¿Debe quedar libre de estructuras ajenas? */
     public boolean reserved(int chunkX, int chunkZ) {
         int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
+        if (plants.near(x, z, 60)) return true;
+        Convoy c = convoyNear(x, z);
+        if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;
         if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z)) return true;
         Mast m = mastNear(x, z);
         return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
