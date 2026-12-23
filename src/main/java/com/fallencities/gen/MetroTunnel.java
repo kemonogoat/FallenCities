@@ -133,7 +133,7 @@ final class MetroTunnel {
             if (rib) w.set(x, y + 5, z, "polished_deepslate_slab[type=top]");
         }
         if (ok) return;
-        boolean clean = a != 3;
+        boolean clean = a == 0 || a == 6; // fuera del hueco por el que pasan los trenes
         if (fine > .985 && clean) { SewerGen.barrel(w, x, y + (a == 6 ? 1 : 0), z, "metro", seed); if (a == 6) w.set(x, y, z, "stone_bricks"); }
         else if (a == 0 && fine < .014 && Rand.at(seed ^ 6, x, z) < FCConfig.SPAWNERS.get()) w.set(x, y, z, B.s("spawner"), Mobs.spawner(Mobs.Kind.SEWER, new Rand(Rand.hash(seed, x, z))));
         else if (fine > .955) w.set(x, y + (a == 6 ? 5 : 6), z, "cobweb");
@@ -174,7 +174,7 @@ final class MetroTunnel {
                 if (e > 1) return;
                 double k = Rand.at(seed ^ 0x51, x, z);
                 if (n > .3) { if (a < 6) w.set(x, y - 1, z, k < .6 ? "moss_block" : "rooted_dirt"); if (clean && a < 6) w.set(x, y, z, k < .4 ? B.s("short_grass") : k < .55 ? B.s("fern") : k < .8 ? B.s("moss_carpet") : B.AIR); }
-                if (k > .86 && a < 6) MetroStation.hang(w::set, x, y + 6, z, 1 + (int) (fine * 4), k > .95);
+                if (k > .7 && a == 0) MetroStation.hang(w::set, x, y + 6, z, 1 + (int) (fine * 4), k > .9); // solo entre las dos vías: sobre los trenes quedaban en el aire
                 else if (k > .7) w.set(x, y + 6, z, a == 6 ? "moss_block" : "hanging_roots");
                 return;
             }
@@ -185,14 +185,14 @@ final class MetroTunnel {
                 if (ds == 6 && (a == 5 || a == 1)) w.set(x, y, z, fine < .5 ? "crafting_table" : "white_wool");
                 return;
             }
-            case VINES -> { // cortina de lianas y telarañas de lado a lado
+            case VINES -> { // lianas y telarañas entre las vías y junto a la pared, sin tocar el hueco de los trenes
                 double e = Math.abs(ds) / 6.0 + (n - .5) * .8, k = Rand.at(seed ^ 0x52, x, z);
-                if (e > 1 || k > .55) return;
+                if (e > 1 || k > .8 || !clean) return;
                 int l = 1 + (int) (k * 8);
                 if (a == 6) l = Math.min(l, 3);
                 if (fine < .75) MetroStation.hang(w::set, x, y + (a == 6 ? 5 : 6), z, l, k < .1);
                 else w.set(x, y + 1 + (int) (k * 7), z, "cobweb");
-                if (clean && a < 6 && k < .2) w.set(x, y, z, "moss_carpet");
+                if (a == 0 && k < .2) w.set(x, y, z, "moss_carpet");
             }
             default -> { }
         }

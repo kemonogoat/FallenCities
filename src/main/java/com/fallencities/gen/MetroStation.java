@@ -467,7 +467,7 @@ final class MetroStation {
         double g = Math.min(1.3, Math.max(.35, theme.green)) * FCConfig.GREEN.get() * (s.works() ? .35 : dead ? 1.05 : .75);
         for (int lvl = 0; lvl < 2; lvl++) for (int r = lo; r <= hi; r++) for (int o = -14; o <= 14; o++) {
             int a = Math.abs(o), y = lvl == 0 ? P : F;
-            if (lvl == 0 && (a < 6 || Math.abs(r) > H)) continue;
+            if (lvl == 0 && (a < 7 || Math.abs(r) > H)) continue; // ni en el borde: caería sobre los trenes
             double n = Noise.fbm(seed ^ 0x71 + lvl, r * .11, o * .13), e = at(61 + lvl, r, o);
             boolean wild = n > .78 - .26 * g;
             if (solid(r, o, y) && empty(r, o, y + 1) && get(r, o, y + 1) != null && a > 7 - lvl * 7) {

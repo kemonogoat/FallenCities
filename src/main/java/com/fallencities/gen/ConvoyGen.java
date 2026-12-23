@@ -7,7 +7,6 @@ import com.fallencities.build.Vox;
 import com.fallencities.plan.Convoy;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Tren abandonado en el campo: plataforma con taludes, vía medio perdida, vagones oxidados y la maleza que se los come. */
@@ -73,9 +72,8 @@ final class ConvoyGen {
         }
         if (q.pose() != Convoy.Pose.TIPPED) TrainGen.inside(w, v, x0, y0 + low, z0, q.seed(), "metro");
         if (loot) barrel(w, v, x0, y0, z0, q.seed());
-        // el follaje de cada vagón mira solo lo suyo, para no depender de los chunks vecinos
+        // el musgo de cada vagón mira solo lo suyo, para no depender de los chunks vecinos
         for (int x = ax; x < bx; x++) for (int z = az; z < bz; z++) roof(w, v, x0, y0, z0, x, z, q.seed());
-        for (int x = Math.max(w.x0, x0 - 1); x < Math.min(w.x0 + 16, x0 + v.sx + 1); x++) for (int z = Math.max(w.z0, z0 - 1); z < Math.min(w.z0 + 16, z0 + v.sz + 1); z++) vines(w, v, x0, y0, z0, x, z, q.seed());
     }
 
     /** Un barril seguro por tren, en el suelo del vagón del medio. */
@@ -87,30 +85,14 @@ final class ConvoyGen {
         }
     }
 
+    /** Musgo sobre el techo. Nada que cuelgue: las lianas quedaban en el aire junto a las paredes que faltan. */
     private static void roof(W w, Vox v, int x0, int y0, int z0, int x, int z, long seed) {
         int y = v.sy - 1;
         while (y > 0 && v.empty(x - x0, y, z - z0)) y--;
         if (y < 2 || !w.get(x, y0 + y + 1, z).isAir() || w.get(x, y0 + y, z).isAir()) return;
         double n = Noise.fbm(seed ^ 5, x * .23, z * .23), k = Rand.at(seed ^ 6, x, z), green = FCConfig.GREEN.get();
-        if (n > .66 / Math.max(.2, green) && k < .8) w.set(x, y0 + y + 1, z, k < .3 ? "azalea_leaves[persistent=true]" : k < .4 ? "flowering_azalea_leaves[persistent=true]" : "moss_block");
+        if (n > .66 / Math.max(.2, green) && k < .8) w.set(x, y0 + y + 1, z, "moss_block");
         else if (n * green > .42 && k < .6) w.set(x, y0 + y + 1, z, "moss_carpet");
-    }
-
-    /** Lianas que cuelgan del borde del techo por fuera, más o menos largas por zonas. */
-    private static void vines(W w, Vox v, int x0, int y0, int z0, int x, int z, long seed) {
-        int a = x - x0, b = z - z0;
-        if (v.in(a, 0, b)) return;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            int i = a + d.getStepX(), j = b + d.getStepZ();
-            if (!v.in(i, 0, j)) continue;
-            double n = Noise.n2(seed ^ 8, x * .31, z * .31) * FCConfig.GREEN.get();
-            if (n < .42 || Rand.at(seed ^ 9, x, z) < .2) return;
-            int top = v.sy - 1;
-            while (top > 1 && v.empty(i, top, j)) top--;
-            int len = 1 + (int) (n * 5 * Rand.at(seed ^ 10, x, z) + n * 1.5);
-            for (int y = top; y > top - len && y >= 0; y--) if (w.get(x, y0 + y, z).isAir()) w.set(x, y0 + y, z, "vine[" + d.getName() + "=true]"); else return;
-            return;
-        }
     }
 
     private ConvoyGen() {}
