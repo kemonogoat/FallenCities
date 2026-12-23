@@ -202,7 +202,16 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 
 ### Paquetes de edificios
 
-`Pack` lee los `.zip` de `config/fallencities/packs/` cuando se planea la primera ciudad. `Pool` los mezcla con los propios y reserva a estos una parte fija de cada distrito. Los que miden más de 48 bloques de lado se tratan como edificios enormes. El formato está descrito en `tools/pack/packfile.py`.
+`Pack` lee los `.zip` de dentro del jar (`/incluido/packs/`) y los de `config/fallencities/packs/`, que mandan si se llaman igual, cuando se planea la primera ciudad. Los guarda en memoria comprimidos (unos 5 MB) y descomprime cada edificio al usarlo. El formato está descrito en `tools/pack/packfile.py`.
+
+`Pool.pick` decide qué va en cada hueco, en este orden:
+
+1. Un importado del distrito que aún no haya salido en esa ciudad.
+2. Uno de un distrito parecido que tampoco haya salido.
+3. El que tenga su copia más lejos, si está a más de 260 bloques.
+4. Un edificio propio. También salen de relleno en el 7 % de los huecos (20 % en la zona industrial).
+
+`Pool.Used` recuerda dónde está cada copia; vive lo que dura el plano de la ciudad. Los que miden más de 48 bloques de lado se tratan como edificios enormes: cada uno sale una vez como mucho.
 
 ## Tendidos eléctricos y torres
 

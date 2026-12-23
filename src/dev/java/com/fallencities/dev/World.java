@@ -51,6 +51,31 @@ final class World {
                 }
                 System.out.println("DEV todo: " + cities + " ciudades, " + done.values().stream().mapToInt(x -> x).sum() + " edificios de " + done.size() + " tipos; fallos " + bad + "; propios " + new TreeMap<>(done).headMap("pack:") );
             }
+            case "variedad" -> { // variedad [n]: en las n primeras metrópolis, edificios distintos, copias y distancia entre ellas
+                int max = a.length > 1 ? Integer.parseInt(a[1]) : 4;
+                for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
+                    Site q = p.siteAt(i, j);
+                    if (q == null || !q.mega() || max <= 0) continue;
+                    max--;
+                    long t = System.nanoTime();
+                    City c = p.cityAt(q);
+                    t = System.nanoTime() - t;
+                    Map<String, List<Lot>> by = new TreeMap<>(); Map<String, Integer> own = new TreeMap<>();
+                    int parks = 0, all = 0, tall = 0;
+                    for (Lot o : c.lots) {
+                        if (o.empty()) continue;
+                        var it = o.type.startsWith("pack:") ? com.fallencities.build.Pack.items().get(o.type.substring(5)) : null;
+                        if (it != null && it.use("park") > 0) { parks++; continue; }
+                        all++;
+                        if (it == null) own.merge(o.type, 1, Integer::sum); else { by.computeIfAbsent(o.type, k -> new java.util.ArrayList<>()).add(o); if (it.h() - it.g() > 75) tall++; }
+                    }
+                    double min = 1e9, sum = 0; int copies = 0, near = 0, pairs = 0; String who = "";
+                    for (var e : by.values()) { copies += e.size() - 1; for (int u = 0; u < e.size(); u++) for (int v = 0; v < u; v++) { double d = Math.hypot(e.get(u).x0 - e.get(v).x0, e.get(u).z0 - e.get(v).z0); pairs++; sum += d; if (d < 150) near++; if (d < min) { min = d; who = e.get(u).type; } } }
+                    System.out.printf("DEV variedad %s R%d: %d edificios + %d parques; importados %d de %d modelos (%d copias, la mas cercana a %.0f %s, media %.0f, %d pares a menos de 150); torres %d; propios %d %s; plan %d ms%n", c.name, q.R(), all, parks, copies + by.size(), by.size(), copies, pairs == 0 ? 0 : min, who, pairs == 0 ? 0 : sum / pairs, near, tall, own.values().stream().mapToInt(x -> x).sum(), own, t / 1000000);
+                }
+                System.gc();
+                System.out.println("DEV memoria usada " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20) + " MB");
+            }
             case "sitios" -> { // sitios [n] [max]: reparto de metrópolis y pueblos, y cuánto se llena cada metrópolis según lo rugoso del sitio
                 int n = a.length > 1 ? Integer.parseInt(a[1]) : 6, max = a.length > 2 ? Integer.parseInt(a[2]) : 20, mega = 0, town = 0, none = 0;
                 var sc = com.fallencities.plan.WorldPlan.class.getDeclaredMethod("score", int.class, int.class, int.class); sc.setAccessible(true);

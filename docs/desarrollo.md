@@ -68,6 +68,7 @@ No necesitan generar mundo.
 | `walk tipo ancho fondo plantas semillas` | Comprueba si se llega andando a cada planta, con tantas semillas como se pida |
 | `capa tipo ancho fondo plantas semilla y…` | Plano en texto de cada altura, con lo accesible y lo que no |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |
+| `monta prefijo` | Construye todos los de un paquete: fallos y tiempo medio y peor |
 
 ### Ciudades y mundo
 
@@ -79,6 +80,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `big [clima]`, `town k` | Elige la mayor de las celdas cercanas, o el pueblo número `k` |
 | `busca x z TOWN\|METROPOLIS` | Prueba la búsqueda de `/locate`: tiempo, punto de llegada y vehículos de esa ciudad |
 | `sitios [n] [max]` | Cuenta metrópolis, pueblos y celdas vacías, y cuánto se llena cada metrópolis |
+| `variedad [n]` | En `n` metrópolis: modelos distintos, copias, distancia mínima entre ellas, tiempo del plano y memoria |
 | `todo [segundos] [propios]` | Construye todos los edificios de las ciudades y carreteras cercanas y cuenta los fallos |
 | `map salida x z lado paso` | Plano de calles y parcelas |
 | `wmap salida lado` | Relieve, ciudades y carreteras de una zona grande |
@@ -311,14 +313,16 @@ Añadir o quitar vehículos cambia el plano, así que conviene hacerlo antes de 
 | --- | --- |
 | DeceasedCraft (DCTweaks extraído) | `python3 tools/pack/bake_dc.py <carpeta> <salida.zip>` |
 | Mapa de Bedrock | `python3 -I tools/pack/bake_bedrock.py <mapa/db> <lista.txt> <salida.zip>` |
-| Mapa de Java | `mapa abre` y `mapa saca` |
+| Mapa de Java anterior a 1.18 | `mapa abre` y `mapa saca` |
+| Mapa de Java 1.18 o posterior, también más nuevo que 1.21.1 | `python -I tools/pack/bake_java.py laminas` y `saca` (numpy, scipy y pillow) |
 
 1. **Lista**, con un edificio por línea: `nombre x0 z0 x1 z1 frente usos botin`.
    - `frente` es el lado de la entrada: `N`, `S`, `E` u `W`.
    - `usos` son distritos con peso, por ejemplo `shop:7,wild:3`. Valen `core`, `city`, `shop`, `home`, `ind`, `army`, `park` y `wild` (carretera).
    - `botin` es una tabla de loot.
    - En Java se puede añadir una zona que borrar: `x0,z0,x1,z1,y`. En Bedrock hace falta `suelo=Y` y son opcionales `techo=Y` y `mella=lado`.
-   - Ejemplos: `tools/pack/mcza.txt`, `phobos.txt` y `bedrock.txt`.
+   - `bake_java.py` admite `suelo=Y`, `techo=Y`, `sotano=N`, `borrar=x0,z0,x1,z1,y`, `arboles=no` y `tierra=no`. La parcela mide lo mismo que el recorte (16 como mínimo).
+   - Ejemplos: `tools/pack/meikarta.txt`, `mcza.txt`, `phobos.txt` y `bedrock.txt`.
 2. **Repaso** con `mapa laminas` antes de recortar y con `arregla` después.
 3. **Prueba**: copia el zip en `config/fallencities/packs/` de la carpeta de ejecución y usa `packs`, `cat` y `walk pack:<nombre> 16 16 1 3`.
 
