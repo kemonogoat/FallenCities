@@ -253,9 +253,15 @@ public final class WorldPlan {
 
     /** Carreteras entre ciudades y calles que llevan a las estaciones de tren. */
     public List<Road> roadsNear(int x, int z, int m) {
+        List<Road> l = mainRoads(x, z, m);
+        for (Quarry q : quarries.tracks(x, z, m)) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(q.track); }
+        return l;
+    }
+
+    /** Lo mismo sin los caminos de las minas. Es lo que deben mirar las centrales, represas y minas: las minas se colocan después que ellas y preguntarles aquí las haría esperarse entre sí. */
+    List<Road> mainRoads(int x, int z, int m) {
         List<Road> l = highways(x, z, m);
         for (Rail r : railsNear(x, z, m)) if (r.street != null) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(r.street); }
-        for (Quarry q : quarries.tracks(x, z, m)) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(q.track); }
         return l;
     }
 
