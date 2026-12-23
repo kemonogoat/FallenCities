@@ -105,6 +105,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `metro roto salida`, `metro tunel salida tramo u`, `metro curva salida k` | Vistas del derrumbe junto a una estación, de un punto del túnel y de una curva |
 | `metro todas [s]` | Monta las estaciones de las metrópolis cercanas y comprueba el recorrido y los huecos hacia la tierra |
 | `metro baja desde hasta` | Baja andando de la acera al andén por todas las bocas en el mundo generado: 4 de ancho, 3 de alto, macizo bajo los peldaños, nada flotando ni sobre la calzada |
+| `metro resumen` | Vagones del tren de cada estación, largo de los tramos de vía unida y reparto en las metrópolis cercanas |
+| `metro perdidos salida [n]` | Trenes abandonados en los túneles y vistas de los `n` primeros |
+| `metro tren n`, `metro foto salida`, `metro ms` | Lleva un jugador de mentira a la estación cuyo tren tiene `n` vagones; vistas de ese tren; ms por tick |
 | `metro fuerza k`, `metro monta k`, `metro viaja`, `metro donde` | Prueba el tren k: carga sus chunks, lo monta, lo manda a la otra estación y dice dónde va. Con un `wait` entre cada una |
 | `sewer salida` | Alcantarilla del centro |
 | `road salida qué` | Busca un tramo `bridge`, `tunnel`, `dirt`, `asphalt` o `lost`, o un tipo de parcela |
@@ -130,6 +133,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 
 | Orden | Qué hace |
 | --- | --- |
+| `vagones salida` | Cada modelo de tren por los dos lados, con el material de sus copycats |
 | `loot` | Tira cada tabla 200 veces: media de objetos y los que no son vanilla |
 | `mobs` | Crea uno de cada mob configurado y dice cuáles faltan |
 | `fmetro línea`, `train línea` | Mantiene cargada la primera estación; monta su tren y explica el fallo si lo hay. Entre ambas hace falta un `wait` |
