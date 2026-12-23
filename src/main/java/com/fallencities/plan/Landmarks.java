@@ -16,11 +16,13 @@ import net.minecraft.core.Direction;
  * Cada tipo se declara en {@link Struct} y se dibuja en gen/LandmarkGen. Función pura de la semilla y el terreno.
  */
 public final class Landmarks {
-    /** Terreno que se suaviza alrededor de las de tierra. */
-    public static final int APRON = 32;
+    /** Terreno que se suaviza alrededor de las de tierra: lo más que llega (cada una, {@link Spot#apron}). */
+    public static final int APRON = 72;
     private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null).toList();
     private final WorldPlan w;
     private final EnumMap<Struct, Memo<Spot>> spots = new EnumMap<>(Struct.class), all = new EnumMap<>(Struct.class);
+    /** Las de tierra, con el sitio que tendría cada celda aunque no le toque. */
+    private final EnumMap<Struct, Memo<Spot>> land = new EnumMap<>(Struct.class);
     private final java.util.Set<Spot> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     Landmarks(WorldPlan w) {
@@ -28,7 +30,8 @@ public final class Landmarks {
         for (Struct s : TYPES) {
             Memo<Spot> m = new Memo<>(k -> spot(s, Memo.a(k), Memo.b(k)));
             spots.put(s, m);
-            all.put(s, new Memo<>(k -> { Spot p = m.get(k); return p != null && clear(p) ? p : null; }));
+            land.put(s, new Memo<>(k -> field(s, Memo.a(k), Memo.b(k))));
+            all.put(s, new Memo<>(k -> { Spot p = m.get(k); while (p != null && !clear(p)) p = p.alt; return p; }));
         }
     }
 
@@ -42,6 +45,8 @@ public final class Landmarks {
         public final Theme theme;
         /** Para lo que cada dibujo quiera guardar entre chunks (volúmenes ya construidos). Usar synchronized (spot). */
         public Object cache;
+        /** Otro sitio de la misma celda, por si este no queda libre de carreteras. Las estructuras inferiores se apartan de todos. */
+        Spot alt;
 
         Spot(Struct type, int gx, int gz, int x, int z, int g, Direction front, long seed, Theme theme) {
             this.type = type; this.gx = gx; this.gz = gz; this.x = x; this.z = z; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
@@ -64,6 +69,14 @@ public final class Landmarks {
             return switch (front) { case EAST -> new int[]{b, D - 1 - a}; case SOUTH -> new int[]{W - 1 - a, D - 1 - b}; case WEST -> new int[]{W - 1 - b, a}; default -> new int[]{a, b}; };
         }
 
+        /** Ancho de los taludes: cuanto mayor es el recinto, más lejos llegan. */
+        public int apron() { return apronOf(type); }
+
+        /** Lo más que puede separarse el terreno de la cota g a esa distancia del recinto. */
+        public double fall(double e) { return fallOf(type, e); }
+
+        private Spot reach(double px, double pz, int m) { for (Spot p = this; p != null; p = p.alt) if (p.dist(px, pz) <= m) return p; return null; }
+
         /** Distancia al recinto; 0 dentro. */
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
@@ -75,11 +88,24 @@ public final class Landmarks {
 
     /* ---------- elección del sitio ---------- */
 
-    private boolean dice(Struct s, int gx, int gz) { return new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()); }
+    private boolean dice(Struct s, int gx, int gz) { return new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()) || s == Struct.AIRPORT && home(gx, gz); }
+
+    /** En todo mundo hay un aeropuerto cerca del origen: lo tienen siempre las cuatro celdas que lo tocan y, si en ninguna cabe, las del anillo siguiente. */
+    private boolean home(int gx, int gz) {
+        int q = Math.max(gx < 0 ? -gx - 1 : gx, gz < 0 ? -gz - 1 : gz);
+        if (q > 4) return false;
+        for (int j = -q; j < q; j++) for (int i = -q; i < q; i++) if (land.get(Struct.AIRPORT).get(Memo.key(i, j)) != null) return false;
+        return true;
+    }
+
+    private static int apronOf(Struct s) { return s.hw > 100 ? 72 : s.hw > 60 ? 48 : 32; }
+
+    private static double fallOf(Struct s, double e) { double f = Math.max(0, e - 4); return s.hw > 60 ? f * .25 + f * f * .0065 : f * .3 + f * f * .017; }
 
     /** El mejor sitio de la celda. Solo mira el terreno, dónde hay ciudades y estaciones, y los sitios de las estructuras superiores. */
     private Spot spot(Struct s, int gx, int gz) {
         if (!dice(s, gx, gz)) return null;
+        if (s.place == Struct.Place.LAND) return land.get(s).get(Memo.key(gx, gz));
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Terrain t = w.t;
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), bx = 0, bz = 0, bg = 0;
@@ -89,27 +115,88 @@ public final class Landmarks {
             int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
             Direction f = Direction.from2DDataValue(r.i(4));
             boolean wet = t.near(x, z) < t.sea - 1;
-            if (s.place == Struct.Place.LAND ? wet : s.place == Struct.Place.SEA && !wet) continue;
-            double[] v = s.place == Struct.Place.LAND ? land(s, x, z, f) : s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
+            if (s.place == Struct.Place.SEA && !wet) continue;
+            double[] v = s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
             if (v == null || v[0] >= best || w.inCity(x, z, m + 90) || w.railBlocks(x, z, m + 50)) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
         }
         return bf == null ? null : new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
     }
 
-    /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto. */
+    /**
+     * Las de tierra: una malla con puntos sorteados cubre toda la celda. Una mirada de nueve alturas ordena los candidatos y los mejores se miden a fondo
+     * en los dos ejes. Devuelve el mejor con hasta tres suplentes ({@link Spot#alt}); null si no hay ninguno.
+     */
+    private Spot field(Struct s, int gx, int gz) {
+        Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
+        Terrain t = w.t;
+        int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s.hw > 60 ? 14 : 8, most = drop(s);
+        double cell = (gap - 2. * edge) / n;
+        List<int[]> quick = new ArrayList<>();
+        for (int k = 0; k < n * n; k++) {
+            int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4), lo = 999, hi = -999, wet = 0;
+            for (int q = 0; q < 9 && hi - lo <= most && wet < 4; q++) {
+                int y = t.near(x + (q * 4 % 9 % 3 - 1) * m * 3 / 5, z + (q * 4 % 9 / 3 - 1) * m * 3 / 5);
+                lo = Math.min(lo, y); hi = Math.max(hi, y);
+                if (y < t.sea) wet++;
+            }
+            if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2, x, z, f});
+        }
+        quick.sort(java.util.Comparator.comparingInt(q -> q[0]));
+        List<double[]> good = new ArrayList<>();
+        for (int[] q : quick) {
+            double[] best = null;
+            for (int k = 0; k < 2; k++) {
+                Direction f = Direction.from2DDataValue(q[3] + k & 3);
+                double[] v = land(s, q[1], q[2], f);
+                if (v != null && (best == null || v[0] < best[0])) best = new double[]{v[0], v[1], q[1], q[2], f.get2DDataValue()};
+            }
+            if (best == null || w.inCity(q[1], q[2], m + 90) || w.railBlocks(q[1], q[2], m + 50)) continue;
+            good.add(best);
+            if (good.size() == 12) break;
+        }
+        good.sort(java.util.Comparator.comparingDouble(q -> q[0]));
+        Spot first = null, last = null;
+        int c = 0;
+        next:
+        for (double[] q : good) {
+            int x = (int) q[2], z = (int) q[3], g = (int) q[1];
+            for (Spot o = first; o != null; o = o.alt) if (Math.hypot(o.x - x, o.z - z) < m * 2) continue next;
+            Spot p = new Spot(s, gx, gz, x, z, g, Direction.from2DDataValue((int) q[4]), r.next(), Terrain.theme(t.biome(x, g, z)));
+            if (first == null) first = p; else last.alt = p;
+            last = p;
+            if (++c == 4) break;
+        }
+        return first;
+    }
+
+    /** Desnivel que se admite dentro del recinto. */
+    private static int drop(Struct s) { return s.hw > 100 ? 46 : s.hw > 60 ? 32 : 12 + Math.max(s.hw, s.hd) / 8; }
+
+    /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto, y que los taludes de alrededor lleguen al terreno sin cortarse. */
     private double[] land(Struct s, int x, int z, Direction f) {
-        boolean swap = f.getAxis() == Direction.Axis.X;
-        int a = swap ? s.hd : s.hw, b = swap ? s.hw : s.hd, lo = 999, hi = -999, wet = 0;
+        boolean swap = f.getAxis() == Direction.Axis.X, big = s.hw > 100;
+        int a = swap ? s.hd : s.hw, b = swap ? s.hw : s.hd, lo = 999, hi = -999, wet = 0, sea = w.t.sea, most = drop(s);
         double sum = 0, dev = 0;
         int[] h = new int[49];
         for (int k = 0; k < 49; k++) {
             int y = h[k] = w.t.near(x + (k % 7 - 3) * a / 3, z + (k / 7 - 3) * b / 3);
             lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
-            if (y < w.t.sea && ++wet > 5 || hi - lo > Math.min(38, 12 + a / 8) || lo < w.t.sea - 7) return null;
+            if (y < sea && ++wet > (big ? 11 : 5) || hi - lo > most || lo < sea - (big ? 14 : 7)) return null;
         }
+        int g = (int) Math.max(sea + 1, Math.round(sum / 49)), over = 0;
+        if (hi - g > most * .6) return null; // nada de vaciar montes
         for (int y : h) dev += Math.abs(y - sum / 49) / 49;
-        return new double[]{(hi - lo) * .5 + dev * 3 + wet, Math.max(w.t.sea + 1, Math.round(sum / 49))};
+        for (int q = 1; q <= 2; q++) {
+            int e = apronOf(s) * q / 2 - 2;
+            for (int k = 0; k < 24; k++) {
+                int i = k % 6, side = k / 6, u = (i - 3) * (a + e) / 3, v = (i - 3) * (b + e) / 3;
+                int y = side == 0 ? w.t.near(x + u, z - b - e) : side == 1 ? w.t.near(x + a + e, z + v) : side == 2 ? w.t.near(x - u, z + b + e) : w.t.near(x - a - e, z - v);
+                double gone = Math.abs(Math.max(y, sea - 3) - g) - fallOf(s, e);
+                if (gone > 5 && ++over > 1 || gone > 12) return null;
+            }
+        }
+        return new double[]{(hi - lo) * .5 + dev * 3 + wet + over * 4, g};
     }
 
     /** Todo agua, cuanto más honda mejor. */
@@ -134,12 +221,12 @@ public final class Landmarks {
 
     /** ¿Lejos de carreteras, centrales, represas y estructuras superiores? Puede planear carreteras. */
     private boolean clear(Spot p) {
-        int m = Math.max(p.type.hw, p.type.hd);
-        if (w.plants.near(p.x, p.z, m + 70) || w.dams.near(p.x, p.z, m + 50) != null) return false;
+        int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
+        if (w.plants.near(p.x, p.z, m + 70 + more) || w.dams.near(p.x, p.z, m + 50 + more) != null) return false;
         for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 60) != null) return false;
-        for (Road o : w.mainRoads(p.x, p.z, m + 40)) {
-            for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26) return false;
-            for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 40) return false;
+        for (Road o : w.mainRoads(p.x, p.z, m + 40 + more)) {
+            for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26 + more) return false;
+            for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 40 + more) return false;
         }
         Cable c = w.cableNear(p.x, p.z);
         if (c != null) for (int[] q : c.p) if (p.dist(q[0], q[1]) < 30) return false;
@@ -158,7 +245,7 @@ public final class Landmarks {
 
     private Spot nearSpot(Struct s, int x, int z, int m) {
         Spot[] r = {null};
-        cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.dist(x, z) > m) return false; r[0] = p; return true; });
+        cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); return p != null && (r[0] = p.reach(x, z, m)) != null; });
         return r[0];
     }
 
@@ -170,7 +257,7 @@ public final class Landmarks {
         List<Spot> l = null;
         for (Struct s : TYPES) {
             Spot[] r = {null};
-            cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.dist(x, z) > m) return false; r[0] = b.get(k); return r[0] != null; });
+            cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.reach(x, z, m) == null || (p = b.get(k)) == null || p.dist(x, z) > m) return false; r[0] = p; return true; });
             if (r[0] != null) { if (l == null) l = new ArrayList<>(1); l.add(r[0]); }
         }
         return l == null ? List.of() : l;
@@ -182,8 +269,8 @@ public final class Landmarks {
         cells(s, x, z, m, (a, b, k) -> {
             if (!a.ready(k)) return false; // si hay jugador, el chunk ya se generó y el sitio se sabe; tras reiniciar lo encarga warm
             Spot p = a.peek(k);
-            if (p == null || p.dist(x, z) > m) return false;
-            if (b.ready(k)) return (r[0] = b.peek(k)) != null;
+            if (p == null || p.reach(x, z, m) == null) return false;
+            if (b.ready(k)) { p = b.peek(k); if (p == null || p.dist(x, z) > m) return false; r[0] = p; return true; }
             if (asked.add(p)) net.minecraft.Util.backgroundExecutor().execute(() -> { try { b.get(k); } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo situar {}", s.key, e); } });
             return false;
         });
