@@ -362,7 +362,8 @@ final class World {
             if (e == null) return b;
             var t = e.saveWithId(c.getLevel().registryAccess());
             var m = t.contains("camo") ? t.getCompound("camo").getCompound("state") : t.getCompound("Material");
-            if (!m.contains("Name")) for (String q : t.getAllKeys()) if (t.get(q) instanceof net.minecraft.nbt.CompoundTag o && o.getAllKeys().stream().anyMatch(w -> o.get(w) instanceof net.minecraft.nbt.CompoundTag i && i.contains("Material"))) { for (String w : o.getAllKeys()) if (o.getCompound(w).contains("Material")) { m = o.getCompound(w).getCompound("Material"); break; } }
+            var parts = t.getCompound("material_data");
+            for (String q : parts.getAllKeys()) { var o = parts.getCompound(q).getCompound("material"); if (!m.contains("Name") || m.getString("Name").equals("create:copycat_base")) m = o; }
             BlockState s = net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), m);
             return s.isAir() || s.is(com.simibubi.create.AllBlocks.COPYCAT_BASE.get()) ? b : s;
         });

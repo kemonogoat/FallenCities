@@ -74,6 +74,7 @@ final class RailGen {
         t.putString("id", "minecraft:text_display");
         t.putString("text", "{\"text\":\"" + n.replace("\\", "").replace("\"", "") + "\",\"color\":\"#e8e2cf\"}");
         t.putString("billboard", "fixed");
+        t.putString("alignment", "center");
         t.putInt("background", 0);
         t.putInt("line_width", 1000);
         t.putFloat("view_range", 2);
