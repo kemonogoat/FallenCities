@@ -257,7 +257,7 @@ public final class Road {
             if (!wild.isEmpty() && r.chance(.4)) { Pool.Choice c = r.pick(wild); site(w.t, r, i, c.type(), c.w(), c.d()); }
             else { int[] m = Buildings.min(ty); site(w.t, r, i, ty, m[0] + r.i(0, 6), m[1] + r.i(0, 6)); }
         }
-        for (int i = 14; i < n - 14; i += r.i(16, 70)) {
+        for (int i = 14; i < n - 14; i += r.i(28, 100)) { // separados: nunca coinciden dos a la misma altura
             if (quality[i] == 5) continue;
             double q = r.d();
             float tx = x[i + 2] - x[i - 2], tz = z[i + 2] - z[i - 2];
