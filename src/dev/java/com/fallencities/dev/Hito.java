@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /** Pruebas de las estructuras de plan/Landmarks. Las alturas son relativas a su cota g; u y v, las de su plano (frente al norte, v = 0). */
 final class Hito {
-    private static Landmarks.Spot s;
+    static Landmarks.Spot s;
 
     static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         switch (a[1]) {
