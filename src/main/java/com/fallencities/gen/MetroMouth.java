@@ -36,8 +36,26 @@ final class MetroMouth {
         shaft();
         rim();
         switch (m.style()) { case 0 -> glass(); case 1 -> hut(); case 2 -> gable(); default -> half(); }
+        loose();
         post();
         garden();
+    }
+
+    /** Quita de la marquesina lo que se queda en el aire al faltar cristales. */
+    private void loose() {
+        int h = 10, d = 17, W = c1 - c0 + 1;
+        boolean[] on = new boolean[W * d * h];
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        for (int c = c0; c <= c1; c++) for (int a = 8; a <= 24; a++) if (!t.empty(c, a * sd, n)) { on[((c - c0) * d + a - 8) * h] = true; q.add(new int[]{c, a, n}); }
+        while (!q.isEmpty()) {
+            int[] p = q.poll();
+            for (Direction e : Direction.values()) {
+                int c = p[0] + e.getStepX(), a = p[1] + e.getStepZ(), y = p[2] + e.getStepY();
+                if (c < c0 || c > c1 || a < 8 || a > 24 || y < n || y >= n + h || on[((c - c0) * d + a - 8) * h + y - n] || t.empty(c, a * sd, y)) continue;
+                on[((c - c0) * d + a - 8) * h + y - n] = true; q.add(new int[]{c, a, y});
+            }
+        }
+        for (int c = c0; c <= c1; c++) for (int a = 8; a <= 24; a++) for (int y = n + 1; y < n + h; y++) if (!on[((c - c0) * d + a - 8) * h + y - n] && !t.empty(c, a * sd, y)) t.set(c, a * sd, y, B.AIR);
     }
 
     /** Mismo pavimento y misma altura que la acera. */

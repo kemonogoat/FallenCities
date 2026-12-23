@@ -169,6 +169,7 @@ final class MetroStation {
             for (Halt.Mouth b : h.mouths) if (o * b.side() > 8 && r >= b.u0() - s.u() && r < b.u0() - s.u() + b.w()) up = b.n();
             for (int y = base; y < up; y++) {
                 BlockState b = get(r, o, y);
+                if (b != null && y >= F && b.is(net.minecraft.world.level.block.Blocks.STONE)) { mix(r, o, y, "cracked_stone_bricks*2,andesite"); continue; } // la piedra lisa parecería roca sin revestir
                 if (b == null || b.isSolid()) continue;
                 for (Direction d : Direction.values()) {
                     int a = r + (d == du ? 1 : d == du.getOpposite() ? -1 : 0), c = o + (d == dv ? 1 : d == dv.getOpposite() ? -1 : 0), q = y + d.getStepY();
