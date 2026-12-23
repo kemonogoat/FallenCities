@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Qué sale de cada spawner. Los zombies de mods solo entran si el mod está instalado. */
 public final class Mobs {
@@ -73,15 +74,34 @@ public final class Mobs {
         return e;
     }
 
+    /** Completa los spawners de un edificio según su tamaño, contando los que ya tiene: en suelos bajo techo y despejados. */
+    static void fill(Vox v, Rand r, Kind kind) {
+        int had = 0, want = (int) Math.round(v.sx * v.sz * v.sy / 7000.0 * r.d(.6, 1.3));
+        BlockState sp = B.s("spawner");
+        for (int i : v.tags.keySet()) if (v.get(i % v.sx, i / (v.sx * v.sz), i % (v.sx * v.sz) / v.sx) == sp) had++;
+        for (int k = 0, n = had; k < want * 25 && n < want; k++) {
+            int x = r.i(2, v.sx - 3), z = r.i(2, v.sz - 3), y = r.i(1, v.sy - 8);
+            if (!v.solid(x, y - 1, z) || !v.empty(x, y, z) || !v.empty(x, y + 1, z)) continue;
+            boolean roof = false;
+            for (int q = 2; q < 7 && !roof; q++) roof = v.solid(x, y + q, z);
+            for (int q = 0; q < 9; q++) roof &= v.empty(x - 1 + q % 3, y, z - 1 + q / 3); // nunca en un pasillo estrecho ni en una escalera
+            if (!roof) continue;
+            n++;
+            if (!r.chance(FCConfig.SPAWNERS.get())) continue;
+            v.set(x, y, z, "spawner");
+            v.tag(x, y, z, spawner(r.chance(.2) ? Kind.SPECIAL : kind, r));
+        }
+    }
+
     public static CompoundTag spawner(Kind k, Rand r) {
         CompoundTag t = new CompoundTag();
         t.putString("id", "minecraft:mob_spawner");
         t.putShort("Delay", (short) r.i(20, 200));
-        t.putShort("MinSpawnDelay", (short) 300);
-        t.putShort("MaxSpawnDelay", (short) 900);
-        t.putShort("SpawnCount", (short) 2);
-        t.putShort("MaxNearbyEntities", (short) 4);
-        t.putShort("RequiredPlayerRange", (short) 18);
+        t.putShort("MinSpawnDelay", (short) 240);
+        t.putShort("MaxSpawnDelay", (short) 700);
+        t.putShort("SpawnCount", (short) 3);
+        t.putShort("MaxNearbyEntities", (short) 5);
+        t.putShort("RequiredPlayerRange", (short) 20);
         t.putShort("SpawnRange", (short) 4);
         ListTag pot = new ListTag();
         CompoundTag first = null;

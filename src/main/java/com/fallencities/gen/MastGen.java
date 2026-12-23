@@ -33,6 +33,22 @@ final class MastGen {
         Masts.draw(p, m.kind, m.x(), g, m.z(), m.h(), m.fx, m.fz, m.seed, (x, z) -> m.stay(ter, x, z));
     }
 
+    /** Recinto llano con taludes alrededor y su volumen encima. */
+    static void yard(W w, Vox v, int x0, int z0, int x1, int z1, int g, int sea, long seed) {
+        Outskirts.Land p = new Outskirts.Land(w);
+        int in = 0;
+        for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+            double d = Math.hypot(Math.max(0, Math.max(x0 - x, x - x1)), Math.max(0, Math.max(z0 - z, z - z1)));
+            if (d > Mast.APRON) continue;
+            if (d == 0) in++;
+            int e = (int) (d * .75 + Rand.at(seed, x, z) * .8);
+            level(w, p, x, z, d == 0 ? g : Math.max(g - e, Math.min(g + e, p.top(x, z))), d < 2, sea);
+        }
+        if (in == 0) return;
+        CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (in > 60 ? CityGen.NATURE : 0));
+        w.blit(v, x0, g - v.g, z0, false);
+    }
+
     /** Deja el suelo de la columna en y conservando su piel. bare = además sin árboles encima. */
     static void level(W w, Outskirts.Land p, int x, int z, int y, boolean bare, int sea) {
         int t = p.top(x, z);

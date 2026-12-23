@@ -67,7 +67,7 @@ ladrillo_alto -83 -50 -35 -14 S core:4,city:6 home suelo=68
 balcones_negro -74 -7 -34 33 S core:4,city:6 home suelo=68
 azotea_larga -65 46 -35 101 S city:6 office suelo=68
 torre_blanca -21 45 5 79 W core:9,city:2 office suelo=68
-azotea_piscina -21 79 5 124 W city:5,core:2 bank suelo=68
+azotea_piscina -21 80 5 124 W city:5,core:2 bank suelo=68 borrar=-21,80,5,84,93
 gris_largo 13 11 39 76 W city:6 office suelo=68
 tiendas_mixtas 25 80 41 136 E shop:5,city:4 shop_mix suelo=68
 ladrillo_morado -5 -48 40 -29 S city:6,shop:2 home suelo=68
@@ -126,7 +126,7 @@ musgo -128 350 -104 377 N city:6,shop:3 home suelo=68
 azul_oscuro -128 378 -104 408 S city:6,core:4 home suelo=68
 galeria -103 350 -72 373 N shop:4,city:5 shop_mix suelo=68
 negro_camion -103 395 -70 415 S city:5,ind:3 storage suelo=68
-medianera -69 350 -34 380 N city:6,core:3 home suelo=68
+medianera -69 350 -34 380 E city:6,core:3 home suelo=68
 curva_roja -69 384 -34 415 S city:6,core:4 home suelo=68
 comercio_blanco 4 390 37 414 S shop:6,city:4 clothes suelo=68
 plaza_hundida 3 352 35 390 N city:3,shop:4 trash suelo=68

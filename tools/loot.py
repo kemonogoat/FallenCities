@@ -31,6 +31,8 @@ TAGS = {
     'ie_parts': [I+'component_iron', I+'component_steel', I+'wirecoil_copper', I+'wirecoil_electrum', I+'stick_steel', I+'ingot_steel', I+'plate_steel', I+'coal_coke', I+'treated_wood_horizontal', I+'component_electronic'],
     'ie_tools': [I+'hammer', I+'wirecutter', I+'screwdriver', I+'jerrycan', I+'axe_steel', I+'pickaxe_steel', I+'sword_steel', I+'toolbox'],
     'spore': ['spore:compound', 'spore:circuit_board', 'spore:documents', 'spore:gas_mask', 'spore:ice_canister', 'spore:cdu'],
+    'scg_ammo': ['scguns:compact_copper_round', 'scguns:standard_copper_round', 'scguns:shotgun_shell', 'scguns:compact_advanced_round', 'scguns:advanced_round'],
+    'scg_guns': ['scguns:makeshift_rifle', 'scguns:boomstick', 'scguns:combat_shotgun', 'scguns:greaser_smg', 'scguns:defender_pistol', 'scguns:m3_carabine', 'scguns:basic_turret', 'scguns:auto_turret'],
 }
 for k, v in TAGS.items():
     dump(f'{TAG}/{k}.json', {'values': [{'id': i, 'required': False} for i in dict.fromkeys(v)]})
@@ -97,6 +99,18 @@ table('nuclear', (3, 5, 'create:electron_tube*6@2-5 create:brass_ingot*6@2-6 cre
 table('nuclear_core', (4, 6, 'create:precision_mechanism*6@1-3 create:electron_tube*5@3-8 create:brass_block*4@1-3 redstone_block*4@2-5 diamond*5@1-4 gold_ingot*3@2-6 glowstone*3@2-6 create:rose_quartz*3@2-6'), (1, 2, 'diamond_block*1 netherite_scrap*3@1-2 enchanted_golden_apple*1 golden_apple*4@1-2 diamond_pickaxe*2! diamond_chestplate*2! create:netherite_diving_helmet*1 create:rotation_speed_controller*2 totem_of_undying*1'), (1, 2, 'milk_bucket*4 #medkit*4 potion~strong_healing*3 potion~regeneration*3 create:copper_diving_helmet*2 create:copper_backtank*2 #relics*1'))
 table('cable', (1, 1, 'create:wrench'), (1, 3, 'chain*5@2-6 torch*5@2-6 create:shaft*3@1-4 create:chain_conveyor*1 bread*4@1-3 map*2 paper*3@1-3'), (0, 1, '#thermal*2 #canteen*2 #bandages*3 -*2'))
 table('lookout', (2, 4, 'spyglass*4 firework_rocket*4@3-8 bread*4@1-4 torch*4@4-10 map*3 arrow*4@4-12 coal*3@1-4'), (1, 2, 'elytra*1 golden_apple*2 diamond*2@1-2 #relics*1 #packs_good*2 #thermal*3 book*3! experience_bottle*4@2-6 iron_boots*2!'))
+# refugios secretos y minas
+table('bunker', (3, 5, CANNED + '#meals*3 #drinks*4 #bandages*4@1-2 torch*4@4-10 book*2 paper*3@1-4 create:electron_tube*3@1-2 redstone*3@2-6 clock*1 candle*2@1-3'), (1, 2, '#medkit*2 #canteen*2 golden_carrot*3@1-3 iron_ingot*4@2-5 create:brass_ingot*3@2-4 experience_bottle*3@1-4 potion~healing*2 #packs*1 -*4'))
+table('bunker_armory', (4, 6, 'arrow*6@8-24 spectral_arrow*3@4-10 gunpowder*4@3-8 iron_ingot*4@3-7 tnt*2@1-3 #scg_ammo*4@8-20 #bandages*3@1-3'), (2, 3, 'iron_chestplate*2! iron_leggings*2! iron_helmet*2! iron_boots*2! diamond_sword*1! diamond_helmet*1! bow*2! crossbow*2! shield*2 #scg_guns*3 #packs_good*2'))
+table('bunker_vault', (3, 4, 'diamond*7@2-5 emerald*4@3-9 gold_ingot*4@3-8 create:precision_mechanism*5@1-3 create:brass_ingot*4@4-10 ender_pearl*2@2-4 experience_bottle*4@4-10 create:sturdy_sheet*3@1-4'), (1, 2, 'golden_apple*6@1-3 book*5! diamond_chestplate*2! diamond_pickaxe*3! totem_of_undying*1 #relics*2 #packs_good*3 #scg_guns*2 create:netherite_backtank*1 create:extendo_grip*2 create:potato_cannon*2'), (1, 1, 'netherite_ingot*1 enchanted_golden_apple*1 diamond_block*1 netherite_scrap*3 diamond*6@2-4 create:rotation_speed_controller*3 create:mechanical_arm*3@1-2 -*4'))
+table('mine', (3, 5, 'coal*7@3-10 raw_iron*6@2-7 raw_copper*6@3-9 create:raw_zinc*5@2-6 torch*6@4-12 iron_nugget*4@4-10 rail*3@3-10 cobblestone*2@4-12 bread*4@1-3 string*2@1-3'), (1, 2, 'iron_pickaxe*4 iron_shovel*3 iron_helmet*2 lantern*4 tnt*2@1-3 create:mechanical_drill*1 create:super_glue*1 create:goggles*1 bucket*2 #bandages*3 #drinks*2 -*3'))
+table('mine_deep', (3, 5, 'raw_iron*5@4-9 raw_gold*5@2-6 redstone*5@4-12 lapis_lazuli*4@4-10 create:raw_zinc*4@3-8 torch*3@4-12 gunpowder*3@2-5'), (1, 2, 'diamond*4@1-3 emerald*3@1-3 iron_pickaxe*3! diamond_pickaxe*1 tnt*3@2-4 create:mechanical_drill*2@1-2 experience_bottle*3@2-5 golden_apple*1 -*3'))
+table('dam', (3, 5, SCRAP + 'copper_block*3@1-2 create:brass_ingot*4@2-5 create:shaft*4@2-6 create:large_cogwheel*3@1-2 create:water_wheel*2 create:fluid_pipe*3@2-6 #ie_parts*3@1-2'), (1, 2, 'create:large_water_wheel*2 create:mechanical_pump*2 create:goggles*2 create:wrench*2 #ie_tools*3 diamond*2@1-2 iron_block*2@1-2 #canteen*2 fishing_rod*2! -*2'))
+table('dam_control', (3, 5, 'redstone*7@3-9 create:electron_tube*5@1-4 create:brass_sheet*4@2-5 copper_ingot*5@2-7 quartz*3@1-4 repeater*3@1-2 paper*4@1-4 create:clipboard*2 #ie_parts*2 #drinks*2'), (1, 2, 'create:precision_mechanism*3 create:rotation_speed_controller*1 create:brass_casing*3@1-3 diamond*2@1-3 experience_bottle*4@2-6 golden_apple*2 #medkit*2 #packs_good*2 book*3! -*3'))
+
+# casas de campo aisladas: el premio por llegar lejos
+table('homestead', (3, 5, CANNED + '#meals*3 iron_ingot*5@2-6 torch*4@4-12 arrow*4@6-16 leather*3@2-4 gold_ingot*3@1-4 emerald*3@1-4 coal*4@3-8 create:andesite_alloy*3@2-6 golden_carrot*3@1-3'), (1, 2, '#medkit*3 #packs_good*2 #packs*3 iron_axe*3! bow*3! iron_sword*3! diamond*3@1-2 golden_apple*3 experience_bottle*4@2-6 saddle*2 spyglass*2 #canteen*2 #relics*1'), (0, 1, 'book*3! diamond_pickaxe*1 name_tag*2 create:precision_mechanism*2 #thermal*2 #ie_tools*2 -*3'))
+table('survivor', (4, 6, 'arrow*6@8-24 gunpowder*4@3-8 iron_ingot*5@3-8 #bandages*5@2-4 #meals*4@1-3 bread*4@2-5 golden_carrot*3@2-4 torch*3@8-16 gold_ingot*3@2-5 cooked_beef*4@2-5'), (2, 2, '#medkit*4 #packs_good*3 crossbow*3! bow*3! iron_chestplate*3! iron_sword*3! diamond*4@1-3 golden_apple*4@1-2 experience_bottle*4@4-8 #canteen*2 shield*2 #relics*2'), (1, 1, 'diamond_sword*2! diamond_axe*2! diamond_chestplate*1 book*4! totem_of_undying*1 create:precision_mechanism*2@1-2 #thermal*2 -*3'))
 
 # ---- TaCZ: los objetos llevan datos, así que van aparte y se suman solo si está el mod
 def gun(i, w, mode='SEMI', ammo=6): return {'type': 'minecraft:item', 'name': 'tacz:modern_kinetic_gun', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'GunId': 'tacz:' + i, 'GunFireMode': mode, 'GunCurrentAmmoCount': ammo}}}]}
@@ -111,7 +125,7 @@ tac('low', (1, AMM + [E(110)]), (1, PIS + [E(420)]))
 tac('police', (1, AMM + [E(20)]), (1, PIS + [E(60)]), (1, LON + [E(220)]))
 tac('guns', (2, AMM + [E(6)]), (1, PIS + [E(26)]), (1, LON + [E(60)]))
 tac('military', (2, AMM + [E(10)]), (1, MIL + [E(55)]))
-WHERE = {'low': ['home', 'vehicle', 'camp', 'garage', 'shop_mix', 'metro', 'lookout'], 'police': ['police'], 'guns': ['guns'], 'military': ['military']}
+WHERE = {'low': ['home', 'vehicle', 'camp', 'garage', 'shop_mix', 'metro', 'lookout'], 'police': ['police', 'homestead'], 'guns': ['guns', 'survivor'], 'military': ['military', 'bunker_armory']}
 names = []
 for k, v in WHERE.items():
     for t in v:

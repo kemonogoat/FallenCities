@@ -17,7 +17,11 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue MAX_RADIUS;
     public static final ModConfigSpec.BooleanValue ROADS, POWER;
     public static final ModConfigSpec.IntValue MAST_SPACING;
-    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR;
+    public static final ModConfigSpec.IntValue BUNKER_SPACING;
+    public static final ModConfigSpec.DoubleValue BUNKER_CHANCE, MINE_CHANCE;
+    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, DAM_CHANCE;
+    public static final ModConfigSpec.IntValue FARM_SPACING;
+    public static final ModConfigSpec.DoubleValue FARM_CHANCE;
     public static final ModConfigSpec.BooleanValue RADIATION;
     public static final ModConfigSpec.IntValue CONVOY_SPACING;
     public static final ModConfigSpec.DoubleValue CONVOY_CHANCE;
@@ -32,6 +36,8 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue ROAMERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
 
+    /** Zombies errantes: valor normal, y el que traían las versiones 1.0 a 2.1. */
+    private static final int ROAMERS_NOW = 16, ROAMERS_OLD = 7;
     public static final ModConfigSpec.IntValue CABLE_MAX;
 
     static {
@@ -51,7 +57,13 @@ public final class FCConfig {
         POWER = B.comment("Tendido eléctrico abandonado junto a las carreteras y las vías.").define("tendido_electrico", true);
         MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 1100, 400, 12000);
         MAST_CHANCE = B.comment("Probabilidad de que haya torre en cada celda con terreno apto. 0 = ninguna.").defineInRange("torres_probabilidad", .75, 0, 1);
-        NUCLEAR = B.comment("Parte de las metrópolis con una central nuclear abandonada en las afueras. 0 = ninguna.").defineInRange("nucleares_probabilidad", .34, 0, 1);
+        BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 3600, 1000, 20000);
+        BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
+        MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
+        DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con un río donde quepa (con .25, más o menos una por cada dos metrópolis). 0 = ninguna.").defineInRange("represas_probabilidad", .25, 0, 1);
+        FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 900, 300, 12000);
+        FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
+        NUCLEAR = B.comment("Parte de las metrópolis que buscan sitio para una central nuclear abandonada en las afueras; no todas encuentran un llano. 0 = ninguna.").defineInRange("nucleares_probabilidad", .45, 0, 1);
         RADIATION = B.comment("Las zonas contaminadas de las centrales debilitan y envenenan un poco. Un casco, el traje de buzo de Create o la leche ayudan.").define("radiacion", true);
         CONVOY_SPACING = B.comment("Bloques entre trenes abandonados en el campo (media).").defineInRange("trenes_perdidos_separacion", 1500, 600, 12000);
         CONVOY_CHANCE = B.comment("Probabilidad de que haya un tren abandonado en cada celda con terreno apto. 0 = ninguno.").defineInRange("trenes_perdidos_probabilidad", .7, 0, 1);
@@ -64,7 +76,7 @@ public final class FCConfig {
         VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (vienen con el mod; se pueden anadir esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
         VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables.").defineInRange("vehiculos_proporcion", .22, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
-        ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", 7, 0, 40);
+        ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");
         WALKERS = list("caminantes", "minecraft:zombie*10", "minecraft:zombie_villager*4", "minecraft:husk*2", "spore:inf_human*2", "spore:inf_villager*1");
         SPECIALS = list("especiales", "minecraft:husk*2", "minecraft:zombie*2",
@@ -88,16 +100,17 @@ public final class FCConfig {
     private FCConfig() {}
 
     /**
-     * Un archivo de la 2.1 o anterior guarda la separación de entonces aunque nadie la eligiera. Si sigue siendo la normal de antes se
-     * cambia una sola vez por la nueva; cualquier otro valor lo puso alguien y se respeta, igual que un 2800 escrito después.
+     * Un archivo de la 2.1 o anterior guarda la separación y los errantes de entonces aunque nadie los eligiera. Si siguen siendo los normales de antes se
+     * cambian una sola vez por los nuevos; cualquier otro valor lo puso alguien y se respeta, igual que un 2800 escrito después.
      */
     static void loaded(net.neoforged.fml.event.config.ModConfigEvent.Loading e) {
-        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 1) return;
-        if (SPACING.get() == OLD_SPACING) {
+        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 2) return;
+        if (REVISION.get() < 1 && SPACING.get() == OLD_SPACING) {
             SPACING.set(SPACING.getDefault());
             FallenCities.LOG.info("[FallenCities] separacion pasa de {} a {}: es el nuevo valor normal", OLD_SPACING, SPACING.getDefault());
         }
-        REVISION.set(1);
+        if (ROAMERS.get() == ROAMERS_OLD) ROAMERS.set(ROAMERS_NOW);
+        REVISION.set(2);
         SPEC.save();
     }
 }

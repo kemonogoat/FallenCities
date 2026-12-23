@@ -81,7 +81,7 @@ public final class Homes {
             a.rooms.furnish(r.pick("storage", "workshop", "storage", "garage"), x0 + 2, z0 + 1, x1 - 1, z1 - 2, 1, g - 1);
             if (r.chance(.3)) a.rooms.spawner(x1 - 2, 1, z0 + 2, Mobs.Kind.WALKERS);
         }
-        if (r.chance(.14)) a.rooms.spawner(x0 + 2, g + 1, z0 + 2, Mobs.Kind.WALKERS);
+        if (r.chance(.28)) a.rooms.spawner(x0 + 2, g + 1, z0 + 2, Mobs.Kind.WALKERS);
         if (r.chance(.25)) a.graffiti(door - 1, g + 2, z0 - 1, N);
         if (r.chance(decay * .5)) {
             if (r.chance(.3)) burn(v, r, x0, z0, x1, z1, g, top);
@@ -223,7 +223,7 @@ public final class Homes {
         }
     }
 
-    private static void burn(Vox v, Rand r, int x0, int z0, int x1, int z1, int g, int top) {
+    static void burn(Vox v, Rand r, int x0, int z0, int x1, int z1, int g, int top) {
         long s = r.next();
         for (int y = g + 1; y < v.sy; y++) for (int z = z0 - 2; z <= z1 + 2; z++) for (int x = x0 - 2; x <= x1 + 2; x++) {
             if (v.empty(x, y, z)) continue;

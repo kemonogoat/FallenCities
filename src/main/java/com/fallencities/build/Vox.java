@@ -25,6 +25,13 @@ public final class Vox {
     public final Map<Integer, CompoundTag> tags = new HashMap<>();
     /** Entidades: posición local y NBT. */
     public final List<Ent> ents = new ArrayList<>();
+    /** Rasgos de cada estado de la paleta: las pasadas miran un byte y no el bloque. */
+    static final int EMPTY = 1, SOLID = 2, GLASS = 4, KEEP = 8, DOOR = 16, HANG = 32;
+    private byte[] traits = new byte[64];
+    /** Filas (z) que se salen de la parcela por delante; {@link #split} las separa en {@link #over}. */
+    int ahead;
+    /** Lo que cae sobre la calle, delante de la parcela. null = nada. */
+    public Vox over;
     private BlockState last;
     private short lastIdx;
 
@@ -34,6 +41,40 @@ public final class Vox {
         this.sx = sx; this.sy = sy; this.sz = sz; this.g = g;
         a = new short[sx * sy * sz];
         pal.add(null);
+        traits[0] = EMPTY;
+    }
+
+    private static byte traits(BlockState s) {
+        if (s.isAir()) return EMPTY;
+        var b = s.getBlock();
+        int t = s.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) ? SOLID : 0;
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath().contains("glass")) t |= GLASS;
+        if (s.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.DOWN)) t |= HANG;
+        boolean door = b instanceof net.minecraft.world.level.block.DoorBlock;
+        if (door) t |= DOOR;
+        if (door || b instanceof net.minecraft.world.level.block.StairBlock || b instanceof net.minecraft.world.level.block.TrapDoorBlock || b instanceof net.minecraft.world.level.block.LadderBlock || s.hasBlockEntity()) t |= KEEP;
+        return (byte) t;
+    }
+
+    /** Rasgos de la celda; fuera del volumen, vacío. */
+    int trait(int x, int y, int z) { return in(x, y, z) ? traits[a[i(x, y, z)]] : EMPTY; }
+
+    int trait(int i) { return traits[a[i]]; }
+
+    /** Separa lo que se sale por delante, para que el volumen mida lo mismo que su parcela. */
+    Vox split() {
+        if (ahead == 0) return this;
+        Vox o = new Vox(sx, sy, sz - ahead, g), f = new Vox(sx, sy, ahead, g);
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            BlockState s = get(x, y, z);
+            if (s == null) continue;
+            Vox q = z < ahead ? f : o;
+            q.set(x, y, z < ahead ? z : z - ahead, s);
+            CompoundTag t = tagAt(x, y, z);
+            if (t != null) q.tag(x, y, z < ahead ? z : z - ahead, t);
+        }
+        o.over = f;
+        return o;
     }
 
     public boolean in(int x, int y, int z) { return x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz; }
@@ -44,7 +85,11 @@ public final class Vox {
         if (s == null) return 0;
         if (s == last) return lastIdx;
         Short k = idx.get(s);
-        if (k == null) { k = (short) pal.size(); pal.add(s); idx.put(s, k); }
+        if (k == null) {
+            k = (short) pal.size(); pal.add(s); idx.put(s, k);
+            if (k >= traits.length) traits = java.util.Arrays.copyOf(traits, traits.length * 2);
+            traits[k] = traits(s);
+        }
         last = s; lastIdx = k;
         return k;
     }
@@ -68,15 +113,9 @@ public final class Vox {
     public CompoundTag tagAt(int x, int y, int z) { return tags.isEmpty() ? null : tags.get(i(x, y, z)); }
 
     /** Vacío o sin definir. */
-    public boolean empty(int x, int y, int z) {
-        BlockState s = get(x, y, z);
-        return s == null || s.isAir();
-    }
+    public boolean empty(int x, int y, int z) { return (trait(x, y, z) & EMPTY) != 0; }
 
-    public boolean solid(int x, int y, int z) {
-        BlockState s = get(x, y, z);
-        return s != null && s.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-    }
+    public boolean solid(int x, int y, int z) { return (trait(x, y, z) & SOLID) != 0; }
 
     public void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState s) {
         for (int y = Math.max(0, y0); y <= Math.min(sy - 1, y1); y++)
@@ -133,6 +172,7 @@ public final class Vox {
             double ez = switch (r) { case CLOCKWISE_90 -> e.x; case CLOCKWISE_180 -> sz - e.z; default -> sx - e.x; };
             o.ents.add(new Ent(ex, e.y, ez, e.tag));
         }
+        if (over != null) o.over = over.facing(f);
         return o;
     }
 

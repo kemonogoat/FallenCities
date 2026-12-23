@@ -2,7 +2,7 @@
 Uso (con un python que tenga numpy, scipy y pillow, y siempre -I):
   bake_java.py laminas <mapa> <lista> <salida_>          láminas de los recortes para mirarlos
   bake_java.py saca    <mapa> <lista> <salida.zip> <prefijo> <origen>
-Cada línea: nombre x0 z0 x1 z1 frente usos botin [suelo=Y] [techo=Y] [sotano=N] [borrar=x0,z0,x1,z1,y] [arboles=no] [tierra=no]
+Cada línea: nombre x0 z0 x1 z1 frente usos botin [suelo=Y] [techo=Y] [sotano=N] [borrar=x0,z0,x1,z1,y] [arboles=no] [tierra=no] [lana=no]
 Nunca copia textos, órdenes, entidades ni el contenido de los contenedores: solo bloques."""
 import sys, os, re, functools, zipfile, multiprocessing as mp
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -48,6 +48,29 @@ def cell(t):
 
 SOLIDSOIL = A.SOIL
 
+WOOL = dict(brown='spruce_planks', red='bricks', white='calcite', gray='polished_andesite', light_gray='smooth_stone', black='polished_deepslate', yellow='birch_planks', orange='granite', green='mossy_stone_bricks')
+def finished(c):
+    """Lana que el autor usó de marca en lo que dejó a medias -> material de obra."""
+    k = re.fullmatch('minecraft:(.*)_wool', c)
+    return 'minecraft:' + WOOL.get(k[1], 'polished_andesite') if k else c
+
+KIT = dict(office=['another_furniture:spruce_table|minecraft:spruce_slab', 'another_furniture:spruce_chair|minecraft:spruce_stairs', ''], industrial=['minecraft:barrel[facing=up]', 'create:andesite_casing', 'minecraft:barrel[facing=up]'],
+           libros=['minecraft:bookshelf'] * 3, food=['another_furniture:oak_shelf|minecraft:oak_slab[type=top]', 'minecraft:composter', 'minecraft:barrel[facing=up]'])
+def furnish(C, g, H, x0, z0, x1, z1, kit, R):
+    """Naves que el autor dejó vacías: suelo de obra bajo techado y filas de estantes o mesas, con huecos."""
+    roof = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1) if any(C.get((x, y, z)) for y in range(g + 4, H)) and C.get((x, g + 1, z), 'x') == '' and C.get((x, g + 2, z), 'x') == ''}
+    # de puertas adentro: rodeado de más techo
+    ins = {(x, z) for x, z in roof if sum((x + a, z + b) in roof for a in (-1, 0, 1) for b in (-1, 0, 1)) >= 6}
+    for x, z in roof:
+        if (x, g, z) not in C: C[x, g, z] = 'minecraft:polished_andesite' if (x // 3 + z // 3) % 4 else 'minecraft:cracked_stone_bricks'
+    use = [(x, z) for x, z in sorted(ins) if all((x + a, z + b) in ins for a in (-1, 0, 1) for b in (-1, 0, 1))]
+    if len(use) < .45 * len(roof): return  # ya está amueblado
+    for x, z in use:
+        if (z - z0) % 5 not in (2, 3) or (x - x0) % 11 in (0, 1, 2) or R.random() < .22: continue
+        a = kit[(z - z0) % 5 - 2]
+        if a: C[x, g + 1, z] = a
+        if a and kit[2] and (z - z0) % 5 == 2 and R.random() < .6: C[x, g + 2, z] = kit[2]
+
 def comps(m): return ndimage.label(m)[0]
 
 def parse(ln):
@@ -75,12 +98,17 @@ def cut(ln):
         t = v[g + 1:]; t[(leaf | log)[t]] = 0
     if o.get('tierra') == 'no': t = v[g + 1:]; t[(A.flags(N, SOLIDSOIL) | (A.flags(N, A.FLORA) & ~vine))[t]] = 0  # ladera que entraba en el edificio
     # copas de árboles de fuera del recorte: hojas sin tronco dentro
-    m = leaf[v] | log[v] | vine[v]
+    m = leaf[v] | log[v]
     if m.any():
         L = comps(m); ok = np.unique(L[log[v]]); solid = v != 0
         # también se quedan las hojas de setos y jardineras, apoyadas en algo que no es planta
-        base = m.copy(); base[0] = False; base[1:] &= solid[:-1] & ~m[:-1]; ok = np.union1d(ok, np.unique(L[base & leaf[v]])); v[m & ~np.isin(L, ok) & leaf[v]] = 0
-        v[m & ~np.isin(L, ok) & vine[v] & ~np.pad(solid & ~m, ((0, 0), (1, 1), (1, 1)))[:, 1:-1, :-2] & ~np.pad(solid & ~m, ((0, 0), (1, 1), (1, 1)))[:, 1:-1, 2:] & ~np.pad(solid & ~m, ((0, 0), (1, 1), (1, 1)))[:, :-2, 1:-1] & ~np.pad(solid & ~m, ((0, 0), (1, 1), (1, 1)))[:, 2:, 1:-1]] = 0
+        base = m.copy(); base[0] = False; base[1:] &= solid[:-1] & ~m[:-1] & ~vine[v][:-1]; ok = np.union1d(ok, np.unique(L[base & leaf[v]])); v[m & ~np.isin(L, ok) & leaf[v]] = 0
+    # enredaderas sin pared al lado ni otra encima
+    while 1:
+        w = vine[v]; q = np.pad((v != 0) & ~w, ((0, 0), (1, 1), (1, 1))); u = np.zeros_like(w); u[:-1] = v[1:] != 0
+        out = w & ~(u | q[:, 1:-1, :-2] | q[:, 1:-1, 2:] | q[:, :-2, 1:-1] | q[:, 2:, 1:-1])
+        if not out.any(): break
+        v[out] = 0
     # agua que se derramaría: solo se queda la que tiene fondo y paredes
     wt = A.flags(N, re.compile('^water$|seagrass|^kelp|bubble_column'))
     while 1:
@@ -112,8 +140,13 @@ def bake(a):
                 k = int(r[x]); p = (x + px, y, z + pz)
                 if y <= g and (k and (turf if y == g else soil)[k]): continue
                 if y == g and not k: continue
-                c = cell(N[k]) if k else ''; C[p] = c
+                c = cell(N[k]) if k else ''; c = finished(c) if o.get('lana') == 'no' else c; C[p] = c
                 if c.startswith(('minecraft:barrel', 'minecraft:dispenser', 'minecraft:dropper')): C[p] = c = 'minecraft:barrel[facing=up]'; L[p] = loot
+    if o.get('lana') == 'no':
+        import random
+        furnish(C, g, H, px, pz, px + Wd - 1, pz + D - 1, KIT['libros'] if name == 'biblioteca' else KIT['office'] if loot in ('office', 'police', 'medicine', 'home') else KIT['industrial'] if 'ind:' in uses else KIT['food'], random.Random(name))
+        for p, c in C.items():
+            if c.startswith('minecraft:barrel'): L[p] = loot
     # si trae pocos contenedores se añaden barriles junto a las paredes de dentro
     import random
     R = random.Random(name); want = max(2, Wd * D * (H - g) // 5 // 170); solid = lambda p: C.get(p, 'x') not in ('',) and not re.search('leaves|carpet|vine|grass|door|slab|stairs|button|glass|fern|pane|fence|flower|torch', C.get(p, 'x'))
