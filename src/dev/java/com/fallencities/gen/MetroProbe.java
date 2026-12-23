@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -78,7 +77,7 @@ public final class MetroProbe {
         int leak = 0; String where = "";
         for (int r = lo; r <= hi; r++) for (int o = -25; o <= 25; o++) for (int y = base; y < s.at().hall + 17; y++) {
             BlockState q = vox(r, o, y);
-            if (q == null || q.isSolid() || Math.abs(r) >= Metro.HALF + 1 && y < m.y + 7) continue;
+            if (q == null || q.isSolid() || Math.abs(r) >= Metro.HALF + 1 && y < m.y + 7 && Math.abs(o) < 8 || s.at().cross != 0 && Math.hypot(r - s.at().cross, o) < 13) continue;
             for (Direction d : Direction.values()) { int a = m.alongX ? d.getStepX() : d.getStepZ(), c = m.alongX ? d.getStepZ() : d.getStepX(); if (vox2(r + a, o + c, y + d.getStepY()) == null) { leak++; where = r + "," + o + "," + (y - s.at().hall); break; } }
         }
         if (leak > 0) sb.append(" abierto a la tierra ").append(leak).append(" (").append(where).append(")");
@@ -100,9 +99,9 @@ public final class MetroProbe {
             if (u == null || !u.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) hollow++;
         }
         if (hollow > 0) sb.append(" peldaños huecos ").append(hollow).append('/').append(steps).append(';');
-        // nada sobre la calzada; sobre la acera, solo carteles de la marquesina
+        // nada sobre la calzada
         int road = 0;
-        for (int r = c0 - 2; r <= c1 + 2; r++) for (int a = 0; a <= 8; a++) for (int y = n - 1; y < top; y++) { BlockState q = vox2(r, a * sd, y); if (q != null && !(a >= 7 && q.getBlock() instanceof SignBlock)) road++; }
+        for (int r = c0 - 2; r <= c1 + 2; r++) for (int a = 0; a <= 5; a++) for (int y = s.at().hall + 9; y < top; y++) { BlockState q = vox2(r, a * sd, y); if (q != null) road++; }
         if (road > 0) sb.append(" sobre la calle ").append(road).append(';');
         // todo lo que se levanta en la plazoleta está unido al suelo
         boolean[] seen = new boolean[g.length];

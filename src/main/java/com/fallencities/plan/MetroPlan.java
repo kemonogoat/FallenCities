@@ -212,7 +212,7 @@ final class MetroPlan {
             int mid = g.x ? c.mx(ci) : c.mz(cj);
             if (n < 2 && routes.size() == n && g.line == (g.x ? c.mz(cj) : c.mx(ci)) && g.a < mid && g.b > mid) {
                 Stop b = null;
-                for (int s = -1; s <= 1; s += 2) for (int d = Metro.HALF + 12; d <= 72; d += 2) { Stop o = stop(r, g, mid + s * d, f, deep()); if (o != null && (b == null || o.score > b.score)) b = o; }
+                for (int s = -1; s <= 1; s += 2) for (int d = Metro.HALF + 12; d <= 72; d += 2) { Stop o = stop(r, g, mid + s * d, f, deep(), mid); if (o != null && (b == null || o.score > b.score)) b = o; }
                 if (b != null) { b.cross = mid - b.u; b.hub = n == 0; add(g, b); }
             }
             int lo = g.a + Metro.HALF + 9, hi = g.b - Metro.HALF - 9;
@@ -235,7 +235,7 @@ final class MetroPlan {
         for (int u = lo; u <= hi; u += 3) {
             boolean ok = true;
             for (Stop s : g.stops) ok &= Math.abs(s.u - u) >= 165;
-            Stop o = ok ? stop(r, g, u, f, 999) : null;
+            Stop o = ok ? stop(r, g, u, f, 999, 1 << 30) : null;
             if (o != null && (b == null || o.score > b.score)) b = o;
         }
         if (b != null) add(g, b);
@@ -245,7 +245,7 @@ final class MetroPlan {
     private void add(Leg g, Stop s) { g.stops.add(s); taken.addAll(s.lots); }
 
     /** Estación en u con las mejores bocas que quepan, hasta una por acera y sentido. null si no hay ninguna o estorba un sótano. */
-    private Stop stop(Rand r, Leg g, int u, List<int[]> front, int hall) {
+    private Stop stop(Rand r, Leg g, int u, List<int[]> front, int hall, int mid) {
         for (int[] o : g.cross) if (Math.abs(o[0] - u) < Metro.HALF + 11) return null;
         int min = 999;
         for (int d = -46; d <= 46; d += 4) min = Math.min(min, street(g, u + d));
@@ -267,6 +267,7 @@ final class MetroPlan {
                     boolean flip = (v & 2) != 0;
                     int f1 = flip ? k + 1 + one : k + 1, f2 = flip ? k + 1 : k + 1 + one, e0 = f2 - 1 - u, e1 = f2 + fw - u;
                     if (dir * e0 < 14 || dir * e1 < 14 || Math.max(Math.abs(e0), Math.abs(e1)) > 46) continue;
+                    if (Math.min(Math.abs(u + e0 - mid), Math.abs(u + e1 - mid)) < 18) continue; // deja sitio al vestíbulo de la otra línea
                     int h2 = c.axis2(g.x, g.line, a);
                     boolean flat = true;
                     for (int t = a - 1; t <= a + w; t++) flat &= c.axis2(g.x, g.line, t) == h2;
