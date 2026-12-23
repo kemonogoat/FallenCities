@@ -18,11 +18,15 @@ class Nuke {
         switch (a[0]) {
             // pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ] : un edificio suelto, cortado por arriba o por delante
             case "pieza" -> {
+                boolean big = a[2].startsWith("G:"); String type = big ? a[2].substring(2) : a[2]; // G:TIPO = pieza de la gigante
                 Nuclear.Part o = null; int st = Integer.parseInt(a[3]);
-                for (int k = 0; k < 60 && o == null; k++) for (Nuclear.Part x : Nuclear.parts(new com.fallencities.util.Rand(k))) if (x.kind().name().equals(a[2]) && (x.state() == st || st < 0)) o = x;
+                for (int k = 0; k < 60 && o == null; k++) for (Nuclear.Part x : big ? NuclearGiant.parts(new com.fallencities.util.Rand(k)) : Nuclear.parts(new com.fallencities.util.Rand(k))) if (x.kind().name().equals(type) && (x.state() == st || st < 0)) o = x;
                 long t = System.nanoTime();
-                Vox v = Nuclear.make(o, Long.parseLong(a[4]), Theme.TEMPERATE);
+                Vox v = big ? NuclearGiant.make(o, Long.parseLong(a[4]), 5, Theme.TEMPERATE) : Nuclear.make(o, Long.parseLong(a[4]), Theme.TEMPERATE);
                 System.out.println("DEV pieza " + o + " en " + (System.nanoTime() - t) / 1000000 + " ms, barriles y spawners " + v.tags.size());
+                boolean[] ok = Access.reach(v); int near = 0; StringBuilder far = new StringBuilder();
+                for (int i : v.tags.keySet()) { int x = i % v.sx, z = i / v.sx % v.sz, y = i / v.sx / v.sz; boolean any = false; for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -2; dy <= 2; dy++) if (v.in(x + dx, y + dy, z + dz) && y + dy > 0) any |= ok[Access.at(v, x + dx, y + dy, z + dz)]; if (any) near++; else far.append(" ").append(x).append(',').append(y - v.g).append(',').append(z); }
+                System.out.println("DEV a pie se llega a " + near + " de " + v.tags.size() + "; lejos:" + far);
                 int cy = a.length > 7 ? v.g + Integer.parseInt(a[7]) : 9999, cz = a.length > 8 ? Integer.parseInt(a[8]) : -1, top = Math.min(cy, v.sy);
                 BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
                 Shot.Grid g = (x, y, z) -> { if (y >= cy || z < cz) return null; BlockState b = v.get(x, y, z); return b != null ? b : y == v.g ? grass : null; };
@@ -32,23 +36,24 @@ class Nuke {
             }
             // centrales [n] : reparto y tiempos en n celdas a la redonda
             case "centrales" -> {
-                int n = Integer.parseInt(a[1]), mega = 0, spot = 0, ok = 0; long t = System.nanoTime(), worst = 0; StringBuilder b = new StringBuilder();
+                int n = Integer.parseInt(a[1]), mega = 0, spot = 0, ok = 0, giants = 0; long t = System.nanoTime(), worst = 0; StringBuilder b = new StringBuilder();
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site o = p.siteAt(i, j); if (o != null && o.mega()) mega++; }
                 long t1 = System.nanoTime();
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
                     long u = System.nanoTime(); Plants.Plant o = p.plants.spotAt(i, j); worst = Math.max(worst, System.nanoTime() - u);
                     if (o == null) continue;
-                    spot++; b.append(" [").append(o.x()).append(' ').append(o.g).append(' ').append(o.z()).append(' ').append(o.theme).append(" a ").append((int) (Math.hypot(o.x() - o.site.cx(), o.z() - o.site.cz()) - o.site.R())).append(" del borde");
+                    spot++; if (o.giant) giants++; b.append(o.giant ? " [GIGANTE " : " [").append(o.x()).append(' ').append(o.g).append(' ').append(o.z()).append(' ').append(o.theme).append(" a ").append((int) (Math.hypot(o.x() - o.site.cx(), o.z() - o.site.cz()) - o.site.R())).append(" del borde");
                     if (a.length > 2) { boolean c = p.plants.at(i, j) != null; if (c) ok++; b.append(c ? "" : " DESCARTADA"); }
                     b.append(']');
                 }
-                System.out.println("DEV centrales: " + mega + " metropolis, " + spot + " sitios, " + ok + " sin carretera encima; ciudades " + (t1 - t) / 1000000 + " ms, sitios " + (System.nanoTime() - t1) / 1000000 + " ms, peor " + worst / 1000000 + " ms" + b);
+                System.out.println("DEV centrales: " + mega + " metropolis, " + spot + " sitios (" + giants + " gigantes), " + ok + " sin carretera encima; ciudades " + (t1 - t) / 1000000 + " ms, sitios " + (System.nanoTime() - t1) / 1000000 + " ms, peor " + worst / 1000000 + " ms" + b);
             }
-            // central [x z] [radio] : elige la más cercana y la genera entera
+            // central [x z] [radio] [si = gigante] : elige la más cercana y la genera entera
             case "central" -> {
-                q = p.plants.nearest(a.length > 1 ? Integer.parseInt(a[1]) : 0, a.length > 2 ? Integer.parseInt(a[2]) : 0, 5);
+                q = p.plants.nearest(a.length > 4, a.length > 1 ? Integer.parseInt(a[1]) : 0, a.length > 2 ? Integer.parseInt(a[2]) : 0, 5);
                 if (q == null) { System.out.println("DEV sin central"); return; }
                 System.out.println("DEV central " + q.x() + " " + q.g + " " + q.z() + " frente " + q.front + " " + q.theme + " salida " + q.outlet + " llegada " + q.arrival());
+                for (Plants.Part x : q.parts) if (x.p.kind() == Nuclear.Kind.REACTOR && (x.p.state() & 1) == 1) System.out.println("DEV reactor reventado en el plano " + (x.p.x() + 23) + " " + (x.p.z() + 23));
                 World.C.clear();
                 World.run(s, new String[]{"gen", "" + q.x(), "" + q.z(), a.length > 3 ? a[3] : "8"});
                 System.out.println("DEV central propio: " + com.fallencities.gen.PlantGenProbe.report());
