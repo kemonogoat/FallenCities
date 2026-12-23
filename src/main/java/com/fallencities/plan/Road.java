@@ -26,24 +26,38 @@ public final class Road {
     public final List<Prop> props = new ArrayList<>();
     /** Curvatura (1/radio) con signo en cada punto. */
     private float[] turn;
+    /** Tendido eléctrico a un lado; null si está desactivado. */
+    public PowerLine power;
     private final Map<Long, int[]> bucket = new HashMap<>();
 
     /** Tramo de salida: recto, y con el ancho de la avenida estrechándose hasta el de la carretera. */
     private static final int LEAD = 28, TAPER = 18;
+    /** Ciudad y cruce de cada extremo. cb es null si la calle acaba en un sitio suelto. */
     private final City ca, cb;
-    private final int ga, gb;
+    private final int[] ga, gb;
 
-    private Road(long s, City a, City b, int dir) { seed = s; ca = a; cb = b; ga = dir == 0 ? 1 : 3; gb = ga - 1; }
+    private Road(long s, City a, City b, int[] ga, int[] gb) { seed = s; ca = a; cb = b; this.ga = ga; this.gb = gb; }
 
     static Road build(WorldPlan w, City a, City b, long seed, int dir) {
         // cada dirección tiene su puerta: dos carreteras nunca salen por la misma avenida
         int[] ga = a.gates().get(dir == 0 ? 1 : 3), gb = b.gates().get(dir == 0 ? 0 : 2);
         List<double[]> p = route(w.t, a, b, ga, gb);
         if (p == null) return null;
-        Road r = new Road(seed, a, b, dir);
+        Road r = new Road(seed, a, b, ga, gb);
         r.spline(p);
         r.profile(w.t, a, b, ga[2], gb[2]);
         r.dress(w, a, b);
+        r.index();
+        if (com.fallencities.FCConfig.POWER.get()) r.power = PowerLine.of(r, w.t, a, b);
+        return r;
+    }
+
+    /** Calle corta de la ciudad a un sitio pegado a ella. from y to como en City.gates(): el sentido apunta hacia el otro extremo. */
+    static Road spur(Terrain t, City a, int[] from, int[] to, long seed) {
+        Road r = new Road(seed, a, null, from, to);
+        double k = Math.min(20, Math.hypot(from[0] - to[0], from[1] - to[1]) / 3);
+        r.spline(List.of(new double[]{from[0], from[1]}, new double[]{from[0] + from[3] * k, from[1] + from[4] * k}, new double[]{to[0] + to[3] * k, to[1] + to[4] * k}, new double[]{to[0], to[1]}));
+        r.profile(t, a, null, from[2], to[2]);
         r.index();
         return r;
     }
@@ -142,7 +156,7 @@ public final class Road {
 
     private void profile(Terrain t, City a, City b, int ya, int yb) {
         double[] raw = new double[n], y = new double[n];
-        for (int i = 0; i < n; i++) { raw[i] = t.at(x[i], z[i]) + a.shift((int) x[i], (int) z[i]) + b.shift((int) x[i], (int) z[i]); y[i] = Math.max(raw[i], t.sea + 3); }
+        for (int i = 0; i < n; i++) { raw[i] = t.at(x[i], z[i]) + a.shift((int) x[i], (int) z[i]) + (b == null ? 0 : b.shift((int) x[i], (int) z[i])); y[i] = Math.max(raw[i], t.sea + 3); }
         for (int k = 0; k < 2; k++) {
             double[] s = new double[n + 1];
             for (int i = 0; i < n; i++) s[i + 1] = s[i] + y[i];
@@ -300,7 +314,7 @@ public final class Road {
                 int k = c.i(p, q);
                 double lat = ex * -tz + ez * tx, fwd = ex * tx + ez * tz;
                 // la carretera entra en el último cruce: ahí la acera no cierra el paso
-                boolean open = end < TAPER && c.kind[k] != Cols.LANE && Math.abs(fwd) < 6 && (i < TAPER ? ca.opens(ga, p, q) : cb.opens(gb, p, q));
+                boolean open = end < TAPER && c.kind[k] != Cols.LANE && Math.abs(fwd) < 6 && (i < TAPER ? ca.opens(ga, p, q) : cb != null && cb.opens(gb, p, q));
                 if (end == 0 && open && c.kind[k] == Cols.WALK && c.ref[k] instanceof City) { c.set(p, q, Cols.LANE, c.h2[k], -1, c.along[k], c.ref[k]); continue; }
                 // medido de través: el ancho no cambia en las curvas
                 if (Math.abs(lat) > wide && !open || d >= best[k] || Math.abs(fwd) > 1.2 || c.kind[k] != Cols.NONE && c.ref[k] != this) continue;

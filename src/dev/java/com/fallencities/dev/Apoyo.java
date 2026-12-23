@@ -91,7 +91,7 @@ final class Apoyo {
         if (!t.equals("paquete")) add(own, tag + " parcela", t + ":" + name(s), x, y, z); else lots.merge(tag + " de paquete", 1, Integer::sum);
     }
 
-    private static final String[] KIND = {"campo", "calzada", "acera", "parcela", "verde", "puente", "tunel", "carretera", "mediana", "plaza"};
+    private static final String[] KIND = {"campo", "calzada", "acera", "parcela", "verde", "puente", "tunel", "carretera", "mediana", "plaza", "via", "viaducto"};
 
     /** Bloques sobre una losa baja y uniones de muros y rejas. */
     private void rests(int x, int z, int o) {
