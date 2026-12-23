@@ -311,8 +311,8 @@ final class World {
                 shotAt(l, a[1] + "_a.png", cx - 52, m.g() + 34, cz - 60, -40, 8, 75, p);
                 shotAt(l, a[1] + "_b.png", m.arrival().getX() + .5, m.g() + 2.7, m.arrival().getZ() + .5, m.front.getOpposite().toYRot() + 8, -22, 95, p);
                 shotAt(l, a[1] + "_c.png", cx + .5, m.g() + (down ? 85 : 110), cz + .5, 0, 89.9, down ? 75 : 45, p);
-                int top = 0, hole = 0; for (int y = 1; y < m.h(); y++) for (int b = 1; b <= 2; b++) if (l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).is(net.minecraft.world.level.block.Blocks.LADDER)) { if (y != top + 1) hole++; top = y; if (!l.getBlockState(new BlockPos(m.x(), m.g() + y, m.z() - b)).canSurvive(l, new BlockPos(m.x(), m.g() + y, m.z() - b))) hole += 100; break; }
-                System.out.println("DEV escalera hasta " + top + " de " + m.h() + ", cortes " + hole);
+                System.out.println("DEV " + Loose.climb(l, m.arrival(), m.x(), m.g(), m.z(), m.h()));
+                System.out.println("DEV " + Loose.chains(l, C.values(), m.g() - 12));
             }
             case "tendido" -> { // tendido salida MODELO ESTADO [k] [via] : apoyo k de ese modelo y estado junto a una carretera cercana o a la vía de la última estación
                 int k = a.length > 4 ? Integer.parseInt(a[4]) : 0; Map<String, Integer> n = new TreeMap<>(); PowerLine.Support f = null; PowerLine line = null;
@@ -323,12 +323,31 @@ final class World {
                 for (PowerLine r : ls) if (r != null) for (PowerLine.Support o : r.supports) { n.merge(o.model() + " " + o.state(), 1, Integer::sum); if (o.model().name().equals(a[2]) && o.state().name().equals(a[3]) && k-- == 0) { f = o; line = r; } }
                 System.out.println("DEV tendido " + ls.size() + " lineas " + n);
                 if (f == null) return;
-                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size());
+                System.out.println("DEV apoyo " + f + "; cables de la linea " + line.wires.size() + ", por el suelo " + line.trails.size());
                 C.clear(); run(s, new String[]{"gen", "" + f.x(), "" + f.z(), "5"});
+                System.out.println("DEV " + Loose.chains(l, C.values(), f.g() - 12));
                 double yw = f.alongX() ? 65 : 155, w = Math.toRadians(yw);
                 shotAt(l, a[1] + "_a.png", f.x() + Math.sin(w) * 46, f.g() + 24, f.z() - Math.cos(w) * 46, yw, 8, 75, p);
                 double bx = f.x() + Math.sin(w + .5) * 24, bz = f.z() - Math.cos(w + .5) * 24; shotAt(l, a[1] + "_b.png", bx, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) bx, (int) bz) + 2, bz, yw + 29, -12, 90, p);
                 shotAt(l, a[1] + "_c.png", f.x() + .5, f.g() + 80, f.z() + .5, 0, 89.9, 60, p);
+            }
+            case "azoteas" -> { // azoteas salida [n] : n edificios altos de tipos distintos con antenas, ya colocados, y si todas las antenas se apoyan
+                int n = a.length > 2 ? Integer.parseInt(a[2]) : 3, tot = 0, with = 0; Map<String, Integer> bad = new TreeMap<>(); Set<String> seen = new HashSet<>(); List<Lot> pick = new ArrayList<>();
+                List<Lot> all = new ArrayList<>(city.lots); Collections.shuffle(all, new Random(5));
+                for (Lot o : all) {
+                    if (o.empty() || tot >= 160) continue;
+                    var v = o.vox(); if (v.sy < 24 || o.type.matches("telecom|radio")) continue;
+                    int[] r = Loose.roof(v); tot++;
+                    if (r[1] > 0) bad.merge(o.type, r[1], Integer::sum);
+                    if (r[0] > 0) { with++; if (r[0] > 3 && pick.size() < n && seen.add(o.type.startsWith("pack:") ? "pack" + seen.size() % 2 : o.type)) pick.add(o); }
+                }
+                System.out.println("DEV azoteas: " + tot + " edificios altos, con antenas " + with + ", piezas SIN APOYO " + bad);
+                int i = 0;
+                for (Lot o : pick) {
+                    int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2, t = o.level + o.vox().sy; C.clear(); run(s, new String[]{"gen", "" + x, "" + z, "3"});
+                    System.out.println("DEV azotea " + i + " " + o.type + " en " + x + " " + z + " alto " + o.vox().sy);
+                    shotAt(l, a[1] + "_" + i++ + ".png", x - 26, t + 4, z - 30, -41, 24, 75, p);
+                }
             }
             case "at" -> System.out.println("DEV bloque " + l.getBlockState(new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]))));
             default -> System.out.println("DEV orden desconocida " + a[0]);
