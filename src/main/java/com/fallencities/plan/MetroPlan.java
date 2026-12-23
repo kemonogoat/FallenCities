@@ -336,10 +336,10 @@ final class MetroPlan {
     private void claim(Stop s, int k, Rand r) {
         Halt.Mouth m = s.mouths.get(k);
         Leg g = s.leg;
-        int b0 = m.side() > 0 ? g.line + 9 : g.line - 24, b1 = b0 + 15, a1 = m.u0() + m.w() - 1;
+        int b0 = m.side() > 0 ? g.line + City.AVE / 2 + 1 : g.line - City.AVE / 2 - 16, b1 = b0 + 15, a1 = m.u0() + m.w() - 1;
         c.replace(s.lots.get(k), g.x ? new Lot(m.u0(), b0, a1, b1, net.minecraft.core.Direction.NORTH, "metro", 1, r.next(), .3, c.theme, m.n()) : new Lot(b0, m.u0(), b1, a1, net.minecraft.core.Direction.NORTH, "metro", 1, r.next(), .3, c.theme, m.n()));
         // hueco libre delante, en la acera
-        int o0 = m.side() > 0 ? g.line + 6 : g.line - 9, u0 = Math.min(m.f1(), m.f2()) - 2, u1 = Math.max(m.f1(), m.f2()) + m.fw() + 1;
+        int o0 = m.side() > 0 ? g.line + City.AVE / 2 - 2 : g.line - City.AVE / 2 - 1, u0 = Math.min(m.f1(), m.f2()) - 2, u1 = Math.max(m.f1(), m.f2()) + m.fw() + 1;
         fronts.add(g.x ? new int[]{u0, o0, u1, o0 + 3} : new int[]{o0, u0, o0 + 3, u1});
     }
 
@@ -423,7 +423,7 @@ final class MetroPlan {
         for (Bend b : bends) box(b, b.x0, b.z0, b.x0 + b.size - 1, b.z0 + b.size - 1);
         for (Metro m : legs) for (Metro.Station s : m.stations) {
             int lo = -Metro.HALF - 2, hi = Metro.HALF + 2, w = 16;
-            for (Halt.Mouth o : s.at().mouths) { lo = Math.min(lo, o.u0() - s.u() - 1); hi = Math.max(hi, o.u0() + o.w() - s.u()); w = 25; }
+            for (Halt.Mouth o : s.at().mouths) { lo = Math.min(lo, o.u0() - s.u() - 1); hi = Math.max(hi, o.u0() + o.w() - s.u()); w = City.AVE / 2 + 17; }
             if (s.at().cross != 0) { int e = s.at().cross; lo = Math.min(lo, e - (s.at().hub ? 12 : 0)); hi = Math.max(hi, e + (s.at().hub ? 12 : 0)); }
             put(new Stand(m, s, lo, hi), m, s.u() + lo, s.u() + hi, -w, w);
         }

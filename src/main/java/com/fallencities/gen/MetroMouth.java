@@ -9,9 +9,11 @@ import net.minecraft.core.Direction;
 /**
  * Boca de metro en una plazoleta junto a la acera. La escalera baja alejándose de la avenida, gira en un descansillo y vuelve
  * hasta el vestíbulo, así que todo cabe bajo la plazoleta. El suelo queda a la altura exacta de la acera y el primer peldaño, a ras.
- * a = distancia al eje de la avenida (9 = junto a la acera).
+ * a = distancia al bordillo de la parcela contada desde 9: 6 a 8 es la acera, 9 lo primero de la plazoleta y 24 lo último.
  */
 final class MetroMouth {
+    /** Lo que hay que sumar a a para tener la distancia al eje de la avenida, y a de la pared del vestíbulo, que no se mueve con la calle. */
+    private static final int A = com.fallencities.plan.City.AVE / 2 - 8, HALL = 14 - A;
     private final MetroStation t;
     private final Halt.Mouth m;
     private final Rand r;
@@ -27,9 +29,9 @@ final class MetroMouth {
         out = t.out(sd); in = t.out(-sd);
     }
 
-    private void set(int r, int a, int y, String s) { t.set(r, a * sd, y, s); }
+    private void set(int r, int a, int y, String s) { t.set(r, (a + A) * sd, y, s); }
 
-    private void mix(int r, int a, int y, String s) { t.mix(r, a * sd, y, s); }
+    private void mix(int r, int a, int y, String s) { t.mix(r, (a + A) * sd, y, s); }
 
     void build() {
         plaza();
@@ -46,16 +48,16 @@ final class MetroMouth {
         int h = 10, d = 17, W = c1 - c0 + 1;
         boolean[] on = new boolean[W * d * h];
         java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
-        for (int c = c0; c <= c1; c++) for (int a = 8; a <= 24; a++) if (!t.empty(c, a * sd, n)) { on[((c - c0) * d + a - 8) * h] = true; q.add(new int[]{c, a, n}); }
+        for (int c = c0; c <= c1; c++) for (int a = 8; a <= 24; a++) if (!t.empty(c, (a + A) * sd, n)) { on[((c - c0) * d + a - 8) * h] = true; q.add(new int[]{c, a, n}); }
         while (!q.isEmpty()) {
             int[] p = q.poll();
             for (Direction e : Direction.values()) {
                 int c = p[0] + e.getStepX(), a = p[1] + e.getStepZ(), y = p[2] + e.getStepY();
-                if (c < c0 || c > c1 || a < 8 || a > 24 || y < n || y >= n + h || on[((c - c0) * d + a - 8) * h + y - n] || t.empty(c, a * sd, y)) continue;
+                if (c < c0 || c > c1 || a < 8 || a > 24 || y < n || y >= n + h || on[((c - c0) * d + a - 8) * h + y - n] || t.empty(c, (a + A) * sd, y)) continue;
                 on[((c - c0) * d + a - 8) * h + y - n] = true; q.add(new int[]{c, a, y});
             }
         }
-        for (int c = c0; c <= c1; c++) for (int a = 8; a <= 24; a++) for (int y = n + 1; y < n + h; y++) if (!on[((c - c0) * d + a - 8) * h + y - n] && !t.empty(c, a * sd, y)) t.set(c, a * sd, y, B.AIR);
+        for (int c = c0; c <= c1; c++) for (int a = 8; a <= 24; a++) for (int y = n + 1; y < n + h; y++) if (!on[((c - c0) * d + a - 8) * h + y - n] && !t.empty(c, (a + A) * sd, y)) t.set(c, (a + A) * sd, y, B.AIR);
     }
 
     /** Mismo pavimento y misma altura que la acera. */
@@ -64,13 +66,13 @@ final class MetroMouth {
             boolean band = c == c0 || c == c1 || a == 24;
             mix(c, a, n, band ? "polished_andesite*4,andesite" : "smooth_stone");
             if (m.half()) mix(c, a, n + 1, band ? "polished_andesite_slab*4,andesite_slab" : CityGen.PAVE_SLAB);
-            for (int y = deck; y <= n + 9; y++) t.set(c, a * sd, y, B.AIR);
+            for (int y = deck; y <= n + 9; y++) t.set(c, (a + A) * sd, y, B.AIR);
         }
         // la acera de delante, entera y despejada
         for (int c = f1 - 1; c <= f1 + w; c++) for (int a = 6; a <= 8; a++) {
             mix(c, a, n, a == 6 ? "polished_andesite" : CityGen.PAVE);
             if (m.half()) mix(c, a, n + 1, a == 6 ? "polished_andesite_slab" : CityGen.PAVE_SLAB);
-            for (int y = deck; y <= n + 6; y++) t.set(c, a * sd, y, B.AIR);
+            for (int y = deck; y <= n + 6; y++) t.set(c, (a + A) * sd, y, B.AIR);
         }
     }
 
@@ -86,8 +88,8 @@ final class MetroMouth {
                 boolean side = c < f1 || c == f1 + w;
                 if (side) { for (int h = y - 2; h <= n; h++) mix(c, a, h, h == n ? "polished_andesite" : h == y + 2 ? t.k.rib() : wall()); continue; }
                 set(c, a, y - 2, "stone_bricks"); set(c, a, y - 1, "stone_bricks");
-                t.set(c, a * sd, y, B.f("stone_brick_stairs", in));
-                for (int h = y + 1; h <= n + 4; h++) t.set(c, a * sd, h, B.AIR);
+                t.set(c, (a + A) * sd, y, B.f("stone_brick_stairs", in));
+                for (int h = y + 1; h <= n + 4; h++) t.set(c, (a + A) * sd, h, B.AIR);
             }
         }
         // pared del fondo del hueco, desde el techo del descansillo hasta la calle
@@ -95,28 +97,28 @@ final class MetroMouth {
         // descansillo
         for (int a = back + 1; a <= 24; a++) for (int c = lo; c <= hi; c++) {
             boolean edge = a == 24 || c == lo || c == hi;
-            for (int h = land - 1; h <= land + 6; h++) if (h < n) { if (edge || h == land + 5 || h == land + 6 || h < land) mix(c, a, h, h < land ? "stone_bricks" : h >= land + 5 && !edge ? t.k.ceil() : wall()); else if (h == land) mix(c, a, h, t.k.floor()); else t.set(c, a * sd, h, B.AIR); }
+            for (int h = land - 1; h <= land + 6; h++) if (h < n) { if (edge || h == land + 5 || h == land + 6 || h < land) mix(c, a, h, h < land ? "stone_bricks" : h >= land + 5 && !edge ? t.k.ceil() : wall()); else if (h == land) mix(c, a, h, t.k.floor()); else t.set(c, (a + A) * sd, h, B.AIR); }
         }
         // tramo que llega al vestíbulo
         for (int q = 0; q < m.n2(); q++) {
             int a = back - q, y = land - q;
             for (int c = f2 - 1; c <= f2 + w2; c++) {
                 boolean side = c < f2 || c == f2 + w2;
-                if (side) { if (a >= 14) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, h == y + 2 ? t.k.rib() : wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); if (y < F + 5) set(c, a, y + 1, t.k.fence()); else mix(c, a, y + 1, wall()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
+                if (side) { if (a >= HALL) for (int h = y - 2; h <= y + 6; h++) { if (h < n) mix(c, a, h, h == y + 2 ? t.k.rib() : wall()); } else { for (int h = F + 1; h <= y; h++) set(c, a, h, t.k.rib()); if (y < F + 5) set(c, a, y + 1, t.k.fence()); else mix(c, a, y + 1, wall()); for (int h = F + 6; h <= y + 6; h++) mix(c, a, h, wall()); } continue; }
                 for (int h = y - 1; h >= Math.max(F + 1, y - 2); h--) set(c, a, h, "stone_bricks");
-                if (a < 14) for (int h = F + 1; h < y; h++) set(c, a, h, "stone_bricks");
-                t.set(c, a * sd, y, B.f("stone_brick_stairs", out));
-                for (int h = y + 1; h <= y + 4; h++) t.set(c, a * sd, h, B.AIR);
+                if (a < HALL) for (int h = F + 1; h < y; h++) set(c, a, h, "stone_bricks");
+                t.set(c, (a + A) * sd, y, B.f("stone_brick_stairs", out));
+                for (int h = y + 1; h <= y + 4; h++) t.set(c, (a + A) * sd, h, B.AIR);
                 for (int h = y + 5; h <= y + 6; h++) if (h < n && h > F + 5) mix(c, a, h, t.k.ceil()); // el techo baja con la escalera
             }
         }
         // muro entre los dos tramos, hasta el techo del descansillo
-        for (int a = 14; a <= back; a++) for (int h = land - 1; h < n; h++) if (t.empty(mid, a * sd, h) && t.get(mid, a * sd, h) != null) mix(mid, a, h, wall());
+        for (int a = HALL; a <= back; a++) for (int h = land - 1; h < n; h++) if (t.empty(mid, (a + A) * sd, h) && t.get(mid, (a + A) * sd, h) != null) mix(mid, a, h, wall());
         // luces
         boolean on = t.s.works();
         for (int c = f1 + 1; c < f1 + w; c += 3) set(c, back + 2, land + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
         set(f2 + w2 / 2, 17, land - (back - 17) + 5, on || r.chance(.12) ? t.k.lamp() : t.k.dark());
-        t.sign(f1 + w / 2, 23 * sd, land + 3, in, "", "METRO", t.s.name(), "");
+        t.sign(f1 + w / 2, (23 + A) * sd, land + 3, in, "", "METRO", t.s.name(), "");
     }
 
     /** Murete alrededor del hueco, con barandilla. */
@@ -131,7 +133,7 @@ final class MetroMouth {
 
     private void posts(String s, int y1) { for (int a : new int[]{top, (top + back + 1) / 2, back + 1}) for (int c : new int[]{f1 - 1, f1 + w}) for (int y = n + 2; y <= y1; y++) set(c, a, y, s); }
 
-    private void title(int a, int y) { t.sign(f1 + w / 2, a * sd, y, in, "", "METRO", t.s.name(), ""); if (w > 5) { t.sign(f1 + 1, a * sd, y, in, "", "Linea " + (t.m.number + 1), "", ""); t.sign(f1 + w - 2, a * sd, y, in, "", t.s.works() ? "Abierta" : "Cerrada", "", ""); } }
+    private void title(int a, int y) { t.sign(f1 + w / 2, (a + A) * sd, y, in, "", "METRO", t.s.name(), ""); if (w > 5) { t.sign(f1 + 1, (a + A) * sd, y, in, "", "Linea " + (t.m.number + 1), "", ""); t.sign(f1 + w - 2, (a + A) * sd, y, in, "", t.s.works() ? "Abierta" : "Cerrada", "", ""); } }
 
     private boolean broken() { return r.chance(t.s.works() ? .06 : .24); }
 
@@ -182,7 +184,7 @@ final class MetroMouth {
             if (c < c0 || c > c1) continue;
             int d = Math.min(c - f1 + 2, f1 + w + 1 - c), h = y + d - 1;
             boolean ridge = 2 * (c - f1 + 2) == w + 3;
-            if (h < y + 4) t.set(c, a * sd, h, ridge ? B.s(cu + "_slab") : B.f(cu + "_stairs", c - f1 + 2 < (w + 3) / 2.0 ? t.du : t.du.getOpposite()));
+            if (h < y + 4) t.set(c, (a + A) * sd, h, ridge ? B.s(cu + "_slab") : B.f(cu + "_stairs", c - f1 + 2 < (w + 3) / 2.0 ? t.du : t.du.getOpposite()));
             else set(c, a, y + 3, cu);
             if ((a == top || a == back + 1) && d > 0) for (int q = y; q < Math.min(h, y + 3); q++) set(c, a, q, q == y ? "dark_oak_planks" : "gray_stained_glass");
         }
@@ -209,8 +211,8 @@ final class MetroMouth {
         set(c, a, n + 1, "polished_deepslate");
         for (int y = n + 2; y <= n + 4; y++) set(c, a, y, "polished_deepslate_wall");
         set(c, a, n + 5, t.line + "_concrete"); set(c, a, n + 6, t.s.works() ? "sea_lantern" : "white_concrete"); set(c, a, n + 7, t.line + "_concrete");
-        t.sign(c, (a - 1) * sd, n + 6, in, "", "METRO", "", "");
-        for (int e = -1; e <= 1; e += 2) if (c + e >= c0 && c + e <= c1) t.sign(c + e, a * sd, n + 6, e > 0 ? t.du : t.du.getOpposite(), "", "METRO", "", "");
+        t.sign(c, (a - 1 + A) * sd, n + 6, in, "", "METRO", "", "");
+        for (int e = -1; e <= 1; e += 2) if (c + e >= c0 && c + e <= c1) t.sign(c + e, (a + A) * sd, n + 6, e > 0 ? t.du : t.du.getOpposite(), "", "METRO", "", "");
     }
 
     /** Lo que queda de plazoleta a cada lado de la escalera: jardineras con árbol y bancos entre ellas. */
@@ -227,7 +229,7 @@ final class MetroMouth {
             }
             if (len >= 3) for (int j = 0; j < len / 2; j++) { // hojarasca, cajas y cascotes
                 int c = r.i(g[0], g[1]), a = r.i(10, 23);
-                if (t.empty(c, a * sd, n + 1)) mix(c, a, n + 1, "cobblestone_slab*3,moss_carpet*4,brown_carpet");
+                if (t.empty(c, (a + A) * sd, n + 1)) mix(c, a, n + 1, "cobblestone_slab*3,moss_carpet*4,brown_carpet");
             }
         }
         if (back < 17) for (int c = f1; c < f1 + w - 1; c += 6) planter(c + 1, 21);
@@ -245,7 +247,7 @@ final class MetroMouth {
         for (int y = n + 2; y <= n + 5; y++) set(c, a, y, log + "_log");
         for (int y = n + 4; y <= n + 7; y++) for (int p = -2; p <= 2; p++) for (int q = -2; q <= 2; q++) {
             double d = Math.hypot(Math.hypot(p, q), (y - n - 5.3) * 1.2);
-            if (d < 2.35 && c + p >= c0 && c + p <= c1 && a + q >= 9 && a + q <= 24 && t.empty(c + p, (a + q) * sd, y) && Rand.at(m.seed() ^ y, c + p, a + q) < .88) set(c + p, a + q, y, log + "_leaves[persistent=true]");
+            if (d < 2.35 && c + p >= c0 && c + p <= c1 && a + q >= 9 && a + q <= 24 && t.empty(c + p, (a + q + A) * sd, y) && Rand.at(m.seed() ^ y, c + p, a + q) < .88) set(c + p, a + q, y, log + "_leaves[persistent=true]");
         }
     }
 }

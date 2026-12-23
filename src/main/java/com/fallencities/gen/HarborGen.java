@@ -16,7 +16,7 @@ import net.minecraft.core.Direction;
  * de v = LAND hacia atrás, la explanada a ras de g con taludes solo por el lado de tierra.
  */
 final class HarborGen {
-    private static final int LAND = 100, QUAY = 70, QU = 119, W = 220, D = 200, DEEP = 13;
+    private static final int LAND = 100, QUAY = 70, QU = 119, W = 220, D = 200, DEEP = 13, SLOPE = 32;
 
     private static void plan(Pieces q, Landmarks.Spot s) {
         Rand r = new Rand(s.seed ^ 0x9A12L);
@@ -71,7 +71,7 @@ final class HarborGen {
                 l.top[(z & 15) << 4 | x & 15] = s.g;
                 continue;
             }
-            if (v >= LAND && e <= Landmarks.APRON) {
+            if (v >= LAND && e <= SLOPE) {
                 // tierra: talud tendido; agua: escollera
                 if (t < sea - 2) { int y = (int) Math.round(s.g - e * 1.2 + Noise.n2(sd, x / 3., z / 3.) * 3 - 1); for (int k = t + 1; k <= y; k++) w.set(x, k, z, rock.at(sd, x, k, z)); }
                 else { double f = Math.max(0, e - 3), q = f * .3 + f * f * .017; int y = (int) Math.round(Math.max(s.g - q, Math.min(s.g + q, t))); MastGen.level(w, l, x, z, y, e < 3, sea); }
@@ -80,7 +80,7 @@ final class HarborGen {
             if (v >= LAND) continue;
             // dársena: honda delante del muelle y con las orillas en rampa; alrededor del recinto se va perdiendo
             double o = Math.hypot(Math.max(0, Math.max(-u, u - W + 1)), Math.max(0, -v));
-            if (o <= Landmarks.APRON) {
+            if (o <= SLOPE) {
                 int y = (int) Math.round(sea - DEEP + o * .75 + o * o * .02 + (Noise.n2(sd ^ 3, x / 7., z / 7.) - .5) * 3 + (u >= 0 && u < W ? Math.max(0, 6 - (LAND - v)) : 0));
                 if (t > y) {
                     l.clear(x, z, Math.max(sea, y + 1));

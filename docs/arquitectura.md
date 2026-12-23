@@ -165,6 +165,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `RailCross` | Paso a nivel, arco o puente donde una carretera se topa con la vía de otro mod |
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
+| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen` y `CampGen` |
+| `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
 | `Spill` | Parte de un edificio volcado que cae sobre la calle |
 | `RailGen`, `TrainGen` | Vía de superficie con su explanada, y trenes enteros o en ruinas |
 | `PropArt` | Dibuja cada `Prop` |
@@ -184,6 +186,9 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
 | `Nuclear`, `Dam`, `Pit`, `Bunker` | Centrales nucleares, represas, restos de las minas y refugios |
+| `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
+| `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
+| `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
 | `Vox` | Volumen de bloques |
@@ -343,6 +348,18 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`Quarry`:** como mucho una por pueblo. El suelo del cráter baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo.
 - **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores.
 - **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
+
+### Estructuras grandes sueltas
+
+`Landmarks` divide el mundo en celdas de `separacion` bloques, una rejilla por tipo de `Struct`. En tierra, una malla de puntos sorteados cubre la celda; una mirada rápida ordena los candidatos y los mejores se miden a fondo en los dos ejes. Cada sitio lleva hasta tres suplentes (`Spot.alt`): si una carretera pisa el primero, se prueba el siguiente. Las estructuras inferiores se apartan de todos.
+
+`LandmarkGen` deja llano el recinto a la cota `Spot.g` y suaviza el terreno alrededor hasta `Spot.apron()`, más ancho cuanto mayor es la estructura. Cada dibujo trabaja en el plano del recinto, frente al norte, y `Spot` convierte las coordenadas.
+
+- **`AirportGen`**: las cuatro celdas que tocan el origen lo tienen siempre que haya sitio; si en ninguna cabe, las del anillo siguiente.
+- **`MilitaryGen`**: seis sectores de 62 × 38 repartidos por la semilla. Uno sale bombardeado, nunca el de mando.
+- **`OilRigGen`**: las patas, los pilotes y el pozo bajan hasta el fondo real de cada columna.
+
+`Finish.settle` borra lo que solo se toca en diagonal. Las vigas inclinadas y las escaleras de estas piezas se dibujan unidas por las caras.
 
 ## Terreno
 

@@ -53,6 +53,8 @@ final class Lines extends SavedData {
 
     /** Chunks por trabajar; los que tienen vía ajena; casillas que ya dieron tren. */
     private final LongOpenHashSet todo = new LongOpenHashSet(), rails = new LongOpenHashSet(), used = new LongOpenHashSet();
+    /** Chunks con un tren abandonado sobre la propia línea: los que circulan se dan la vuelta antes. */
+    private final LongOpenHashSet shut = new LongOpenHashSet();
     private final Map<UUID, LineTrains.Run> runs = new LinkedHashMap<>();
     /** Un tramo recto por casilla, desde donde buscar sitio al tren. */
     private final Map<Long, BlockPos> anchors = new HashMap<>();
@@ -66,6 +68,8 @@ final class Lines extends SavedData {
     /** Peor tick de los arreglos, en nanosegundos, y lo que se ha hecho, para las pruebas. */
     static long worst;
     static final List<String> LOG = new ArrayList<>();
+    /** Con qué frecuencia un chunk con vía recta deja un tren abandonado sobre ella. */
+    static double stray = .03;
 
     private static Lines get(ServerLevel l) { return l.getDataStorage().computeIfAbsent(new Factory<>(Lines::new, (t, p) -> new Lines(t), DataFixTypes.LEVEL), "fallencities_lines"); }
 
@@ -75,6 +79,7 @@ final class Lines extends SavedData {
         for (long k : t.getLongArray("todo")) todo.add(k);
         for (long k : t.getLongArray("rails")) rails.add(k);
         for (long k : t.getLongArray("used")) used.add(k);
+        for (long k : t.getLongArray("shut")) shut.add(k);
         CompoundTag r = t.getCompound("runs"), a = t.getCompound("anchors");
         for (String k : r.getAllKeys()) runs.put(UUID.fromString(k), new LineTrains.Run(r.getInt(k)));
         for (String k : a.getAllKeys()) anchors.put(Long.parseLong(k), BlockPos.of(a.getLong(k)));
@@ -84,12 +89,16 @@ final class Lines extends SavedData {
         t.putLongArray("todo", todo.toLongArray());
         t.putLongArray("rails", rails.toLongArray());
         t.putLongArray("used", used.toLongArray());
+        t.putLongArray("shut", shut.toLongArray());
         CompoundTag r = new CompoundTag(), a = new CompoundTag();
         runs.forEach((k, v) -> r.putInt(k.toString(), v.dir));
         anchors.forEach((k, v) -> a.putLong(k.toString(), v.asLong()));
         t.put("runs", r); t.put("anchors", a);
         return t;
     }
+
+    /** ¿Pueden pasar por aquí los trenes que circulan? */
+    private boolean open(double x, double z) { long k = ChunkPos.asLong((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4); return rails.contains(k) && !shut.contains(k); }
 
     /** Los trenes también pueden pasar por aquí: lo usa el enlace con la estación de la ciudad. */
     static void allow(ServerLevel l, Iterable<ChunkPos> chunks) { Lines d = get(l); for (ChunkPos p : chunks) d.rails.add(p.toLong()); d.setDirty(); }
@@ -116,7 +125,7 @@ final class Lines extends SavedData {
         WorldPlan plan = WorldPlan.of(l);
         if (plan == null) return;
         Lines d = get(l);
-        LineTrains.drive(d.runs, tick, (x, z) -> d.rails.contains(ChunkPos.asLong((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4)));
+        LineTrains.drive(d.runs, tick, d::open);
         long t0 = System.nanoTime();
         try { d.work(l, plan); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] fallo junto a una vía ajena", x); }
         worst = Math.max(worst, System.nanoTime() - t0);
@@ -159,7 +168,7 @@ final class Lines extends SavedData {
             Cols cols = plan.cols(p.x, p.z);
             int m = RailCross.any(cols) ? RailCross.run(l, c, plan, cols, near) : 0;
             if (m > 0 && LOG.size() < 200) LOG.add("cruce " + p.getMiddleBlockX() + " " + near.get(0)[1] + " " + p.getMiddleBlockZ() + " (" + m + ")");
-            if (rails.contains(k)) siding(l, plan, c, near);
+            if (rails.contains(k) && !stranded(l, plan, c, near)) siding(l, plan, c, near);
             break; // uno por tick
         }
     }
@@ -197,7 +206,41 @@ final class Lines extends SavedData {
         setDirty();
     }
 
-    /** De vez en cuando, un tren abandonado en una vía muerta paralela, del lado llano. Nunca sobre la línea. */
+    /** Alguna vez, un tren abandonado sobre la propia línea, donde es recta, llana y está despejada. Lejos de otros, de estaciones y de nuestras ciudades. */
+    private boolean stranded(ServerLevel l, WorldPlan plan, LevelChunk c, List<int[]> near) {
+        int cx = c.getPos().x, cz = c.getPos().z;
+        long seed = Rand.hash(plan.seed ^ 0x51D3, cx, cz);
+        Rand r = new Rand(seed);
+        if (!FCConfig.TRAINS.get() || r.d() >= stray * FCConfig.CONVOY_CHANCE.get()) return false;
+        int[] mid = near.stream().filter(o -> o[3] != 0 && o[0] >> 4 == cx && o[2] >> 4 == cz).findFirst().orElse(null);
+        if (mid == null) return false;
+        boolean ax = mid[3] == 1;
+        List<Models.Part> parts = Models.train(r, r.i(20, 72), false);
+        if (parts.isEmpty()) return false;
+        int len = Models.length(parts), y = mid[1], a = ((ax ? cx : cz) << 4) + 8 - len / 2, v = ax ? mid[2] : mid[0];
+        var on = new java.util.HashSet<Integer>();
+        for (int[] o : near) if (o[1] == y && o[3] == mid[3] && (ax ? o[2] : o[0]) == v) on.add(ax ? o[0] : o[2]);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int u = a - 2; u <= a + len + 1; u++) {
+            if (!on.contains(u)) return false; // curva, cuesta o cruce
+            for (int q = -2; q <= 2; q++) for (int h = 1; h <= 5; h++) {
+                BlockState s = l.getBlockState(p.set(ax ? u : v + q, y + h, ax ? v + q : u));
+                if (!s.isAir() && !(s.canBeReplaced() && s.getFluidState().isEmpty())) return false;
+            }
+        }
+        for (int i = -24; i <= 24; i++) for (int j = -24; j <= 24; j++) if (shut.contains(ChunkPos.asLong(cx + i, cz + j))) return false;
+        for (int i = -WIDE; i <= WIDE; i++) for (int j = -WIDE; j <= WIDE; j++) for (var e : l.getChunk(cx + i, cz + j).getBlockEntities().values()) if (e instanceof com.simibubi.create.content.trains.station.StationBlockEntity) return false;
+        int x = ax ? a : v, z = ax ? v : a;
+        if (yard != null || LineTrains.anyNear(new net.minecraft.world.phys.Vec3(x, y, z), 260) || !Convoy.apart(plan, x, z)) return false;
+        for (int i = -WIDE; i <= WIDE; i++) for (int j = -WIDE; j <= WIDE; j++) com.fallencities.gen.RailGen.stranded(l, l.getChunk(cx + i, cz + j), parts, ax, x, y, z, seed);
+        for (int u = a - 4; u <= a + len + 4; u++) shut.add(ChunkPos.asLong((ax ? u : v) >> 4, (ax ? v : u) >> 4));
+        anchors.values().removeIf(o -> !open(o.getX(), o.getZ()));
+        setDirty();
+        if (LOG.size() < 200) LOG.add("varado " + (ax ? a + len / 2 : v) + " " + y + " " + (ax ? v : a + len / 2) + " x=" + ax + " " + parts.size());
+        return true;
+    }
+
+    /** De vez en cuando, un tren abandonado en una vía muerta paralela, del lado llano. */
     private void siding(ServerLevel l, WorldPlan plan, LevelChunk c, List<int[]> near) {
         int cx = c.getPos().x, cz = c.getPos().z;
         long seed = Rand.hash(plan.seed ^ 0x51D1, cx, cz);
@@ -266,7 +309,7 @@ final class Lines extends SavedData {
             BlockState s = l.getBlockState(at);
             if (!s.hasProperty(TrackBlock.SHAPE)) { anchors.remove(cell); return; }
             TrackGraph[] g = new TrackGraph[1];
-            var head = LineTrains.place(l, at, s.getValue(TrackBlock.SHAPE) == TrackShape.XO ? Direction.EAST : Direction.SOUTH, last.at() + last.car().len(), p.position(), (x, z) -> rails.contains(ChunkPos.asLong((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4)), g);
+            var head = LineTrains.place(l, at, s.getValue(TrackBlock.SHAPE) == TrackShape.XO ? Direction.EAST : Direction.SOUTH, last.at() + last.car().len(), p.position(), this::open, g);
             if (head == null) return;
             yard = new LineTrains.Yard(parts, new BlockPos(p.blockPosition().getX(), l.getMaxBuildHeight() - 14, p.blockPosition().getZ()), g[0], head);
             yardCell = cell;
