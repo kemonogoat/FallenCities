@@ -207,8 +207,33 @@ public final class Road {
         }
         h2 = Levels.follow(y);
         breakBridges();
-        // tramos muy cortos de puente o túnel se funden con el vecino
-        for (int i = 0; i < n; ) { int j = i; while (j < n && mode[j] == mode[i]) j++; if (j - i < 9 && i > 0 && mode[i] != City.ROAD) for (int k = i; k < j; k++) mode[k] = mode[i - 1]; i = j; }
+        // un claro corto entre dos túneles sigue cubierto; un túnel corto se abre en trinchera o, si el monte es alto, se alarga
+        runs((i, j) -> { if (mode[i] == City.ROAD && j - i < 14 && i > 0 && j < n && mode[i - 1] == City.TUNNEL && mode[j] == City.TUNNEL) Arrays.fill(mode, i, j, City.TUNNEL); });
+        runs((i, j) -> {
+            if (mode[i] != City.TUNNEL || j - i >= SHORT) return;
+            double top = 0;
+            for (int k = i; k < j; k++) top = Math.max(top, raw[k] - y[k]);
+            if (top <= 15) { Arrays.fill(mode, i, j, City.ROAD); return; }
+            int a0 = Math.max(TAPER, (i + j - SHORT) / 2), a1 = Math.min(n - TAPER, a0 + SHORT);
+            for (int k = a0; k < a1; k++) if (mode[k] == City.ROAD) mode[k] = City.TUNNEL;
+        });
+        // tramos muy cortos de puente se funden con el vecino
+        runs((i, j) -> { if (j - i < 9 && i > 0 && mode[i] != City.ROAD) Arrays.fill(mode, i, j, mode[i - 1]); });
+        for (int i = 0; i < n; i++) if (mode[i] == City.TUNNEL && quality[i] > 1) quality[i] = 1;
+    }
+
+    /** Largo mínimo de un túnel. */
+    private static final int SHORT = 26;
+
+    /** Recorre los tramos seguidos del mismo tipo: [i, j). */
+    private void runs(java.util.function.BiConsumer<Integer, Integer> f) {
+        for (int i = 0; i < n; ) { int j = i; while (j < n && mode[j] == mode[i]) j++; f.accept(i, j); i = j; }
+    }
+
+    /** Bloques desde el punto i hasta la boca de túnel más cercana, 0 en la propia boca; m si está a m o más. */
+    public int mouth(int i, int m) {
+        for (int k = 0; k < m; k++) if (i - k - 1 < 0 || i + k + 1 >= n || mode[i - k - 1] != City.TUNNEL || mode[i + k + 1] != City.TUNNEL) return k;
+        return m;
     }
 
     /** Los puentes larguísimos sobre el mar están rotos en el centro: solo quedan pilares. */

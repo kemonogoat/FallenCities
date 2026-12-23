@@ -122,9 +122,9 @@ public final class CityGen {
             boolean on = q != Cols.NONE && q != Cols.BRIDGE && q != Cols.TUNNEL && q != Cols.TRESTLE;
             dist[k] = on ? 0 : 999; src[k] = c.h2[k] >> 1;
             no[k] = 999; lt[k] = -999;
-            if (q == Cols.TUNNEL) { // la ladera arropa la boca, sin caja de tierra al aire; nunca por encima del monte que ya hay
+            if (q == Cols.TUNNEL) { // la ladera arropa la boca, sin caja de piedra al aire; solo un poco por encima del monte que ya hay
                 int X = c.x0 + k % N, Z = c.z0 + k / N;
-                lt[k] = (float) Math.min(c.h2[k] / 2 + 8, plan.t.at(X, Z) + (city == null ? 0 : city.shift(X, Z)));
+                lt[k] = (float) Math.min(c.h2[k] / 2 + 8, 5 + plan.t.at(X, Z) + (city == null ? 0 : city.shift(X, Z)));
             }
         }
         for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
@@ -402,34 +402,37 @@ public final class CityGen {
     /** Sin bloques con gravedad: debajo no hay nada. */
     private BlockState solidMix(int x, int y, int z) { return B.mix("gray_concrete*7,cyan_terracotta*2,cobbled_deepslate*2,tuff").at(seed, x, y, z); }
 
+    private static final String LINING = "stone_bricks*5,cracked_stone_bricks*2,mossy_stone_bricks,andesite*2";
+
+    /** Una columna de túnel. La caja (suelo, paredes y dos bloques de techo) sale entera del plano de la calle y no del monte: por eso no se corta donde la ladera baja. */
     private void tunnel(int x, int z, int y, boolean half, int off, int hw, int aux, int along, double wear, double fine) {
-        int o = Math.abs(off), t = top[(z - z0) * 16 + x - x0], u = c.ref[i(x, z)] instanceof Road ? along : along >> 1, H = 7;
-        boolean road = c.ref[i(x, z)] instanceof Road, covered = t >= y + H + 2;
-        if (!covered && road && t >= y + 3) { // el monte baja un poco: el techo sigue, sin agujeros
-            for (int k = Math.max(y + H + 1, t + 1); k <= y + H + 1; k++) w.set(x, k, z, soil(w.get(x, t, z)));
-            covered = true;
-        }
-        if (!covered) { level(x, z, y); }
-        BlockState wall = B.mix("stone_bricks*5,cracked_stone_bricks*2,mossy_stone_bricks,andesite*2").at(seed, x, y + 3, z);
-        if (o == hw) {
-            if (covered) for (int k = y; k <= y + H; k++) w.set(x, k, z, B.mix("stone_bricks*5,cracked_stone_bricks*2,mossy_stone_bricks,andesite*2").at(seed, x, k, z));
-            else { for (int k = y; k <= Math.max(y + 1, Math.min(t, y + H)); k++) w.set(x, k, z, wall); }
-            return;
-        }
-        if (covered) { // portada: el corte sobre la boca es de piedra, no de tierra
-            boolean face = false;
-            for (int d = 0; d < 4; d++) { byte n = c.kind[i(x + (d == 0 ? 1 : d == 1 ? -1 : 0), z + (d == 2 ? 1 : d == 3 ? -1 : 0))]; face |= n == Cols.ROAD || n == Cols.LANE || n == Cols.MEDIAN || n == Cols.WALK || n == Cols.BRIDGE; }
-            if (face) for (int k = y + H + 1, z1 = Math.max(t, y + H + 1); k <= z1; k++) w.set(x, k, z, B.mix("stone_bricks*5,cracked_stone_bricks*2,mossy_stone_bricks*2").at(seed, x, k, z));
-        }
+        final int H = 7;
+        int o = Math.abs(off), t = top[(z - z0) * 16 + x - x0];
+        Road r = c.ref[i(x, z)] instanceof Road q ? q : null;
+        int u = r != null ? along : along >> 1, deep = r != null ? r.mouth(along, 8) : 8;
+        boolean face = deep < 2;
+        if (r == null) for (int d = 0; d < 4; d++) { byte n = c.kind[i(x + (d == 0 ? 1 : d == 1 ? -1 : 0), z + (d == 2 ? 1 : d == 3 ? -1 : 0))]; face |= n == Cols.ROAD || n == Cols.LANE || n == Cols.MEDIAN || n == Cols.WALK || n == Cols.BRIDGE; }
+        B.Mix lining = B.mix(LINING);
+        int roof = y + H + 1;
+        if (face) { // portada: un muro recto de lado a lado, con un bloque de pretil sobre la tierra
+            roof = (r != null ? r.h2[along] >> 1 : y) + H + 3;
+            clear(x, z, roof + 1, t);
+        } else if (t <= roof) w.set(x, roof + 1, z, soil(w.get(x, t, z))); // donde el monte no llega, tierra sobre la bóveda
+        boolean wall = o >= hw;
+        for (int k = t + 1; k < y; k++) w.set(x, k, z, "stone"); // si la ladera cae por un lado, la caja se apoya en ella
+        for (int k = wall ? y : y + H; k <= roof; k++) w.set(x, k, z, lining.at(seed, x, k, z));
+        if (wall) return;
         w.set(x, y - 1, z, "stone");
         w.set(x, y, z, line(x, z, aux, o) && u % 8 < 4 ? B.s("yellow_terracotta") : solidMix(x, y, z));
-        for (int k = y + 1; k < y + H - (o == hw - 1 ? 1 : 0); k++) w.set(x, k, z, B.AIR);
+        boolean edge = o == hw - 1; // esquina de la bóveda
+        for (int k = y + 1; k < y + H; k++) w.set(x, k, z, edge && k == y + H - 1 ? lining.at(seed, x, k, z) : B.AIR);
         if (half) w.set(x, y + 1, z, "cobbled_deepslate_slab");
-        if (covered) {
-            for (int k = y + H - (o == hw - 1 ? 1 : 0); k <= y + H; k++) w.set(x, k, z, B.mix("stone_bricks*5,cracked_stone_bricks*2,mossy_stone_bricks,andesite*2").at(seed, x, k, z));
-            if (o == 2 && u % 12 == 0) w.set(x, y + H - 1, z, fine < .3 ? "lantern[hanging=true]" : "redstone_lamp");
-            // derrumbe parcial
-            if (Noise.n2(seed ^ 0x7E, x / 6.0, z / 6.0) > .84) { int q = 1 + (int) ((Noise.n2(seed ^ 0x7E, x / 6.0, z / 6.0) - .84) * 20 + fine * .8); for (int k = 1; k <= q; k++) w.set(x, y + k, z, fine < .5 ? "cobblestone" : "gravel"); }
+        if (o == 2 && u % 12 == 0 && !face) w.set(x, y + H - 1, z, fine < .3 ? "lantern[hanging=true]" : "redstone_lamp");
+        // derrumbe parcial contra una de las paredes: el otro lado queda siempre libre, y las bocas también
+        double heap = Noise.n2(seed ^ 0x7E, x / 6.0, z / 6.0);
+        if (heap > .84 && deep == 8 && off * (Rand.at(seed ^ 0x7F, u / 48, 0) < .5 ? -1 : 1) > 1) {
+            int q = 1 + (int) ((heap - .84) * 20 * o / hw + fine * .8);
+            for (int k = 1; k <= q; k++) w.set(x, y + k, z, fine < .5 ? "cobblestone" : "gravel");
         }
     }
 

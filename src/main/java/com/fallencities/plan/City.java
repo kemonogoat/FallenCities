@@ -1118,6 +1118,7 @@ public final class City {
     /** Una avenida solo va en túnel donde de verdad tiene un monte encima; el resto es calle normal con taludes. */
     private boolean deep(boolean vert, int i, int j, int u, int edge, int h2) {
         if (edge < 13) return false;
+        u = Math.floorDiv(u, 24) * 24 + 12; // por trozos: la boca corta la avenida de lado a lado y no hay techos de dos bloques
         for (int q = -12; q <= 12; q += 12) { int x = vert ? mx(i) + q : u, z = vert ? u : mz(j) + q; if (t.at(x, z) + shift(x, z) < h2 / 2.0 + 11) return false; }
         return true;
     }

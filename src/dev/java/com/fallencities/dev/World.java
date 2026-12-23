@@ -158,6 +158,7 @@ final class World {
             }
             case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
             case "olvida" -> C.clear();
+            case "tuneles" -> Tunel.run(l, p, city, a); // tuneles [n] [salida k] : túneles de carretera que no siguen bien su camino, y vistas de uno
             case "columnas" -> { // columnas [n] : tiempo de procesador de consultar el plano de n x n chunks del centro, ya planeado todo
                 int n = a.length > 1 ? Integer.parseInt(a[1]) : 24, cx = city.cx >> 4, cz = city.cz >> 4;
                 var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
