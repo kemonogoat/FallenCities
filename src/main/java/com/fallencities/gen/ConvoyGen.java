@@ -7,6 +7,9 @@ import com.fallencities.build.Vox;
 import com.fallencities.plan.Convoy;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Tren abandonado en el campo: plataforma con taludes, vía medio perdida, vagones oxidados y la maleza que se los come. */
@@ -89,7 +92,7 @@ final class ConvoyGen {
     private static void roof(W w, Vox v, int x0, int y0, int z0, int x, int z, long seed) {
         int y = v.sy - 1;
         while (y > 0 && v.empty(x - x0, y, z - z0)) y--;
-        if (y < 2 || !w.get(x, y0 + y + 1, z).isAir() || w.get(x, y0 + y, z).isAir()) return;
+        if (y < 2 || !w.get(x, y0 + y + 1, z).isAir() || !w.get(x, y0 + y, z).isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP)) return; // sobre paneles finos flotaría
         double n = Noise.fbm(seed ^ 5, x * .23, z * .23), k = Rand.at(seed ^ 6, x, z), green = FCConfig.GREEN.get();
         if (n > .66 / Math.max(.2, green) && k < .8) w.set(x, y0 + y + 1, z, "moss_block");
         else if (n * green > .42 && k < .6) w.set(x, y0 + y + 1, z, "moss_carpet");

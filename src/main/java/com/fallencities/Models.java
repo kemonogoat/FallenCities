@@ -491,6 +491,9 @@ public final class Models {
         return id.endsWith("seat") || id.contains("chair");
     }
 
+    /** ¿Cabe ahí la cabeza de quien se sienta debajo? Un panel fino pegado a la pared o al techo no molesta. */
+    public static boolean head(BlockState s) { return s == null || s.isAir() || BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().matches(".*(board|panel)"); }
+
     /** Mandos en una punta que no los trae: en el primer hueco junto al pasillo, mirando hacia dentro y con un asiento detrás. */
     private static void cab(Vox v, int end, int d, int low) {
         Direction f = d > 0 ? Direction.EAST : Direction.WEST;
@@ -502,7 +505,7 @@ public final class Models {
         for (int k = 1; k < 6; k++) for (int s = -1; s <= 1; s += 2) {
             int x = end + d * k, z = mid + s * d;
             BlockState under = v.get(x, low, z), up = v.get(x + d, y + 1, z);
-            if (under == null || under.isAir() || !seat(v.get(x, y, z)) || !seat(v.get(x + d, y, z)) || up != null && !up.isAir()) continue;
+            if (under == null || under.isAir() || !seat(v.get(x, y, z)) || !seat(v.get(x + d, y, z)) || !head(up)) continue;
             v.set(x, y, z, com.simibubi.create.AllBlocks.TRAIN_CONTROLS.getDefaultState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, f));
             v.set(x + d, y, z, "create:gray_seat");
             return;
