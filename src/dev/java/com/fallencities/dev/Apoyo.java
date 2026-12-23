@@ -29,7 +29,7 @@ final class Apoyo {
     /** Altura del suelo planeado por columna y tipo de columna. */
     private final int[] base;
     private final byte[] kind;
-    private final Map<String, Integer> slab = new TreeMap<>(), air = new TreeMap<>(), join = new TreeMap<>(), step = new TreeMap<>(), lots = new TreeMap<>();
+    private final Map<String, Integer> slab = new TreeMap<>(), air = new TreeMap<>(), join = new TreeMap<>(), step = new TreeMap<>(), lots = new TreeMap<>(), own = new TreeMap<>(), plant = new TreeMap<>();
     private final Map<String, List<String>> where = new TreeMap<>();
     private final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 
@@ -83,6 +83,14 @@ final class Apoyo {
         if (q.size() < 400) q.add(k + "@" + x + "," + y + "," + z);
     }
 
+    /** En las parcelas se separan los solares y patios de los edificios propios y de los de paquetes locales. */
+    private void lot(String tag, int x, int y, int z, BlockState s) {
+        plan2(x, z);
+        String t = last.ref[last.i(x, z)] instanceof com.fallencities.plan.Lot o ? o.type.startsWith("pack:") ? "paquete" : o.type : "patio";
+        lots.merge(tag, 1, Integer::sum);
+        if (!t.equals("paquete")) add(own, tag + " parcela", t + ":" + name(s), x, y, z); else lots.merge(tag + " de paquete", 1, Integer::sum);
+    }
+
     private static final String[] KIND = {"campo", "calzada", "acera", "parcela", "verde", "puente", "tunel", "carretera", "mediana", "plaza"};
 
     /** Bloques sobre una losa baja y uniones de muros y rejas. */
@@ -94,8 +102,9 @@ final class Apoyo {
                 BlockState q = Block.updateFromNeighbourShapes(s, l, new BlockPos(x, y, z));
                 if (q != s && street(kind[o])) add(join, "uniones", KIND[kind[o]] + ":" + name(s), x, y, z);
             }
+            if (s.getBlock() instanceof BushBlock && !s.canSurvive(l, new BlockPos(x, y, z))) { if (street(kind[o])) add(plant, "sin tierra", KIND[kind[o]] + ":" + name(s), x, y, z); else lot("sin tierra", x, y, z, s); }
             if (!low(at(x, y - 1, z)) || hangs(s)) continue;
-            if (street(kind[o])) add(slab, "losa", KIND[kind[o]] + ":" + name(s), x, y, z); else lots.merge("losa", 1, Integer::sum);
+            if (street(kind[o])) add(slab, "losa", KIND[kind[o]] + ":" + name(s), x, y, z); else lot("losa", x, y, z, s);
         }
     }
 
@@ -122,7 +131,7 @@ final class Apoyo {
         }
     }
 
-    private Cols last;
+    private Cols last; // columnas del último chunk mirado
     private long lastKey = Long.MIN_VALUE;
 
     private int plan2(int x, int z) {
@@ -175,8 +184,30 @@ final class Apoyo {
         }
         for (int i = 0; i < n; i++) if (g[i] != null && !ok.get(i)) {
             int o = i / H, x = x0 + o % w, z = z0 + o / w, y = base[o] + LOW + i % H;
-            if (street(kind[o])) add(air, "aire", KIND[kind[o]] + ":" + name(g[i]), x, y, z); else lots.merge("aire", 1, Integer::sum);
+            if (street(kind[o])) add(air, "aire", KIND[kind[o]] + ":" + name(g[i]), x, y, z); else lot("aire", x, y, z, g[i]);
         }
+    }
+
+    /** Relieve del campo a menos de 16 bloques de lo construido: pares de columnas vecinas, y cuántos con escalón de 1, de 2 o más. */
+    private String slopes() {
+        int[] far = new int[w * d], h = new int[w * d];
+        Arrays.fill(far, 99);
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        for (int o = 0; o < far.length; o++) if (kind[o] != 0) { far[o] = 0; q.add(o); }
+        while (!q.isEmpty()) { int o = q.poll(); if (far[o] >= 16) continue; for (int k = 0; k < 4; k++) { int x = o % w + (k == 0 ? 1 : k == 1 ? -1 : 0), z = o / w + (k == 2 ? 1 : k == 3 ? -1 : 0); if (x >= 0 && z >= 0 && x < w && z < d && far[z * w + x] == 99) { far[z * w + x] = far[o] + 1; q.add(z * w + x); } } }
+        for (int o = 0; o < far.length; o++) {
+            h[o] = Integer.MIN_VALUE;
+            if (kind[o] != 0 || far[o] > 16) continue;
+            int x = x0 + o % w, z = z0 + o / w, y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+            for (int n = 0; n < 60; n++, y--) { BlockState s = at(x, y, z); if (!s.getFluidState().isEmpty()) break; if (s.blocksMotion() && !s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES)) { h[o] = y; break; } }
+        }
+        int all = 0, one = 0, big = 0;
+        for (int o = 0; o < far.length; o++) for (int k = 0; k < 2; k++) {
+            int r = k == 0 ? o + 1 : o + w;
+            if (r >= far.length || k == 0 && r % w == 0 || h[o] == Integer.MIN_VALUE || h[r] == Integer.MIN_VALUE) continue;
+            int e = Math.abs(h[o] - h[r]); all++; if (e == 1) one++; if (e > 1) big++;
+        }
+        return all == 0 ? "sin campo" : String.format("%d pares, escalón de 1: %.1f %%, de 2 o más: %.2f %%", all, one * 100.0 / all, big * 100.0 / all);
     }
 
     private static int sum(Map<String, Integer> n) { return n.values().stream().mapToInt(i -> i).sum(); }
@@ -184,8 +215,8 @@ final class Apoyo {
     private void report(boolean detail) {
         int st = 0, lt = 0;
         for (byte k : kind) if (street(k)) st++; else if (k != 0) lt++;
-        System.out.println("DEV apoyo: " + st + " columnas de calle | sobre losa " + sum(slab) + ", en el aire " + sum(air) + ", mal unidos " + sum(join) + ", escalones " + sum(step) + " | en " + lt + " de parcela " + lots);
-        System.out.println("DEV   losa " + slab + "\nDEV   aire " + air + "\nDEV   uniones " + join + "\nDEV   escalones " + step);
+        System.out.println("DEV apoyo: " + st + " columnas de calle | sobre losa " + sum(slab) + ", en el aire " + sum(air) + ", plantas sin tierra " + sum(plant) + ", mal unidos " + sum(join) + ", escalones " + sum(step) + " | en " + lt + " de parcela " + lots + " | terreno " + slopes());
+        System.out.println("DEV   losa " + slab + "\nDEV   aire " + air + "\nDEV   plantas " + plant + "\nDEV   uniones " + join + "\nDEV   escalones " + step + "\nDEV   parcelas propias " + own);
         if (detail) where.forEach((k, v) -> { Collections.shuffle(v, new Random(1)); System.out.println("DEV   donde " + k + " " + v.subList(0, Math.min(14, v.size()))); });
     }
 }

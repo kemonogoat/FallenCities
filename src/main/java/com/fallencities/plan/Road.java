@@ -30,14 +30,20 @@ public final class Road {
     public PowerLine power;
     private final Map<Long, int[]> bucket = new HashMap<>();
 
-    private Road(long s) { seed = s; }
+    /** Tramo de salida: recto, y con el ancho de la avenida estrechándose hasta el de la carretera. */
+    private static final int LEAD = 28, TAPER = 18;
+    /** Ciudad y cruce de cada extremo. cb es null si la calle acaba en un sitio suelto. */
+    private final City ca, cb;
+    private final int[] ga, gb;
+
+    private Road(long s, City a, City b, int[] ga, int[] gb) { seed = s; ca = a; cb = b; this.ga = ga; this.gb = gb; }
 
     static Road build(WorldPlan w, City a, City b, long seed, int dir) {
         // cada dirección tiene su puerta: dos carreteras nunca salen por la misma avenida
         int[] ga = a.gates().get(dir == 0 ? 1 : 3), gb = b.gates().get(dir == 0 ? 0 : 2);
         List<double[]> p = route(w.t, a, b, ga, gb);
         if (p == null) return null;
-        Road r = new Road(seed);
+        Road r = new Road(seed, a, b, ga, gb);
         r.spline(p);
         r.profile(w.t, a, b, ga[2], gb[2]);
         r.dress(w, a, b);
@@ -48,7 +54,7 @@ public final class Road {
 
     /** Calle corta de la ciudad a un sitio pegado a ella. from y to como en City.gates(): el sentido apunta hacia el otro extremo. */
     static Road spur(Terrain t, City a, int[] from, int[] to, long seed) {
-        Road r = new Road(seed);
+        Road r = new Road(seed, a, null, from, to);
         double k = Math.min(20, Math.hypot(from[0] - to[0], from[1] - to[1]) / 3);
         r.spline(List.of(new double[]{from[0], from[1]}, new double[]{from[0] + from[3] * k, from[1] + from[4] * k}, new double[]{to[0] + to[3] * k, to[1] + to[4] * k}, new double[]{to[0], to[1]}));
         r.profile(t, a, null, from[2], to[2]);
@@ -57,7 +63,7 @@ public final class Road {
     }
 
     private static List<double[]> route(Terrain t, City a, City b, int[] ga, int[] gb) {
-        int sx = Math.round((ga[0] + ga[3] * 40) / (float) G), sz = Math.round((ga[1] + ga[4] * 40) / (float) G), ex = Math.round((gb[0] + gb[3] * 40) / (float) G), ez = Math.round((gb[1] + gb[4] * 40) / (float) G);
+        int sx = Math.round((ga[0] + ga[3] * 72) / (float) G), sz = Math.round((ga[1] + ga[4] * 72) / (float) G), ex = Math.round((gb[0] + gb[3] * 72) / (float) G), ez = Math.round((gb[1] + gb[4] * 72) / (float) G);
         int m = MARGIN / G - 1, x0 = Math.min(sx, ex) - m, z0 = Math.min(sz, ez) - m, w = Math.max(sx, ex) + m - x0 + 1, h = Math.max(sz, ez) + m - z0 + 1;
         double[] cost = new double[w * h];
         int[] from = new int[w * h];
@@ -87,10 +93,10 @@ public final class Road {
         if (cost[e] > 1e17) return null;
         List<double[]> p = new ArrayList<>();
         p.add(new double[]{gb[0], gb[1]});
-        p.add(new double[]{gb[0] + gb[3] * 18, gb[1] + gb[4] * 18});
+        for (int k = 1; k <= 2; k++) p.add(new double[]{gb[0] + gb[3] * LEAD * k, gb[1] + gb[4] * LEAD * k});
         int c = 0;
         for (int i = e; i >= 0; i = from[i], c++) if (c % 2 == 0 && i != s && i != e) p.add(new double[]{(i % w + x0) * G + jit(i, 1), (i / w + z0) * G + jit(i, 2)});
-        p.add(new double[]{ga[0] + ga[3] * 18, ga[1] + ga[4] * 18});
+        for (int k = 2; k >= 1; k--) p.add(new double[]{ga[0] + ga[3] * LEAD * k, ga[1] + ga[4] * LEAD * k});
         p.add(new double[]{ga[0], ga[1]});
         java.util.Collections.reverse(p);
         return p;
@@ -114,7 +120,13 @@ public final class Road {
         }
         out.add(p.get(p.size() - 1));
         double[][] q = out.toArray(new double[0][]);
-        for (int k = 0; k < 3; k++) q = ease(q, 30);
+        // los primeros bloques de cada extremo no se tocan: la carretera sale recta y centrada con la avenida
+        int from = 0, to = q.length - 1;
+        while (from < to && Math.hypot(q[from][0] - q[0][0], q[from][1] - q[0][1]) < LEAD) from++;
+        while (to > from && Math.hypot(q[to][0] - q[q.length - 1][0], q[to][1] - q[q.length - 1][1]) < LEAD) to--;
+        double[][] mid = Arrays.copyOfRange(q, from, to + 1);
+        for (int k = 0; k < 3; k++) mid = ease(mid, 30);
+        System.arraycopy(mid, 0, q, from, mid.length);
         // remuestreo por longitud: pasos de un bloque justo, para que el ancho y las cuestas no varíen
         double[] len = new double[q.length];
         for (int i = 1; i < q.length; i++) len[i] = len[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
@@ -163,10 +175,11 @@ public final class Road {
             double ea = Math.max(0, i - 4) * e, eb = Math.max(0, n - 12 - i) * e; // llano junto a cada ciudad
             v = y[i] = Math.max(Math.max(ya - ea, yb - eb), Math.min(Math.min(ya + ea, yb + eb), v));
             mode[i] = v - raw[i] > 5 || raw[i] < t.sea - 1 ? City.BRIDGE : raw[i] - v > 9 ? City.TUNNEL : City.ROAD;
+            if (Math.min(i, n - 1 - i) < TAPER) mode[i] = City.ROAD;
             // cuanto más lejos de las ciudades, peor
             double far = Math.min(1, Math.min(i, n - 1 - i) / 260.0), q = Noise.fbm(seed, i / 95.0, 3.5) + far * .22 - .1 - .3 * Math.max(0, 1 - Math.min(i, n - 1 - i) / 110.0);
             quality[i] = (byte) (q < .42 ? 0 : q < .58 ? 1 : q < .66 ? 2 : q < .82 ? 3 : 4);
-            if (mode[i] != City.ROAD && quality[i] > 1) quality[i] = 1;
+            if ((mode[i] != City.ROAD || Math.min(i, n - 1 - i) < TAPER) && quality[i] > 1) quality[i] = 1;
         }
         h2 = Levels.follow(y);
         breakBridges();
@@ -289,25 +302,39 @@ public final class Road {
         Arrays.fill(best, 1e9);
         for (int s : b) for (int i = s; i < Math.min(n, s + 4); i++) {
             int px = Math.round(x[i]), pz = Math.round(z[i]);
-            if (px < c.x0 - 7 || pz < c.z0 - 7 || px > c.x0 + Cols.N + 6 || pz > c.z0 + Cols.N + 6) continue;
+            int end = Math.min(i, n - 1 - i), rad = end < TAPER ? 11 : 7;
+            if (px < c.x0 - rad || pz < c.z0 - rad || px >= c.x0 + Cols.N + rad || pz >= c.z0 + Cols.N + rad) continue;
+            // calzada de 9 y arcén de 1 a cada lado; al salir de la ciudad, la calzada y las aceras de la avenida menguan poco a poco
+            double wide = end < 5 ? 8.49 : end < 10 ? 7.49 : end < 14 ? 6.49 : HALF, lane = end < 8 ? 5.5 : 4.5;
             int i0 = Math.max(0, i - 2), i1 = Math.min(n - 1, i + 2);
             double tx = x[i1] - x[i0], tz = z[i1] - z[i0], l = Math.hypot(tx, tz);
             tx /= l; tz /= l;
-            for (int q = Math.max(c.z0, pz - 7); q <= Math.min(c.z0 + Cols.N - 1, pz + 7); q++) for (int p = Math.max(c.x0, px - 7); p <= Math.min(c.x0 + Cols.N - 1, px + 7); p++) {
+            for (int q = Math.max(c.z0, pz - rad); q <= Math.min(c.z0 + Cols.N - 1, pz + rad); q++) for (int p = Math.max(c.x0, px - rad); p <= Math.min(c.x0 + Cols.N - 1, px + rad); p++) {
                 double ex = p - x[i], ez = q - z[i], d = ex * ex + ez * ez;
                 int k = c.i(p, q);
                 double lat = ex * -tz + ez * tx, fwd = ex * tx + ez * tz;
                 // la carretera entra en el último cruce: ahí la acera no cierra el paso
-                if ((i == 0 || i == n - 1) && c.kind[k] == Cols.WALK && c.ref[k] instanceof City && Math.abs(lat) < 4.5 && Math.abs(fwd) < 4.5) { c.set(p, q, Cols.LANE, c.h2[k], -1, c.along[k], c.ref[k]); continue; }
-                // calzada de 9 y arcén de 1 a cada lado, medidos de través: el ancho no cambia en las curvas
-                if (Math.abs(lat) > HALF || d >= best[k] || Math.abs(fwd) > 1.2 || c.kind[k] != Cols.NONE && c.ref[k] != this) continue;
+                boolean open = end < TAPER && c.kind[k] != Cols.LANE && Math.abs(fwd) < 6 && (i < TAPER ? ca.opens(ga, p, q) : cb != null && cb.opens(gb, p, q));
+                if (end == 0 && open && c.kind[k] == Cols.WALK && c.ref[k] instanceof City) { c.set(p, q, Cols.LANE, c.h2[k], -1, c.along[k], c.ref[k]); continue; }
+                // medido de través: el ancho no cambia en las curvas
+                if (Math.abs(lat) > wide && !open || d >= best[k] || Math.abs(fwd) > 1.2 || c.kind[k] != Cols.NONE && c.ref[k] != this) continue;
                 best[k] = d;
-                c.set(p, q, mode[i] == City.BRIDGE ? Cols.BRIDGE : mode[i] == City.TUNNEL ? Cols.TUNNEL : Cols.ROAD, height(i, fwd, 1 - lat * turn[i]), (Math.max(-5, Math.min(5, (int) Math.round(lat))) + 64) | 5 << 8 | quality[i] << 20, i, this);
+                int o = (int) Math.round(lat), aux = 5 << 8 | quality[i] << 20, edge = end < 8 ? 5 : 4;
+                double main = Math.max(Math.abs(tx), Math.abs(tz));
+                o = City.trace(lat, o, 0, main);
+                if (o == 0) aux |= CENTER;
+                if (Math.abs(Math.abs(lat) - edge) < .5 * main) aux |= EDGE;
+                boolean walk = end < TAPER && Math.abs(lat) > lane && !open;
+                o = Math.max(-5, Math.min(5, o));
+                if (end < TAPER && !walk) o = Math.max(-4, Math.min(4, o));
+                c.set(p, q, walk ? Cols.WALK : mode[i] == City.BRIDGE ? Cols.BRIDGE : mode[i] == City.TUNNEL ? Cols.TUNNEL : Cols.ROAD, height(i, fwd, 1 - lat * turn[i]), (o + 64) | aux, i, this);
             }
         }
     }
 
     private static final double HALF = 5.49;
+    /** Marcas de aux: por aquí pasan la línea central y la del borde. */
+    public static final int CENTER = 1 << 17, EDGE = 1 << 18;
 
     /** Altura a fwd bloques del punto i. La franja de losa mide un bloque en todo el ancho, también en curva (scale = largo real de un paso ahí). */
     private int height(int i, double fwd, double scale) {
