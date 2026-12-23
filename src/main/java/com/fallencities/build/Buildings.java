@@ -10,10 +10,10 @@ public final class Buildings {
 
     /** Tipos disponibles, para el catálogo y los comandos. */
     public static final List<String> ALL = List.of("office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
-            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "crater", "ruin", "mill", "cinema", "plane", "heli");
+            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "telecom", "crater", "ruin", "mill", "cinema", "plane", "heli");
 
     /** Sin techos que sostener, o con su propia estructura. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "crater", "ruin", "plane", "heli", "church", "house", "cabin");
+    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "church", "house", "cabin");
 
     /** height: plantas deseadas. El frente queda al norte (z=0). */
     public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
@@ -54,6 +54,7 @@ public final class Buildings {
             case "motel" -> Civic.motel(r, w, d, decay);
             case "water_tower" -> Civic.waterTower(r, w, d, th);
             case "radio" -> Civic.radio(r, w, d);
+            case "telecom" -> Masts.telecom(r, w, d, decay, th);
             case "crater" -> Civic.crater(r, w, d);
             case "mill" -> Civic.mill(r, w, d, decay);
             case "cinema" -> Civic.cinema(r, w, d, decay);
@@ -63,7 +64,7 @@ public final class Buildings {
         };
         if (!OPEN.contains(type)) Finish.pillars(v, r);
         Finish.weather(v, r, .45 + decay * .7);
-        Finish.overgrow(v, r, (.55 + decay * .8) * FCConfig.GREEN.get(), th);
+        if (!type.equals("telecom") && !type.equals("radio")) Finish.overgrow(v, r, (.55 + decay * .8) * FCConfig.GREEN.get(), th);
         Finish.connect(v);
         return v;
     }
@@ -97,6 +98,7 @@ public final class Buildings {
             case "park" -> new int[]{20, 20};
             case "house", "cabin" -> new int[]{15, 21};
             case "water_tower", "radio" -> new int[]{15, 15};
+            case "telecom" -> new int[]{28, 24};
             case "crater" -> new int[]{16, 16};
             default -> new int[]{9, 14};
         };

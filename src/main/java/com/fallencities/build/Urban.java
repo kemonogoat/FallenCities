@@ -21,7 +21,7 @@ final class Urban {
         int H = use.equals("office") ? 5 : 4, base = H;
         int lean = ruin == 4 ? Math.min(6, floors * H / 9) : 0;
         int sx = w, sz = d;
-        Vox v = new Vox(sx, base + floors * H + 16, sz, base);
+        Vox v = new Vox(sx, base + floors * H + (floors > 5 ? 30 : 16), sz, base);
         Arch a = new Arch(v, r);
         a.broken = .2 + decay * .45;
         if (use.equals("office")) a.randomStyle(.55, .3); else if (use.equals("hotel")) a.randomStyle(.15, .5); else a.randomStyle(.05, .2);

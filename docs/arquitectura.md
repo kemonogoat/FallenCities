@@ -84,6 +84,8 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Metro`, `Viaduct` | Línea de metro y autopista elevada |
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
+| `PowerLine` | Tendido eléctrico a lo largo de cualquier recorrido: apoyos, estado y cables |
+| `Mast` | Torre de comunicación en un sitio remoto |
 | `Cols` | Ventana de 44 × 44 columnas alrededor de un chunk (16 y un margen de 14 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
@@ -94,6 +96,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `CityGen` | Construye un chunk: terreno, calles, edificios, objetos, viaducto y subsuelo |
 | `W` | Única vía de escritura. Bloques, datos de bloque, entidades y copia de volúmenes |
 | `SewerGen`, `MetroGen`, `CableGen` | Alcantarillas, metro y teleférico |
+| `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
 | `PropArt` | Dibuja cada `Prop` |
 
 ### `build`: edificios
@@ -104,6 +107,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Urban`, `Civic`, `Homes`, `Wrecks` | Torres y tiendas; edificios públicos e industria; viviendas y árboles; vehículos y aeronaves siniestrados |
 | `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
 | `Rooms` | Muebles, barriles y spawners por tipo de sala |
+| `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
 | `Vox` | Volumen de bloques |
@@ -162,7 +166,8 @@ Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho
 6. `details` y `props`: árboles y objetos sueltos.
 7. `viaduct`: autopista elevada.
 8. `under`: alcantarillas y metro.
-9. `CableGen`: pilares y andenes del teleférico.
+9. `Outskirts`: tendidos eléctricos y torres remotas.
+10. `CableGen`: pilares y andenes del teleférico.
 
 ### Edificios
 
@@ -173,6 +178,28 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 ### Paquetes de edificios
 
 `Pack` lee los `.zip` de `config/fallencities/packs/` cuando se planea la primera ciudad. `Pool` los mezcla con los propios y reserva a estos una parte fija de cada distrito. Los que miden más de 48 bloques de lado se tratan como edificios enormes. El formato está descrito en `tools/pack/packfile.py`.
+
+## Tendidos eléctricos y torres
+
+### Tendido
+
+`PowerLine.along(terreno, x, z, y, lado, extra, entorno, semilla)` reparte apoyos a un lado de un recorrido y decide los cables. Sirve para carreteras (`Road.power`) y para cualquier otra lista de puntos, como una vía:
+
+1. `x`, `z` e `y` son los puntos del recorrido, a un bloque de distancia más o menos, con la altura de su calzada. `lado` es 1 o -1, y `extra` aleja los apoyos si el recorrido es más ancho que una carretera.
+2. `entorno` (`PowerLine.Place`) dice la altura del suelo ya terminado y dónde no cabe un apoyo: edificios, ciudades y agua. `PowerLine.of` es el ejemplo para carreteras.
+3. El resultado se guarda junto al recorrido y cada chunk lo dibuja con `PowerGen.run(w, línea)`. Un chunk sin nada solo hace dos búsquedas en un mapa.
+
+Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura; al dibujarlo solo ocupa aire, plantas u hojas.
+
+`metal_girder` de Create no se gira bien con `BlockState.rotate`: pierde el eje. Por eso las vigas solo se usan al dibujar sobre el terreno, donde cada una se pide ya orientada, y no dentro de un `Vox`.
+
+### Torres de comunicación
+
+El mundo se divide en celdas de `torres_separacion` bloques, independientes de las de las ciudades. `Mast.spot` prueba 30 puntos y elige la loma que más destaca, a más de 260 bloques de toda ciudad. Solo mira el terreno. La torre se confirma después (`Mast.clear`), al generar un chunk cercano o con `/locate`: si una carretera pasa por encima, no se construye.
+
+`MastGen` allana el recinto con taludes, coloca `Masts.compound` y dibuja la torre. En las torres y los postes caídos, la altura pasa a ser distancia y **cada columna se apoya en su propio suelo**, así que nunca flotan ni se entierran aunque el terreno sea desigual.
+
+`Masts` dibuja sobre un `Pen`, y la misma torre sirve en el campo, en los solares de la ciudad (`telecom`, `radio`) y en las azoteas. `Arch.roof` pone antenas en los edificios propios y `Masts.roofs`, en los importados: solo donde hay 3 × 3 bloques macizos y llanos con el cielo despejado.
 
 ## Terreno
 
@@ -244,6 +271,7 @@ Se suman al `/locate` de Minecraft, con el mismo permiso (nivel 2):
 
 - `/locate fallencities:towns`: el pueblo más cercano.
 - `/locate fallencities:metropolis`: la metrópolis más cercana.
+- `/locate fallencities:towers`: la torre de comunicación más cercana, fuera de las ciudades.
 
 La respuesta dice a cuántos bloques está. Al pulsar las coordenadas verdes se prepara el `/tp` en el chat, sin ejecutarlo. La búsqueda va en segundo plano para no parar el servidor.
 

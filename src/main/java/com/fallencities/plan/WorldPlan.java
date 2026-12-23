@@ -25,12 +25,16 @@ public final class WorldPlan {
     private final Memo<City> cities = new Memo<>(this::city);
     private final Memo<Road> roads = new Memo<>(this::road);
     private final Memo<Cable> cables = new Memo<>(this::cable);
+    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && m.clear(this) ? m : null; });
+    /** Primera altura en la que ya no se puede construir. */
+    public final int roof;
 
     private WorldPlan(ServerLevel l) {
         gen = l.getChunkSource().getGenerator();
         seed = l.getSeed() ^ 0xFA11E4C171E5L;
         t = new Terrain(gen, l.getChunkSource().randomState(), l);
         spacing = FCConfig.SPACING.get();
+        roof = l.getMaxBuildHeight();
     }
 
     /** Plan del mundo superior si este generador es el suyo; null en otras dimensiones. */
@@ -244,6 +248,41 @@ public final class WorldPlan {
         return null;
     }
 
+    /* ---------- torres de comunicación ---------- */
+
+    /** Sitio elegido en la celda, sin saber aún si le pasa una carretera por encima. */
+    public Mast spotAt(int i, int j) { return spots.get(Memo.key(i, j)); }
+
+    public Mast mastAt(int i, int j) { return masts.get(Memo.key(i, j)); }
+
+    /** Torre cuyo dibujo puede llegar a este punto. Casi siempre se resuelve comparando distancias, sin planear nada. */
+    public Mast mastNear(int x, int z) {
+        int s = FCConfig.MAST_SPACING.get(), q = Mast.REACH;
+        for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
+            Mast m = spots.get(Memo.key(i, j));
+            if (m != null && Math.abs(x - m.x()) <= q && Math.abs(z - m.z()) <= q) { m = masts.get(Memo.key(i, j)); if (m != null) return m; }
+        }
+        return null;
+    }
+
+    /** La torre más cercana. Puede planear carreteras para saber si alguna le pasa por encima: fuera del hilo del servidor. */
+    public Mast nearestMast(int x, int z, int rings) {
+        int s = FCConfig.MAST_SPACING.get(), gx = Math.floorDiv(x, s), gz = Math.floorDiv(z, s), edge = Math.min(Math.min(x - gx * s, s - x + gx * s), Math.min(z - gz * s, s - z + gz * s));
+        Mast best = null;
+        for (int q = 0; q <= rings; q++) {
+            List<Mast> ring = new ArrayList<>();
+            for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) { Mast m = spots.get(Memo.key(gx + i, gz + j)); if (m != null) ring.add(m); }
+            ring.sort(java.util.Comparator.comparingDouble(m -> Math.hypot(x - m.x(), z - m.z())));
+            for (Mast m : ring) {
+                if (best != null && Math.hypot(x - best.x(), z - best.z()) <= Math.hypot(x - m.x(), z - m.z())) break;
+                m = masts.get(Memo.key(m.gx(), m.gz()));
+                if (m != null) { best = m; break; }
+            }
+            if (best != null && Math.hypot(x - best.x(), z - best.z()) <= (double) q * s + edge) break;
+        }
+        return best;
+    }
+
     /* ---------- consulta ---------- */
 
     public Cols cols(int chunkX, int chunkZ) {
@@ -260,6 +299,7 @@ public final class WorldPlan {
         int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
         if (inCity(x, z, 96)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
-        return false;
+        Mast m = mastNear(x, z);
+        return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
     }
 }

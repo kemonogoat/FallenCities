@@ -26,6 +26,8 @@ public final class Road {
     public final List<Prop> props = new ArrayList<>();
     /** Curvatura (1/radio) con signo en cada punto. */
     private float[] turn;
+    /** Tendido eléctrico a un lado; null si está desactivado. */
+    public PowerLine power;
     private final Map<Long, int[]> bucket = new HashMap<>();
 
     private Road(long s) { seed = s; }
@@ -40,6 +42,7 @@ public final class Road {
         r.profile(w.t, a, b, ga[2], gb[2]);
         r.dress(w, a, b);
         r.index();
+        if (com.fallencities.FCConfig.POWER.get()) r.power = PowerLine.of(r, w.t, a, b);
         return r;
     }
 
