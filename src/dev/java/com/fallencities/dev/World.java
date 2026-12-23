@@ -278,6 +278,14 @@ final class World {
         }
     }
 
+    private static Set<Long> bent;
+
+    /** Las curvas de Create no son bloques: se marcan con raíles para verlas. */
+    private static synchronized boolean curve(int x, int y, int z) {
+        if (bent == null) { bent = new HashSet<>(); for (var b : rail.curves) if (rail.h.f(b.bePositions.getSecond().getX(), b.bePositions.getSecond().getZ()) <= rail.good()) for (int i = 0; i <= 90; i++) { var v = b.getPosition(i / 90.0); bent.add(BlockPos.asLong((int) Math.floor(v.x), (int) Math.floor(v.y + .01), (int) Math.floor(v.z))); } }
+        return bent.contains(BlockPos.asLong(x, y, z));
+    }
+
     private static final Map<Long, BlockState> CAMO = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Lo que imita un copycat o un framed block de cubo entero o casi: el visor no dibuja sus modelos. */
@@ -308,6 +316,7 @@ final class World {
                     LevelChunk c = arr[((bz - mn[2]) >> 4) * wx + ((bx - mn[0]) >> 4)];
                     if (c == null) return null;
                     BlockState b = c.getSection(c.getSectionIndex(by)).getBlockState(bx & 15, by & 15, bz & 15);
+                    if (b.isAir() && rail != null && curve(bx, by, bz)) return com.fallencities.build.B.s("rail");
                     return b.isAir() ? null : camo(c, b, bx, by, bz);
                 };
                 Shot.render(g, mn, mx, new double[]{x, y, z}, yaw, pitch, fov, Integer.getInteger("fc.w", 900), Integer.getInteger("fc.h", 560), new File(out));

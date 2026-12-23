@@ -51,6 +51,7 @@ public final class Depot {
                 if (s != null && id(s).equals("create:track_station")) v.set(x, y, z, "create:industrial_iron_block");
             }
         } else v = own(r, decay);
+        entrance(v, r.fork(3));
         ruin(v, seed, decay * FCConfig.RUIN.get(), th, src != null);
         for (int k = 0; k < 4; k++) { int[] p = block(k, src != null); v.set(p[0], p[1], p[2], "create:track_station|polished_andesite"); }
         Vox o = Models.turn(v, switch (out) { case SOUTH -> Rotation.CLOCKWISE_90; case WEST -> Rotation.CLOCKWISE_180; case NORTH -> Rotation.COUNTERCLOCKWISE_90; default -> Rotation.NONE; });
@@ -90,6 +91,24 @@ public final class Depot {
             for (int k = 0; k < 9 && !open; k++) { BlockState s = v.get(x + k % 3 - 1, y, z + k / 3 - 1); open = s != null && s.getBlock() instanceof EntityBlock && id(s).startsWith("create"); }
             if (open) v.set(x, y, z, B.AIR);
         }
+    }
+
+    /** Entrada principal, en el centro de la fachada y frente a la calle: tres huecos con puertas, vidriera encima y panel para el nombre. */
+    private static void entrance(Vox v, Rand r) {
+        BlockState steel = B.s("create:industrial_iron_block"), glass = B.s("create:framed_glass|glass"), dark = B.s("gray_concrete");
+        for (int z = 15; z <= 27; z++) {
+            boolean post = z % 4 == 3;
+            for (int y = G + 1; y <= G + 7; y++) v.set(2, y, z, post || y == G + 4 || y == G + 7 ? steel : y > G + 4 ? glass : B.AIR);
+            v.set(2, G, z, "polished_andesite");
+            for (int x = 1; x < 6; x++) if (x != 2) for (int y = G + 1; y <= G + 4; y++) if (!v.empty(x, y, z)) v.set(x, y, z, B.AIR);
+        }
+        for (int c = 17; c <= 25; c += 4) for (int s = -1; s <= 1; s += 2) {
+            boolean open = r.chance(.4);
+            if (r.chance(.85)) for (int h = 0; h < 2; h++) v.set(2, G + 1 + h, c + s, B.s("create:framed_glass_door[facing=east,half=" + (h == 0 ? "lower" : "upper") + ",hinge=" + (s < 0 ? "left" : "right") + ",open=" + open + "]|spruce_door[facing=east,half=" + (h == 0 ? "lower" : "upper") + ",hinge=" + (s < 0 ? "left" : "right") + ",open=" + open + "]"));
+            v.set(2, G + 3, c + s, glass);
+        }
+        for (int c = 17; c <= 25; c += 4) if (v.empty(2, G + 3, c)) v.set(2, G + 3, c, B.AIR);
+        for (int z = 10; z <= 32; z++) for (int y = G + 9; y <= G + 13; y++) v.set(1, y, z, y == G + 9 || y == G + 13 || z == 10 || z == 32 ? steel : dark);
     }
 
     /** Años de abandono: cristales rotos, agujeros en la cubierta, escombros, musgo y telarañas. */
@@ -168,15 +187,14 @@ public final class Depot {
         // fachada: dos puertas anchas, reloj y ventanal en arco
         for (int z = 1; z < W - 1; z++) {
             int h = G + 9 + (int) Math.round(6 * Math.sin(Math.PI * z / (W - 1.0)));
-            boolean door = z >= 12 && z <= 15 || z >= 27 && z <= 30;
+            boolean door = z >= 16 && z <= 26;
             for (int y = G + 1; y <= h; y++) {
                 boolean win = y > G + 7 && y < h - 1 && z % 6 != 3 && z > 4 && z < W - 5 || y > G + 2 && y < G + 6 && !door && z % 6 > 3 && z > 3 && z < W - 4;
                 if (door && y < G + 5) { v.set(2, y, z, B.AIR); continue; }
                 v.set(2, y, z, y == G + 6 ? B.s("polished_andesite") : win ? glass : brick.at(seed, 2, y, z));
             }
-            if (z >= 11 && z <= 16 || z >= 26 && z <= 31) { v.set(1, G + 6, z, "create:industrial_iron_block"); v.set(0, G + 6, z, "smooth_stone_slab"); }
         }
-        for (int d = 0; d < 9; d++) v.set(1, G + 9 + d / 3, 20 + d % 3, d == 4 ? "ochre_froglight" : "white_concrete");
+        for (int d = 0; d < 9; d++) v.set(2, G + 11 + d / 3, 5 + d % 3, d == 4 ? "ochre_froglight" : "white_concrete");
         // pilares, bancos y luces de los andenes
         for (int x = 16; x < 44; x += 7) for (int z : new int[]{5, 13, 21, 29, 37}) {
             for (int y = G + 4; y < v.sy && v.empty(x, y, z); y++) v.set(x, y, z, post);

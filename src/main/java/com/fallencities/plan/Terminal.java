@@ -13,8 +13,8 @@ import java.util.List;
  * path[n] = q de la vía en f = START + n * CELL.
  */
 public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
-    /** Fondo de la estación, su medio ancho, y eje (q) de cada una de sus cuatro vías. */
-    public static final int DEPTH = 54, LEFT = -21, RIGHT = 22;
+    /** Fondo de la estación, el de la explanada que tiene delante, su medio ancho, y eje (q) de cada una de sus cuatro vías. */
+    public static final int DEPTH = 54, FORE = 14, LEFT = -21, RIGHT = 22;
     public static final int[] BAYS = {-12, -4, 4, 12};
     /** Vía que sigue hacia el campo. */
     public static final int MAIN = 4;
@@ -53,7 +53,7 @@ public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
             int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dz = k == 2 ? 1 : k == 3 ? -1 : 0, lat = (int) (Math.signum(p) * Math.max(120, Math.abs(p) * s.R()));
             int f = (int) (s.R() * 1.3);
             while (f > 0 && outside(s, dx, dz, f - 6, lat)) f -= 6;
-            f += 46; // las manzanas del borde asoman un poco
+            f += 50; // las manzanas del borde asoman un poco
             int ox = s.cx() + f * dx - lat * dz, oz = s.cz() + f * dz + lat * dx;
             double v = rough(w, s, dx, dz, ox, oz);
             if (v < 60) l.add(new double[]{v, dx, dz, ox, oz});
