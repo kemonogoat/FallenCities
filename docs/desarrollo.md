@@ -152,6 +152,10 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `presa anda`, `presa agua` | Recorrido a pie; la segunda vez, `agua` dice qué agua ha cambiado (`presa nueva` olvida la primera) |
 | `presa linea [prefijo]`, `presa nuclear [prefijo]` | Línea de alta tensión de la represa o de la primera central nuclear |
 | `presa suelta prefijo TIPO bóveda apron alto semilla` | El volumen suelto, sin generar mundo |
+| `hito ir TIPO [x z]` | Elige la estructura suelta más cercana de ese tipo de `Struct` (`AIRPORT`, `MILITARY`, `OIL_RIG`…). Las siguientes actúan sobre ella |
+| `hito gen [margen]`, `hito ver salida u alto v u alto v [fov]` | La genera y da ms por chunk; vista entre dos puntos en coordenadas de su plano |
+| `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
+| `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
 | `cruce salida k alto [terraplen\|puente]` | Pone una vía ajena atravesada sobre una carretera y dibuja el paso resultante |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |

@@ -167,6 +167,9 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
 | `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
 | `/locate fallencities:nuclear_giant` | Busca la central nuclear gigante más cercana |
+| `/locate fallencities:airport` | Busca el aeropuerto más cercano |
+| `/locate fallencities:military` | Busca la base militar más cercana |
+| `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |
 
