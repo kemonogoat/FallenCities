@@ -119,7 +119,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
 | `libres [n]` | Apoyos de carretera y torres que pisan una estación de tren o su vía, en `n` celdas a la redonda. Tiene que dar 0 |
 | `centrales n [si]` | Reparto de las centrales nucleares en `n` celdas a la redonda; con `si`, confirma que no las pisa una carretera |
-| `central [x z]` | Va a la más cercana, la genera entera y da tiempos |
+| `central [x z] [radio]` | Va a la más cercana, la genera entera y da tiempos |
 | `cshot salida x alto z giro cabeceo [fov]`, `cjugador x alto z`, `cefectos` | Vista, jugador de mentira y efectos, en el plano de la central (frente al norte) |
 | `pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ]` | Un edificio de la central suelto; no necesita mundo |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
