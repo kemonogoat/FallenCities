@@ -132,6 +132,13 @@ final class World {
             }
             case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
             case "olvida" -> C.clear();
+            case "columnas" -> { // columnas [n] : tiempo de procesador de consultar el plano de n x n chunks del centro, ya planeado todo
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 24, cx = city.cx >> 4, cz = city.cz >> 4;
+                var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
+                long best = Long.MAX_VALUE;
+                for (int k = 0; k < 4; k++) { long t = cpu.getCurrentThreadCpuTime(); for (int i = 0; i < n * n; i++) p.cols(cx - n / 2 + i % n, cz - n / 2 + i / n); best = Math.min(best, cpu.getCurrentThreadCpuTime() - t); }
+                System.out.printf("DEV columnas: %.3f ms por chunk%n", best / 1e6 / (n * n));
+            }
             case "codo", "cuesta" -> { // codo|cuesta salida k : k-ésimo codo en curva de la ciudad, o k-ésima calle con más desnivel
                 java.util.function.Function<String, byte[][]> f = o -> { try { var q = City.class.getDeclaredField(o); q.setAccessible(true); return (byte[][]) q.get(city); } catch (Exception e) { throw new RuntimeException(e); } };
                 byte[][] b = f.apply("bend"), v = f.apply("v"), h = f.apply("h");

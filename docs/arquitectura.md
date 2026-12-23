@@ -85,7 +85,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Levels` | Cuestas por niveles enteros con franja de losa: calles, carreteras y autopista |
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
-| `Cols` | Ventana de 44 × 44 columnas alrededor de un chunk (16 y un margen de 14 por lado) |
+| `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
 ### `gen`: del plano a los bloques
@@ -149,7 +149,10 @@ Une la ciudad con la siguiente hacia el este y hacia el sur, saltando como mucho
 
 - **Cuestas** (`Levels`). La calzada va por niveles de bloque entero y en cada cambio hay **una sola fila de losa**, con al menos tres filas llanas entre cambios. En una calle los cambios van juntos en el centro del tramo (`ramp`), así que las parcelas de cada esquina quedan al nivel de su cruce. Carreteras y autopista siguen un perfil (`follow`), que además ignora las lomas de menos de 9 bloques.
 - **Esquinas** (`City.corner`). En los cruces se redondea el bordillo. Donde solo hay dos brazos en ángulo (`City.bends`, casi siempre en el borde de la ciudad) gira la calle entera: calzada, bordillo y acera son arcos con el mismo centro. El radio está limitado por la acera de dentro, porque la parcela de la esquina empieza justo detrás.
-- **Carreteras** (`Road.spline`, `Road.sample`). El recorrido se alisa y se remuestrea a un punto por bloque. Cada columna se mide por su distancia lateral al eje: 9 bloques de calzada y 1 de arcén por lado, igual en recta que en curva.
+- **Carreteras** (`Road.spline`, `Road.sample`). El recorrido se alisa y se remuestrea a un punto por bloque. Cada columna se mide por su distancia lateral al eje: 9 bloques de calzada y 1 de arcén por lado, igual en recta que en curva. Los primeros 28 bloques salen rectos y centrados con la avenida, y en los 18 primeros la calzada y las aceras de la avenida se estrechan hasta el ancho de la carretera.
+- **Líneas pintadas** (`City.trace`). Una sola columna por paso del eje principal, así que en diagonal ni se ensanchan ni se cortan. Los trazos son de 4 pintados y 4 vacíos según la distancia recorrida. El desgaste quita bloques sueltos.
+- **Pretiles** (`CityGen.rim`). En los puentes, toda columna que toca el vacío, también en diagonal. Van seguidos entre pilares cada 12 bloques y faltan por tramos enteros.
+- **Terreno de alrededor** (`CityGen.apron`, `rise`). Dos bloques llanos, cuesta tendida hasta unos 10 y libre a partir de ahí, donde manda el monte. Un ruido suave evita terrazas paralelas a la calle. Usa la altura de lo construido más cercano, y por eso necesita el margen de `Cols`.
 - **Acera.** Es una losa sobre un bloque macizo (bordillo de medio bloque). Nada se apoya en la losa: la capa 1 de un `Prop` la sustituye y descansa en el bloque macizo. `Prop.y` es siempre ese bloque. Lo que deba quedar más alto que la acera lleva su propia plataforma, como la marquesina.
 - **Dónde caben los objetos** (`City.prop`, `Road.put`). Solo donde toda la huella está a la misma altura, sobre calzada o acera. En una fila de losa no se pone nada, salvo en la acera, que ahí es de bloque entero.
 

@@ -829,9 +829,9 @@ public final class City {
         boolean ax = g[3] != 0;
         int lx = xw[i] / 2 - walk(xw[i]), lz = zw[j] / 2 - walk(zw[j]);
         int out = dx * g[3] + dz * g[4] - (ax ? lx : lz), side = Math.abs(ax ? dz : dx) - (ax ? lz : lx), R = radius(i, j);
-        if (out <= 0) return false;
+        if (out <= 0 || out > R) return false;
         if (side <= 0) return true;
-        return side <= R && out <= R && (ax ? armZ(i, j, dz > 0) : armX(i, j, dx > 0)) && Math.hypot(R - side + .5, R - out + .5) > R;
+        return side <= R && (ax ? armZ(i, j, dz > 0) : armX(i, j, dx > 0)) && Math.hypot(R - side + .5, R - out + .5) > R;
     }
 
     /** Donde se llega al viajar: el primer cruce de la avenida principal. Ahí siempre hay calzada y nunca coches. */
