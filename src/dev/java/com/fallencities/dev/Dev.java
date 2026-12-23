@@ -151,6 +151,7 @@ public class Dev {
     private static Vox make(String k, int w, int d, int f, long seed, double decay, Theme t) {
         if (k.equals("refugio")) return com.fallencities.build.Bunker.make(new com.fallencities.util.Rand(seed), new int[]{6, 26});
         if (k.startsWith("mina")) return com.fallencities.build.Pit.piece(Integer.parseInt(k.substring(4)), new com.fallencities.util.Rand(seed));
+        if (k.equals("petrolera")) return com.fallencities.build.OilRig.make(seed, t);
         return Buildings.make(k, w, d, f, seed, decay, t);
     }
 

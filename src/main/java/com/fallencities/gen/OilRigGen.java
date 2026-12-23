@@ -1,10 +1,34 @@
 package com.fallencities.gen;
 
+import com.fallencities.build.B;
+import com.fallencities.build.OilRig;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.WorldPlan;
+import net.minecraft.core.Direction;
 
-/** Plataforma petrolífera. */
+/** Plataforma petrolífera: el volumen llega hasta poco más abajo de la superficie y de ahí siguen las patas, los pilotes y el pozo hasta el fondo. */
 final class OilRigGen {
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
+        for (int[] q : OilRig.LEGS) {
+            sink(w, s, l, q[0], q[1], OilRig.LEG, 0, OilRig.LEG_MIX);
+            sink(w, s, l, q[0] - 2, q[1] - 2, OilRig.LEG + 4, 4, "smooth_stone*3,andesite*2,mossy_cobblestone"); // zapata
+        }
+        for (int[] q : OilRig.PILES) sink(w, s, l, q[0], q[1], 2, 0, OilRig.LEG_MIX);
+        sink(w, s, l, OilRig.WELL, OilRig.WELL, 2, 0, OilRig.WELL_MIX);
+        Pieces.of(s, q -> q.add(0, 0, OilRig.S, OilRig.S, 0, Direction.NORTH, () -> OilRig.make(s.seed, s.theme))).draw(w);
     }
+
+    /** Macizo cuadrado de n de lado desde 6 bajo el fondo; tall = cuánto sube sobre el fondo, 0 = hasta el volumen. */
+    private static void sink(W w, Landmarks.Spot s, Outskirts.Land l, int u, int v, int n, int tall, String mix) {
+        B.Mix m = B.mix(mix);
+        int top = s.g - OilRig.G - 1;
+        for (int a = 0; a < n; a++) for (int b = 0; b < n; b++) {
+            int[] q = s.world(u + a, v + b);
+            if (!w.in(q[0], q[1])) continue;
+            int t = l.top(q[0], q[1]);
+            for (int y = t - 6; y <= (tall == 0 ? top : Math.min(top, t + tall)); y++) w.set(q[0], y, q[1], m.at(s.seed, q[0], y, q[1]));
+        }
+    }
+
+    private OilRigGen() {}
 }
