@@ -87,6 +87,7 @@ public class Dev {
                     for (int z = 0; z < v.sz; z++) { var b = new StringBuilder("CAPA "); for (int x = 0; x < v.sx; x++) { BlockState q = v.get(x, y, z); b.append(q != null && q.is(net.minecraft.world.level.block.Blocks.SPAWNER) ? 'S' : Access.ladder(v, x, y, z) ? ok[Access.at(v, x, y, z)] ? 'H' : 'h' : ok[Access.at(v, x, y, z)] ? '.' : Access.stand(v, x, y, z) ? 'o' : pass(v, x, y, z) ? ' ' : '#'); } System.out.println(b); } }
             }
             case "arregla" -> { Access.only = a.length > 3 ? java.util.Set.of(a[3].split(",")) : null; Access.zip(a[1], a[2]); }
+            case "red" -> Vias.run(s.overworld(), a);
             case "aero" -> Aero.run(s.overworld(), a);
             case "monta" -> { // monta prefijo : construye cada edificio importado de ese paquete; fallos y tiempos
                 int k = 0, bad = 0; long all = 0, worst = 0; String who = "";

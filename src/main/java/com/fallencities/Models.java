@@ -253,6 +253,33 @@ public final class Models {
         return o;
     }
 
+    /** Copia tumbada sobre un costado, sin bogies ni nada que no aguante de lado. alongX = hacia dónde es larga; right = cae a la derecha del eje. */
+    public static Vox tip(Car car, boolean alongX, boolean right) {
+        Vox v = car.vox(alongX);
+        return VIEWS.computeIfAbsent(car.name + car.flipped + alongX + "tip" + right, k -> {
+            boolean cw = alongX != right; // en X, el giro de reloj lleva el techo al norte; en Z, al este
+            Rotation r = cw ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
+            StructureTransform f = new StructureTransform(BlockPos.ZERO, alongX ? Direction.Axis.X : Direction.Axis.Z, r, Mirror.NONE);
+            Vox o = alongX ? new Vox(v.sx, v.sz, v.sy, 0) : new Vox(v.sy, v.sx, v.sz, 0);
+            for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+                BlockState s = v.get(x, y, z);
+                if (s == null || s.isAir()) continue;
+                Block b = s.getBlock();
+                String id = BuiltInRegistries.BLOCK.getKey(b).getPath();
+                if (b instanceof net.minecraft.world.level.block.DoorBlock || b instanceof net.minecraft.world.level.block.CarpetBlock || id.contains("door") || id.contains("lantern") || id.contains("controls")) continue;
+                int a = y, c = v.sy - 1 - y;
+                int nx = alongX ? x : cw ? a : c, ny = alongX ? cw ? z : v.sz - 1 - z : cw ? v.sx - 1 - x : x, nz = alongX ? cw ? c : a : z;
+                if (bogey(s)) { o.set(nx, ny, nz, "create:industrial_iron_block"); continue; }
+                BlockState q;
+                try { q = f.apply(s); } catch (RuntimeException | LinkageError e) { q = s; }
+                o.set(nx, ny, nz, q);
+                CompoundTag t = v.tagAt(x, y, z);
+                if (t != null) o.tag(nx, ny, nz, tag(s, q, t, f));
+            }
+            return o;
+        });
+    }
+
     private static CompoundTag tag(BlockState s, BlockState q, CompoundTag t, StructureTransform f) {
         try {
             HolderLookup.Provider reg = ServerLifecycleHooks.getCurrentServer().registryAccess();

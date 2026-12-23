@@ -126,6 +126,8 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `rtrain`, `drive ticks sentido`, `trains` | Monta su tren, conduce todos los trenes (1 o -1) y dice dónde están |
 | `vias` | Coloca, monta y conduce cada modelo de tren en el metro. Una línea `TREN` por modelo |
 | `player x z [y]`, `rplayer f alto`, `cmd orden` | Pone un jugador de mentira y ejecuta una orden en su nombre |
+| `red orden`, `red mira`, `red hecho` | Vía de otros mods: apunta cuándo aparece en cada chunk; redes de Create y vías cargadas; cruces, apartaderos, trenes y peores tiempos |
+| `perdido salida k [vagones]` | Tres vistas del tren abandonado número `k` con al menos esos vagones, y cuántos hay |
 | `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |

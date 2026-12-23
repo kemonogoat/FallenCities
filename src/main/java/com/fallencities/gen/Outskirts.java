@@ -2,6 +2,7 @@ package com.fallencities.gen;
 
 import com.fallencities.build.B;
 import com.fallencities.build.Pen;
+import com.fallencities.plan.Convoy;
 import com.fallencities.plan.Mast;
 import com.fallencities.plan.Rail;
 import com.fallencities.plan.Road;
@@ -10,7 +11,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Lo que hay fuera de las ciudades: tendidos eléctricos y torres de comunicación. */
+/** Lo que hay fuera de las ciudades: tendidos eléctricos, torres de comunicación y trenes perdidos. */
 final class Outskirts {
     static void run(W w, WorldPlan p) {
         int x = w.x0 + 8, z = w.z0 + 8;
@@ -20,6 +21,8 @@ final class Outskirts {
         if (n != null) PlantGen.run(w, n, p.t.sea);
         Mast m = p.mastNear(x, z);
         if (m != null) MastGen.run(w, m, p.t);
+        Convoy c = p.convoyNear(x, z);
+        if (c != null) ConvoyGen.run(w, c, p.t.sea);
     }
 
     /** Lienzo sobre el terreno de este chunk. Mide el suelo al crearse: hay que hacerlo antes de dibujar nada encima. */
@@ -30,7 +33,7 @@ final class Outskirts {
         Land(W w) {
             this.w = w;
             for (int k = 0; k < 256; k++) {
-                int x = w.x0 + (k & 15), z = w.z0 + (k >> 4), y = Math.min(w.max - 1, w.chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
+                int x = w.x0 + (k & 15), z = w.z0 + (k >> 4), y = Math.min(w.max - 1, w.chunk.getHeight(w.chunk instanceof net.minecraft.world.level.chunk.LevelChunk ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.OCEAN_FLOOR_WG, x, z));
                 while (y > w.min + 1 && !W.ground(w.get(x, y, z))) y--;
                 top[k] = y;
             }
@@ -52,7 +55,7 @@ final class Outskirts {
 
         /** Quita terreno, árboles y plantas desde a hacia arriba. */
         void clear(int x, int z, int a) {
-            int t = Math.max(top(x, z), w.chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z)) + 24;
+            int t = Math.max(top(x, z), w.chunk.getHeight(w.chunk instanceof net.minecraft.world.level.chunk.LevelChunk ? Heightmap.Types.WORLD_SURFACE : Heightmap.Types.WORLD_SURFACE_WG, x, z)) + 24;
             for (int y = a; y <= t && y < w.max; y++) if (!w.get(x, y, z).isAir()) w.set(x, y, z, B.AIR);
         }
     }

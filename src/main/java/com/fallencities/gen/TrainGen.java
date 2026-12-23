@@ -82,7 +82,7 @@ final class TrainGen {
     }
 
     /** Algún barril, telarañas y, a veces, un spawner, sobre el suelo del vagón. */
-    private static void inside(W w, Vox v, int x0, int y0, int z0, long seed, String loot) {
+    static void inside(W w, Vox v, int x0, int y0, int z0, long seed, String loot) {
         boolean ax = v.sx > v.sz;
         int len = Math.max(v.sx, v.sz), mid = Math.min(v.sx, v.sz) / 2, y = y0 + 2;
         Rand r = new Rand(seed);
