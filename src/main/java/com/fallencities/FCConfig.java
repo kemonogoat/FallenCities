@@ -8,6 +8,10 @@ public final class FCConfig {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.IntValue SPACING;
+    /** Última versión de los valores normales que ya se aplicó a este archivo. */
+    private static final ModConfigSpec.IntValue REVISION;
+    /** Valor normal de la separación hasta la 2.1. */
+    private static final int OLD_SPACING = 2800;
     public static final ModConfigSpec.DoubleValue CHANCE;
     public static final ModConfigSpec.IntValue MIN_RADIUS;
     public static final ModConfigSpec.IntValue MAX_RADIUS;
@@ -30,7 +34,7 @@ public final class FCConfig {
 
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
-        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 2800, 1200, 12000);
+        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 4200, 1200, 12000);
         CHANCE = B.comment("Probabilidad de que haya ciudad en cada celda con terreno apto.").defineInRange("probabilidad", 0.9, 0, 1);
         MEGA = B.comment("De esas ciudades, cuántas son metrópolis; el resto son pueblos.").defineInRange("metropolis", 0.6, 0, 1);
         MIN_RADIUS = B.comment("Radio en bloques de las metrópolis, con los suburbios.").defineInRange("metropolis_radio_min", 520, 300, 1000);
@@ -40,6 +44,7 @@ public final class FCConfig {
         ROADS = B.comment("Carreteras largas entre ciudades.").define("carreteras", true);
         STRUCTURES = B.comment("Estructuras que sí pueden generarse bajo una ciudad.").defineListAllowEmpty("estructuras_permitidas",
                 List.of("minecraft:stronghold"), () -> "", o -> o instanceof String);
+        REVISION = B.comment("Lo usa el mod para actualizar los valores normales de un archivo antiguo sin tocar los cambiados a mano. No lo toques.").defineInRange("revision", 0, 0, 1000);
         B.pop().comment("Lo que hay lejos de las ciudades. Solo afecta a chunks nuevos.").push("afueras");
         POWER = B.comment("Tendido eléctrico abandonado junto a las carreteras y las vías.").define("tendido_electrico", true);
         MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 1100, 400, 12000);
@@ -77,4 +82,18 @@ public final class FCConfig {
     public static final ModConfigSpec SPEC = B.build();
 
     private FCConfig() {}
+
+    /**
+     * Un archivo de la 2.1 o anterior guarda la separación de entonces aunque nadie la eligiera. Si sigue siendo la normal de antes se
+     * cambia una sola vez por la nueva; cualquier otro valor lo puso alguien y se respeta, igual que un 2800 escrito después.
+     */
+    static void loaded(net.neoforged.fml.event.config.ModConfigEvent.Loading e) {
+        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 1) return;
+        if (SPACING.get() == OLD_SPACING) {
+            SPACING.set(SPACING.getDefault());
+            FallenCities.LOG.info("[FallenCities] separacion pasa de {} a {}: es el nuevo valor normal", OLD_SPACING, SPACING.getDefault());
+        }
+        REVISION.set(1);
+        SPEC.save();
+    }
 }

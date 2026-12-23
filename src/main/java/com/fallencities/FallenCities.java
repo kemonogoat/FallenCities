@@ -30,6 +30,7 @@ public class FallenCities {
         BES.register(bus);
         com.fallencities.compat.RailStructures.register(bus);
         com.fallencities.cable.Cables.register(bus);
+        bus.addListener(FCConfig::loaded);
         mod.registerConfig(ModConfig.Type.COMMON, FCConfig.SPEC);
     }
 }

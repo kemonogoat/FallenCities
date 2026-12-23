@@ -80,6 +80,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `RawCells` | Vía rápida para ReTerraForged |
 | `Site` | Celda, centro, radio, metrópolis o pueblo, y semilla propia |
 | `City` | Superficie, calles, manzanas, parcelas, metro, viaducto y mobiliario |
+| `Ways` | Rotondas y diagonales: qué va en cada columna, por encima de la cuadrícula. La altura la pone la calle o el patio de debajo |
 | `Pool` | Qué se puede construir en cada distrito y con qué peso |
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
@@ -135,7 +136,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 
 Cada celda sortea primero si tiene ciudad (`probabilidad`) y si intenta ser metrópolis (`metropolis`). Después prueba 28 puntos y se queda con el más llano y seco. Si una metrópolis no encuentra sitio, repite con radios menores y acaba probando como pueblo. Si nada sirve, la celda queda vacía.
 
-El centro se aleja del borde de la celda según el radio, para que dos ciudades vecinas no se toquen. Ese margen tiene un tope: con radios muy grandes y una `separacion` pequeña ya no alcanza ([pendientes.md](pendientes.md)).
+El centro se aleja del borde de la celda según el radio y un décimo de la `separacion`, así que entre dos ciudades vecinas siempre queda campo. Ese margen tiene un tope: con radios muy grandes y una `separacion` pequeña ya no alcanza ([pendientes.md](pendientes.md)).
 
 ### Ciudad
 
@@ -145,6 +146,7 @@ El constructor de `City` sigue este orden, y cada paso usa el resultado de los a
 2. **Calles.** Líneas en X y en Z. Las manzanas miden múltiplos de 16 para que los edificios encajen.
 3. **Cruces.** La altura se redondea en escalones de 3 bloques en metrópolis y de 2 en pueblos, así que casi todas las calles quedan llanas.
 4. **Manzanas** (`blocks`). Descarta las que caen en montaña o agua y conserva solo las conectadas con el centro. Asigna un distrito a cada una.
+   - **Lo que rompe la cuadrícula.** `open` elige rotondas en cruces de avenidas y diagonales entre ellas, y las guarda en `Ways`; `merge` une manzanas iguales de altura y quita la calle que las separaba; `towers` reserva los rascacielos en las manzanas más cercanas al centro; `cut`, ya con las calles puestas, cierra algunas a media manzana.
 5. **Unión con el entorno** (`blending`). Cuánto sube o baja el terreno natural hasta 112 bloques fuera de la ciudad.
 6. **Edificios enormes** (`big`), solo en metrópolis. Pueden unir varias manzanas.
 7. **Trazado** (`streets`). Hay calle donde bordea una manzana viva. Las dos avenidas centrales cruzan además los huecos, con túneles o puentes.
