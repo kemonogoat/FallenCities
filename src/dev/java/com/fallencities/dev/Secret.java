@@ -97,7 +97,7 @@ final class Secret {
             World.shotAt(l, a[1] + "_f.png", x + .5, q.floor2(n) / 2. + 3, z + .5, yaw(0, 0, sx - gx, sz - gz) + 8, 6, 90, p); break; }
     }
 
-    /** crater salida x z [radios] : el más cercano; cuántos hay cerca, tiempos, bloques sueltos en el aire, agua que cae y seis vistas */
+    /** crater salida x z [radios] : el más cercano; cuántos hay cerca, tiempos, bloques sueltos en el aire, agua que cae y seis vistas. Con un quinto dato, pone al jugador de mentira en el fondo */
     private static void crater(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         long t = System.nanoTime();
         Crater c = Crater.nearest(p, Integer.parseInt(a[2]), Integer.parseInt(a[3]), 14);
@@ -105,7 +105,10 @@ final class Secret {
         double far = a.length > 4 ? Double.parseDouble(a[4]) : 2.2;
         City city = p.cityNear(c.x, c.z, 0);
         System.out.println("DEV cráter " + c.x + " " + c.g + " " + c.z + " R" + c.R + " hondo " + c.depth + " borde +" + c.lip + " en " + city.name + " R" + city.R + ", buscado en " + (System.nanoTime() - t) / 1000000 + " ms, llegada " + c.arrival() + "; radiación arriba " + (int) c.inside(c.x + c.R * 1.5, c.g, c.z) + " dentro " + (int) c.inside(c.x, c.g - c.depth + 4, c.z) + " / " + (int) c.hot(c.x, c.g - c.depth + 4, c.z));
-        int broken = 0; for (Metro m : city.metro) if (!m.stations.isEmpty() && m.stations.get(0).works()) { System.out.println("DEV   tren en servicio en " + m.stations.get(0).name() + (c.cuts(m) ? ": cortado, no se monta" : ": intacto")); }
+        int mega = 0, hit = 0, gx = Math.floorDiv(c.x, p.spacing), gz = Math.floorDiv(c.z, p.spacing);
+        for (int i = -10; i <= 10; i++) for (int j = -10; j <= 10; j++) { Site o = p.siteAt(gx + i, gz + j); if (o != null && o.mega()) { mega++; if (Crater.lucky(p, gx + i, gz + j)) hit++; } }
+        System.out.println("DEV cráter: " + hit + " de " + mega + " metrópolis cercanas");
+        for (Metro m : city.metro) if (!m.stations.isEmpty() && m.stations.get(0).works()) { System.out.println("DEV   tren en servicio en " + m.stations.get(0).name() + (c.cuts(m) ? ": cortado, no se monta" : ": intacto")); }
         com.fallencities.gen.CraterGen.NANOS.reset(); com.fallencities.gen.CraterGen.CHUNKS.reset();
         gen(s, c.x, c.z, (int) (c.R * far) / 16 + 1);
         System.out.printf("DEV cráter: %d chunks, %.2f ms cada uno%n", com.fallencities.gen.CraterGen.CHUNKS.sum(), com.fallencities.gen.CraterGen.NANOS.sum() / 1e6 / Math.max(1, com.fallencities.gen.CraterGen.CHUNKS.sum()));
@@ -132,6 +135,7 @@ final class Secret {
         while (h < e) { int v = q[h++], x = v % n, z = v / n % n, y = v / n / n; for (int d = 0; d < 6; d++) { int m = switch (d) { case 0 -> x > 0 ? v - 1 : -1; case 1 -> x < n - 1 ? v + 1 : -1; case 2 -> z > 0 ? v - n : -1; case 3 -> z < n - 1 ? v + n : -1; case 4 -> y > 0 ? v - n * n : -1; default -> y < H - 1 ? v + n * n : -1; }; if (m >= 0 && solid.get(m) && !held.get(m)) { held.set(m); q[e++] = m; } } }
         for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) if (!held.get(v)) { int x = v % n - half + c.x, z = v / n % n - half + c.z; if (c.at(x, z) < 1.9 && loose++ % 400 == 0 && where.length() < 200) where += " " + x + "," + (v / n / n + lo) + "," + z; }
         System.out.println("DEV cráter: spawners " + spawn + ", agua fuera de la charca " + wet + ", bloques en el aire " + loose + where + ", block entities huérfanas " + orphan);
+        if (a.length > 5) { com.fallencities.DevHook.player(l, c.x + .5, c.pool() + 2, c.z + .5); return; }
         double k = c.R, ex = c.x + k * 2, ez = c.z + k * 1.5;
         World.shotAt(l, a[1] + "_a.png", ex, c.g + k * 1.35, ez, yaw(ex, ez, c.x, c.z), 32, 75, p);
         World.shotAt(l, a[1] + "_b.png", c.x + .5, Math.min(640, c.g + k * 3.4), c.z + .5, 0, 89.9, 65, p);
