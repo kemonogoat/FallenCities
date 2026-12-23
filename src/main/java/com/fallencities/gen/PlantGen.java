@@ -26,7 +26,7 @@ final class PlantGen {
         int in = 0;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             double d = p.dist(x, z), e = p.flat(x, z);
-            if (e <= Plants.APRON) {
+            if (e <= p.apron()) {
                 if (d == 0) in++;
                 // llano junto a la valla, tendido después y libre a lo lejos, donde manda el monte
                 double f = Math.max(0, e - 4), s = f * .3 + f * f * .017, wob = (Noise.n2(p.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
