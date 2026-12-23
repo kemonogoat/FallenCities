@@ -150,7 +150,8 @@ public final class Big {
                 if (Math.max(Math.abs(i), Math.abs(j)) != q) continue;
                 Site s = w.siteAt(gx + i, gz + j);
                 if (s == null || !s.mega() || !k.wanted(s.seed()) || Math.hypot(s.cx() - x, s.cz() - z) - s.R() > far) continue;
-                for (Big b : w.cityAt(s).bigs) { double d = Math.hypot((b.x0 + b.x1) / 2. - x, (b.z0 + b.z1) / 2. - z); if (b.type == type && d < far) { far = d; best = b; } }
+                Crater c = Crater.of(w, w.cityAt(s));
+                for (Big b : w.cityAt(s).bigs) { double d = Math.hypot((b.x0 + b.x1) / 2. - x, (b.z0 + b.z1) / 2. - z); if (b.type == type && d < far && (c == null || c.at((b.x0 + b.x1) / 2., (b.z0 + b.z1) / 2.) > Crater.CUT)) { far = d; best = b; } }
             }
         }
         return best;

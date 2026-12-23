@@ -51,7 +51,8 @@ final class Trains extends SavedData {
         for (ServerPlayer p : l.players()) {
             BlockPos at = p.blockPosition();
             City c = plan.cityReady(at.getX(), at.getZ(), 0);
-            if (c != null) for (Metro m : c.metro) if (!m.stations.isEmpty() && m.stations.get(0).works() && pos(m).distManhattan(at) <= 112 && !done.contains(key(pos(m)))) near.putIfAbsent(pos(m), () -> attempt(l, stop(m)));
+            com.fallencities.plan.Crater k = com.fallencities.plan.Crater.of(plan, c); // un cráter puede haberse llevado la vía
+            if (c != null) for (Metro m : c.metro) if (!m.stations.isEmpty() && m.stations.get(0).works() && (k == null || !k.cuts(m)) && pos(m).distManhattan(at) <= 112 && !done.contains(key(pos(m)))) near.putIfAbsent(pos(m), () -> attempt(l, stop(m)));
             Rail r = plan.railReady(at.getX(), at.getZ(), 64);
             if (r != null && r.stop().distManhattan(at) <= 160 && !done.contains(key(r.stop()))) near.putIfAbsent(r.stop(), () -> attempt(l, stop(r)));
         }

@@ -7,7 +7,7 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 
-/** Lo que se quedó en una mina a cielo abierto: oficina, trituradora, grúa, excavadora, camiones y una galería. */
+/** Lo que se quedó en una mina a cielo abierto: oficina, trituradora, grúas, excavadoras, camiones, casetas, galerías con botín y nidos de infectados. */
 public final class Pit {
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
 
@@ -24,26 +24,92 @@ public final class Pit {
         put(l, q, plant(r), q.gate.getOpposite(), gx * (q.R + 11) - sx * 17, gz * (q.R + 11) - sz * 17, q.g);
         put(l, q, Wrecks.truck(r, 2), q.gate, gx * (q.R + 10) + sx * 8, gz * (q.R + 10) + sz * 8, q.g);
         for (int s = -1; s <= 1; s += 2) put(l, q, post(r, s < 0), q.gate, gx * (q.R + 18) + sx * 7 * s, gz * (q.R + 18) + sz * 7 * s, q.g);
-        // galería: donde la pared del fondo ya tiene altura para taparla
-        Direction a = Direction.getNearest(-gz * q.spin, 0, gx * q.spin);
-        int d = 1;
-        while (d < q.R && low(q, a, d)) d++;
-        put(l, q, adit(r), a.getOpposite(), a.getStepX() * (d + 7), a.getStepZ() * (d + 7), low);
-        put(l, q, digger(r), r.pick(N, S, E, W), -a.getStepX() * 3, -a.getStepZ() * 3, low);
-        // grúa al otro lado, con la pluma sobre el cráter
-        Direction c = a.getOpposite();
-        d = q.R * 4 / 5;
-        while (d < q.R * 5 / 4 && q.rim(q.x + c.getStepX() * d, q.z + c.getStepZ() * d) < q.R + 2) d++;
-        Vox crane = crane(r);
-        put(l, q, crane, a, c.getStepX() * (d + 2 - crane.sz / 2 + 2), c.getStepZ() * (d + 2 - crane.sz / 2 + 2), q.g);
-        for (int k = 0, n = 5 + r.i(3); k < n; k++) stash(l, q, r, r.i(1, q.turns - 1) + r.d(.05, .95));
+        if (q.size > 0) for (int k = -1; k <= 1; k += 2) put(l, q, shed(r), q.gate.getOpposite(), gx * (q.R + 12) + sx * 34 * k, gz * (q.R + 12) + sz * 34 * k, q.g);
+        // galerías repartidas por las cuatro paredes, casi siempre hacia el fondo; la primera, en el fondo mismo
+        List<Direction> side = new ArrayList<>(List.of(N, E, S, W));
+        for (int k = 3; k > 0; k--) { Direction o = side.get(k); int j = r.i(k + 1); side.set(k, side.get(j)); side.set(j, o); }
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (int k = 0, n = new int[]{4, 7, 13}[q.size]; k < n; k++) for (int t = 0; t < 12; t++) {
+            Direction a = side.get(k % 4);
+            int turn = k == 0 ? q.turns : deep(q, r), slot = turn * 4 + a.get2DDataValue();
+            if (used.contains(slot) || !adit(l, q, r, a, turn, k == 0 ? 0 : (int) (q.R * r.d(-.2, .2)), q.size > 0 && k % 3 == 1)) continue;
+            used.add(slot);
+            break;
+        }
+        for (int k = 0, n = new int[]{0, 4, 8}[q.size]; k < n; k++) for (int t = 0; t < 12; t++) {
+            Direction a = side.get((k + 2) % 4);
+            int turn = Math.min(q.turns - 1, deep(q, r)), slot = turn * 4 + a.get2DDataValue();
+            if (used.contains(slot) || !hut(l, q, r, a, turn, (int) (q.R * r.d(-.2, .2)))) continue;
+            used.add(slot);
+            break;
+        }
+        // grúas en el borde, con la pluma sobre el cráter
+        for (int k = 0; k <= q.size; k++) {
+            Direction c = new Direction[]{q.gate.getOpposite(), q.gate.getClockWise(), q.gate.getCounterClockWise()}[k];
+            int d = q.R * 4 / 5;
+            while (d < q.R * 5 / 4 && q.rim(q.x + c.getStepX() * d, q.z + c.getStepZ() * d) < q.R + 2) d++;
+            Vox crane = crane(r);
+            put(l, q, crane, c.getOpposite(), c.getStepX() * (d + 2 - crane.sz / 2 + 2), c.getStepZ() * (d + 2 - crane.sz / 2 + 2), q.g);
+        }
+        // máquinas y acopios en el fondo, donde no hay charcos ni montones
+        for (int k = 0, n = new int[]{1, 4, 9}[q.size]; k < n; k++) floor(l, q, k % 3 == 0 ? digger(r) : k % 3 == 1 ? Wrecks.truck(r, 2) : pile(r, true), r.pick(N, S, E, W), r, k);
+        for (int k = 0, n = new int[]{2, 5, 12}[q.size]; k < n; k++) wall(l, q, r, r.i(1, q.turns - 1) + r.d(.05, .95), 2);
+        for (int k = 0, n = new int[]{5, 6, 10}[q.size]; k < n; k++) wall(l, q, r, Math.min(q.turns - .05, deep(q, r) - r.d(.05, .95)), 1);
+        for (int k = 0, n = new int[]{6, 11, 20}[q.size] + r.i(3); k < n; k++) wall(l, q, r, r.i(1, q.turns - 1) + r.d(.05, .95), 0);
         return l;
     }
 
-    /** Una pieza suelta, para verla con las órdenes de prueba. */
-    public static Vox piece(int k, Rand r) { Vox v = switch (k) { case 0 -> shed(r); case 1 -> plant(r); case 2 -> post(r, true); case 3 -> crane(r); case 4 -> digger(r); default -> adit(r); }; Finish.connect(v); return v; }
+    /** Vuelta al azar, de 1 al fondo, más probable cuanto más abajo. */
+    private static int deep(Quarry q, Rand r) { return 1 + (int) (q.turns * Math.sqrt(r.d(.04, .999))); }
 
-    private static boolean low(Quarry q, Direction a, int d) { int x = q.x + a.getStepX() * d, z = q.z + a.getStepZ() * d; return q.down(q.rim(x, z), q.turn(x, z)) >= q.turns; }
+    /** Distancia a la que está la pared de fuera de esa vuelta, saliendo del centro hacia a con o bloques de desvío. */
+    private static int face(Quarry q, Direction a, int turn, int o) {
+        for (int d = 4; d < q.reach(); d++) {
+            int x = q.x + a.getStepX() * d - a.getStepZ() * o, z = q.z + a.getStepZ() * d + a.getStepX() * o;
+            if (Math.floor((q.R - q.rim(x, z)) / q.lane - q.turn(x, z)) < turn) return d;
+        }
+        return q.reach();
+    }
+
+    /** Nivel del suelo delante de una pared. */
+    private static int foot(Quarry q, Direction a, int d, int o) { int x = q.x + a.getStepX() * d - a.getStepZ() * o, z = q.z + a.getStepZ() * d + a.getStepX() * o; return q.floor2(q.down(q.rim(x, z), q.turn(x, z))) >> 1; }
+
+    /** Galería excavada en la pared de esa vuelta. */
+    private static boolean adit(List<Item> l, Quarry q, Rand r, Direction a, int turn, int o, boolean big) {
+        int half = 3, d = face(q, a, turn, o), lo = d, hi = d;
+        for (int k = -half; k <= half; k++) { int e = face(q, a, turn, o + k); lo = Math.min(lo, e); hi = Math.max(hi, e); }
+        if (hi - lo > 3 || a == q.gate && turn < 2) return false;
+        int y = foot(q, a, lo - 5, o);
+        for (int k = -half; k <= half; k += half) if (Math.abs(foot(q, a, lo - 5, o + k) - y) > 1) return false;
+        Vox v = big ? works(r, hi - lo + 4) : adit(r, hi - lo + 4);
+        put(l, q, v, a.getOpposite(), a.getStepX() * (lo - 4 + v.sz / 2) - a.getStepZ() * o, a.getStepZ() * (lo - 4 + v.sz / 2) + a.getStepX() * o, y);
+        return true;
+    }
+
+    /** Caseta de obra al pie de la pared de una vuelta. */
+    private static boolean hut(List<Item> l, Quarry q, Rand r, Direction a, int turn, int o) {
+        int d = face(q, a, turn, o);
+        for (int k = -3; k <= 3; k += 3) if (Math.abs(face(q, a, turn, o + k) - d) > 3 || Math.abs(foot(q, a, d - 6, o + k) - foot(q, a, d - 6, o)) > 1) return false;
+        put(l, q, cabin(r), a.getOpposite(), a.getStepX() * (d - 5) - a.getStepZ() * o, a.getStepZ() * (d - 5) + a.getStepX() * o, foot(q, a, d - 6, o));
+        return true;
+    }
+
+    /** Algo suelto en el fondo. */
+    private static void floor(List<Item> l, Quarry q, Vox v, Direction f, Rand r, int k) {
+        double max = q.R - q.turns * q.lane - 12;
+        for (int t = 0; t < 40; t++) {
+            double a = r.d(0, Math.PI * 2), d = max * Math.sqrt(r.d()) * (k == 0 ? .3 : 1);
+            int dx = (int) (Math.cos(a) * d), dz = (int) (Math.sin(a) * d), bad = 0;
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { double b = q.bed(q.x + dx + i * 6, q.z + dz + j * 6); if (b < .33 || b > (q.size == 0 ? .52 : .6)) bad++; }
+            for (Item o : l) if (Math.abs(o.x0 + o.v.sx / 2 - q.x - dx) < 14 && Math.abs(o.z0 + o.v.sz / 2 - q.z - dz) < 14) bad = 9;
+            if (bad > t / 8) continue;
+            put(l, q, v, f, dx, dz, q.g - q.depth());
+            return;
+        }
+    }
+
+    /** Una pieza suelta, para verla con las órdenes de prueba. */
+    public static Vox piece(int k, Rand r) { Vox v = switch (k) { case 0 -> shed(r); case 1 -> plant(r); case 2 -> post(r, true); case 3 -> crane(r); case 4 -> digger(r); case 5 -> adit(r, 2); case 6 -> works(r, 2); case 7 -> cabin(r); case 8 -> nest(r); default -> pile(r, true); }; Finish.connect(v); return v; }
 
     /** Centra el volumen, ya girado, a (dx,dz) del centro del cráter. */
     private static void put(List<Item> l, Quarry q, Vox v, Direction f, int dx, int dz, int g) {
@@ -52,19 +118,64 @@ public final class Pit {
         l.add(new Item(o, q.x + dx - o.sx / 2, g - o.g, q.z + dz - o.sz / 2));
     }
 
-    /** Barril de los mineros arrimado a la pared de la rampa, tras down vueltas de bajada. */
-    private static void stash(List<Item> l, Quarry q, Rand r, double down) {
-        double t = (down - Math.floor(down)) * q.spin * 2 * Math.PI + Math.atan2(q.gate.getStepZ(), q.gate.getStepX());
-        for (int d = q.R * 5 / 4; d > 4; d--) {
+    /** Arrimado a la pared de la rampa, tras down vueltas de bajada: 0, barril de los mineros; 1, nido de infectados; 2, acopio de mineral. */
+    private static void wall(List<Item> l, Quarry q, Rand r, double down, int what) {
+        double t = (down - Math.floor(down)) * q.spin * 2 * Math.PI + Math.atan2(q.gate.getStepZ(), q.gate.getStepX()), in = (q.lane < 11 ? 1.2 : 3.8) + (what == 2 ? 1.5 : what);
+        for (int d = q.reach(); d > 4; d--) {
             int x = q.x + (int) Math.round(Math.cos(t) * d), z = q.z + (int) Math.round(Math.sin(t) * d);
             double rim = q.rim(x, z), n = q.down(rim, q.turn(x, z));
-            if (Math.abs(n - down) > .2 || q.R - rim - n * q.lane < 1.2) continue;
-            Vox v = new Vox(1, 3, 1, 0);
-            new Rooms(v, r).loot(0, 1, 0, down > q.turns * .6 ? "mine_deep" : "mine", Direction.UP);
-            if (r.chance(.6)) v.set(0, 2, 0, r.pick("lantern", "stone_pressure_plate", "candle[candles=2]"));
-            l.add(new Item(v, x, q.floor2(n) >> 1, z));
+            if (Math.abs(n - down) > .2 || q.R - rim - n * q.lane < in) continue;
+            Vox v = what == 1 ? nest(r) : what == 2 ? pile(r, false) : new Vox(1, 3, 1, 0);
+            int x0 = x - v.sx / 2, z0 = z - v.sz / 2;
+            for (Item o : l) if (x0 < o.x0 + o.v.sx + 1 && o.x0 < x0 + v.sx + 1 && z0 < o.z0 + o.v.sz + 1 && o.z0 < z0 + v.sz + 1) return;
+            if (what == 0) {
+                new Rooms(v, r).loot(0, 1, 0, down > q.turns * .6 ? "mine_deep" : "mine", Direction.UP);
+                if (r.chance(.6)) v.set(0, 2, 0, r.pick("lantern", "stone_pressure_plate", "candle[candles=2]"));
+            }
+            l.add(new Item(v, x0, (q.floor2(n) >> 1) - v.g, z0));
             return;
         }
+    }
+
+    /** Spawner entre restos, al aire libre. */
+    private static Vox nest(Rand r) {
+        Vox v = new Vox(3, 4, 3, 0);
+        v.fill(0, 0, 0, 2, 0, 2, B.mix("coarse_dirt*3,gravel*2,cobblestone,rooted_dirt"), r.next());
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) if (x != 1 && z != 1) v.set(x, 1, z, r.pick("cobblestone", "cobbled_deepslate", "bone_block", "cobblestone_slab", "air", "cobweb"));
+        new Rooms(v, r).spawner(1, 1, 1, Mobs.Kind.WALKERS);
+        if (r.chance(.4)) new Rooms(v, r).loot(1, 1, r.pick(0, 2), "mine", Direction.UP);
+        return v;
+    }
+
+    /** Acopio de mineral que nadie recogió. */
+    private static Vox pile(Rand r, boolean big) {
+        int s = big ? 9 : 5;
+        Vox v = new Vox(s, big ? 6 : 4, s, 0);
+        String core = r.pick("raw_iron_block", "raw_copper_block", "raw_gold_block", "create:raw_zinc_block|raw_iron_block", "coal_block");
+        for (int x = 0; x < s; x++) for (int z = 0; z < s; z++) for (int y = 0; y < v.sy - 1; y++) if (Math.hypot(x - s / 2, z - s / 2) + y * (big ? 1.1 : 1) + r.d(-.4, .4) < s / 2. - .1) v.set(x, y + 1, z, r.chance(core.startsWith("raw_gold") ? .12 : .3) ? core : r.pick("cobblestone", "andesite", "cobbled_deepslate", "tuff"));
+        // nada en el aire
+        for (int x = 0; x < s; x++) for (int z = 0; z < s; z++) for (int y = 2; y < v.sy; y++) if (v.empty(x, y - 1, z)) v.set(x, y, z, (net.minecraft.world.level.block.state.BlockState) null);
+        return v;
+    }
+
+    /** Caseta de obra de chapa, con quien se quedó dentro. */
+    private static Vox cabin(Rand r) {
+        Vox v = new Vox(7, 7, 6, 1);
+        v.fill(0, 0, 0, 6, 1, 5, B.mix("cobblestone*3,andesite,gravel"), r.next());
+        v.walls(0, 2, 0, 6, 4, 5, B.mix(r.pick("yellow_terracotta*4,createdeco:industrial_iron_sheet_metal|light_gray_terracotta", "createdeco:industrial_iron_sheet_metal|light_gray_terracotta*5,light_gray_terracotta", "spruce_planks*5,stripped_spruce_wood")), r.next());
+        v.fill(1, 2, 1, 5, 4, 4, B.AIR);
+        v.fill(0, 5, 0, 6, 5, 5, B.mix("waxed_weathered_cut_copper_slab*4,waxed_oxidized_cut_copper_slab,waxed_exposed_cut_copper_slab"), r.next());
+        v.fill(0, 6, 0, 6, 6, 5, B.AIR);
+        v.fill(3, 2, 0, 3, 3, 0, B.AIR);
+        if (r.chance(.5)) v.door(3, 2, 0, "iron_door", N, true, false);
+        v.set(1, 3, 0, r.chance(.6) ? "glass_pane" : "air"); v.set(5, 3, 0, r.chance(.6) ? "glass_pane" : "air");
+        Rooms m = new Rooms(v, r);
+        m.wood = "spruce";
+        m.loot(1, 2, 4, "mine"); m.loot(5, 2, 4, r.pick("workshop", "mine_deep"));
+        m.table(1, 2, 2); m.chair(2, 2, 2, W);
+        if (r.chance(.5)) v.set(3, 4, 2, "lantern[hanging=true]");
+        m.spawner(4, 2, 3, r.chance(.25) ? Mobs.Kind.SPECIAL : Mobs.Kind.WALKERS);
+        return v;
     }
 
     /* ---------- borde ---------- */
@@ -177,23 +288,59 @@ public final class Pit {
         return v;
     }
 
-    /** Galería entibada con vía y vagonetas; la boca mira al norte. */
-    private static Vox adit(Rand r) {
-        Vox v = new Vox(7, 7, 16, 1);
-        B.Mix rock = B.mix("tuff*3,deepslate*5,cobbled_deepslate*2,smooth_basalt"), rich = B.mix("deepslate*7,tuff*3,deepslate_diamond_ore*2,deepslate_gold_ore*2,deepslate_redstone_ore*2,create:deepslate_zinc_ore|deepslate_iron_ore,deepslate_lapis_ore");
-        v.fill(0, 0, 2, 6, 6, 9, rock, r.next()); v.fill(0, 0, 10, 6, 6, 15, rich, r.next());
-        v.fill(1, 2, 0, 5, 4, 14, B.AIR);
-        v.fill(2, 5, 3, 4, 5, 12, B.AIR);
-        v.fill(1, 1, 0, 5, 1, 14, B.mix("gravel*4,cobbled_deepslate*2,coarse_dirt*2"), r.next());
-        for (int z = 2; z < 14; z += 4) { v.fill(1, 2, z, 1, 4, z, "stripped_spruce_log"); v.fill(5, 2, z, 5, 4, z, "stripped_spruce_log"); v.fill(1, 5, z, 5, 5, z, "stripped_spruce_log[axis=x]"); if (r.chance(.7)) v.set(4, 4, z, "createdeco:yellow_andesite_lamp[facing=down,lit=false]|lantern[hanging=true]"); if (r.chance(.4)) v.set(2, 4, z, "cobweb"); }
-        v.set(3, 4, 6, "lantern[hanging=true]");
-        for (int z = 0; z < 12; z++) if (z != 7) v.set(3, 2, z, "rail[shape=north_south]");
-        for (int z : new int[]{3, 9}) { CompoundTag t = new CompoundTag(); t.putString("id", "minecraft:minecart"); v.ents.add(new Vox.Ent(3.5, 2.1, z + .5, t)); }
+    private static final String MIXED = "tuff*3,deepslate*5,cobbled_deepslate*2,smooth_basalt", RICH = "deepslate*6,tuff*3,deepslate_diamond_ore*2,deepslate_gold_ore*2,deepslate_redstone_ore*2,create:deepslate_zinc_ore|deepslate_iron_ore*2,deepslate_lapis_ore,deepslate_emerald_ore";
+
+    /** Galería entibada con vía y vagonetas; la boca mira al norte y las pre primeras filas solo despejan el derrubio. */
+    private static Vox adit(Rand r, int pre) {
+        int p = pre - 2;
+        Vox v = new Vox(7, 7, 16 + p, 1);
+        v.fill(0, 0, pre, 6, 6, 9 + p, B.mix(MIXED), r.next()); v.fill(0, 0, 10 + p, 6, 6, 15 + p, B.mix(RICH), r.next());
+        v.fill(1, 2, 0, 5, 4, 14 + p, B.AIR);
+        v.fill(2, 5, 3 + p, 4, 5, 12 + p, B.AIR);
+        v.fill(1, 1, 0, 5, 1, 14 + p, B.mix("gravel*4,cobbled_deepslate*2,coarse_dirt*2"), r.next());
+        for (int z = pre; z < 14 + p; z += 4) frame(v, r, z);
+        v.set(3, 4, 6 + p, "lantern[hanging=true]");
+        for (int z = 0; z < 12 + p; z++) if (z != 7 + p) v.set(3, 2, z, "rail[shape=north_south]");
+        for (int z : new int[]{3 + p, 9 + p}) cart(v, 3.5, z + .5);
         Rooms m = new Rooms(v, r);
-        m.loot(1, 2, 13, "mine_deep"); m.loot(5, 2, 14, "mine_deep"); m.loot(1, 2, 4, "mine");
-        m.spawner(4, 2, 13, Mobs.Kind.SEWER);
-        v.set(5, 2, 8, "tnt"); v.set(5, 3, 8, "spruce_wall_sign[facing=west]");
-        v.tag(5, 3, 8, Arch.signTag("red", false, "NO ENCENDER", "hay alguien", "al otro lado", ""));
+        m.loot(1, 2, 13 + p, "mine_deep"); m.loot(5, 2, 14 + p, "mine_deep"); m.loot(1, 2, 4 + p, "mine");
+        m.spawner(4, 2, 13 + p, Mobs.Kind.SEWER);
+        v.set(5, 2, 8 + p, "tnt"); v.set(5, 3, 8 + p, "spruce_wall_sign[facing=west]");
+        v.tag(5, 3, 8 + p, Arch.signTag("red", false, "NO ENCENDER", "hay alguien", "al otro lado", ""));
+        return v;
+    }
+
+    private static void frame(Vox v, Rand r, int z) {
+        int c = v.sx / 2;
+        v.fill(c - 2, 2, z, c - 2, 4, z, "stripped_spruce_log"); v.fill(c + 2, 2, z, c + 2, 4, z, "stripped_spruce_log"); v.fill(c - 2, 5, z, c + 2, 5, z, "stripped_spruce_log[axis=x]");
+        if (r.chance(.7)) v.set(c + 1, 4, z, "createdeco:yellow_andesite_lamp[facing=down,lit=false]|lantern[hanging=true]");
+        if (r.chance(.4)) v.set(c - 1, 4, z, "cobweb");
+    }
+
+    private static void cart(Vox v, double x, double z) { CompoundTag t = new CompoundTag(); t.putString("id", "minecraft:minecart"); v.ents.add(new Vox.Ent(x, 2.1, z, t)); }
+
+    /** Labor grande: túnel, cruce con dos ramales y una sala al fondo con lo mejor y quien lo guarda. */
+    private static Vox works(Rand r, int pre) {
+        int W = 19, c = W / 2, D = pre + 30, x1 = pre + 11, s0 = pre + 19;
+        Vox v = new Vox(W, 8, D, 1);
+        B.Mix rock = B.mix(MIXED), rich = B.mix(RICH), floor = B.mix("gravel*4,cobbled_deepslate*2,coarse_dirt*2");
+        v.fill(c - 3, 0, pre, c + 3, 6, s0, rock, r.next());
+        v.fill(0, 0, x1 - 3, W - 1, 6, x1 + 3, rock, r.next());
+        v.fill(1, 0, s0, W - 2, 7, D - 1, rich, r.next());
+        v.fill(c - 2, 2, 0, c + 2, 4, s0, B.AIR); v.fill(c - 1, 5, pre + 1, c + 1, 5, s0, B.AIR); v.fill(c - 2, 1, 0, c + 2, 1, s0, floor, r.next());
+        v.fill(1, 2, x1 - 2, W - 2, 4, x1 + 2, B.AIR); v.fill(1, 1, x1 - 2, W - 2, 1, x1 + 2, floor, r.next());
+        v.fill(2, 2, s0 + 1, W - 3, 5, D - 2, B.AIR); v.fill(2, 1, s0 + 1, W - 3, 1, D - 2, floor, r.next());
+        for (int x : new int[]{c - 4, c + 4}) for (int z : new int[]{s0 + 3, s0 + 7}) { v.fill(x, 2, z, x, 5, z, "stripped_spruce_log"); if (r.chance(.6)) v.set(x + 1, 5, z, "cobweb"); }
+        for (int z = pre; z < s0; z += 4) if (Math.abs(z - x1) > 2) frame(v, r, z);
+        v.set(c, 4, pre + 4, "lantern[hanging=true]"); v.set(c, 5, s0 + 5, "lantern[hanging=true]");
+        for (int z = 0; z < s0 + 6; z++) if (r.chance(.9)) v.set(c, 2, z, "rail[shape=north_south]");
+        v.set(c, 2, pre + 5, "rail[shape=north_south]"); cart(v, c + .5, pre + 5.5);
+        Rooms m = new Rooms(v, r);
+        m.loot(1, 2, x1 - 1, "mine"); m.loot(W - 2, 2, x1 + 1, "workshop");
+        m.spawner(2, 2, x1 + 1, Mobs.Kind.SEWER);
+        m.loot(2, 2, D - 2, "mine_deep"); m.loot(W - 3, 2, D - 2, "mine_deep"); m.loot(c + 2, 2, D - 2, "mine_deep"); m.loot(c - 2, 2, D - 2, "workshop");
+        m.spawner(W - 5, 2, s0 + 5, Mobs.Kind.SEWER); m.spawner(4, 2, s0 + 5, Mobs.Kind.SPECIAL);
+        v.set(W - 3, 2, x1 - 2, "tnt"); v.set(W - 3, 2, x1 - 1, "tnt");
         return v;
     }
 }

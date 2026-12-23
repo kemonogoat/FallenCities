@@ -1,6 +1,7 @@
 package com.fallencities;
 
 import com.fallencities.build.Mobs;
+import com.fallencities.plan.Crater;
 import com.fallencities.plan.Plants;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Rand;
@@ -33,7 +34,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
-/** Centrales nucleares: radiación cerca del núcleo, que en las gigantes empieza ya de camino, y más zombies. Solo mira a los jugadores, cada dos segundos. */
+/** Centrales nucleares y cráteres de bomba: radiación cerca del núcleo, que en las gigantes empieza ya de camino, y más zombies. Solo mira a los jugadores, cada dos segundos. */
 @EventBusSubscriber(modid = FallenCities.ID)
 public final class Fallout {
     private static final String MILK = "fallencities_milk";
@@ -48,12 +49,14 @@ public final class Fallout {
     static void tick(ServerTickEvent.Post e) {
         if (++n % 40 != 17) return;
         ServerLevel l = e.getServer().overworld();
-        if (l.players().isEmpty() || FCConfig.NUCLEAR.get() == 0) return;
+        if (l.players().isEmpty()) return;
         WorldPlan w = WorldPlan.of(l);
         if (w == null) return;
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
-            Plants.Plant q = w.plants.ready(p.getBlockX(), p.getBlockZ(), Plants.REACH);
+            Crater k = FCConfig.RADIATION.get() ? Crater.ready(w, p.getBlockX(), p.getBlockZ()) : null;
+            if (k != null) dose(l, p, k.inside(p.getX(), p.getY(), p.getZ()), k.hot(p.getX(), p.getY(), p.getZ()));
+            Plants.Plant q = FCConfig.NUCLEAR.get() == 0 ? null : w.plants.ready(p.getBlockX(), p.getBlockZ(), Plants.REACH);
             if (q == null || !q.giant && q.dist(p.getX(), p.getZ()) > 24) continue;
             if (FCConfig.RADIATION.get()) dose(l, q, p);
             roam(l, q, p);

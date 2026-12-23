@@ -245,7 +245,7 @@ public final class WorldPlan {
     }
 
     /** Los dos primeros sorteos de site(): descarta celdas sin mirar el terreno. */
-    private boolean mayBeMega(int gx, int gz) {
+    boolean mayBeMega(int gx, int gz) {
         Rand r = new Rand(Rand.hash(seed, gx, gz));
         return com.fallencities.Struct.METROPOLIS.on() && r.chance(FCConfig.CHANCE.get()) && r.chance(FCConfig.MEGA.get());
     }

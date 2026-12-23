@@ -56,7 +56,10 @@ public final class Hold {
         Rand r = new Rand(Rand.hash(c.seed, 0x401D, 0xBA5E));
         if (!r.chance(FCConfig.BASE_CHANCE.get())) return null;
         List<Lot> l = new ArrayList<>();
+        WorldPlan w = WorldPlan.current();
+        Crater k = w == null ? null : Crater.of(w, c);
         for (Lot q : c.lots) {
+            if (k != null && k.at((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.) < Crater.FAR) continue; // derribado por la bomba
             if (q.big != null || !FIT.contains(q.type) && (!q.type.startsWith("pack:") || BAD.matcher(q.type).find()) || (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) < 1000) continue;
             double d = c.dist((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.);
             if (d > .12 && d < .85) l.add(q);

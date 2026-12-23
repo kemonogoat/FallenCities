@@ -63,6 +63,7 @@ public final class CityGen {
         if (q.city != null && cols.any) HoldGen.run(q.w, q.city);
         t = step(1, t);
         if (q.city != null) { q.w.struct = com.fallencities.Struct.METRO; q.under(); }
+        CraterGen.run(q.w, p, q.city);
         q.w.struct = kind;
         t = step(2, t);
         Outskirts.run(q.w, p);
