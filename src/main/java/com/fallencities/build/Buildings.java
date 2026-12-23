@@ -9,7 +9,7 @@ public final class Buildings {
     private Buildings() {}
 
     /** Tipos disponibles, para el catálogo y los comandos. */
-    public static final List<String> ALL = List.of("office", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
+    public static final List<String> ALL = List.of("office", "skyscraper", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "garden", "plaza", "statue", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
             "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "telecom", "crater", "ruin", "mill", "cinema", "plane", "heli");
 
     /** Sin techos que sostener, o con su propia estructura. */
@@ -20,6 +20,11 @@ public final class Buildings {
         decay *= FCConfig.RUIN.get();
         if (type.startsWith("pack:")) return Pack.make(type.substring(5), seed, decay, th);
         Rand r = new Rand(seed);
+        if (type.equals("garden") || type.equals("plaza") || type.equals("statue")) { // cuidados: ni desgaste ni maleza
+            Vox v = type.equals("garden") ? Parks.garden(r, w, d, th) : type.equals("plaza") ? Parks.plaza(r, w, d, th) : Statues.make(r, Math.min(w, d));
+            Finish.connect(v);
+            return v;
+        }
         Vox v = switch (type) {
             case "office" -> Urban.tower(r, w, d, height, "office", 0, decay);
             case "flats" -> Urban.tower(r, w, d, height, "flat", 0, decay);
@@ -50,7 +55,8 @@ public final class Buildings {
             case "park" -> Civic.park(r, w, d, th);
             case "parking" -> Civic.parking(r, w, d, Math.max(2, Math.min(5, height)), decay);
             case "mall" -> Civic.mall(r, w, d, decay);
-            case "library" -> Civic.library(r, w, d, decay);
+            case "library" -> r.chance(.65) ? Parks.library(r, w, d, decay) : Civic.library(r, w, d, decay);
+            case "skyscraper" -> Skyline.make(r, w, d, height, decay);
             case "motel" -> Civic.motel(r, w, d, decay);
             case "water_tower" -> Civic.waterTower(r, w, d, th);
             case "radio" -> Civic.radio(r, w, d);
@@ -86,6 +92,9 @@ public final class Buildings {
             case "mall" -> new int[]{38, 34};
             case "parking" -> new int[]{24, 26};
             case "library" -> new int[]{24, 28};
+            case "skyscraper" -> new int[]{30, 30};
+            case "garden", "plaza" -> new int[]{28, 28};
+            case "statue" -> new int[]{9, 9};
             case "motel" -> new int[]{25, 24};
             case "plane" -> new int[]{28, 40};
             case "heli" -> new int[]{20, 20};
