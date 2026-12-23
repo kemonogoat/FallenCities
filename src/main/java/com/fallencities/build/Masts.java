@@ -209,6 +209,8 @@ public final class Masts {
             for (Direction d : SIDES) for (int o = -w + 1; o < w; o += 2) {
                 if (r.chance(.25)) continue;
                 int x = d.getStepX() * (w + 1) + (d.getAxis() == Direction.Axis.X ? 0 : o), z = d.getStepZ() * (w + 1) + (d.getAxis() == Direction.Axis.X ? o : 0);
+                int bx = x - d.getStepX(), bz = z - d.getStepZ(); // su soporte, aunque ahí falte rejilla o barandilla
+                fit(bx, H, bz, B.s(FLOOR)); fit(bx, H + 1, bz, B.s(BARS));
                 for (int k = 1; k <= 3; k++) fit(x, H + k, z, B.f("iron_trapdoor[open=true]", d));
             }
         }
