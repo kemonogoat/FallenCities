@@ -432,6 +432,7 @@ public final class CityGen {
             Vox v = prev.vox();
             w.blit(v, prev.x0, prev.level - v.g, prev.z0, prev.type.equals("mill"));
         }
+        if (city != null) Spill.run(w, c, city);
     }
 
     /** Quita la hierba que se quedó sin tierra al colocar encima edificios, restos u objetos. */

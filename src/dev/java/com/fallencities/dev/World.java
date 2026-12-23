@@ -229,6 +229,34 @@ final class World {
                 shotAt(l, a[1] + "_a.png", o[0] - 38, o[2] + 62, o[1] - 38, -45, 48, 75, p);
                 shotAt(l, a[1] + "_b.png", o[0] - 12, o[2] + 5, o[1] - 14, -42, 8, 85, p);
             }
+            case "granja" -> { // granja salida FARM|CABIN|BURNT|FORT [k] : dos vistas de la casa de campo más cercana de ese tipo
+                long t = System.nanoTime();
+                var f = p.farms.nearest(a.length > 3 ? 4000 * Integer.parseInt(a[3]) : 0, 0, 8, com.fallencities.build.Homestead.Kind.valueOf(a[2]));
+                if (f == null) { System.out.println("DEV granja: no hay"); return; }
+                System.out.println("DEV granja " + f.kind + " en " + f.x + " " + f.z + " frente " + f.front + " clima " + f.theme + " piezas " + f.parts.size() + " alturas " + f.parts.stream().map(o -> o.y + "").toList() + " llegada " + f.arrival().toShortString() + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+                run(s, new String[]{"gen", "" + f.x, "" + f.z, "5"});
+                double yw = f.front.getOpposite().toYRot(), y = f.parts.get(0).y, r = Math.toRadians(yw + 32), q = Math.toRadians(yw);
+                shotAt(l, a[1] + "_a.png", f.x + Math.sin(r) * 62, y + 48, f.z - Math.cos(r) * 62, yw + 32, 38, 62, p);
+                int[] g = f.at(f.kind.gate, -8);
+                shotAt(l, a[1] + "_b.png", g[0] + .5, p.t.at(g[0], g[1]) + 4.5, g[1] + .5, yw, 3, 80, p);
+                C.clear();
+            }
+            case "granjas" -> { // granjas [n] : cuántas hay en n celdas a la redonda y lo cerca que quedan de ciudades y carreteras
+                int n = a.length > 1 ? Integer.parseInt(a[1]) : 6, all = 0; Map<String, Integer> kinds = new TreeMap<>(); double road = 1e9; long t = System.nanoTime();
+                int sp = com.fallencities.FCConfig.FARM_SPACING.get(); Set<Object> seen = new HashSet<>();
+                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) for (int k = 0; k < 9; k++) {
+                    var f = p.farms.near(i * sp + k % 3 * 300 + 150, j * sp + k / 3 * 300 + 150, 151);
+                    if (f == null || !seen.add(f)) continue;
+                    all++; kinds.merge(f.kind.name(), 1, Integer::sum);
+                    if (p.inCity(f.x, f.z, 300)) System.out.println("DEV granja MAL: junto a una ciudad " + f.x + " " + f.z);
+                    for (Road o : p.roadsNear(f.x, f.z, 200)) for (int q = 0; q < o.n; q++) road = Math.min(road, Math.hypot(o.x[q] - f.x, o.z[q] - f.z));
+                }
+                System.out.println("DEV granjas " + all + " en " + (2 * n + 1) * (2 * n + 1) + " celdas " + kinds + ", carretera más cercana a " + (int) road + ", " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "zombis" -> { // zombis : mobs hostiles cerca del jugador de prueba y duración media del tick
+                var pl = l.players().get(0); var m = l.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, pl.getBoundingBox().inflate(56, 40, 56)); int all = 0; for (var e : l.getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Monster) all++;
+                System.out.printf("DEV zombis cerca %d, en el mundo %d, tick medio %.2f ms%n", m.size(), all, s.getAverageTickTimeNanos() / 1e6);
+            }
             case "metro" -> Tube.run(s, a);
             case "presa" -> Presa.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);

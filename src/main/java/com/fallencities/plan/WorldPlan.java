@@ -36,6 +36,8 @@ public final class WorldPlan {
     /** Represas, y líneas de alta tensión desde las centrales hasta las ciudades. */
     public final Dams dams = new Dams(this);
     public final Grid grid = new Grid(this);
+    /** Casas de campo aisladas. */
+    public final Farms farms = new Farms(this);
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 
@@ -432,7 +434,7 @@ public final class WorldPlan {
     }
 
     /** ¿Hay una mina o un refugio secreto a menos de m? Torres y trenes perdidos se apartan. Puede planear pueblos. */
-    private boolean secret(int x, int z, int m) { return bunkers.spotNear(x, z, m) || !quarries.near(x, z, m).isEmpty(); }
+    boolean secret(int x, int z, int m) { return bunkers.spotNear(x, z, m) || !quarries.near(x, z, m).isEmpty(); }
 
     /** ¿Debe quedar libre de estructuras ajenas? */
     public boolean reserved(int chunkX, int chunkZ) {
@@ -445,6 +447,7 @@ public final class WorldPlan {
         Convoy c = convoyNear(x, z);
         if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;
         if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z)) return true;
+        if (farms.near(x, z, 56) != null) return true;
         Mast m = mastNear(x, z);
         return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;
     }

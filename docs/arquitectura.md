@@ -31,6 +31,10 @@ Events      con jugadores cerca: cartel, errantes, trenes y vehículos
 
 Solo hay ciudades en el Overworld: `WorldPlan.of` devuelve `null` para el generador de cualquier otra dimensión.
 
+Fuera de las ciudades, `plan/Farms` elige como mucho una casa de campo por celda de `casas_separacion`, lejos de ciudades, carreteras y torres. `gen/FarmGen` coloca cada pieza (casa, granero, pozo, huertos) a la altura de su trozo de terreno.
+
+Todo edificio, propio o importado, termina en `Finish.last`: cicatrices, desgaste, vegetación y conexiones. Lo que cuelga no crece: hojas persistentes y lianas de cueva con la edad máxima. Los edificios volcados (`build/Toppled`) giran una torre completa; la parte que cae sobre la calle va en `Vox.over` y la dibuja `gen/Spill`, sin pasar nunca del eje de la calzada.
+
 ## Reglas que no se pueden romper
 
 1. **Cada chunk escribe solo dentro de sí mismo.** Todo pasa por `gen/W`, que ignora lo que cae fuera y devuelve aire al leer fuera. Si algo ocupa varios chunks, cada uno dibuja su trozo a partir del mismo plano.

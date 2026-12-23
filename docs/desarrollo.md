@@ -71,6 +71,7 @@ No necesitan generar mundo.
 | `secretos [n]` | Cuenta minas y refugios en `n` celdas a la redonda y dice dónde están |
 | `mina salida x z` | Genera la mina más cercana: tiempos por chunk, vetas a la vista, agua que corre y cinco vistas |
 | `refugio salida x z` | Genera el refugio más cercano: por fuera, plantas, corte y salas. Después, `refugio gira 0/1 0/1` da un toque a la manivela (dentro, atrás), `refugio palanca` baja la de las torretas, `refugio jugador lz` pone al jugador en la explanada y `refugio estado` cuenta puerta y torretas |
+| `crono n tipo/ancho/fondo/plantas …` | Tiempo de procesador por edificio, tras calentar. Un nombre sin medidas es de los paquetes |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |
 | `monta prefijo` | Construye todos los de un paquete: fallos y tiempo medio y peor |
 
@@ -110,6 +111,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `puerta salida k` | Salida `k` (0 a 3) de la ciudad y cuesta máxima de sus carreteras |
 | `cable salida [k]` | Pilar `k` del teleférico; -1 es el mirador |
 | `torre salida MODELO` | Tres vistas de una torre remota (`LATTICE`, `GUYED`, `POLE`, `SNAPPED`, `FALLEN`), qué pisos se alcanzan a pie desde la entrada y cuántos cables quedan sin unión |
+| `finca salida TIPO clima yaw pitch [corteY]` | Las piezas de una casa de campo sobre un llano, sin generar mundo |
+| `granja salida TIPO [k]` | Dos vistas de la casa de campo más cercana (`FARM`, `CABIN`, `BURNT`, `FORT`), desde el aire y desde la entrada |
+| `granjas [n]` | Cuántas casas de campo hay en `n` celdas a la redonda y su distancia a ciudades y carreteras |
 | `tendido salida MODELO ESTADO [k]` | Tres vistas de un apoyo (`LATTICE`, `H`, `POLE`; `UP`, `LEAN`, `SNAPPED`, `FALLEN`), recuento de todos y cables sin unión |
 | `conectores` | En los chunks de `gen`: cables en sus dos extremos, sueltos y conectores sin apoyo |
 | `azoteas salida [n]` | Antenas de los edificios altos de la ciudad elegida: cuántas piezas quedan sin apoyo y `n` vistas |
@@ -138,6 +142,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `red orden`, `red mira`, `red hecho` | Vía de otros mods: apunta cuándo aparece en cada chunk; redes de Create y vías cargadas; cruces, apartaderos, trenes y peores tiempos |
 | `perdido salida k [vagones]` | Tres vistas del tren abandonado número `k` con al menos esos vagones, y cuántos hay |
 | `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
+| `zombis` | Hostiles cerca del jugador de mentira y duración media del tick |
 | `force x z radio` | Mantiene chunks cargados |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
@@ -353,7 +358,7 @@ Los bloques de otros mods se escriben con alternativas (`mod:bloque|minecraft:bl
 
 **Configuración**
 
-- Un archivo ya creado conserva sus valores aunque cambie el valor normal en el código. Al probar un cambio, borra la opción o el archivo.
+- Un archivo ya creado conserva sus valores aunque cambie el valor normal en el código. `FCConfig.loaded` actualiza una sola vez los que seguían siendo los normales de antes (`revision` dice cuándo). Al probar un cambio, borra la opción o el archivo.
 - `[ciudades]`, los paquetes y los vehículos forman parte del plano. Cambiarlos en un mundo empezado corta lo que esté a medio generar.
 
 **Otros mods**

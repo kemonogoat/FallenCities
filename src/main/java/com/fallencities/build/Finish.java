@@ -2,7 +2,6 @@ package com.fallencities.build;
 
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
-import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Direction;
@@ -57,43 +56,51 @@ public final class Finish {
             }
     }
 
+    /** Pila de enteros: recorrer un edificio grande no crea millones de objetos. */
+    private static final class Stack {
+        int[] a = new int[4096];
+        int n;
+
+        void add(int i) { if (n == a.length) a = java.util.Arrays.copyOf(a, n * 2); a[n++] = i; }
+    }
+
     /** Quita lo que quedó flotando y convierte parte en escombros que caen hasta apoyarse. */
-    public static void settle(Vox v, Rand r, double keep) {
+    public static void settle(Vox v, Rand r, double keep) { settle(v, r, keep, null, null); }
+
+    /** near = columnas donde se permite quitar (null = todas); guard = columnas que deben quedar libres de escombros. */
+    private static void settle(Vox v, Rand r, double keep, boolean[] near, boolean[] guard) {
         boolean[] ok = new boolean[v.a.length];
-        ArrayDeque<Integer> q = new ArrayDeque<>();
-        for (int z = 0; z < v.sz; z++)
-            for (int x = 0; x < v.sx; x++)
-                for (int y = 0; y <= v.g; y++) {
-                    int i = v.i(x, y, z);
-                    ok[i] = true;
-                    if (y == v.g) q.add(i);
-                }
+        Stack q = new Stack();
         int row = v.sx, lay = v.sx * v.sz;
-        while (!q.isEmpty()) {
-            int i = q.poll(), y = i / lay, z = (i % lay) / row, x = i % row;
-            for (Direction d : Direction.values()) {
-                int nx = x + d.getStepX(), ny = y + d.getStepY(), nz = z + d.getStepZ();
-                if (!v.in(nx, ny, nz)) continue;
-                int j = v.i(nx, ny, nz);
-                if (ok[j]) continue;
-                BlockState s = v.get(nx, ny, nz);
-                if (s == null || s.isAir()) continue;
+        for (int i = 0; i < Math.min(ok.length, (v.g + 1) * lay); i++) { ok[i] = true; if (i >= v.g * lay) q.add(i); }
+        while (q.n > 0) {
+            int i = q.a[--q.n], y = i / lay, z = (i % lay) / row, x = i % row;
+            for (int d = 0; d < 6; d++) {
+                int j;
+                switch (d) {
+                    case 0 -> { if (x == 0) continue; j = i - 1; }
+                    case 1 -> { if (x == row - 1) continue; j = i + 1; }
+                    case 2 -> { if (z == 0) continue; j = i - row; }
+                    case 3 -> { if (z == v.sz - 1) continue; j = i + row; }
+                    case 4 -> { if (y == 0) continue; j = i - lay; }
+                    default -> { if (y == v.sy - 1) continue; j = i + lay; }
+                }
+                if (ok[j] || (v.trait(j) & Vox.EMPTY) != 0) continue;
                 ok[j] = true;
                 q.add(j);
             }
         }
-        for (int y = v.g + 1; y < v.sy; y++)
-            for (int z = 0; z < v.sz; z++)
-                for (int x = 0; x < v.sx; x++) {
-                    int i = v.i(x, y, z);
-                    if (ok[i]) continue;
-                    BlockState s = v.get(x, y, z);
-                    if (s == null || s.isAir()) continue;
-                    boolean full = v.solid(x, y, z);
-                    v.set(x, y, z, B.AIR);
-                    if (full && r.chance(keep)) drop(v, x + r.i(-1, 1), y, z + r.i(-1, 1), s);
-                }
+        for (int i = (v.g + 1) * lay; i < ok.length; i++) {
+            if (ok[i] || (v.trait(i) & Vox.EMPTY) != 0 || near != null && !near[i % lay]) continue;
+            int y = i / lay, z = (i % lay) / row, x = i % row;
+            BlockState s = v.get(x, y, z);
+            boolean full = v.solid(x, y, z);
+            v.set(x, y, z, B.AIR);
+            if (full && r.chance(keep)) drop(v, x + r.i(-1, 1), y, z + r.i(-1, 1), s, guard);
+        }
     }
+
+    private static void drop(Vox v, int x, int y, int z, BlockState s, boolean[] guard) { if (guard == null || v.in(x, y, z) && !guard[z * v.sx + x]) drop(v, x, y, z, s); }
 
     /** Deja caer un bloque hasta que encuentre apoyo. */
     public static void drop(Vox v, int x, int y, int z, BlockState s) {
@@ -182,9 +189,11 @@ public final class Finish {
     /** Manchas de bloques agrietados o con musgo. */
     public static void weather(Vox v, Rand r, double amount) {
         long seed = r.next();
+        double cap = amount * amount * 1.21;
         for (int y = v.g; y < v.sy; y++)
             for (int z = 0; z < v.sz; z++)
                 for (int x = 0; x < v.sx; x++) {
+                    if ((v.trait(x, y, z) & Vox.SOLID) == 0 || Rand.at(seed, x, y, z) >= cap) continue;
                     BlockState s = v.get(x, y, z);
                     if (s == null || s.isAir()) continue;
                     BlockState[] w = worn(s);
@@ -199,78 +208,211 @@ public final class Finish {
     /** Marca el aire que toca el exterior. */
     public static boolean[] outside(Vox v) {
         boolean[] o = new boolean[v.a.length];
-        ArrayDeque<Integer> q = new ArrayDeque<>();
-        for (int y = v.g + 1; y < v.sy; y++)
-            for (int z = 0; z < v.sz; z++)
-                for (int x = 0; x < v.sx; x++)
-                    if ((x == 0 || z == 0 || x == v.sx - 1 || z == v.sz - 1 || y == v.sy - 1) && v.empty(x, y, z)) {
-                        int i = v.i(x, y, z);
-                        o[i] = true;
-                        q.add(i);
-                    }
-        int row = v.sx, lay = v.sx * v.sz;
-        while (!q.isEmpty()) {
-            int i = q.poll(), y = i / lay, z = (i % lay) / row, x = i % row;
-            for (Direction d : Direction.values()) {
-                int nx = x + d.getStepX(), ny = y + d.getStepY(), nz = z + d.getStepZ();
-                if (ny <= v.g || !v.in(nx, ny, nz)) continue;
-                int j = v.i(nx, ny, nz);
-                if (!o[j] && v.empty(nx, ny, nz)) { o[j] = true; q.add(j); }
+        Stack q = new Stack();
+        int row = v.sx, lay = v.sx * v.sz, low = (v.g + 1) * lay;
+        for (int i = low; i < o.length; i++) {
+            int y = i / lay, z = (i % lay) / row, x = i % row;
+            if ((x == 0 || z == 0 || x == v.sx - 1 || z == v.sz - 1 || y == v.sy - 1) && (v.trait(i) & Vox.EMPTY) != 0) { o[i] = true; q.add(i); }
+        }
+        while (q.n > 0) {
+            int i = q.a[--q.n], z = (i % lay) / row, x = i % row;
+            for (int d = 0; d < 6; d++) {
+                int j = i + switch (d) { case 0 -> -1; case 1 -> 1; case 2 -> -row; case 3 -> row; case 4 -> -lay; default -> lay; };
+                if (d == 0 && x == 0 || d == 1 && x == row - 1 || d == 2 && z == 0 || d == 3 && z == v.sz - 1 || j < low || j >= o.length) continue;
+                if (!o[j] && (v.trait(j) & Vox.EMPTY) != 0) { o[j] = true; q.add(j); }
             }
         }
         return o;
     }
 
+    /** ¿Cabe aquí un bloque de hojas sin estorbar el paso? Hacen falta tres de aire debajo. */
+    private static boolean roomy(Vox v, int x, int y, int z) { return y > v.g + 3 && v.empty(x, y, z) && v.empty(x, y - 1, z) && v.empty(x, y - 2, z) && v.empty(x, y - 3, z); }
+
+    /** Largo de la cortina verde que nace en este borde; 0 si no hay. */
+    private static int fall(long s, double g, int u, int y) {
+        double n = .62 * Noise.n2(s, u * .23, y * .11) + .38 * Noise.n2(s ^ 77, u * .83, y >> 2), th = .81 - .2 * g;
+        return n <= th ? 0 : 2 + (int) ((n - th) / (1 - th) * (5 + 9 * g) + Rand.at(s, u, y) * 3);
+    }
+
+    /**
+     * Naturaleza: cortinas de hojas y vides desde cornisas, balcones y ventanas, lianas y raíces bajo los voladizos y plantas en las azoteas.
+     * Todo cuelga de algo. Las hojas son persistentes y las lianas de cueva llevan la edad máxima: ninguna crece ni gasta ticks.
+     */
     public static void overgrow(Vox v, Rand r, double amount, Theme t) {
-        double g = amount * t.green;
-        long s1 = r.next(), s2 = r.next(), s3 = r.next();
+        double g = Math.min(2.2, amount * Math.max(.4, t.green));
+        if (g <= 0) return;
+        boolean dry = t == Theme.DRY;
+        long s1 = r.next(), s2 = r.next(), s3 = r.next(), s4 = r.next();
         boolean[] out = outside(v);
-        BlockState[] leaf = t == Theme.LUSH
-                ? new BlockState[]{B.s("jungle_leaves[persistent=true]"), B.s("azalea_leaves[persistent=true]"), B.s("flowering_azalea_leaves[persistent=true]")}
-                : new BlockState[]{B.s("oak_leaves[persistent=true]"), B.s("azalea_leaves[persistent=true]"), B.s("oak_leaves[persistent=true]")};
-        for (int z = 0; z < v.sz; z++)
-            for (int x = 0; x < v.sx; x++) {
-                boolean sky = true;
-                for (int y = v.sy - 1; y > v.g; y--) {
-                    BlockState here = v.get(x, y, z);
-                    if (here != null && !here.isAir()) { sky = false; continue; }
-                    if (!out[v.i(x, y, z)] || here == null && !v.solid(x, y - 1, z)) {
-                        if (here != null && !out[v.i(x, y, z)] && v.solid(x, y + 1, z) && r.chance(.004)) v.set(x, y, z, "cobweb");
-                        continue;
+        BlockState[] leaf = switch (t) {
+            case LUSH -> new BlockState[]{B.s("jungle_leaves[persistent=true]"), B.s("azalea_leaves[persistent=true]"), B.s("flowering_azalea_leaves[persistent=true]")};
+            case COLD -> new BlockState[]{B.s("spruce_leaves[persistent=true]"), B.s("oak_leaves[persistent=true]"), B.s("spruce_leaves[persistent=true]")};
+            default -> new BlockState[]{B.s("oak_leaves[persistent=true]"), B.s("azalea_leaves[persistent=true]"), B.s("oak_leaves[persistent=true]")};
+        };
+        BlockState[] vine = new BlockState[4];
+        for (int d = 0; d < 4; d++) vine[d] = B.s("vine[" + H[d].getName() + "=true]");
+        BlockState moss = B.s("moss_block"), body = B.s("cave_vines_plant"), tip = B.s("cave_vines[age=25]"), roots = B.s("hanging_roots");
+        for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            // cortinas por fuera de cada pared
+            for (int d = 0; d < 4; d++) {
+                int nx = x + H[d].getStepX(), nz = z + H[d].getStepZ(), left = 0, n = 0;
+                if (!v.in(nx, 0, nz)) continue;
+                boolean chain = false;
+                for (int y = v.sy - 2; y > v.g; y--) {
+                    int i = v.i(x, y, z);
+                    if ((v.trait(i) & Vox.EMPTY) == 0 || !out[i]) { left = 0; chain = false; continue; }
+                    boolean wall = v.solid(nx, y, nz);
+                    if (wall && left == 0 && v.empty(nx, y + 1, nz)) { left = fall(s1 + d, g, nx + nz, y); n = 0; }
+                    if (left > 0) {
+                        if (!dry && Rand.at(s2, x, y, z) < .6 - .09 * n && roomy(v, x, y, z)) { v.set(x, y, z, leaf[(int) (Rand.at(s3, x >> 1, y >> 1, z >> 1) * 3)]); chain = false; }
+                        else if (wall || chain) { v.set(x, y, z, vine[d]); chain = true; }
+                        else { left = 0; continue; }
+                        n++; left--;
+                    } else {
+                        // manchas a media pared
+                        chain = false;
+                        if (wall && Noise.n2(s1 + d, (x + z) * .19, y * .05) + Noise.n2(s1 ^ 77, (x + z) * .7, 1) * .25 > 1.13 - g * .34) { v.set(x, y, z, vine[d]); chain = true; }
                     }
-                    boolean floor = v.solid(x, y - 1, z);
-                    // enredaderas que cuelgan por la fachada
-                    if (t != Theme.DRY && here != null && !floor)
-                        for (Direction d : H) {
-                            if (!v.solid(x + d.getStepX(), y, z + d.getStepZ())) continue;
-                            double n = Noise.n2(s1 + d.ordinal(), (x + z) * .19, y * .05) + Noise.n2(s1 ^ 77, (x + z) * .7, 1) * .25;
-                            if (n > 1.16 - g * .36) {
-                                if (n > 1.24 - g * .3 && Rand.at(s2, x, y, z) < .3) v.set(x, y, z, leaf[(int) (Rand.at(s3, x >> 1, y >> 1, z >> 1) * 3)]);
-                                else v.set(x, y, z, "vine[" + d.getName() + "=true]");
-                                break;
-                            }
-                        }
-                    if (!floor || !v.empty(x, y, z)) continue;
-                    double n = Noise.fbm(s2, x * .17, z * .17 + y);
-                    double k = Rand.at(s3, x, y, z);
-                    if (sky) {
-                        if (t == Theme.DRY) {
-                            if (n > .66) v.set(x, y, z, k < .1 ? "dead_bush" : k < .55 ? "sandstone_slab" : "air");
-                        } else if (n > .84 - g * .24) {
-                            v.set(x, y - 1, z, k < .5 ? "moss_block" : k < .8 ? "grass_block" : "rooted_dirt");
-                            if (k < .22) v.set(x, y, z, "short_grass");
-                            else if (k < .30) v.set(x, y, z, "fern");
-                            else if (k < .5) v.set(x, y, z, "moss_carpet");
-                            else if (k < .56 + g * .05) v.set(x, y, z, leaf[(int) (n * 97) % 3]);
-                            else if (k < .64) v.set(x, y, z, r.pick("dandelion", "oxeye_daisy", "azure_bluet", "cornflower"));
-                        } else if (n > .72 - g * .2 && k < .35) v.set(x, y, z, "moss_carpet");
-                    } else if (n > .76 - g * .16 && t != Theme.DRY) {
-                        if (k < .3) v.set(x, y, z, "moss_carpet");
-                        else if (k < .4) v.set(x, y - 1, z, "moss_block");
-                    }
-                    sky = false;
                 }
             }
+            // fachadas pegadas al borde de la parcela: por fuera no hay sitio, así que la hiedra se come el muro
+            if (!dry && (x == 0 || z == 0 || x == v.sx - 1 || z == v.sz - 1)) {
+                int left = 0;
+                for (int y = v.sy - 2; y > v.g + 1; y--) {
+                    boolean wall = v.solid(x, y, z);
+                    if (wall && left == 0 && v.empty(x, y + 1, z)) left = fall(s4, g, x + z, y);
+                    if (left <= 0) continue;
+                    left--;
+                    double k = Rand.at(s2, x, y, z);
+                    if (wall) {
+                        boolean held = y <= v.g + 3; // detrás puede haber algo colgado de la pared
+                        for (Direction d : H) held |= (v.trait(x + d.getStepX(), y, z + d.getStepZ()) & (Vox.EMPTY | Vox.SOLID | Vox.GLASS)) == 0;
+                        if (k < .62 && !held) v.set(x, y, z, leaf[(int) (Rand.at(s3, x >> 1, y >> 1, z >> 1) * 3)]); else if (k < .85) v.set(x, y, z, moss);
+                    } else if (k < .5 && roomy(v, x, y, z)) v.set(x, y, z, leaf[(int) (Rand.at(s3, x >> 1, y >> 1, z >> 1) * 3)]);
+                }
+            }
+            boolean sky = true;
+            for (int y = v.sy - 1; y > v.g; y--) {
+                int i = v.i(x, y, z);
+                if ((v.trait(i) & Vox.EMPTY) == 0) { sky = false; continue; }
+                boolean roof = v.solid(x, y + 1, z), floor = v.solid(x, y - 1, z);
+                if (!out[i]) {
+                    if (roof && Rand.at(s4, x, y, z) < .005) v.set(x, y, z, "cobweb");
+                    continue;
+                }
+                if ((v.trait(x, y + 1, z) & Vox.HANG) != 0 && y > v.g + 2 && v.empty(x, y - 1, z) && v.empty(x, y - 2, z)) {
+                    double k = Rand.at(s4, x, y, z);
+                    if (k < .5 && Noise.fbm(s4, x * .21 + y * 5, z * .21) > .72 - g * .12) {
+                        int room = 2;
+                        while (room < 8 && y - room > v.g && v.empty(x, y - room, z)) room++;
+                        int n = dry || k < .12 ? 0 : Math.min(room - 2, 1 + (int) (k * 12));
+                        if (n == 0) v.set(x, y, z, roots);
+                        for (int q = 0; q < n; q++) v.set(x, y - q, z, q == n - 1 ? tip : body);
+                    }
+                    continue;
+                }
+                if (!floor) { // tejados de escaleras y losas
+                    if (sky && !dry && y > v.g + 3 && !v.empty(x, y - 1, z) && (v.trait(x, y - 1, z) & (Vox.HANG | Vox.DOOR)) == Vox.HANG && Noise.fbm(s2, x * .2, z * .2) > .8 - g * .16 && Rand.at(s3, x, y, z) < .6) v.set(x, y, z, leaf[(int) (Rand.at(s3, x >> 1, y >> 1, z >> 1) * 3)]);
+                    sky = false;
+                    continue;
+                }
+                double n = Noise.fbm(s2, x * .17, z * .17 + y), k = Rand.at(s3, x, y, z);
+                if (sky) {
+                    if (dry) {
+                        if (n > .66) v.set(x, y, z, k < .1 ? "dead_bush" : k < .55 ? "sandstone_slab" : "air");
+                    } else if (n > .8 - g * .25) {
+                        v.set(x, y - 1, z, k < .5 ? "moss_block" : k < .8 ? "grass_block" : "rooted_dirt");
+                        if (k < .22) v.set(x, y, z, "short_grass");
+                        else if (k < .30) v.set(x, y, z, "fern");
+                        else if (k < .5) v.set(x, y, z, "moss_carpet");
+                        else if (k < .56 + g * .05) v.set(x, y, z, leaf[(int) (n * 97) % 3]);
+                        else if (k < .64) v.set(x, y, z, r.pick("dandelion", "oxeye_daisy", "azure_bluet", "cornflower"));
+                        else if (k > .985 && y > v.g + 3) bush(v, r, x, y, z, leaf);
+                    } else if (n > .7 - g * .2 && k < .35) v.set(x, y, z, "moss_carpet");
+                } else if (n > .74 - g * .16 && !dry) {
+                    if (k < .3) v.set(x, y, z, "moss_carpet");
+                    else if (k < .4) v.set(x, y - 1, z, "moss_block");
+                }
+                sky = false;
+            }
+        }
+    }
+
+    /** Arbolillo de azotea, lejos de puertas y trampillas. */
+    private static void bush(Vox v, Rand r, int x, int y, int z, BlockState[] leaf) {
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int k = 0; k < 3; k++) if ((v.trait(x + a, y + k, z + b) & Vox.KEEP) != 0) return;
+        int h = r.i(1, 3);
+        for (int k = 0; k < h; k++) v.set(x, y + k, z, "oak_log");
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int k = -1; k <= 2; k++)
+            if (a * a + b * b + k * k * 1.4 < 2.2 + r.d() * 2.4 && y + h - 1 + k >= y && v.empty(x + a, y + h - 1 + k, z + b)) v.set(x + a, y + h - 1 + k, z + b, leaf[r.i(3)]);
+    }
+
+    /* ---------- cicatrices ---------- */
+
+    /** Cristales rotos con restos en los marcos y trozos de fachada y de esquina que faltan, con sus escombros al pie. */
+    private static void scars(Vox v, Rand r, double amount) {
+        int lay = v.sx * v.sz, top = v.a.length - 1;
+        while (top > 0 && (v.trait(top) & Vox.EMPTY) != 0) top--;
+        int h = (top /= lay) - v.g;
+        if (h < 4 || amount <= 0) return;
+        long s = r.next();
+        double p = Math.min(.85, .18 + amount * .6);
+        boolean[] guard = new boolean[lay], near = new boolean[lay];
+        for (int i = v.g * lay; i < (top + 1) * lay; i++) {
+            int q = v.trait(i);
+            if ((q & (Vox.GLASS | Vox.DOOR)) == 0) continue;
+            int x = i % v.sx, y = i / lay, z = i % lay / v.sx;
+            if ((q & Vox.DOOR) != 0) { for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (v.in(x + a, y, z + b)) guard[(z + b) * v.sx + x + a] = true; continue; }
+            boolean frame = v.solid(x, y - 1, z) || v.solid(x, y + 1, z) || v.solid(x - 1, y, z) || v.solid(x + 1, y, z) || v.solid(x, y, z - 1) || v.solid(x, y, z + 1);
+            if (Rand.at(s, x + z >> 2, y >> 2, x - z >> 3) < p ? Rand.at(s + 1, x, y, z) < (frame ? .55 : .95) : Rand.at(s + 1, x, y, z) < .07) v.set(x, y, z, B.AIR);
+        }
+        double want = Math.min(15, 2.0 * (v.sx + v.sz) * h / 420 * amount * 1.8);
+        int n = Math.max(amount > .2 ? 1 : 0, (int) (want + r.d()));
+        for (int k = 0, tries = 0; k < n && tries < n * 5; tries++) {
+            boolean ns = r.chance(.5), lo = r.chance(.5), corner = r.chance(.35);
+            int len = ns ? v.sx : v.sz, dep = ns ? v.sz : v.sx, u = corner ? r.chance(.5) ? r.i(0, 4) : len - 1 - r.i(0, 4) : r.i(1, len - 2), y = v.g + 2 + (int) ((h - 1) * Math.pow(r.d(), .7));
+            int x = 0, z = 0, q = 0;
+            for (; q < dep / 3 + 1; q++) {
+                int w = lo ? q : dep - 1 - q;
+                x = ns ? u : w; z = ns ? w : u;
+                if ((v.trait(x, y, z) & (Vox.SOLID | Vox.GLASS)) != 0) break;
+            }
+            if (q > dep / 3 || y < v.g + 6 && guard[z * v.sx + x]) continue;
+            k++;
+            double rad = r.d(1.5, 2.4) + Math.min(2.4, h / 26.0) * r.d() + (corner ? .7 : 0);
+            if (y < v.g + 5) rad = Math.min(rad, 2.2);
+            BlockState m = v.solid(x, y, z) ? v.get(x, y, z) : B.s("cobblestone");
+            bite(v, r.next(), x, y, z, rad);
+            int R = (int) (rad * 2) + 3;
+            for (int a = Math.max(0, x - R); a <= Math.min(v.sx - 1, x + R); a++) for (int b = Math.max(0, z - R); b <= Math.min(v.sz - 1, z + R); b++) near[b * v.sx + a] = true;
+            BlockState[] w = worn(m);
+            for (int e = 0; e < 3 + rad * 3; e++) {
+                int o = (lo ? -1 : 1) * r.i(-1, 3), t = r.i(-2, 2);
+                drop(v, x + (ns ? t : o), Math.max(v.g + 1, y - 1), z + (ns ? o : t), r.chance(.5) ? m : w.length > 0 ? w[r.i(w.length)] : B.s("cobblestone"), guard);
+            }
+        }
+        if (n > 0) settle(v, r, .45, near, guard);
+    }
+
+    /** Como blast, pero respeta escaleras, puertas y lo que lleva datos. */
+    private static void bite(Vox v, long seed, int cx, int cy, int cz, double rad) {
+        int R = (int) Math.ceil(rad * 1.4);
+        for (int y = Math.max(v.g + 1, cy - R); y <= cy + R; y++) for (int z = cz - R; z <= cz + R; z++) for (int x = cx - R; x <= cx + R; x++) {
+            if ((v.trait(x, y, z) & (Vox.EMPTY | Vox.KEEP)) != 0) continue;
+            double d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz));
+            if (d < rad * (.65 + .75 * Noise.n3(seed, x * .35, y * .35, z * .35))) v.set(x, y, z, B.AIR);
+        }
+    }
+
+    /**
+     * Último paso de todo edificio, propio o importado. Cada uno sale más o menos castigado y más o menos verde que el vecino.
+     * weather y green = cantidades de partida; 0 = sin esa pasada.
+     */
+    public static void last(Vox v, Rand r, double decay, Theme t, boolean hurt, double weather, double green) {
+        if (hurt) scars(v, r, decay * r.d(.5, 1.6));
+        weather(v, r, weather);
+        if (green > 0) overgrow(v, r, green * r.d(.75, 1.5), t);
+        connect(v);
     }
 
     /* ---------- conexiones ---------- */

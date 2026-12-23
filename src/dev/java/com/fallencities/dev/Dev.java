@@ -79,7 +79,34 @@ public class Dev {
                 javax.imageio.ImageIO.write(img, "png", new File(a[1]));
             }
             // walk tipo ancho fondo plantas semillas : ¿se llega andando a cada planta?
+            case "finca" -> { // finca salida FARM|CABIN|BURNT|FORT clima yaw pitch [corteY] : las piezas de una casa de campo sobre un llano
+                var k = Homestead.Kind.valueOf(a[2]); Theme th = Theme.valueOf(a[3]); Vox v = new Vox(k.w, 34, k.d, 6);
+                for (var p : k.pieces) { Vox q = Homestead.make(k, p, th, 11 + p.u()); v.paste(q, p.u(), v.g - q.g, p.v()); }
+                int cut = a.length > 6 ? v.g + n(a[6]) : 9999; BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState(), path = B.s("dirt_path"), fence = B.s(Homestead.wood(th) + (k == Homestead.Kind.FORT ? "_log" : "_fence"));
+                Shot.Grid g = (x, y, z) -> {
+                    if (y >= cut) return null;
+                    BlockState b = v.get(x, y, z);
+                    if (b != null) return b;
+                    if (y == v.g) return k.path(x, z) < 2.2 ? path : grass;
+                    boolean line = x >= k.fu0 && x <= k.fu1 && z >= k.fv0 && z <= k.fv1 && (x == k.fu0 || x == k.fu1 || z == k.fv0 || z == k.fv1) && !(z == k.fv0 && Math.abs(x - k.gate) < 2);
+                    return line && y > v.g && y <= v.g + (k == Homestead.Kind.FORT ? 3 : 1) ? fence : null;
+                };
+                double yaw = Double.parseDouble(a[4]), pitch = Double.parseDouble(a[5]), R = k.w * 1.15, w = Math.toRadians(yaw), c = Math.toRadians(pitch);
+                Shot.render(g, new int[]{0, 0, 0}, new int[]{v.sx, v.sy, v.sz}, new double[]{v.sx / 2.0 + Math.sin(w) * Math.cos(c) * R, v.g + 4 + Math.sin(c) * R, v.sz / 2.0 - Math.cos(w) * Math.cos(c) * R}, yaw, pitch, 55, 900, 620, new File(a[1]));
+            }
             case "walk" -> { java.util.stream.IntStream.range(0, n(a[5])).parallel().forEach(k -> walk(a[1], n(a[2]), n(a[3]), n(a[4]), k * 31 + 3)); }
+            // crono n tipo/ancho/fondo/plantas ... : media de procesador por edificio, tras una vuelta de calentamiento
+            case "crono" -> {
+                var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
+                double sum = 0;
+                for (int k = 2; k < a.length; k++) {
+                    String[] p = a[k].split("/"); boolean own = p.length > 1; long t = 0; int N = n(a[1]);
+                    for (int i = -N / 2; i < N; i++) { if (i == 0) t = cpu.getCurrentThreadCpuTime(); Buildings.make(own ? p[0] : "pack:" + p[0], own ? n(p[1]) : 16, own ? n(p[2]) : 16, own ? n(p[3]) : 3, i + 100, .4, Theme.TEMPERATE).facing(net.minecraft.core.Direction.EAST); }
+                    double ms = (cpu.getCurrentThreadCpuTime() - t) / 1e6 / N; sum += ms;
+                    System.out.printf("DEV crono %s %.2f ms%n", a[k], ms);
+                }
+                System.out.printf("DEV crono media %.2f ms%n", sum / (a.length - 2));
+            }
             case "mapa" -> Mapa.run(a);
             case "capa" -> { // capa tipo w d f semilla y...  (. alcanzado, o de pie sin alcanzar, H trepar, # macizo, S generador)
                 Vox v = make(a[1], n(a[2]), n(a[3]), n(a[4]), n(a[5]), 0.05, Theme.DRY); boolean[] ok = Access.reach(v);

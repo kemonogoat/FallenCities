@@ -89,36 +89,42 @@ public final class Events {
         } else if (!now.isEmpty() && (c == null || d > 1.35)) p.getPersistentData().remove(IN);
     }
 
-    /** Unos pocos caminantes por las calles, también de día. */
+    /** Caminantes por las calles, también de día y en grupos pequeños. El tope es por jugador, y con el servidor apurado no sale ninguno. */
     private static void roam(ServerLevel l, City c, ServerPlayer p, double d) {
         int max = FCConfig.ROAMERS.get();
-        if (max == 0 || l.getDifficulty() == Difficulty.PEACEFUL || !l.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING) || l.random.nextInt(3) != 0) return;
-        int have = l.getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(56, 40, 56)).size(), want = (int) Math.ceil(max * (d < .3 ? 1 : d < .7 ? .8 : .45) * (l.isNight() ? 1.4 : 1));
-        if (have >= want) return;
+        if (max == 0 || l.getDifficulty() == Difficulty.PEACEFUL || !l.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING) || l.random.nextInt(2) != 0 || l.getServer().getAverageTickTimeNanos() > 42_000_000L) return;
+        int want = (int) Math.ceil(max * (d < .3 ? 1 : d < .7 ? .85 : .5) * (l.isNight() ? 1.4 : 1)), left = want - l.getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(56, 40, 56)).size();
+        if (left <= 0) return;
+        left = Math.min(left, 1 + l.random.nextInt(3));
         for (int k = 0; k < 6; k++) {
             double a = l.random.nextDouble() * Math.PI * 2, r = 26 + l.random.nextDouble() * 22;
-            int x = (int) (p.getX() + Math.cos(a) * r), z = (int) (p.getZ() + Math.sin(a) * r);
-            if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || c.dist(x, z) > 1.05) continue;
-            int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (Math.abs(y - c.surf(x, z)) > 5) continue; // azoteas no
-            BlockPos at = new BlockPos(x, y, z);
-            if (!l.getBlockState(at).getCollisionShape(l, at).isEmpty() || !l.getFluidState(at).isEmpty() || l.getNearestPlayer(x, y, z, 22, false) != null) continue;
-            Rand q = new Rand(l.random.nextLong());
-            String id = Mobs.pick(q.chance(.1) ? Mobs.Kind.SPECIAL : Mobs.Kind.WALKERS, q);
-            EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id));
-            Entity e = t.create(l);
-            if (!(e instanceof Mob m)) continue;
-            m.moveTo(x + .5, y, z + .5, l.random.nextFloat() * 360, 0);
-            if (!l.noCollision(m)) { m.discard(); continue; }
-            EventHooks.finalizeMobSpawn(m, l, l.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
-            // de día solo aguantan los que llevan algo en la cabeza
-            if (id.startsWith("minecraft:zombie") && m.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
-                m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
-                m.setDropChance(EquipmentSlot.HEAD, .02f);
-            }
-            l.addFreshEntity(m);
-            return;
+            int x = (int) (p.getX() + Math.cos(a) * r), z = (int) (p.getZ() + Math.sin(a) * r), n = 0;
+            for (int q = 0; q < left * 2 && n < left; q++) if (walker(l, c, x + (q == 0 ? 0 : l.random.nextInt(7) - 3), z + (q == 0 ? 0 : l.random.nextInt(7) - 3))) n++; else if (q == 0) break;
+            if (n > 0) return;
         }
+    }
+
+    private static boolean walker(ServerLevel l, City c, int x, int z) {
+        if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || c.dist(x, z) > 1.05) return false;
+        int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (Math.abs(y - c.surf(x, z)) > 5) return false; // azoteas no
+        BlockPos at = new BlockPos(x, y, z);
+        if (!l.getBlockState(at).getCollisionShape(l, at).isEmpty() || !l.getFluidState(at).isEmpty() || l.getNearestPlayer(x, y, z, 22, false) != null) return false;
+        Rand q = new Rand(l.random.nextLong());
+        String id = Mobs.pick(q.chance(.1) ? Mobs.Kind.SPECIAL : Mobs.Kind.WALKERS, q);
+        EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id));
+        Entity e = t.create(l);
+        if (!(e instanceof Mob m)) return false;
+        m.moveTo(x + .5, y, z + .5, l.random.nextFloat() * 360, 0);
+        if (!l.noCollision(m)) { m.discard(); return false; }
+        EventHooks.finalizeMobSpawn(m, l, l.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
+        // de día solo aguantan los que llevan algo en la cabeza
+        if (id.startsWith("minecraft:zombie") && m.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+            m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+            m.setDropChance(EquipmentSlot.HEAD, .02f);
+        }
+        l.addFreshEntity(m);
+        return true;
     }
 
     /* ---------- órdenes ---------- */
@@ -129,6 +135,7 @@ public final class Events {
         e.getDispatcher().register(Commands.literal("locate").requires(s -> s.hasPermission(2))
                 .then(Commands.literal(FallenCities.ID + ":towns").executes(c -> locate(c.getSource(), WorldPlan.Kind.TOWN)))
                 .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS)))
+                .then(Commands.literal(FallenCities.ID + ":farms").executes(c -> farms(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":bunkers").executes(c -> search(c.getSource(), "_bunker", (p, at) -> { var b = p.bunkers.nearest(at.getX(), at.getZ(), 6); return b == null ? null : new Found(Component.translatable("fallencities.bunker"), b.arrival(), (int) b.front.getOpposite().toYRot()); })))
                 .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); })))
@@ -149,6 +156,10 @@ public final class Events {
 
     private static int dams(CommandSourceStack s) {
         return search(s, "_dam", (p, at) -> { var d = p.dams.nearest(at.getX(), at.getZ(), 5); return d == null ? null : new Found(Component.translatable("fallencities.dam"), d.arrival(), (int) d.yaw()); });
+    }
+
+    private static int farms(CommandSourceStack s) {
+        return search(s, "_farm", (p, at) -> { var f = p.farms.nearest(at.getX(), at.getZ(), 7, null); return f == null ? null : new Found(Component.translatable("fallencities.farm"), f.arrival(), (int) f.front.getOpposite().toYRot()); });
     }
 
     private static int nuclear(CommandSourceStack s) {

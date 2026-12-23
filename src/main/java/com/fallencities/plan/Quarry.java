@@ -107,7 +107,7 @@ public final class Quarry {
         City city = w.cityAt(s);
         for (Try o : l.subList(0, Math.min(40, l.size()))) {
             int R = o.size[0], g = level(w.t, city, o.x, o.z, R);
-            int no = g < w.t.sea + 4 || g - o.size[1] * o.size[2] < -48 ? 1 : w.railBlocks(o.x, o.z, R + 40) || w.plants.near(o.x, o.z, R + APRON + 60) ? 2 : free(w, o) ? 0 : 3;
+            int no = g < w.t.sea + 4 || g - o.size[1] * o.size[2] < -48 ? 1 : w.railBlocks(o.x, o.z, R + 40) || w.plants.near(o.x, o.z, R + APRON + 60) || w.dams.near(o.x, o.z, R + APRON + 40) != null ? 2 : free(w, o) ? 0 : 3;
             if (no > 0) { WHY.incrementAndGet(no); continue; }
             Direction in = o.gate; // del cráter hacia el pueblo
             int tx = o.x + in.getStepX() * (R + 7), tz = o.z + in.getStepZ() * (R + 7);
