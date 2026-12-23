@@ -381,7 +381,7 @@ final class MetroStation {
             else if (g >= 6 && g <= 10 && Math.abs(r) > 10) for (int q = F + 2; q <= F + 4; q++) set(r, 14 * sd, q, g == 6 || g == 10 ? k.rib : q == F + 3 ? MetroGen.COLORS[Math.floorMod(m.number + (int) (m.city.seed & 7), 6)] + "_concrete" : g == 8 ? "light_blue_concrete" : "white_concrete");
             else if ((g == 0 || g == 1) && Math.abs(r) > 13) set(r, 13 * sd, F + 1, B.f("another_furniture:spruce_bench|spruce_stairs", another() ? out(-sd) : out(sd)));
         }
-        for (int t = 0; t < 4; t++) { int r = this.r.i(a0 + 1, a1 - 1), o = this.r.pick(-1, 1) * this.r.i(6, 12); if (Math.abs(r) > 3 && empty(r, o, F + 1) && solid(r, o, F) && !near(r, o)) barrel(r, o, F + 1, "metro"); }
+        for (int t = 0; t < 4; t++) { int r = this.r.i(a0 + 1, a1 - 1), o = this.r.pick(-1, 1) * 13; if (Math.abs(r) > 13 && empty(r, o, F + 1) && solid(r, o, F) && !near(r, o)) barrel(r, o, F + 1, "metro"); }
         if (!s.works() && this.r.chance(.7)) { int r = this.r.pick(-1, 1) * this.r.i(5, 8); if (empty(r, 0, F + 1)) spawner(r, 0, F + 1, Mobs.Kind.WALKERS); }
     }
 
@@ -477,7 +477,7 @@ final class MetroStation {
                     else if (e < .5) set(r, o, y + 1, "fern");
                     else if (e < .56) { if (empty(r, o, y + 2)) { set(r, o, y + 1, "tall_grass[half=lower]"); set(r, o, y + 2, "tall_grass[half=upper]"); } }
                     else if (e < .62) set(r, o, y + 1, this.r.pick("poppy", "dandelion", "oxeye_daisy", "azure_bluet", "cornflower"));
-                    else if (e < .67 && (lvl == 0 ? a == 13 && !busy(r, o) : a == 13 && !near(r, o))) set(r, o, y + 1, theme == Theme.COLD ? "spruce_leaves[persistent=true]" : "azalea_leaves[persistent=true]");
+                    else if (e < .67 && (lvl == 0 ? a == 13 && !busy(r, o) : a == 13 && Math.abs(r) > 13 && !near(r, o))) set(r, o, y + 1, theme == Theme.COLD ? "spruce_leaves[persistent=true]" : "azalea_leaves[persistent=true]");
                 } else if (n > .7 - .26 * g && e < .3) set(r, o, y + 1, "moss_carpet");
                 else if (e > .994 && !s.works()) set(r, o, y + 1, "brown_mushroom");
             }
