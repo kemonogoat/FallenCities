@@ -66,6 +66,8 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Events` | Cartel al entrar en una ciudad, errantes, avisos a `Trains` y `Vehicles`, y órdenes |
 | `Trains` | Monta una sola vez el tren de la primera estación de cada línea de metro y el de cada estación de superficie |
 | `Models` | Lee los trenes y la estación de otros autores, sustituye lo que falta, los gira y compone los convoyes |
+| `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para nuestras carreteras, trenes muertos en apartaderos y trenes que circulan |
+| `LineTrains` | Monta un tren sobre una vía ajena y lo conduce |
 | `RailLink` | Une la vía de una estación con la que otro mod ponga cerca de su final |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
@@ -94,6 +96,8 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Terminal` | Dónde va la estación de tren de una metrópolis y por dónde sale su vía. Solo mira el terreno |
 | `Rail` | Esa estación ya resuelta: altura, playa de vías, cruces, calle de acceso y curvas |
 | `Mast` | Torre de comunicación en un sitio remoto |
+| `Convoy` | Tren abandonado en el campo: sitio, vagones y postura de cada uno |
+| `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
 | `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
@@ -107,6 +111,9 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `MetroGen` | Reparte el metro de un chunk y pone vías, trenes y señales |
 | `MetroTunnel`, `MetroStation`, `MetroMouth` | Túneles y curvas, andenes y vestíbulo, y bocas |
 | `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
+| `ConvoyGen`, `Rust` | Tren abandonado en el campo: plataforma, vía perdida, óxido y maleza |
+| `RailCross` | Paso a nivel, arco o puente donde una carretera se topa con la vía de otro mod |
+| `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `RailGen`, `TrainGen` | Vía de superficie con su explanada, y trenes enteros o en ruinas |
 | `PropArt` | Dibuja cada `Prop` |
 
@@ -119,6 +126,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 | `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
 | `Rooms` | Muebles, barriles y spawners por tipo de sala |
 | `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |
+| `Nuclear` | Los edificios de la central, cada uno en su `Vox` |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
 | `Pack` | Edificios de los paquetes locales |
 | `Vox` | Volumen de bloques |
@@ -202,7 +210,16 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 
 ### Paquetes de edificios
 
-`Pack` lee los `.zip` de `config/fallencities/packs/` cuando se planea la primera ciudad. `Pool` los mezcla con los propios y reserva a estos una parte fija de cada distrito. Los que miden más de 48 bloques de lado se tratan como edificios enormes. El formato está descrito en `tools/pack/packfile.py`.
+`Pack` lee los `.zip` de dentro del jar (`/incluido/packs/`) y los de `config/fallencities/packs/`, que mandan si se llaman igual, cuando se planea la primera ciudad. Los guarda en memoria comprimidos (unos 5 MB) y descomprime cada edificio al usarlo. El formato está descrito en `tools/pack/packfile.py`.
+
+`Pool.pick` decide qué va en cada hueco, en este orden:
+
+1. Un importado del distrito que aún no haya salido en esa ciudad.
+2. Uno de un distrito parecido que tampoco haya salido.
+3. El que tenga su copia más lejos, si está a más de 260 bloques.
+4. Un edificio propio. También salen de relleno en el 7 % de los huecos (20 % en la zona industrial).
+
+`Pool.Used` recuerda dónde está cada copia; vive lo que dura el plano de la ciudad. Los que miden más de 48 bloques de lado se tratan como edificios enormes: cada uno sale una vez como mucho.
 
 ## Tendidos eléctricos y torres
 
@@ -214,9 +231,17 @@ Un `Vox` es un volumen con el **frente al norte** (`z = 0`). La capa `g` es el s
 2. `entorno` (`PowerLine.Place`) dice la altura del suelo ya terminado y dónde no cabe un apoyo: edificios, ciudades y agua. `PowerLine.of` es el ejemplo para carreteras.
 3. El resultado se guarda junto al recorrido y cada chunk lo dibuja con `PowerGen.run(w, línea)`. Un chunk sin nada solo hace dos búsquedas en un mapa.
 
-Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura; al dibujarlo solo ocupa aire, plantas u hojas.
+Hay tres modelos (celosía, H y poste simple) y cuatro estados (en pie, inclinado, partido y caído), más óxido y maleza. Los estados siguen un ruido suave: hay tramos enteros derribados y otros casi intactos. Un cable solo se tiende si no roza el terreno ni cruza la calzada o un puente a poca altura.
 
-Un cable (`Wire`) empieza siempre bajo un aislador y cada columna se une con la anterior por un codo, de modo que nunca queda un trozo en el aire aunque lo corte el borde de un chunk. Si está roto, cuelga a plomo o cae en curva hasta el suelo. Lo que queda tirado (`Trail`) son tramos cortos que serpentean por el terreno, dos por vano como mucho. En un apoyo inclinado, el aislador y el cable se desplazan lo mismo que su cruceta.
+Los cables no son bloques. `PowerLine` agrupa sus `Wire` por conector (`Hook`), y cada chunk escribe solo los conectores que caen en él, con el dato completo de cada cable; quien crea una línea solo añade `Wire`. Un cable roto cuelga a plomo o cae en curva y acaba tendido por el suelo. En un apoyo inclinado, el aislador y el conector se desplazan lo mismo que su cruceta.
+
+### Cables colgantes (`cable/`)
+
+- **Datos:** `ConnectorEntity` guarda una lista de `Link` (desplazamiento al otro extremo, flecha y tipo) y la envía con el chunk y al cambiar. No tiene tick. Los dos extremos guardan el mismo cable con el signo cambiado; si solo lo tiene uno y el chunk del otro está cargado, es un resto: no se dibuja y se borra al cargar. Nunca se cargan chunks para mirarlo.
+- **Servidor (`Cables`):** tender, cortar y explosiones, todo por sucesos. Una explosión corta a menos de `radio × 0,75` bloques (6 como mucho); más lejos solo envía la onda.
+- **Dibujo (`client/`):** cada cable tiene un `Strand` y lo dibuja un solo conector, el de menor posición si está cargado. Usa `RenderType.entityCutoutNoCull` y el formato de vértices de las entidades, sin shaders propios. Catenaria de 5 a 32 tramos: prisma a menos de 14 bloques y cinta que mira a la cámara más allá, nunca más fina que un píxel. `shouldRenderOffScreen` más una caja que abarca todo el cable evitan que desaparezca al mirar a su centro. Luz de cinco puntos, renovada cada segundo y pico.
+- **Movimiento:** el viento es una fórmula del tiempo, la lluvia y la fase del cable. Los empujones son muelles amortiguados que solo se calculan mientras quedan activos. `Falling` anima el cable cortado.
+- **Vientos de las torres:** el anclaje va a la altura prevista por `Mast.stay`, igual para todos los chunks, y su dado de hormigón baja hasta el terreno real.
 
 Los apoyos y las torres evitan las estaciones de tren y su vía con `WorldPlan.railBlocks`, que solo usa `Terminal`. No puede usar `Rail`: la vía depende de las carreteras y las dos se esperarían entre sí.
 
@@ -231,6 +256,12 @@ El mundo se divide en celdas de `torres_separacion` bloques, independientes de l
 La celosía (`Masts.Art.lattice`) calcula el medio ancho de cada altura y de ahí salen las patas, las aspas y los aros. Las patas son macizas en lo ancho y finas en lo estrecho. La escalera sube pegada al alma central y atraviesa todas las plataformas.
 
 `Masts` dibuja sobre un `Pen`, y la misma torre sirve en el campo, en los solares de la ciudad (`telecom`, `radio`) y en las azoteas. `Arch.roof` pone antenas en los edificios propios y `Masts.roofs`, en los importados: solo donde hay 3 × 3 bloques macizos y llanos con el cielo despejado.
+
+### Centrales nucleares
+
+`Plants` va por celdas de ciudad: una de cada tres metrópolis (`nucleares_probabilidad`) busca el sitio más llano entre 190 y 570 bloques más allá de su borde, mejor con agua cerca. Como con las torres, el sitio solo mira el terreno y se confirma después: si una carretera o un teleférico lo pisan, no hay central. `plants.near(x, z, margen)` sirve para que otras construcciones la eviten sin planear nada.
+
+El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada edificio es un `Vox` aparte que se construye cuando lo pide el primer chunk que lo toca y queda en una `SoftReference`. `Fallout` mira cada dos segundos si algún jugador está cerca de una central ya calculada; nunca planea nada en el hilo del servidor.
 
 ## Terreno
 
@@ -276,7 +307,7 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 1. `fallencities:train_station` es una estructura vacía, 150 bloques más allá del final de la vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
 2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
-3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1000 bloques de una parada nuestra: IR separa sus paradas 1000 bloques o más y podía quedarse con la aldea.
+3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1500 bloques de una parada nuestra: IR separa sus paradas 1000 bloques o más (1500 con los ajustes recomendados) y podía quedarse con la aldea.
 4. Cuando su vía aparece cerca del final de la nuestra, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
 
 Los conjuntos de estructuras de 1 y 2 solo se cargan si está `railwaysuntold` (`neoforge:conditions`), y `RailLink` solo trabaja en ese caso.
@@ -288,6 +319,23 @@ En el hilo del servidor las preguntas se contestan con lo ya calculado; lo demá
 `RailLink` mira 12 chunks por tick, calcula las rutas en segundo plano sobre una copia de las vías halladas y comprueba una por tick. Exige 64 bloques de vía ajena y encontrar dos veces seguidas el mismo punto. Mientras no haya vía ajena vuelve a mirar cada 30 s; si la hay y no encuentra ruta, espera 5 s, 30 s, 2 min y luego 10 min.
 
 Una ruta se descarta si en todo el ancho de la obra hay un bloque con datos (cofres, máquinas, camas), más de 6 bloques puestos a mano u otra vía, o si entra en una ciudad. Se vuelve a comprobar justo antes de empezar, y la obra nunca quita un bloque con datos. Al acabar lo apunta en `fallencities_links`, dentro de los datos del mundo.
+
+### Trenes nuestros en la vía de otros mods
+
+RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), pero solo para el tren inicial que deja en el punto de aparición: es la copia de un tren ya montado y no hay más. Tampoco pone bloques de estación. Por eso `Lines` pone los nuestros:
+
+1. Esos mods colocan la vía después de que el chunk se genere. `Lines` apunta cada chunk nuevo, espera a que esté puesta y guarda en `fallencities_lines` cuáles tienen vía ajena. Los chunks viejos no se miran nunca.
+2. Una casilla de 1024 bloques da como mucho un tren, y hay 6 a la vez en todo el mundo. `LineTrains.place` recorre la red desde la vía hallada alejándose del jugador y lo deja lejos.
+3. `LineTrains.Yard` monta un vagón por tick en el aire, cerca del techo del mundo y sobre un chunk cargado, y borra los bloques en ese mismo tick. En el suelo no toca nada ni hace falta estación.
+4. `LineTrains.drive` mantiene la marcha. Cada 10 ticks recorre 64 bloques por delante: si se acaba la vía, hay otro tren o se sale de la vía anotada (la de un jugador, por ejemplo), frena, espera y vuelve. Si alguien toma los mandos o le da un horario, deja de llevarlo.
+
+### Carreteras y vía ajena
+
+`RailCross` trabaja con los chunks que rodean al de la carretera ya cargados. Según lo que separe el asfalto del balasto hace un **paso a nivel** (3 bloques o menos), un **arco** (la vía va más alta: calzada 7 bloques por debajo, bóveda, dovelas y estribos) o un **puente** (va más baja). La carretera sube o baja con rampas de 1:4 hasta 24 bloques antes. Bajo la vía queda siempre el tablero.
+
+### Trenes abandonados en el campo
+
+`Convoy.spot` funciona como las torres: una celda de `trenes_perdidos_separacion` bloques, 28 puntos y el más llano, a más de 380 bloques de toda ciudad. No necesita ningún otro mod. Lleva de 1 a 6 vagones: parados sobre un resto de vía, fuera de ella o volcados (`Models.tip` los tumba con las clases de Create). Junto a las vías ajenas, `Lines.siding` pone de vez en cuando uno más corto en una vía muerta paralela, nunca sobre la línea.
 
 ## Mixins
 

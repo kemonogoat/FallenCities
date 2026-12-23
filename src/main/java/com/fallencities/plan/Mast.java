@@ -108,6 +108,17 @@ public final class Mast {
         return v;
     }
 
+    private final java.util.Map<Long, Integer> stays = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Suelo previsto de un anclaje, con el talud del recinto. Lo piden todos los chunks que tocan la torre y debe salirles lo mismo. */
+    public int stay(Terrain t, int x, int z) {
+        return stays.computeIfAbsent(com.fallencities.util.Memo.key(x, z), k -> {
+            int y = (int) Math.round(t.at(x, z));
+            double d = Math.hypot(Math.max(0, Math.max(x0 - x, x - x1)), Math.max(0, Math.max(z0 - z, z - z1)));
+            return d > APRON ? y : (int) Math.round(Math.max(g - d * .75, Math.min(g + d * .75, y)));
+        });
+    }
+
     /** Dónde aparece quien viaja hasta aquí: delante de la entrada, mirando a la torre. */
     public BlockPos arrival() {
         boolean ns = front.getAxis() == Direction.Axis.Z;

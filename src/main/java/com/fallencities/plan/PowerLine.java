@@ -1,6 +1,7 @@
 package com.fallencities.plan;
 
 import com.fallencities.build.Theme;
+import com.fallencities.cable.Link;
 import com.fallencities.util.Memo;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
@@ -48,8 +49,8 @@ public final class PowerLine {
         public double y(double t) { return drop > 0 ? y1 + (y0 - y1) * (1 - t) * (1 - t) : y0 + (y1 - y0) * t - 4 * sag * t * (1 - t); }
     }
 
-    /** Trozo de cable tirado por el suelo: columnas seguidas, cada una pegada a la anterior. */
-    public record Trail(int[] x, int[] z) {}
+    /** Conector generado, con los cables que salen de él. Se deduce de {@link #wires}: quien crea la línea no tiene que ponerlos. */
+    public record Hook(int x, int y, int z, List<Link> links) {}
 
     /** Lo que quien pide la línea sabe del entorno. i = punto del recorrido más cercano. */
     public interface Place {
@@ -62,18 +63,14 @@ public final class PowerLine {
 
     public final List<Support> supports = new ArrayList<>();
     public final List<Wire> wires = new ArrayList<>();
-    public final List<Trail> trails = new ArrayList<>();
     private final Map<Long, List<Support>> sup = new HashMap<>();
-    private final Map<Long, List<Wire>> wir = new HashMap<>();
-    private final Map<Long, List<Trail>> tra = new HashMap<>();
+    private final Map<Long, List<Hook>> hoo = new HashMap<>();
 
     private PowerLine() {}
 
     public List<Support> supportsAt(int cx, int cz) { return sup.getOrDefault(Memo.key(cx, cz), List.of()); }
 
-    public List<Wire> wiresAt(int cx, int cz) { return wir.getOrDefault(Memo.key(cx, cz), List.of()); }
-
-    public List<Trail> trailsAt(int cx, int cz) { return tra.getOrDefault(Memo.key(cx, cz), List.of()); }
+    public List<Hook> hooksAt(int cx, int cz) { return hoo.getOrDefault(Memo.key(cx, cz), List.of()); }
 
     /** Puntos {lateral, altura, altura de la pieza que los sujeta} de los que cuelga cada cable: siempre pegados a un aislador o al cuerno. */
     public static int[][] slots(Model m, int h) {
@@ -156,7 +153,6 @@ public final class PowerLine {
         int[][] sa = slots(a.model, a.h), sb = slots(b.model, b.h);
         double len = Math.hypot(a.x - b.x, a.z - b.z), sag = len * r.d(.07, .1), rot = Math.max(a.rust, b.rust);
         boolean up = a.stands(), on = b.stands();
-        int left = r.i(1, 2); // trozos que quedan a la vista por el suelo; los demás se los tragó la tierra
         for (int k = 0; k < sa.length; k++) {
             double[] p = a.at(sa[k]), q = b.at(sb[k]);
             double u = r.d();
@@ -170,31 +166,11 @@ public final class PowerLine {
                 double[] c = e == 0 ? p : q, d = e == 0 ? q : p;
                 if (!(e == 0 ? up : on) || o.chance(.2)) continue;
                 double f = o.d(.3, .62), x1 = c[0] + (d[0] - c[0]) * f, z1 = c[2] + (d[2] - c[2]) * f;
-                if (o.chance(.3) && place.free((int) x1, (int) z1, 3, e == 0 ? ia : ib) && place.free((int) (c[0] + x1) / 2, (int) (c[2] + z1) / 2, 2, e == 0 ? ia : ib)) { // cae en curva hacia el otro apoyo
+                if (o.chance(.3) && place.free((int) x1, (int) z1, 3, e == 0 ? ia : ib) && place.free((int) (c[0] + x1) / 2, (int) (c[2] + z1) / 2, 2, e == 0 ? ia : ib)) { // cae en curva y acaba tendido por el suelo
                     wires.add(new Wire(c[0], c[1], c[2], x1, t.at(x1, z1) - 3, z1, 0, 1));
-                    if (left-- > 0) trail(x, z, x1, z1, Math.atan2(d[2] - c[2], d[0] - c[0]), extra, place, e == 0 ? ia : ib, o);
                 } else wires.add(new Wire(c[0], c[1], c[2], c[0], c[1] - (o.chance(.3) ? 60 : o.i(3, 11)), c[2], 0, 0)); // a plomo
             }
-            if (!up && !on && left > 0 && u < .4) { left--; double f = o.d(.15, .7); trail(x, z, p[0] + (q[0] - p[0]) * f, p[2] + (q[2] - p[2]) * f, o.d(0, 2 * Math.PI), extra, place, ia, o); }
         }
-    }
-
-    /** Serpentea por el suelo unos bloques, sin meterse en el recorrido ni donde no cabe. */
-    private void trail(float[] x, float[] z, double px, double pz, double dir, int extra, Place place, int i, Rand r) {
-        int n = r.i(7, 16), c = 0, cx = (int) Math.round(px), cz = (int) Math.round(pz);
-        int[] ax = new int[2 * n + 2], az = new int[2 * n + 2];
-        double turn = r.d(-.22, .22);
-        for (int k = 0; k < n; k++) {
-            int nx = (int) Math.round(px), nz = (int) Math.round(pz);
-            boolean ok = place.free(nx, nz, 1, i);
-            for (int j = Math.max(0, i - 70); j < Math.min(x.length, i + 70) && ok; j += 2) ok = Math.hypot(x[j] - nx, z[j] - nz) > 7 + extra;
-            if (!ok) break;
-            if (nx != cx && nz != cz) { ax[c] = nx; az[c++] = cz; } // en diagonal, por el codo
-            if (k == 0 || nx != cx || nz != cz) { ax[c] = nx; az[c++] = nz; }
-            cx = nx; cz = nz;
-            turn += r.d(-.16, .16); turn *= .92; dir += turn; px += Math.cos(dir); pz += Math.sin(dir);
-        }
-        if (c > 3) trails.add(new Trail(java.util.Arrays.copyOf(ax, c), java.util.Arrays.copyOf(az, c)));
     }
 
     /** Ni roza el terreno ni cruza la calzada o un puente a poca altura. */
@@ -215,9 +191,18 @@ public final class PowerLine {
             int m = s.model == Model.LATTICE ? 13 : 7, e = s.stands() ? m : m + s.h;
             for (int cx = s.x - e >> 4; cx <= s.x + e >> 4; cx++) for (int cz = s.z - e >> 4; cz <= s.z + e >> 4; cz++) sup.computeIfAbsent(Memo.key(cx, cz), k -> new ArrayList<>(2)).add(s);
         }
-        for (Wire w : wires) for (int cx = (int) Math.floor(Math.min(w.x0, w.x1) - 1) >> 4; cx <= (int) Math.floor(Math.max(w.x0, w.x1) + 1) >> 4; cx++)
-            for (int cz = (int) Math.floor(Math.min(w.z0, w.z1) - 1) >> 4; cz <= (int) Math.floor(Math.max(w.z0, w.z1) + 1) >> 4; cz++) wir.computeIfAbsent(Memo.key(cx, cz), k -> new ArrayList<>(4)).add(w);
-        for (Trail o : trails) { var in = new java.util.HashSet<Long>(); for (int i = 0; i < o.x.length; i++) if (in.add(Memo.key(o.x[i] >> 4, o.z[i] >> 4))) tra.computeIfAbsent(Memo.key(o.x[i] >> 4, o.z[i] >> 4), k -> new ArrayList<>(2)).add(o); }
+        Map<Long, Hook> at = new HashMap<>();
+        for (Wire w : wires) {
+            int x = (int) Math.round(w.x0), y = (int) Math.round(w.y0), z = (int) Math.round(w.z0), dx = (int) Math.round(w.x1) - x, dy = (int) Math.round(w.y1) - y, dz = (int) Math.round(w.z1) - z;
+            if (dx == 0 && dy == 0 && dz == 0) continue;
+            Link k = new Link(dx, dy, dz, (int) (w.sag * 100), w.drop == 0 && dx == 0 && dz == 0 ? Link.PLUMB : w.drop > 0 ? Link.LOOSE : Link.WHOLE);
+            hook(at, x, y, z, k);
+            if (k.kind() == Link.WHOLE) hook(at, x + dx, y + dy, z + dz, k.back());
+        }
+    }
+
+    private void hook(Map<Long, Hook> at, int x, int y, int z, Link k) {
+        at.computeIfAbsent(net.minecraft.core.BlockPos.asLong(x, y, z), q -> { Hook h = new Hook(x, y, z, new ArrayList<>(2)); hoo.computeIfAbsent(Memo.key(x >> 4, z >> 4), c -> new ArrayList<>(4)).add(h); return h; }).links.add(k);
     }
 
     /** Tendido de la vía que sale de una estación. Empieza pasados los desvíos y se aparta de las carreteras. */

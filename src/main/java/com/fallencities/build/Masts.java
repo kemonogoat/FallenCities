@@ -1,5 +1,6 @@
 package com.fallencities.build;
 
+import com.fallencities.cable.Link;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import net.minecraft.core.Direction;
@@ -25,17 +26,26 @@ public final class Masts {
 
     /* ---------- torre ---------- */
 
-    /** Dibuja la torre con centro en (cx,cz) sobre el suelo g y h bloques de alto. (fx,fz) = hacia dónde cae. */
-    public static void draw(Pen p, Kind kind, int cx, int g, int cz, int h, int fx, int fz, long seed) {
+    /** Sobre suelo llano. */
+    public static void draw(Pen p, Kind kind, int cx, int g, int cz, int h, int fx, int fz, long seed) { draw(p, kind, cx, g, cz, h, fx, fz, seed, (x, z) -> g); }
+
+    /**
+     * Dibuja la torre con centro en (cx,cz) sobre el suelo g y h bloques de alto. (fx,fz) = hacia dónde cae.
+     * stay = suelo previsto en (x,z), igual para todos los chunks: ahí van los anclajes de los vientos.
+     */
+    public static void draw(Pen p, Kind kind, int cx, int g, int cz, int h, int fx, int fz, long seed, java.util.function.IntBinaryOperator stay) {
         Art a = new Art(p, cx, g, cz, h, fx, fz, seed);
         switch (kind) {
             case LATTICE -> { boolean even = h < 74 && a.r.fork(9).chance(.3); a.lattice(even ? 2 : base(h), 3, true, even); }
-            case GUYED -> { a.lattice(1, 3, true, false); a.guys(); }
+            case GUYED -> { a.lattice(1, 3, true, false); a.guys(stay); }
             case POLE -> a.pole();
             case SNAPPED -> a.broken(base(h), .42 + a.r.d() * .16);
             case FALLEN -> a.broken(base(h), .05);
         }
     }
+
+    /** Distancia de la torre a los anclajes lejanos de sus vientos. */
+    public static int far(int h) { return Math.max(16, Math.min(30, h * 2 / 5)); }
 
     /** Medio ancho de la base según la altura. */
     public static int base(int h) { return h < 24 ? 1 : h < 40 ? 2 : h < 50 ? 4 : h < 62 ? 5 : h < 75 ? 6 : 7; }
@@ -251,29 +261,34 @@ public final class Masts {
 
         /* ---------- vientos ---------- */
 
-        /** Cables de acero en cruz hasta anclajes de hormigón; alguno se ha soltado y cuelga. */
-        void guys() {
-            int H = h - Math.max(6, h / 7), far = Math.max(16, Math.min(30, h * 2 / 5)), near = far * 3 / 5;
-            BlockState cable = B.s("chain[axis=y]");
-            for (int l = 0; l < 3; l++) for (Direction d : SIDES) {
-                int k = (int) (H * (l == 0 ? .36 : l == 1 ? .66 : .95)), R = l == 0 ? near : far, dx = d.getStepX(), dz = d.getStepZ();
-                ring(1, k);
-                if (d == N) for (int o = -1; o <= 1; o++) put(o, k, -2, thin(o, k, -2)); // por esa cara sube la escalera
-                int from = d == N ? 3 : 2;
-                if (r.chance(.16)) { for (int j = 0, n = r.i(5, k - 4); j < n; j++) p.soft(cx + dx * from, g + k - j, cz + dz * from, cable); continue; }
-                for (int i = from; i <= R; i++) {
-                    int x = cx + dx * i, z = cz + dz * i;
-                    if (!p.in(x, z)) continue;
-                    int t = p.top(x, z), hi = g + (int) Math.round(k * (R - i) / (double) (R - from)), lo = i == R ? t + 1 : g + (int) Math.round(k * (R - i - 1) / (double) (R - from));
-                    for (int y = Math.max(t + 1, Math.min(lo, hi)); y <= Math.max(hi, i == R ? t + 2 : hi); y++) p.soft(x, y, z, cable);
+        /** Cables de acero en cruz, de conectores en la torre a anclajes de hormigón; alguno se ha soltado y cuelga. */
+        void guys(java.util.function.IntBinaryOperator stay) {
+            int H = h - Math.max(6, h / 7), far = far(h), near = far * 3 / 5;
+            for (Direction d : SIDES) {
+                int dx = d.getStepX(), dz = d.getStepZ(), from = d == N ? 3 : 2;
+                for (int R : new int[]{near, far}) {
+                    int ax = cx + dx * R, az = cz + dz * R, ay = stay.applyAsInt(ax, az) + 2;
+                    java.util.List<Link> in = new java.util.ArrayList<>();
+                    for (int l = R == near ? 0 : 1; l < (R == near ? 1 : 3); l++) {
+                        int k = (int) (H * (l == 0 ? .36 : l == 1 ? .66 : .95)), tx = cx + dx * from, tz = cz + dz * from;
+                        ring(1, k);
+                        if (d == N) for (int o = -1; o <= 1; o++) put(o, k, -2, thin(o, k, -2)); // por esa cara sube la escalera
+                        Link c = r.chance(.16) ? new Link(0, -r.i(5, k - 4), 0, 0, Link.PLUMB) : new Link(ax - tx, ay - g - k, az - tz, (int) (Math.hypot(R - from, k) * 2.2), Link.WHOLE);
+                        if (c.kind() == Link.WHOLE) in.add(c.back());
+                        p.set(tx, g + k, tz, B.f("fallencities:cable_connector", d), Link.tag(java.util.List.of(c)));
+                    }
+                    // la altura prevista puede no ser la del terreno: el dado de hormigón baja hasta él
+                    for (int u = -1; u <= 1; u++) for (int o = -1; o <= 1; o++) {
+                        int x = ax + u, z = az + o;
+                        if (!p.in(x, z)) continue;
+                        int t = p.top(x, z);
+                        boolean mid = u == 0 && o == 0;
+                        for (int y = Math.min(t, ay - 2); y <= ay - 2; y++) p.set(x, y, z, B.s("smooth_stone"));
+                        if (mid) p.set(x, ay - 1, z, B.s("polished_andesite"));
+                        for (int y = mid ? ay : ay - 1; y <= t; y++) p.set(x, y, z, B.AIR);
+                    }
+                    if (!in.isEmpty()) p.set(ax, ay, az, B.s("fallencities:cable_connector"), Link.tag(in));
                 }
-            }
-            for (Direction d : SIDES) for (int R : new int[]{near, far}) for (int u = -1; u <= 1; u++) for (int o = 0; o < 2; o++) {
-                int x = cx + d.getStepX() * (R + o) + d.getStepZ() * u, z = cz + d.getStepZ() * (R + o) + d.getStepX() * u;
-                if (!p.in(x, z)) continue;
-                int t = p.top(x, z);
-                p.set(x, t, z, B.s("smooth_stone"));
-                if (u == 0 && o == 1) p.set(x, t + 1, z, B.s("polished_andesite"));
             }
         }
 

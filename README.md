@@ -86,6 +86,8 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | **`[afueras]`** | | | |
 | `tendido_electrico` | true | | Tendido eléctrico abandonado junto a las carreteras y las vías |
 | `torres_separacion` | 1100 | 400 – 12000 | Bloques entre torres de comunicación vecinas, de media |
+| `nucleares_probabilidad` | 0.34 | 0 – 1 | Parte de las metrópolis con una central nuclear en las afueras |
+| `radiacion` | true | | Efectos de las zonas contaminadas |
 | `torres_probabilidad` | 0.75 | 0 – 1 | Probabilidad de torre en cada zona con terreno apto. 0 = ninguna |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
@@ -128,7 +130,7 @@ El mod puede mezclar sus edificios con otros importados, que se leen de los `.zi
 - Si un edificio usa bloques de un mod ausente, se cambian por alternativas.
 - Hay que ponerlos **antes de crear el mundo**. Añadir o quitar uno cambia qué se construye en cada parcela y deja cortados los edificios a medio generar.
 
-Al generar la primera ciudad, el log dice cuántos se han cargado: `edificios de paquetes locales`.
+Al generar la primera ciudad, el log dice cuántos se han cargado: `edificios importados`.
 
 Las herramientas para crearlos están en `tools/pack`:
 

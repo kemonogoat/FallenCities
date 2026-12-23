@@ -129,7 +129,8 @@ public final class Events {
         e.getDispatcher().register(Commands.literal("locate").requires(s -> s.hasPermission(2))
                 .then(Commands.literal(FallenCities.ID + ":towns").executes(c -> locate(c.getSource(), WorldPlan.Kind.TOWN)))
                 .then(Commands.literal(FallenCities.ID + ":metropolis").executes(c -> locate(c.getSource(), WorldPlan.Kind.METROPOLIS)))
-                .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource()))));
+                .then(Commands.literal(FallenCities.ID + ":towers").executes(c -> towers(c.getSource())))
+                .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource()))));
     }
 
     /** Lo encontrado: nombre, dónde aparece quien viaja y hacia dónde mira. */
@@ -141,6 +142,10 @@ public final class Events {
 
     private static int towers(CommandSourceStack s) {
         return search(s, "_tower", (p, at) -> { Mast m = p.nearestMast(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.tower"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
+    }
+
+    private static int nuclear(CommandSourceStack s) {
+        return search(s, "_nuclear", (p, at) -> { var m = p.plants.nearest(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.nuclear"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
     }
 
     /** Buscar puede llevar segundos: se hace aparte y se contesta desde el hilo del servidor. key = final de los textos de búsqueda. */

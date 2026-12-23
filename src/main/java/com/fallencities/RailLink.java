@@ -101,6 +101,8 @@ final class RailLink extends SavedData {
             RailLink d = get(l);
             d.done.putString(key(e.getKey()), j.plan.to.toShortString());
             d.setDirty();
+            Lines.allow(l, j.chunks);
+            Lines.allow(l, j.r.chunks());
         }
         worstJob = Math.max(worstJob, System.nanoTime() - m);
     }
