@@ -33,7 +33,7 @@ final class MastGen {
     }
 
     /** Deja el suelo de la columna en y conservando su piel. bare = además sin árboles encima. */
-    private static void level(W w, Outskirts.Land p, int x, int z, int y, boolean bare, int sea) {
+    static void level(W w, Outskirts.Land p, int x, int z, int y, boolean bare, int sea) {
         int t = p.top(x, z);
         BlockState skin = w.get(x, t, z);
         if (bare || y < t) p.clear(x, z, y + 1);
