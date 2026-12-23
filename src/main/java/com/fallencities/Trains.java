@@ -57,8 +57,8 @@ final class Trains extends SavedData {
      */
     private static boolean rails(ServerLevel l, Metro m) {
         boolean all = true;
-        for (int c = m.first() - 3 >> 4; c <= m.last() + 3 >> 4; c++) for (int o = -4; o <= 4; o += 8) {
-            ChunkPos p = m.alongX ? new ChunkPos(c, m.line + o >> 4) : new ChunkPos(m.line + o >> 4, c);
+        for (long[] c : m.rails) { // también los de la curva, si la vía gira
+            ChunkPos p = new ChunkPos((int) c[0], (int) c[1]);
             l.getChunkSource().addRegionTicket(RAILS, p, 0, p);
             all &= l.getChunkSource().getChunkNow(p.x, p.z) != null;
         }
