@@ -46,6 +46,16 @@ public final class Road {
         return r;
     }
 
+    /** Calle corta de la ciudad a un sitio pegado a ella. from y to como en City.gates(): el sentido apunta hacia el otro extremo. */
+    static Road spur(Terrain t, City a, int[] from, int[] to, long seed) {
+        Road r = new Road(seed);
+        double k = Math.min(20, Math.hypot(from[0] - to[0], from[1] - to[1]) / 3);
+        r.spline(List.of(new double[]{from[0], from[1]}, new double[]{from[0] + from[3] * k, from[1] + from[4] * k}, new double[]{to[0] + to[3] * k, to[1] + to[4] * k}, new double[]{to[0], to[1]}));
+        r.profile(t, a, null, from[2], to[2]);
+        r.index();
+        return r;
+    }
+
     private static List<double[]> route(Terrain t, City a, City b, int[] ga, int[] gb) {
         int sx = Math.round((ga[0] + ga[3] * 40) / (float) G), sz = Math.round((ga[1] + ga[4] * 40) / (float) G), ex = Math.round((gb[0] + gb[3] * 40) / (float) G), ez = Math.round((gb[1] + gb[4] * 40) / (float) G);
         int m = MARGIN / G - 1, x0 = Math.min(sx, ex) - m, z0 = Math.min(sz, ez) - m, w = Math.max(sx, ex) + m - x0 + 1, h = Math.max(sz, ez) + m - z0 + 1;
@@ -134,7 +144,7 @@ public final class Road {
 
     private void profile(Terrain t, City a, City b, int ya, int yb) {
         double[] raw = new double[n], y = new double[n];
-        for (int i = 0; i < n; i++) { raw[i] = t.at(x[i], z[i]) + a.shift((int) x[i], (int) z[i]) + b.shift((int) x[i], (int) z[i]); y[i] = Math.max(raw[i], t.sea + 3); }
+        for (int i = 0; i < n; i++) { raw[i] = t.at(x[i], z[i]) + a.shift((int) x[i], (int) z[i]) + (b == null ? 0 : b.shift((int) x[i], (int) z[i])); y[i] = Math.max(raw[i], t.sea + 3); }
         for (int k = 0; k < 2; k++) {
             double[] s = new double[n + 1];
             for (int i = 0; i < n; i++) s[i + 1] = s[i] + y[i];

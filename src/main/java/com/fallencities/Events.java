@@ -48,16 +48,26 @@ public final class Events {
     private static long n;
 
     @SubscribeEvent
-    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); Vehicles.clear(); }
+    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); RailLink.clear(); Vehicles.clear(); Models.clear(); }
+
+    /** Otro mod va a preguntar por las estaciones en cuanto entre alguien: que ya estén situadas. */
+    @SubscribeEvent
+    static void started(net.neoforged.neoforge.event.server.ServerStartedEvent e) {
+        ServerLevel l = e.getServer().overworld();
+        WorldPlan plan = com.fallencities.plan.Rail.LIVE ? WorldPlan.of(l) : null;
+        if (plan != null) plan.warm(l.getSharedSpawnPos().getX(), l.getSharedSpawnPos().getZ(), 5);
+    }
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post e) {
         ServerLevel l = e.getServer().overworld();
         if (++n % 10 == 5) Vehicles.tick(l);
+        RailLink.work(l);
         if (n % 20 != 0 || l.players().isEmpty()) return;
         WorldPlan plan = WorldPlan.of(l);
         if (plan == null) return;
         if (n % 40 == 0) Trains.tick(l, plan);
+        if (n % 100 == 0 && com.fallencities.plan.Rail.LIVE) RailLink.tick(l, plan);
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
             City c = plan.cityReady(p.getBlockX(), p.getBlockZ(), 0);

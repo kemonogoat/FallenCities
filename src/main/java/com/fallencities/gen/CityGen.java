@@ -56,6 +56,7 @@ public final class CityGen {
         Outskirts.run(q.w, p);
         Cable cable = p.cableNear(q.x0 + 8, q.z0 + 8);
         if (cable != null) CableGen.run(q.w, cable, p.t);
+        for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r);
         if (cols.any) { NANOS.add(System.nanoTime() - t0); CHUNKS.increment(); }
     }
 
@@ -78,7 +79,7 @@ public final class CityGen {
             while (y > w.min + 1 && !W.ground(w.get(x0 + x, y, z0 + z))) y--;
             top[z * 16 + x] = y;
             byte k = c.kind[i(x0 + x, z0 + z)];
-            if (k != Cols.NONE) { own++; if (k != Cols.ROAD && k != Cols.TUNNEL && k != Cols.BRIDGE) near++; }
+            if (k != Cols.NONE) { own++; if (k != Cols.ROAD && k != Cols.TUNNEL && k != Cols.BRIDGE && k != Cols.RAIL && k != Cols.TRESTLE) near++; }
         }
         theme = themeAt(x0 + 8, top[136], z0 + 8);
         int dune = 0;
@@ -102,7 +103,7 @@ public final class CityGen {
         float[] hi = new float[N * N], lo = new float[N * N], no = new float[N * N], lt = new float[N * N];
         for (int k = 0; k < N * N; k++) {
             byte q = c.kind[k];
-            boolean src = q != Cols.NONE && q != Cols.BRIDGE && q != Cols.TUNNEL;
+            boolean src = q != Cols.NONE && q != Cols.BRIDGE && q != Cols.TUNNEL && q != Cols.TRESTLE;
             hi[k] = src ? c.h2[k] / 2 : 999; lo[k] = src ? c.h2[k] / 2 : -999;
             no[k] = 999; lt[k] = -999;
             if (q == Cols.TUNNEL) { // la ladera arropa la boca, sin caja de tierra al aire; nunca por encima del monte que ya hay
@@ -124,7 +125,7 @@ public final class CityGen {
         }
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) {
             int k = i(x, z);
-            if (city != null && (c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL || c.kind[k] == Cols.BRIDGE)) shift(x, z); // también sobre los túneles: si no, queda un lomo
+            if (city != null && (c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL || c.kind[k] == Cols.BRIDGE || c.kind[k] == Cols.TRESTLE)) shift(x, z); // también sobre los túneles: si no, queda un lomo
             if (c.kind[k] == Cols.TUNNEL) { // el monte de encima baja con el mismo talud que la carretera de la boca
                 int o = (z - z0) * 16 + x - x0, m = Math.max((int) hi[k], c.h2[k] / 2 + 10);
                 if (top[o] > m) { BlockState skin = soil(w.get(x, top[o], z)); clear(x, z, m + 1, top[o]); w.set(x, m, z, skin); w.set(x, m - 1, z, "dirt"); top[o] = m; }
@@ -243,6 +244,8 @@ public final class CityGen {
             case Cols.LANE, Cols.MEDIAN -> { level(x, z, y); lane(x, z, y, half, kind == Cols.MEDIAN, off, hw, c.along[k], wear, fine, aux < 0); }
             case Cols.ROAD -> { level(x, z, y); road(x, z, y, half, off, aux >> 20, c.along[k], wear, fine); }
             case Cols.BRIDGE -> bridge(x, z, y, half, off, hw, aux, c.along[k], wear, fine);
+            case Cols.RAIL -> { BlockState nat = w.get(x, top[(z - z0) * 16 + x - x0], z); level(x, z, y); RailGen.bed(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], soil(nat)); }
+            case Cols.TRESTLE -> RailGen.trestle(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], top[(z - z0) * 16 + x - x0]);
             case Cols.TUNNEL -> tunnel(x, z, y, half, off, hw, aux, c.along[k], wear, fine);
             default -> {}
         }

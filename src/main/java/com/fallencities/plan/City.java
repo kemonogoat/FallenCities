@@ -216,9 +216,11 @@ public final class City {
     }
 
     /** 0 en el centro, 1 en el borde; el contorno es irregular. */
-    public double dist(double x, double z) {
-        double dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx);
-        double k = .82 + .3 * Noise.n2(seed ^ 0x77, Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9);
+    public double dist(double x, double z) { return dist(seed, R, x - cx, z - cz); }
+
+    /** Lo mismo sin tener la ciudad planeada: (dx, dz) desde su centro. */
+    static double dist(long seed, int R, double dx, double dz) {
+        double a = Math.atan2(dz, dx), k = .82 + .3 * Noise.n2(seed ^ 0x77, Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9);
         return Math.hypot(dx, dz) / (R * k);
     }
 
@@ -784,6 +786,25 @@ public final class City {
         g.add(new int[]{mx(ci), zs[b[0]] - 1, node[ci][b[0]], 0, -1});
         g.add(new int[]{mx(ci), zs[b[1]] + zw[b[1]], node[ci][b[1]], 0, 1});
         return g;
+    }
+
+    /** Último cruce hacia fuera de la calle más cercana a la recta at (z si se sale en x), como las de gates(). Null si no hay. */
+    int[] exit(int dx, int dz, int at) {
+        boolean ax = dx != 0;
+        int[] c = ax ? zs : xs, w = ax ? zw : xw, r = null;
+        for (int j = 0, best = 60; j < c.length; j++) {
+            int off = Math.abs(c[j] + w[j] / 2 - at), n = (ax ? xs : zs).length;
+            if (off >= best) continue;
+            for (int k = 0; k < n; k++) {
+                int i = (dx + dz > 0) ? n - 1 - k : k, s = (dx + dz > 0) ? i - 1 : i;
+                if (s < 0 || s >= n - 1 || (ax ? h[s][j] : v[j][s]) != ROAD) continue;
+                int out = (ax ? xs : zs)[i] + (dx + dz > 0 ? (ax ? xw : zw)[i] : -1);
+                r = ax ? new int[]{out, mz(j), node[i][j], dx, 0} : new int[]{mx(j), out, node[j][i], 0, dz};
+                best = off;
+                break;
+            }
+        }
+        return r;
     }
 
     /** Donde se llega al viajar: el primer cruce de la avenida principal. Ahí siempre hay calzada y nunca coches. */

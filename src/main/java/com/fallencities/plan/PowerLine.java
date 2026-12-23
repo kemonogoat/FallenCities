@@ -198,6 +198,29 @@ public final class PowerLine {
             for (int cz = (int) Math.floor(Math.min(w.z0, w.z1) - 1) >> 4; cz <= (int) Math.floor(Math.max(w.z0, w.z1) + 1) >> 4; cz++) wir.computeIfAbsent(Memo.key(cx, cz), k -> new ArrayList<>(4)).add(w);
     }
 
+    /** Tendido de la vía que sale de una estación. Empieza pasados los desvíos y se aparta de las carreteras. */
+    static PowerLine of(Rail r, WorldPlan w) {
+        Terrain t = w.t;
+        Rail.Route o = r.route();
+        java.util.Set<Road> roads = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < o.x().length; i += 64) roads.addAll(w.highways((int) o.x()[i], (int) o.z()[i], 80));
+        return along(t, o.x(), o.z(), o.y(), Rand.at(r.seed, 3, 7) < .5 ? 1 : -1, 0, new Place() {
+            @Override public double ground(double x, double z, int i) {
+                double g = t.at(x, z) + r.city.shift((int) x, (int) z), y = o.y()[i];
+                if (g < y - 7) return g; // la vía va sobre un viaducto
+                double s = Math.max(0, Math.hypot(x - o.x()[i], z - o.z()[i]) - Rail.HW - 1) * .8;
+                return Math.max(y - s, Math.min(y + s, g));
+            }
+
+            @Override public boolean free(int x, int z, int m, int i) {
+                if (r.city.dist(x, z) < 1.04 || t.near(x, z) < t.sea - 1) return false;
+                if (r.h.f(x, z) - m < Terminal.DEPTH + 44) return false;
+                for (Road q : roads) for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 9 && Math.abs(q.z[k] - z) < m + 9) return false;
+                return true;
+            }
+        }, Rand.hash(r.seed, 0x7E1D, 1));
+    }
+
     /** Tendido de una carretera entre ciudades. */
     static PowerLine of(Road r, Terrain t, City a, City b) {
         double[] y = new double[r.n];
