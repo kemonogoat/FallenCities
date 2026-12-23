@@ -25,6 +25,7 @@ final class MetroPlan {
     private final Set<Long> near = new HashSet<>();
     private final List<int[]> fronts = new ArrayList<>();
 
+    public static boolean viejo; // TEMPORAL
     private final City c;
     private final Set<String> names = new HashSet<>();
     /** Parcelas ya elegidas para una boca. */
@@ -38,7 +39,24 @@ final class MetroPlan {
     private static final class Stop { Leg leg; int u, hall, cross; double score; boolean hub; String name; final List<Halt.Mouth> mouths = new ArrayList<>(); final List<Lot> lots = new ArrayList<>(); }
 
     /** Tramo recto entre dos puntos del recorrido. a < b en el eje; d = sentido en que lo recorre la línea. */
-    private static final class Leg { boolean x; int k, line, a, b, d; boolean open0, open1; final List<Stop> stops = new ArrayList<>(); final List<int[]> cross = new ArrayList<>(); }
+    private static final class Leg {
+        boolean x, open0, open1;
+        int k, line, a, b, d;
+        final List<Stop> stops = new ArrayList<>();
+        final List<int[]> cross = new ArrayList<>();
+        /** Altura de la avenida y hasta dónde sigue llana desde cada punto. */
+        private int[] h, end;
+
+        private void fill(City c) {
+            int n = b - a + 260;
+            h = new int[n]; end = new int[n];
+            for (int i = n - 1; i >= 0; i--) { h[i] = c.axis2(x, line, a - 130 + i); end[i] = i + 1 < n && h[i + 1] == h[i] ? end[i + 1] : a - 130 + i; }
+        }
+
+        int h2(City c, int u) { if (h == null) fill(c); return h[Math.max(0, Math.min(h.length - 1, u - a + 130))]; }
+
+        int flat(City c, int u) { if (h == null) fill(c); return end[Math.max(0, Math.min(h.length - 1, u - a + 130))]; }
+    }
 
     private static final class Route { final List<int[]> pts = new ArrayList<>(); final List<Leg> legs = new ArrayList<>(); final List<int[]> bends = new ArrayList<>(); int y; double score; }
 
@@ -193,7 +211,7 @@ final class MetroPlan {
         for (Route o : routes) for (Leg a : q.legs) for (Leg b : o.legs) if (a.x != b.x && b.line >= a.a - 8 && b.line <= a.b + 8 && a.line >= b.a - 8 && a.line <= b.b + 8) a.cross.add(new int[]{b.line, o.y});
     }
 
-    private int street(Leg g, int u) { return c.axis2(g.x, g.line, u) >> 1; }
+    private int street(Leg g, int u) { return g.h2(c, u) >> 1; }
 
     /* ---------- estaciones ---------- */
 
@@ -261,22 +279,30 @@ final class MetroPlan {
                 if (f[0] != side || Math.abs((f[1] + f[2]) / 2 - u) > 64) continue;
                 Lot q = c.lots.get(f[3]);
                 if (taken.contains(q)) continue;
-                int len = f[2] - f[1] + 1, w = len >= 32 ? 32 : 16, fw = w == 32 ? 7 : 5;
-                for (int v = 0; v < 4; v++) {
-                    int a = (v & 1) == 0 ? f[1] : f[2] - w + 1, k = a + (w == 16 ? 1 : (v & 1) == 0 ? 3 : 12) + ((v & 2) == 0 ? 0 : 1), one = fw + 1;
-                    boolean flip = (v & 2) != 0;
-                    int f1 = flip ? k + 1 + one : k + 1, f2 = flip ? k + 1 : k + 1 + one, e0 = f2 - 1 - u, e1 = f2 + fw - u;
-                    if (dir * e0 < 14 || dir * e1 < 14 || Math.max(Math.abs(e0), Math.abs(e1)) > 46) continue;
-                    if (Math.min(Math.abs(u + e0 - mid), Math.abs(u + e1 - mid)) < 18) continue; // deja sitio al vestíbulo de la otra línea
-                    int h2 = c.axis2(g.x, g.line, a);
-                    boolean flat = true;
-                    for (int t = a - 1; t <= a + w; t++) flat &= c.axis2(g.x, g.line, t) == h2;
-                    int y = Math.floorDiv(h2 + 3, 2) - 1, N = y - s.hall;
-                    if (!flat || N < 18 || N > 24) continue;
-                    double val = 12 - (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) / 420.0 + (q.empty() ? 4 : 0) - Math.abs(e0 + e1) / 24.0 + (w == 32 ? 1.5 : 0);
+                int len = f[2] - f[1] + 1;
+                // cuanto más ancha la escalera, mejor; la estrecha solo sale donde no cabe otra
+                for (int fw = 9; fw >= 5; fw -= 2) for (int t = 0; t < 2; t++) {
+                    int need = Math.max(16, 2 * fw + 3), w = t == 0 ? Math.min(len, 32) : need;
+                    if (len < need || t == 1 && len == need) continue;
+                    double val = 12 - (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) / 420.0 + (q.empty() ? 4 : 0) + (w - 16) / 10.0 + (fw == 9 ? 11 : fw == 7 ? 9 : 0);
+                    if (viejo) { if (w != (len >= 32 ? 32 : 16) && !(len < 32 && t == 1 && w == 16) || fw != (len >= 32 ? 7 : 5)) continue; val -= fw == 7 ? 9 : 0; }
                     if (val <= top) continue;
-                    top = val; lot = q;
-                    best = new Halt.Mouth(side, a, w, fw, f1, f2, y, ((h2 + 3) & 1) != 0, Math.min(10, N / 2), N - Math.min(10, N / 2), 0, Rand.hash(c.seed, a, g.line * 2L + side));
+                    for (int a = f[1]; a <= f[2] - w + 1; a = a == f[2] - w + 1 ? 999999999 : Math.min(a + 4, f[2] - w + 1)) {
+                        int h2 = g.h2(c, a - 1);
+                        if (g.flat(c, a - 1) < a + w) continue;
+                        int y = Math.floorDiv(h2 + 3, 2) - 1, N = y - s.hall;
+                        if (N < 18 || N > 24) continue;
+                        for (int v = 0; v < 4; v++) {
+                            boolean flip = (v & 2) != 0;
+                            int k = a + ((v & 1) == 0 ? Math.min(1, w - 2 * fw - 3) : Math.max(0, w - 2 * fw - 4)), f1 = flip ? k + 2 + fw : k + 1, f2 = flip ? k + 1 : k + 2 + fw, e0 = f2 - 1 - u, e1 = f2 + fw - u;
+                            if (dir * e0 < 14 || dir * e1 < 14 || Math.max(Math.abs(e0), Math.abs(e1)) > 46) continue;
+                            if (Math.min(Math.abs(u + e0 - mid), Math.abs(u + e1 - mid)) < 18) continue; // deja sitio al vestíbulo de la otra línea
+                            double o = val - Math.abs(e0 + e1) / 24.0;
+                            if (o <= top) continue;
+                            top = o; lot = q;
+                            best = new Halt.Mouth(side, a, w, fw, f1, f2, y, ((h2 + 3) & 1) != 0, Math.min(10, N / 2), N - Math.min(10, N / 2), 0, Rand.hash(c.seed, a, g.line * 2L + side));
+                        }
+                    }
                 }
             }
             if (best == null) continue;

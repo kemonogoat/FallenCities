@@ -72,6 +72,8 @@ final class MetroMouth {
                 for (int h = y + 1; h <= n + 4; h++) t.set(c, a * sd, h, B.AIR);
             }
         }
+        // pared del fondo del hueco, desde el techo del descansillo hasta la calle
+        for (int c = f1 - 1; c <= f1 + w; c++) for (int h = land + 5; h < n; h++) mix(c, back + 1, h, wall());
         // descansillo
         for (int a = back + 1; a <= 24; a++) for (int c = lo; c <= hi; c++) {
             boolean edge = a == 24 || c == lo || c == hi;

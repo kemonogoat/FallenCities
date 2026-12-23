@@ -171,7 +171,7 @@ final class MetroStation {
                 for (Direction d : Direction.values()) {
                     int a = r + (d == du ? 1 : d == du.getOpposite() ? -1 : 0), c = o + (d == dv ? 1 : d == dv.getOpposite() ? -1 : 0), q = y + d.getStepY();
                     if (a < lo || a > hi || c < -W || c > W || q < base || get(a, c, q) != null || Math.abs(a) > H + 1 && q < m.y + 8 && Math.abs(c) < 8) continue;
-                    mix(a, c, q, MetroTunnel.EARTH);
+                    mix(a, c, q, Math.abs(c) >= 14 && y > F ? k.wall : MetroTunnel.EARTH);
                 }
             }
         }

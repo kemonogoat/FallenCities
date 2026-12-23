@@ -33,6 +33,12 @@ public final class MetroProbe {
         return st == null ? "sin indice" : new MetroProbe(l, st).all();
     }
 
+    public static String widths(java.util.List<Metro> l) {
+        int[] n = new int[3]; int no = 0, st = 0;
+        for (Metro m : l) for (Metro.Station s : m.stations) { st++; if (s.at().mouths.isEmpty()) no++; for (Halt.Mouth b : s.at().mouths) n[(b.fw() - 5) / 2]++; }
+        return "anchos 5/7/9 = " + n[0] + "/" + n[1] + "/" + n[2] + " en " + st + " estaciones, sin bocas " + no;
+    }
+
     public static boolean cave(Metro m, int u) { return MetroTunnel.caved(m, u); }
 
     private MetroProbe(ServerLevel l, Stand t) {
@@ -101,6 +107,14 @@ public final class MetroProbe {
             if (u == null || !u.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) hollow++;
         }
         if (hollow > 0) sb.append(" peldaños huecos ").append(hollow).append('/').append(steps).append(';');
+        // las paredes del hueco, revestidas: ni un bloque natural a la vista
+        int bare = 0;
+        for (int r = c0 - 1; r <= c1 + 1; r++) for (int a = 10; a <= 24; a++) for (int y = s.at().hall; y < n; y++) {
+            BlockState q = at(r, a * sd, y);
+            if (q == null || q.isSolid() || !world && vox2(r, a * sd, y) == null) continue;
+            for (Direction d : Direction.values()) { BlockState z = at(r + d.getStepX(), a * sd + d.getStepZ(), y + d.getStepY()); if (y + d.getStepY() < n && (z == null ? !world : natural(z))) bare++; }
+        }
+        if (bare > 0) sb.append(" tierra a la vista ").append(bare).append(';');
         // nada sobre la calzada
         int road = 0;
         for (int r = c0 - 2; r <= c1 + 2; r++) for (int a = 0; a <= 5; a++) for (int y = s.at().hall + 9; y < top; y++) { BlockState q = vox2(r, a * sd, y); if (q != null) road++; }
@@ -119,6 +133,11 @@ public final class MetroProbe {
             if (e != null) { sb.append(w == 0 ? " a pie: " : " con 4 x 3: ").append(e).append(';'); break; }
         }
         return sb.toString();
+    }
+
+    private static boolean natural(BlockState b) {
+        String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath();
+        return b.is(net.minecraft.tags.BlockTags.DIRT) && !n.equals("moss_block") && !n.equals("grass_block") && !n.equals("rooted_dirt") || b.is(net.minecraft.tags.BlockTags.SAND) || n.equals("stone") || n.equals("deepslate") || n.equals("gravel") || n.endsWith("_ore");
     }
 
     private boolean hard(int r, int o, int y) { BlockState b = at(r, o, y); return b != null && !b.isAir(); }
