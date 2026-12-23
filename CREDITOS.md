@@ -8,12 +8,12 @@ Si alguno es tuyo y quieres que se corrija la mención o que se retire, abre una
 
 | Paquete | Mapa de origen | Autor | Licencia |
 | --- | --- | --- | --- |
-| `phobos` | Phobos - Apocalyptic Survival | Red Nomster | Sin confirmar |
+| `phobos` | [Phobos - Apocalyptic Survival](https://www.minecraftmaps.com/survival-maps/phobos-apocalyptic-survival) | Red Nomster | Sin confirmar |
 | `mcza` | MC Zombie Apocalypse - Update #17.1 | Sin identificar | Sin confirmar |
 | `bedrock` | Zombie Apocalypse (Bedrock) | Sin identificar | Sin confirmar |
-| `abandoned` | Abandoned City - v1.21 | Sin identificar | Sin confirmar |
-| `breuerton` | Breuerton City | Sin identificar | Sin confirmar |
-| `meikarta` | Meikarta City 0.4 | Sin identificar | Sin confirmar |
+| `abandoned` | [Abandoned City - Survival World](https://www.curseforge.com/minecraft/worlds/abandoned-city-survival-world) | TryzzMC | Todos los derechos reservados; permite el uso no comercial si se menciona la página original |
+| `breuerton` | [Breuerton-city overgrown](https://www.planetminecraft.com/project/breuerton-city-overgrown/) | Saulkshotgun | Sin confirmar |
+| `meikarta` | [Meikarta City 0.4](https://www.planetminecraft.com/project/meikarta-city/) | BukanBot08 | Sin confirmar |
 
 ## Trenes y estación
 
@@ -21,10 +21,10 @@ Si alguno es tuyo y quieres que se corrija la mención o que se retire, abre una
 | --- | --- | --- |
 | `ej_3_x1` | Sin identificar | Sin confirmar |
 | `mitsubishi_eidan_500_red_motor` | Sin identificar | Sin confirmar |
-| `myx_passenger_train_v1` | Sin identificar | Sin confirmar |
-| `passenger_materfer_unica_brown` | Sin identificar | Sin confirmar |
-| `toshiba_emu_roca_motor` | Sin identificar | Sin confirmar |
-| `unloading_depo` (estación) | Sin identificar | Sin confirmar |
+| [`myx_passenger_train_v1`](https://createmod.com/schematics/myxs-passenger-train-v1) | Myxrsc | Sin confirmar |
+| [`passenger_materfer_unica_brown`](https://createmod.com/schematics/materfer-clase-unica-passenger-coach) | Sin identificar | Sin confirmar |
+| [`toshiba_emu_roca_motor`](https://createmod.com/schematics/toshiba-emu-general-roca-line-motor-trailer) | Sin identificar | Sin confirmar |
+| [`unloading_depo`](https://createmod.com/schematics/4-bay-unloading-depo) (estación) | Bau.steinchen | Sin confirmar |
 
 ## Vehículos
 
