@@ -25,6 +25,8 @@ public final class Metro {
     final List<Integer> over = new ArrayList<>();
     /** Chunks que pisa la vía intacta de toda la línea, curvas incluidas. */
     public List<long[]> rails = List.of();
+    /** x, z de la otra estación a la que llega el tren de este tramo (puede estar tras la curva), o null. */
+    public int[] end;
     private int a = 1, b = 0;
 
     /** Estación centrada en u; works = conserva luz y tren; at = vestíbulo y bocas. */

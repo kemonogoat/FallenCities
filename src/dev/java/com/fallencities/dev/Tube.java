@@ -189,7 +189,7 @@ final class Tube {
                 for (var g : com.simibubi.create.Create.RAILWAYS.trackNetworks.values()) { int e = 0, t = 0; double len = 0; for (var n : g.getNodes()) for (var c0 : g.getConnectionsFrom(g.locateNode(n)).values()) { e++; if (c0.isTurn()) t++; len += c0.getLength(); } System.out.println("DEV red: nodos " + g.getNodes().size() + " aristas " + e / 2 + " curvas " + t / 2 + " largo " + (int) (len / 2) + " estaciones " + g.getPoints(com.simibubi.create.content.trains.graph.EdgePointType.STATION).size()); }
             }
             case "viaja" -> {
-                for (var t : com.simibubi.create.Create.RAILWAYS.trains.values()) for (var e : t.graph.getPoints(com.simibubi.create.content.trains.graph.EdgePointType.STATION)) if (e != t.getCurrentStation()) {
+                for (var t : com.simibubi.create.Create.RAILWAYS.trains.values()) if (!t.navigation.isActive()) for (var e : t.graph.getPoints(com.simibubi.create.content.trains.graph.EdgePointType.STATION)) if (e != t.getCurrentStation()) {
                     var d = t.navigation.findPathTo(e, 1e6);
                     System.out.println("DEV ruta a " + e.name + ": " + (d == null ? "NO HAY" : d.distance + " bloques")); if (d != null) { t.navigation.startNavigation(d); break; }
                 }
