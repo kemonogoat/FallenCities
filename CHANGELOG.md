@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.5.0] - sin publicar
+
+En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.
+
+### Añadido
+
+- Estación de lanzamiento de cohetes: un recinto de 240x240 con dos plataformas y sus cohetes, el edificio donde se montan, el centro de control y el camino de la oruga (`/locate fallencities:launch`).
+- Base submarina: una base grande de hormigón sobre pilares, unida por túneles de cristal a varias más pequeñas. Se baja desde una boya en la superficie (`/locate fallencities:seabase`).
+- Tablas de loot `launch` y `seabase`.
+
 ## [2.4.0] - sin publicar
 
 **Hay que empezar un mundo nuevo.** Cambian el plano de las ciudades, las minas y varias estructuras.

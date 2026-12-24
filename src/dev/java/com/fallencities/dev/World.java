@@ -670,6 +670,9 @@ final class World {
         return Math.toDegrees(Math.atan2(-x, z)) - Math.toDegrees(Math.atan2(-h.dx(), h.dz()));
     }
 
+    /** Vistas sin agua, para mirar lo que está en el fondo del mar. */
+    static boolean clear;
+
     static void shotAt(ServerLevel l, String out, double x, double y, double z, double yaw, double pitch, double fov, WorldPlan p) throws Exception {
                 int[] mn = {1 << 30, -64, 1 << 30}, mx = {-1 << 30, 320, -1 << 30};
                 for (LevelChunk c : C.values()) { mn[0] = Math.min(mn[0], c.getPos().getMinBlockX()); mn[2] = Math.min(mn[2], c.getPos().getMinBlockZ()); mx[0] = Math.max(mx[0], c.getPos().getMaxBlockX() + 1); mx[2] = Math.max(mx[2], c.getPos().getMaxBlockZ() + 1); }
@@ -684,7 +687,7 @@ final class World {
                     if (c == null) return null;
                     BlockState b = c.getSection(c.getSectionIndex(by)).getBlockState(bx & 15, by & 15, bz & 15);
                     if (b.isAir() && rail != null && curve(bx, by, bz)) return com.fallencities.build.B.s("rail");
-                    return b.isAir() ? null : b;
+                    return b.isAir() || clear && b.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock ? null : b;
                     }
                     public Tex.Box[] boxes(BlockState b, int bx, int by, int bz) {
                         LevelChunk c = arr[((bz - mn[2]) >> 4) * wx + ((bx - mn[0]) >> 4)];
