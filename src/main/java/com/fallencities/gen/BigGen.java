@@ -31,6 +31,7 @@ public final class BigGen {
         double wear = Noise.fbm(s ^ 0x71, x * .06, z * .06);
         boolean step = !b.body(x, z) && (x > b.x0 && b.y(x - 1, z) > y || x < b.x1 && b.y(x + 1, z) > y || z > b.z0 && b.y(x, z - 1) > y || z < b.z1 && b.y(x, z + 1) > y);
         BlockState c;
+        if (b.type == Struct.PRIPYAT) { pripyat(w, b, x, z, y, wear, step); return; }
         if (b.type == Struct.MALL) {
             boolean turn = b.front.getAxis() == Direction.Axis.X;
             int a = turn ? z - b.z0 : x - b.x0, o = b.out(x, z) % 18;
@@ -43,6 +44,22 @@ public final class BigGen {
         }
         w.set(x, y, z, c);
         w.set(x, y + 1, z, step ? B.s("andesite_slab") : B.AIR);
+        if (!step) w.set(x, y + 2, z, B.AIR);
+    }
+
+    /** Plaza de losas grandes con las juntas verdes; en el parque, asfalto agrietado que la hierba va comiendo. */
+    private static void pripyat(W w, Big b, int x, int z, int y, double wear, boolean step) {
+        long s = b.seed;
+        double fine = Rand.at(s, x, z), crack = Math.abs(Noise.fbm(s ^ 0x3C, x * .09, z * .09) - .5);
+        boolean seam = b.park ? crack < .014 : Math.floorMod(x - b.bx0, 5) == 0 || Math.floorMod(z - b.bz0, 5) == 0, lost = wear > (b.park ? .6 : .68) && fine < .75;
+        String c, top = null;
+        if (lost || seam && fine < .7) {
+            c = fine < .3 ? "moss_block" : fine < .6 ? "grass_block" : "coarse_dirt";
+            double k = Rand.at(s ^ 0x51, x, z);
+            if (!c.equals("coarse_dirt") || lost) top = k < .3 ? "short_grass" : k < .36 ? "fern" : k < .39 ? "birch_leaves[persistent=true]" : k < .41 && !b.park ? "birch_sapling" : null;
+        } else c = null;
+        w.set(x, y, z, c != null ? B.s(c) : b.park ? B.mix(CityGen.ASPHALT[wear > .5 ? 1 : 0]).at(s, x, y, z) : B.mix("andesite*5,stone*5,smooth_stone*2,polished_andesite*2,cracked_stone_bricks").at(s, Math.floorDiv(x - b.bx0, 5) * 5 + (fine < .15 ? x : 0), y, Math.floorDiv(z - b.bz0, 5) * 5));
+        w.set(x, y + 1, z, step ? B.s("andesite_slab") : top == null ? B.AIR : B.s(top));
         if (!step) w.set(x, y + 2, z, B.AIR);
     }
 

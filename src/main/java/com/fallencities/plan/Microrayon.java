@@ -20,6 +20,8 @@ final class Microrayon {
 
     /** Edificios que salen una sola vez: {tipo, frente, fondo, plantas, distancia mínima y máxima al centro}. */
     private static final Object[][] ONCE = {
+            {"pri_hospital", 64, 28, 6, .25, .8}, {"pri_pool", 48, 36, 1, .1, .5}, {"pri_school", 64, 36, 3, .1, .5},
+            {"pri_cinema", 40, 36, 1, .1, .45}, {"pri_police", 32, 24, 3, .15, .6},
     };
 
     private final City c;
@@ -102,10 +104,10 @@ final class Microrayon {
     /* ---------- barrios ---------- */
 
     void build() {
-        entrance();
         List<City.Region> l = new ArrayList<>(c.regions());
         l.removeIf(g -> g.closed);
         for (int q = l.size() - 1; q > 0; q--) java.util.Collections.swap(l, q, r.i(q + 1));
+        entrance(l);
         java.util.Set<City.Region> used = new java.util.HashSet<>();
         for (Object[] o : ONCE) once(o, l, used);
         l.sort(java.util.Comparator.comparingInt((City.Region g) -> g.i0).thenComparingInt(g -> g.j0));
@@ -113,7 +115,18 @@ final class Microrayon {
         for (City.Region g : l) c.lots.addAll(g.lots);
     }
 
-    private void entrance() {}
+    /** El cartel de la ciudad, junto a la avenida en la primera entrada donde quepa. */
+    private void entrance(List<City.Region> l) {
+        for (int[] e : c.gates()) {
+            boolean x = e[3] != 0;
+            Direction f = e[3] < 0 ? W : e[3] > 0 ? E : e[4] < 0 ? N : S;
+            for (City.Region g : l) {
+                boolean edge = x ? (e[3] < 0 ? g.i0 == e[5] : g.i1 == e[5] - 1) : e[4] < 0 ? g.j0 == e[6] : g.j1 == e[6] - 1;
+                int n = x ? g.j0 == e[6] ? 1 : g.j1 == e[6] - 1 ? -1 : 0 : g.i0 == e[5] ? 1 : g.i1 == e[5] - 1 ? -1 : 0;
+                if (edge && n != 0 && len(g, f) >= 36 && c.put(g, f, n > 0 ? 0 : len(g, f) - 36, choice("pri_sign", 36, 8, 1), r) != null) return;
+            }
+        }
+    }
 
     /** Primero donde toca y, si no cabe, en cualquier manzana: ninguno puede faltar. */
     private void once(Object[] o, List<City.Region> l, java.util.Set<City.Region> used) {
@@ -139,6 +152,8 @@ final class Microrayon {
         if (plan < 3 && g.lots.isEmpty()) { // torres de dieciséis con el escudo, y un bloque largo detrás
             for (int k = 0, n = Math.max(w, d) >= 80 && r.chance(.6) ? 2 : 1; k < n; k++) tower(g, k == 0 ? a : b, k == 0 ? 0 : len(g, b) - 32, r);
         }
+        // guardería de barrio en una esquina, con su patio
+        if (plan > 3 && r.chance(.45)) { Direction f = r.pick(a, b); int u = r.chance(.5) ? 0 : len(g, f) - 40; if (u >= 0 && even(g, f, u, 40)) c.put(g, f, u, choice("pri_garden", 40, 36, 2), r); }
         row(g, a, tall, r);
         if (plan % 3 != 1) row(g, b, tall, r);
         if (plan % 2 == 0 || plan == 7) row(g, side, tall, r);

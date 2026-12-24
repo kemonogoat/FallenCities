@@ -268,6 +268,7 @@ final class World {
             case "grande" -> Grande.run(s, l, p, a);
             case "cherno" -> Cherno.run(s, l, p, a);
             case "mar" -> Mar.run(s, l, p, a);
+            case "pripiat" -> Pripiat.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado
                 for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }

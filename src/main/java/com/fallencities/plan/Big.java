@@ -70,6 +70,7 @@ public final class Big {
             case STADIUM -> com.fallencities.build.Stadium.pieces();
             case MALL -> com.fallencities.build.Mall.pieces();
             case EIFFEL -> com.fallencities.build.Eiffel.pieces(roof - 4 - level);
+            case PRIPYAT -> park ? com.fallencities.build.PripyatPark.pieces() : com.fallencities.build.PripyatPlaza.pieces();
             default -> List.of();
         };
         for (Piece p : l) parts.add(new Part(p));

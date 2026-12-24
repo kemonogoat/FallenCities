@@ -14,9 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Comprueba que un volumen se recorre a pie y no tiene nada en el aire. Medidas del plano; alto, respecto a su suelo (en la petrolera, la superficie del mar). */
 final class Mar {
-    private static final int M = 6;
-    private static Vox v;
-    private static boolean[] ok;
+    static final int M = 6;
+    static Vox v;
+    static boolean[] ok;
 
     /** Volumen de otra prueba, para mirarlo con las mismas órdenes. */
     static void set(Vox q) { v = q; ok = null; }
