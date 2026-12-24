@@ -311,7 +311,7 @@ public final class Dam {
             set(u, P + 1 + k, w, "stone_brick_stairs[facing=west]");
         }
         for (int u = part + 1; u <= part + 2; u++) for (int w = w0 + 1; w <= w0 + 2; w++) { set(u, P + 5, w, "smooth_stone"); set(u, P + 4, w, "smooth_stone"); }
-        for (int u = part + 1; u <= part + 2; u++) set(u, P + 6, w0 + 3, RAIL);
+        for (int u = part + 1; u <= part + 2; u++) set(u, P + 6, w0 + 3, RAIL.replace("|", "[north=true]|"));
         for (int k = 0; k < units; k++) turbine(unit(k), w0 + 7, k == units - 1);
         // puente grúa
         for (int u = part + 1; u < u1; u++) { set(u, P + 8, w0 + 1, BEAM + "[axis=x,x=true,z=false]|iron_bars"); set(u, P + 8, w1 - 1, BEAM + "[axis=x,x=true,z=false]|iron_bars"); }
