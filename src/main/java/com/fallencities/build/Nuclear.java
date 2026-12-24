@@ -24,7 +24,7 @@ public final class Nuclear {
             STEEL = "createdeco:industrial_iron_sheet_metal|light_gray_concrete", HULL = "createdeco:industrial_iron_hull|iron_block", CATWALK = "createdeco:industrial_iron_catwalk[bottom=true]|iron_trapdoor",
             PIPE = "waxed_weathered_cut_copper*4,waxed_exposed_cut_copper*2,waxed_oxidized_cut_copper", GIRDER = "create:metal_girder[x=%b,z=%b]|iron_block", POLE = "create:metal_girder[x=false,z=false]|iron_block";
 
-    public enum Kind { YARD, TOWER, REACTOR, TURBINES, CONTROL, POOL, STACK, DRUMS, TANKS, SUBSTATION, OFFICES, GATE, WORKS }
+    public enum Kind { YARD, TOWER, REACTOR, TURBINES, CONTROL, POOL, STACK, DRUMS, TANKS, SUBSTATION, OFFICES, GATE, WORKS, ARCH, UNIT, VENT, SPINE, HALL, COOLER, SITE, JUNK }
 
     /** Edificio en el plano. state: torre 0 entera, 1 mordida, 2 derrumbada; reactor 0 entero, 1 reventado (+2 si las tuberías salen al oeste). */
     public record Part(Kind kind, int x, int z, int w, int d, int state) {}
@@ -327,26 +327,8 @@ public final class Nuclear {
         v.fill(x0, g + 1, 8, x0, g + 4, 11, B.AIR); v.fill(x1, g + 1, 8, x1, g + 4, 11, B.AIR);
         // dos grupos: alta presión, dos de baja y alternador, en línea
         for (int n = 0; n < units; n++) {
-            int ox = 5 + n * 31, cz = 14, y = g + 5;
-            boolean bare = (n & 1) == (int) (s & 1);
-            v.fill(ox - 1, g + 1, cz - 4, ox + 27, g + 1, cz + 4, B.mix(CONC), s);
-            v.fill(ox, g + 2, cz - 2, ox + 26, g + 2, cz + 2, B.mix("yellow_terracotta,polished_andesite*4"), s);
-            for (int x = 0; x <= 26; x++) {
-                double q = x < 5 ? 1.7 + x * .25 : x == 5 || x == 12 || x == 19 ? 1 : x < 12 ? 2.4 + .22 * (3 - Math.abs(x - 8.5)) * 1.7 : x < 19 ? 2.4 + .22 * (3 - Math.abs(x - 15.5)) * 1.7 : x < 26 ? 3.1 : 1.5;
-                boolean gen = x > 19;
-                for (int dy = -4; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
-                    double t = Math.hypot(dy, dz);
-                    if (t > q + .3) continue;
-                    if (bare && x > 5 && x < 19 && x != 12 && dy >= 0) continue; // carcasa quitada: se ven los rotores
-                    v.set(ox + x, y + dy, cz + dz, gen ? B.s(x == 20 || x == 25 ? "polished_deepslate" : "create:industrial_iron_block|green_terracotta") : B.mix(x % 7 == 6 || x == 4 ? "iron_block" : "light_gray_concrete*3,waxed_exposed_copper," + STEEL + "*3").at(s, x, dy, dz));
-                }
-                if (bare && x > 5 && x < 19 && x != 12) v.set(ox + x, y, cz, x % 3 == 1 ? "create:flywheel[axis=x]|iron_block" : "create:shaft[axis=x]|iron_bars");
-            }
-            for (int x : new int[]{8, 15}) { pipe(v, ox + x, g + 9, cz, ox + x, g + 12, cz, s); }
-            pipe(v, ox + 8, g + 12, cz - 1, ox + 15, g + 12, cz, s); pipe(v, ox + 2, g + 7, cz, ox + 2, g + 12, cz, s); pipe(v, ox + 2, g + 12, cz, ox + 8, g + 12, cz, s);
-            for (int x = ox + 7; x <= ox + 17; x += 3) { v.set(x, g + 1, cz + 5, "waxed_copper_grate"); v.set(x, g + 1, cz - 5, HULL); }
-            m.loot(ox + 22, g + 1, cz + 6, "nuclear"); m.loot(ox + 3, g + 1, cz - 6, "industrial");
-            m.spawner(ox + 13, g + 1, cz + 7, Mobs.Kind.WALKERS);
+            int ox = 5 + n * 31, cz = 14;
+            turbo(v, m, ox, cz, g, (n & 1) == (int) (s & 1), s);
         }
         // tubos de vapor que llegan de los reactores
         if (units > 2) for (int x = 7; x < w; x += 31) { pipe(v, x, g + 14, 0, x + 1, g + 14, 14, s); pipe(v, x, g + 12, 14, x, g + 14, 14, s); }
@@ -373,6 +355,29 @@ public final class Nuclear {
             Finish.rubble(v, r, hx, 24, 4, 2, B.mix(RUBBLE));
         }
         return v;
+    }
+
+    /** Un grupo de 27 de largo desde ox, con el eje en cz: alta presión, dos de baja y alternador. bare = sin carcasa. */
+    static void turbo(Vox v, Rooms m, int ox, int cz, int g, boolean bare, long s) {
+        int y = g + 5;
+        v.fill(ox - 1, g + 1, cz - 4, ox + 27, g + 1, cz + 4, B.mix(CONC), s);
+        v.fill(ox, g + 2, cz - 2, ox + 26, g + 2, cz + 2, B.mix("yellow_terracotta,polished_andesite*4"), s);
+        for (int x = 0; x <= 26; x++) {
+            double q = x < 5 ? 1.7 + x * .25 : x == 5 || x == 12 || x == 19 ? 1 : x < 12 ? 2.4 + .22 * (3 - Math.abs(x - 8.5)) * 1.7 : x < 19 ? 2.4 + .22 * (3 - Math.abs(x - 15.5)) * 1.7 : x < 26 ? 3.1 : 1.5;
+            boolean gen = x > 19;
+            for (int dy = -4; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
+                double t = Math.hypot(dy, dz);
+                if (t > q + .3) continue;
+                if (bare && x > 5 && x < 19 && x != 12 && dy >= 0) continue; // carcasa quitada: se ven los rotores
+                v.set(ox + x, y + dy, cz + dz, gen ? B.s(x == 20 || x == 25 ? "polished_deepslate" : "create:industrial_iron_block|green_terracotta") : B.mix(x % 7 == 6 || x == 4 ? "iron_block" : "light_gray_concrete*3,waxed_exposed_copper," + STEEL + "*3").at(s, x, dy, dz));
+            }
+            if (bare && x > 5 && x < 19 && x != 12) v.set(ox + x, y, cz, x % 3 == 1 ? "create:flywheel[axis=x]|iron_block" : "create:shaft[axis=x]|iron_bars");
+        }
+        for (int x : new int[]{8, 15}) { pipe(v, ox + x, g + 9, cz, ox + x, g + 12, cz, s); }
+        pipe(v, ox + 8, g + 12, cz - 1, ox + 15, g + 12, cz, s); pipe(v, ox + 2, g + 7, cz, ox + 2, g + 12, cz, s); pipe(v, ox + 2, g + 12, cz, ox + 8, g + 12, cz, s);
+        for (int x = ox + 7; x <= ox + 17; x += 3) { v.set(x, g + 1, cz + 5, "waxed_copper_grate"); v.set(x, g + 1, cz - 5, HULL); }
+        m.loot(ox + 22, g + 1, cz + 6, "nuclear"); m.loot(ox + 3, g + 1, cz - 6, "industrial");
+        m.spawner(ox + 13, g + 1, cz + 7, Mobs.Kind.WALKERS);
     }
 
     /* ---------- sala de control ---------- */
