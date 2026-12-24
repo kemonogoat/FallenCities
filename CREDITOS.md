@@ -38,3 +38,15 @@ Si alguno es tuyo y quieres que se corrija la mención o que se retire, abre una
 | `crocodilus_apc_42` | Sin identificar | Sin confirmar |
 | `hybrid_car_survival` | Sin identificar | Sin confirmar |
 | `truck_1` | Sin identificar | Sin confirmar |
+| [`sturmtiger_03_9_11`](https://createmod.com/schematics/sturmtiger-03-self-propelled-howitzer) | Sin identificar | Sin confirmar |
+| [`delictum_puma_07`](https://createmod.com/schematics/delictum_07-armored-car-sdkfz234-2-puma-tribute) | Sin identificar | Sin confirmar |
+| [`1888_twelve_apostles`](https://createmod.com/schematics/the-twelve-apostles) | Sin identificar | Sin confirmar |
+| [`sagittarius_td12`](https://createmod.com/schematics/sagittarius-td12-centauro-tank-destroyer-tribute) | Sin identificar | Sin confirmar |
+| [`sandlizard_t04`](https://createmod.com/schematics/sandlizard-t04-m1-abrams-main-battle-tank-tribute) | Sin identificar | Sin confirmar |
+| [`pe_2`](https://createmod.com/schematics/pe-2-dive-bomber) | Sin identificar | Sin confirmar |
+| [`kf5s`](https://createmod.com/schematics/kf5) | Sin identificar | Sin confirmar |
+| [`kawasaki_1`](https://createmod.com/schematics/race-car-kawasaki) | Sin identificar | Sin confirmar |
+| [`racing_car_ring`](https://createmod.com/schematics/racing-car-ring) | Sin identificar | Sin confirmar |
+| [`60s_muscle`](https://createmod.com/schematics/road-car-1960-muscle-car) | Sin identificar | Sin confirmar |
+| [`rusty_hot_rod`](https://createmod.com/schematics/road-car-rusty-hot-rod) | Sin identificar | Sin confirmar |
+| [`cargo_truck_mk2`](https://createmod.com/schematics/cargo-truck) | Sin identificar | Sin confirmar |

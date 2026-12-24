@@ -17,7 +17,7 @@ Sin ellos el juego no arranca.
 
 ## 2. Vehículos
 
-Para que aparezcan los ocho y se puedan conducir. Si falta alguno, desaparecen los vehículos que lo usan.
+Para que aparezcan los veinte y se puedan conducir (el barco del puerto es fijo). Si falta uno imprescindible, los vehículos que lo piden no salen y su sitio queda como estaba; los mods solo decorativos se sustituyen por bloques corrientes.
 
 | Mod | Versión | Para qué |
 | --- | --- | --- |
@@ -28,8 +28,16 @@ Para que aparezcan los ocho y se puedan conducir. Si falta alguno, desaparecen l
 | [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) | 1.3.16 | Motor del Humvee y del camión |
 | [Create Crafts & Additions](https://modrinth.com/mod/createaddition) | 1.7.2 | Coche híbrido |
 | [Drive-By-Wire with Sable](https://modrinth.com/mod/drive-by-wire-sable) | 0.3.0 | Conducir desde el asiento |
-| [Create Big Cannons](https://modrinth.com/mod/create-big-cannons) | 5.11.7 | Cañones de los blindados (opcional) |
+| [Create Big Cannons](https://modrinth.com/mod/create-big-cannons) | 5.11.7 | Imprescindible para los blindados nuevos y el barco; en el resto, solo los cañones |
 | [Ritchie's Projectile Library](https://modrinth.com/mod/rpl) | 2.1.2 | Lo pide Create Big Cannons |
+| [Create: Tracks](https://modrinth.com/mod/create-tracks) | 1.0.1 | Orugas de los tanques Sturmtiger y Sandlizard |
+| [TFMG](https://modrinth.com/mod/create-tfmg) | 1.2.0 | Barco del puerto |
+| [Create Deep Seas](https://modrinth.com/mod/create-deep-seas) | 3.4.8 | Barco del puerto. En los jugadores necesita Sodium (tabla 5) |
+| [Interiors](https://modrinth.com/mod/interiors) | 0.6.1 | Asientos de dos coches (decorativo) |
+| [Chipped](https://modrinth.com/mod/chipped) | 4.0.2 | Cristales y chapa de dos coches (decorativo) |
+| [Athena](https://modrinth.com/mod/athena-ctm) | 4.0.6 | Lo pide Chipped |
+| [Resourceful Lib](https://modrinth.com/mod/resourceful-lib) | 3.0.12 | Lo pide Chipped |
+| [Create Encased](https://modrinth.com/mod/create-encased) | 1.10.1-fix1 | Transmisión de un coche de carreras (con sustituto) |
 
 Los vehículos vienen dentro del mod. Los esquemas `.nbt` de `config/fallencities/vehicles/` son opcionales, solo hacen falta en el servidor y tienen preferencia.
 
@@ -84,4 +92,4 @@ Opcionales. **No van en el servidor:** con Sodium no arranca.
 
 - `config/fallencities/packs/` (edificios importados) y `config/fallencities/vehicles/` (vehículos): solo en el servidor y **antes de crear el mundo**.
 - Son de otros autores: no se pueden publicar ni repartir sin permiso de sus autores.
-- `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide cuántos coches de la calle son utilizables (0.22 de serie).
+- `config/fallencities-common.toml`: cuenta la del servidor. Con `vehiculos_proporcion` se decide con qué probabilidad hay un vehículo utilizable en cada sitio previsto: calles, bases militares, aeropuertos y puertos (0.05 de serie, 5 de cada 100).
