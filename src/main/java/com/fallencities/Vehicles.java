@@ -30,7 +30,10 @@ import net.neoforged.fml.ModList;
  * al generar la ciudad solo se reserva el sitio y se montan una única vez, cuando alguien se acerca.
  */
 public final class Vehicles {
-    /** Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; flip indica qué lado del inversor es la marcha adelante. */
+    /**
+     * Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; flip indica qué lado del inversor es la marcha adelante;
+     * lift, la capa del mundo que ocupa la más baja del esquema (1 = apoyada en el suelo) o, en un barco, cuántas van bajo el agua.
+     */
     public record Spec(String name, int w, int h, int d, double weight, boolean flip, int lift, Set<String> kinds, CompoundTag tag) {
         public boolean alongZ() { return d >= w; }
         public String type() { return PREFIX + name; }
@@ -38,6 +41,8 @@ public final class Vehicles {
 
     /** Categorías de vehicles.json: cada sitio pide la suya. El barco no se ensambla nunca: lo pone gen/Berth. */
     public static final String STREET = "calle", ARMY = "ejercito", PLANE = "avion", SHIP = "barco";
+    /** Dato propio que se guarda en el esquema de un barco: columna y capa de la cubierta a la que llega la pasarela. */
+    public static final String PLANK = "fc_pasarela";
 
     public static final String PREFIX = "aero:";
     private static volatile Map<String, Spec> all;
@@ -88,6 +93,7 @@ public final class Vehicles {
                 ListTag s = t.getList("size", Tag.TAG_INT);
                 List<String> kinds = strings(c, "categoria");
                 double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
+                if (c.has("pasarela")) { var q = c.getAsJsonArray("pasarela"); t.putIntArray(PLANK, new int[]{q.get(0).getAsInt(), q.get(1).getAsInt()}); }
                 m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds), t));
             } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
         }

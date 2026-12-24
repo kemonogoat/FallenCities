@@ -23,12 +23,14 @@ final class HarborGen {
         Rand r = new Rand(s.seed ^ 0x9A12L);
         long a = r.next(), b = r.next(), c = r.next(), d = r.next(), e = r.next(), f = r.next(), g = r.next(), h = r.next(), i = r.next(), j = r.next(), k = r.next(), m = r.next(), n = r.next();
         Direction N = Direction.NORTH;
-        q.add(20, 4, Ship.WLEN, Ship.BEAM, -1, N, () -> Ship.wreck(a, s.theme));
-        q.add(8, 48, Ship.LEN, Ship.BEAM, -1, N, () -> Ship.cargo(b, s.theme));
+        Berth own = Berth.of(s); // el barco del esquema ocupa el sitio del carguero o el del hundido
+        boolean quay = own != null && own.quay();
+        if (own == null || quay) q.add(20, 4, Ship.WLEN, Ship.BEAM, -1, N, () -> Ship.wreck(a, s.theme));
+        if (!quay) q.add(8, 48, Ship.LEN, Ship.BEAM, -1, N, () -> Ship.cargo(b, s.theme));
         q.add(139, 40, Ship.SBEAM, Ship.TLEN, -1, Direction.WEST, () -> Ship.trawler(c, s.theme));
         q.add(168, 46, Ship.SBEAM, Ship.GLEN, -1, Direction.WEST, () -> Ship.tug(d, s.theme));
-        q.add(42, 44, Port.CW, Port.CD, 0, N, () -> Port.crane(e, s.theme, true));
-        q.add(80, 44, Port.CW, Port.CD, 0, N, () -> Port.crane(f, s.theme, false));
+        if (!quay) q.add(42, 44, Port.CW, Port.CD, 0, N, () -> Port.crane(e, s.theme, true));
+        q.add(quay ? 89 : 80, 44, Port.CW, Port.CD, 0, N, () -> Port.crane(f, s.theme, false));
         q.add(122, 78, Port.CH, Port.CD, 1, N, () -> Port.fallen(g, s.theme));
         q.add(8, 105, Port.YW, Port.YD, 0, N, () -> Port.yard(h, s.theme));
         q.add(8, 152, 42, 34, 0, N, () -> Buildings.make("warehouse", 42, 34, 12, i, .45, s.theme));
@@ -39,7 +41,8 @@ final class HarborGen {
         q.add(196, 132, Port.TANK, Port.TANK, 0, N, () -> Port.tank(m, s.theme, false));
         q.add(196, 156, Port.TANK, Port.TANK, 0, N, () -> Port.tank(n, s.theme, true));
         // 60 = media eslora; los barcos pequeños se abordan por el costado
-        q.add(63, 68, 9, 5, 0, N, Port::gangway);
+        if (!quay) q.add(63, 68, 9, 5, 0, N, Port::gangway);
+        if (own != null) own.add(q, s);
         q.add(137, 57, 3, 2, 0, N, Port::plank);
         q.add(178, 58, 3, 2, 0, Direction.SOUTH, Port::plank);
         int[][] at = {{108, 146}, {113, 172}, {160, 186}, {104, 88}};
@@ -47,7 +50,7 @@ final class HarborGen {
         // en la calle de acceso y detrás de la oficina
         Bays.add(q.bays, s, Vehicles.STREET, 107, 144, 119, 163, 10);
         Bays.add(q.bays, s, Vehicles.STREET, 107, 168, 119, 186, 10);
-        Bays.add(q.bays, s, Vehicles.STREET, 155, 186, 174, 195, 10);
+        Bays.add(q.bays, s, Vehicles.STREET, 155, 186, 174, 197, 10);
     }
 
     static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return Pieces.of(s, q -> plan(q, s)).bays; }
@@ -61,6 +64,8 @@ final class HarborGen {
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
         int sea = p.t.sea;
         long sd = s.seed;
+        Berth own = Berth.of(s);
+        boolean bank = own == null || own.quay();
         B.Mix rock = B.mix("stone*4,andesite*2,cobblestone*2,mossy_cobblestone,gravel"), wall = B.mix("light_gray_concrete*5,stone*2,andesite,gray_concrete"), slab = B.mix("light_gray_concrete*14,light_gray_concrete_powder*2,andesite*2,stone,gravel"), road = B.mix("gray_concrete*6,cyan_terracotta*2,gray_concrete_powder,gravel");
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] a = s.local(x, z);
@@ -97,7 +102,7 @@ final class HarborGen {
                 }
             }
             // banco de arena bajo el barco hundido
-            if (u >= 20 && u < 98 && v >= 4 && v < 25) for (int k = t + 1; k <= sea - 19 + (u - 20) / 6; k++) w.set(x, k, z, "gravel");
+            if (bank && u >= 20 && u < 98 && v >= 4 && v < 25) for (int k = t + 1; k <= sea - 19 + (u - 20) / 6; k++) w.set(x, k, z, "gravel");
             if (!pier) continue;
             l.clear(x, z, s.g + 1);
             w.set(x, s.g, z, slab.at(sd, x, s.g, z)); w.set(x, s.g - 1, z, wall.at(sd, x, 0, z));
