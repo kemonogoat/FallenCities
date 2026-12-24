@@ -14,6 +14,10 @@ En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cor
 - Campo de paneles solares: filas de paneles, unas enteras y otras rotas o quemadas, inversores, baterías, subestación y centro de control (`/locate fallencities:solar`).
 - Tablas de loot `coliseum`, `observatory` y `solar`.
 
+### Corregido
+
+- Una boca de incendio o una farola podía caer en la misma casilla que un árbol de la calle y dejarlo flotando.
+
 ## [2.5.0] - sin publicar
 
 En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.

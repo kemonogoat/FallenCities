@@ -1117,7 +1117,11 @@ public final class City {
     }
 
     boolean place(Rand r, String type, int x, int z, int w, int d, Direction dir) {
-        for (int k = props.size() - 1, n = 0; k >= 0 && n < 40; k--, n++) { Prop p = props.get(k); if (p.w() * p.d() > 1 && w * d > 1 && x < p.x() + p.w() + 1 && x + w + 1 > p.x() && z < p.z() + p.d() + 1 && z + d + 1 > p.z()) return false; }
+        for (int k = props.size() - 1, n = 0; k >= 0 && n < 40; k--, n++) { // los grandes, con un bloque de aire; los de uno, sin pisarse
+            Prop p = props.get(k);
+            int gap = p.w() * p.d() > 1 && w * d > 1 ? 1 : 0;
+            if (x < p.x() + p.w() + gap && x + w + gap > p.x() && z < p.z() + p.d() + gap && z + d + gap > p.z()) return false;
+        }
         if (mouth(x, z, w, d)) return false;
         // todo el apoyo debe estar a la misma altura: nada flota ni se clava en una cuesta
         int y = Integer.MIN_VALUE;

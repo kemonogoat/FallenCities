@@ -275,7 +275,7 @@ La ciudad pregunta la altura al generador del mundo y elige el sitio más llano 
 
 Funciona con los mundos normal, plano, de biomas grandes y amplificado, y con Terralith, Tectonic, Epic Terrain y ReTerraForged. En un mundo amplificado las ciudades quedan muy lejos unas de otras, porque casi todo es montaña. En terrenos muy montañosos algunas ciudades tienen pocas manzanas construidas.
 
-Con ReTerraForged la ciudad se planea sobre el terreno sin erosionar, porque simular la erosión solo para decidir dónde va cada calle bloquearía el servidor. La diferencia es de unos 2 bloques de media y se corrige con taludes.
+Con ReTerraForged la ciudad se planea sobre el terreno sin erosionar, porque simular la erosión solo para decidir dónde va cada calle bloquearía el servidor. La diferencia es de unos 2 bloques de media y se corrige con taludes. Si se quita Terralith de un mundo cuyo preset de ReTerraForged se exportó con él, el mundo no llega a crearse: hay que exportar el preset otra vez.
 
 ### Rendimiento
 
