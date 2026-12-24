@@ -16,7 +16,7 @@ final class Aero {
         List<Vehicles.Spec> all = Vehicles.all().values().stream().filter(s -> !s.kinds().contains(Vehicles.SHIP)).toList(); // el barco no se ensambla
         switch (a[1]) {
             case "pista" -> {
-                for (int x = -2; x < 14; x++) for (int z = -5; z < 6; z++) l.setChunkForced(x, z, true);
+                for (int x = -2; x < Math.max(14, all.size() * 24 / 16 + 2); x++) for (int z = -5; z < 6; z++) l.setChunkForced(x, z, true);
                 for (int x = 0; x < all.size() * 24; x++) for (int z = -64; z < 80; z++) l.setBlock(new BlockPos(x, Y - 1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
                 System.out.println("AERO vehiculos " + Vehicles.all().keySet());
             }

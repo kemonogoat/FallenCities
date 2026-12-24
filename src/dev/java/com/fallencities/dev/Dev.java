@@ -171,6 +171,7 @@ public class Dev {
             case "pozo" -> Shaft.run(s.overworld(), a);
             case "red" -> Vias.run(s.overworld(), a);
             case "aero" -> Aero.run(s.overworld(), a);
+            case "vehiculo" -> Flota.run(s.overworld(), a);
             case "monta" -> { // monta prefijo : construye cada edificio importado de ese paquete; fallos y tiempos
                 int k = 0, bad = 0; long all = 0, worst = 0; String who = "";
                 for (var it : Pack.items().values()) {

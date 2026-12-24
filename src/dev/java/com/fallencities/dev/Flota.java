@@ -1,0 +1,81 @@
+package com.fallencities.dev;
+
+import com.fallencities.FCConfig;
+import com.fallencities.Struct;
+import com.fallencities.Vehicles;
+import com.fallencities.gen.Bays;
+import com.fallencities.plan.Prop;
+import com.fallencities.plan.WorldPlan;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+
+/** Vehículos uno a uno y en su sitio: catálogo, plazas de los recintos, huecos de las calles y barco. */
+final class Flota {
+    private record Wait(Vehicles.Spec s, BlockPos at) {}
+    private static final List<Wait> WAIT = new ArrayList<>();
+
+    static void run(ServerLevel l, String[] a) throws Exception {
+        WorldPlan p = WorldPlan.of(l);
+        switch (a[1]) {
+            case "lista" -> { for (var s : Vehicles.all().values()) System.out.println("DEV vehiculo " + s.name() + " " + s.w() + "x" + s.h() + "x" + s.d() + " " + new TreeSet<>(s.kinds()) + " altura " + s.lift() + ", " + s.tag().getList("blocks", 10).size() + " bloques"); }
+            // antes de elegir ciudad o estructura: lo planeado ya no cambia. Solo en memoria
+            case "siempre" -> { FCConfig.VEHICLE_RATE.set(a.length > 2 ? Double.parseDouble(a[2]) : 1); System.out.println("DEV vehiculo proporción " + FCConfig.VEHICLE_RATE.get()); }
+            case "pon" -> { // vehiculo pon NOMBRE x y z : sobre una losa a esa altura
+                Vehicles.Spec s = Vehicles.all().get(a[2].toLowerCase(Locale.ROOT));
+                if (s == null) { System.out.println("DEV FALLO vehiculo " + a[2] + ": no está; falta su mod o su archivo"); return; }
+                if (s.kinds().contains(Vehicles.SHIP)) { System.out.println("DEV vehiculo " + s.name() + ": los barcos no se ensamblan, ver «vehiculo barco»"); return; }
+                BlockPos o = new BlockPos(Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]));
+                for (BlockPos q : BlockPos.betweenClosed(o.offset(-4, 0, -4), o.offset(s.w() + 3, 0, s.d() + 3))) l.setBlock(q, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+                put(l, s, o.above(s.lift()), 7);
+            }
+            case "monta" -> { // unos 45 ticks después de colocar, como en el juego
+                for (Wait w : WAIT) {
+                    BlockPos off = Vehicles.assemble(l, w.s, w.at);
+                    int left = 0;
+                    for (BlockPos q : BlockPos.betweenClosed(w.at, w.at.offset(w.s.w() - 1, w.s.h() - 1, w.s.d() - 1))) if (!l.getBlockState(q).isAir()) left++;
+                    System.out.println((off == null || left > 0 ? "DEV FALLO vehiculo " : "DEV vehiculo ") + w.s.name() + " en " + w.at.toShortString() + ": " + (off == null ? "sin ensamblar" : "ensamblado") + ", " + left + " bloques sueltos");
+                }
+                WAIT.clear();
+            }
+            case "plazas" -> { // vehiculo plazas [pon] : las de la estructura elegida con «hito ir»; con pon, coloca los de las ocupadas (tras «hito gen»)
+                int n = 0;
+                for (var b : Bays.of(Hito.s)) {
+                    if (b.car() != null) n++;
+                    System.out.println("DEV plaza " + b.kind() + " " + b.w() + "x" + b.d() + " alto " + b.h() + " en " + b.x() + " " + (Hito.s.g + 1) + " " + b.z() + ": " + (b.car() == null ? "vacía" : b.car().type()));
+                    if (a.length > 2 && b.car() != null) put(l, b.car());
+                }
+                System.out.println("DEV plazas " + Hito.s.type + ": " + n + " ocupadas; barco " + Bays.berth(Hito.s));
+            }
+            case "calles" -> { // vehiculo calles n : coloca los n primeros de la ciudad elegida, cada uno en su hueco
+                List<Prop> q = World.city.props.stream().filter(o -> o.type().startsWith(Vehicles.PREFIX)).toList();
+                int ok = 0, n = Math.min(q.size(), Integer.parseInt(a[2]));
+                for (Prop o : q.subList(0, n)) if (put(l, o)) ok++;
+                System.out.println((ok < n ? "DEV FALLO" : "DEV") + " vehiculo calles: " + ok + " de " + n + " con sitio (" + q.size() + " en la ciudad)");
+            }
+            case "barco" -> { // vehiculo barco muelle|fondeado n : busca un puerto con el barco ahí en n celdas a la redonda y lo elige
+                int n = Integer.parseInt(a[3]);
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+                    var s = p.landmarks.at(Struct.HARBOR, i, j);
+                    if (s != null && a[2].equals(Bays.berth(s))) { Hito.s = s; System.out.println("DEV vehiculo barco " + a[2] + " en el puerto " + s.x + " " + s.g + " " + s.z); return; }
+                }
+                System.out.println("DEV FALLO vehiculo barco: ningún puerto en " + 4 * n * n + " celdas");
+            }
+            default -> System.out.println("DEV vehiculo: lista, siempre, pon, monta, plazas, calles, barco");
+        }
+    }
+
+    private static boolean put(ServerLevel l, Prop p) {
+        Vehicles.Spec s = Vehicles.all().get(p.type().substring(Vehicles.PREFIX.length()));
+        return s != null && put(l, s, new BlockPos(p.x(), p.y() + s.lift(), p.z()), p.seed());
+    }
+
+    private static boolean put(ServerLevel l, Vehicles.Spec s, BlockPos at, long seed) {
+        for (int x = at.getX() - 8 >> 4; x <= at.getX() + s.w() + 8 >> 4; x++) for (int z = at.getZ() - 8 >> 4; z <= at.getZ() + s.d() + 8 >> 4; z++) { l.setChunkForced(x, z, true); l.getChunk(x, z); }
+        boolean ok = Vehicles.place(l, s, at, seed);
+        System.out.println((ok ? "DEV vehiculo " : "DEV FALLO vehiculo ") + s.name() + " en " + at.toShortString() + ": " + (ok ? "colocado" : "sin sitio (" + Vehicles.why + ")"));
+        if (ok) WAIT.add(new Wait(s, at));
+        return ok;
+    }
+}
