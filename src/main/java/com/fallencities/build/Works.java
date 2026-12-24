@@ -58,16 +58,17 @@ final class Works {
     private static boolean step(BlockState s) { return s != null && (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock || B.key(s).endsWith("catwalk_stairs")); }
 
     /**
-     * Un tramo recto que sube rise bloques hacia d, con pasamanos a los dos lados. y = suelo del que sale; (x,z) = primer peldaño del lado izquierdo
+     * Un tramo recto que sube rise bloques hacia d, con zancas por debajo y pasamanos a los dos lados. y = suelo del que sale; (x,z) = primer peldaño del lado izquierdo
      * según se sube; de ahí se ensancha hacia la derecha. El último peldaño queda a ras del suelo de arriba.
      */
     static void flight(Vox v, int x, int z, int y, int rise, int wide, Direction d) {
         Direction l = d.getClockWise();
-        BlockState s = B.s(TREAD);
+        BlockState s = B.s(TREAD), under = B.set(B.f("polished_deepslate_stairs", d.getOpposite()), "half", "top");
         s = B.set(s, "facing", (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock ? d : d.getOpposite()).getName());
         for (int k = 0; k < rise; k++) for (int i = 0; i < wide; i++) {
             int a = x + d.getStepX() * k + l.getStepX() * i, c = z + d.getStepZ() * k + l.getStepZ() * i;
             for (int h = 1; h < 3; h++) v.set(a, y + 1 + k + h, c, B.AIR);
+            if (k > 0 || v.empty(a, y, c)) v.set(a, y + k, c, under); // zanca: también une cada peldaño con el anterior y el primero con su suelo
             v.set(a, y + 1 + k, c, B.set(B.set(s, "railing_left", String.valueOf(i == 0)), "railing_right", String.valueOf(i == wide - 1)));
         }
     }
@@ -88,7 +89,7 @@ final class Works {
             for (int i = 0; i < 5; i++) for (int j = 0; j < len; j++) {
                 int a = x + l.getStepX() * i + d.getStepX() * j, c = z + l.getStepZ() * i + d.getStepZ() * j;
                 for (int h = 1; h < rise; h++) v.set(a, b + h, c, B.AIR);
-                if (j < 2) v.set(a, b + rise, c, floor); else if (i > 1 && j < 2 + half) for (int h = 0; h < 3; h++) v.set(a, b + rise + h, c, B.AIR);
+                if (j < 2) v.set(a, b + rise, c, floor); else if (i > 1 && j < 2 + half + (rise < 8 ? 1 : 0)) /* con techo bajo, la cabeza da en el borde al salir del descansillo */ for (int h = 0; h < 3; h++) v.set(a, b + rise + h, c, B.AIR);
                 if (j >= 2 + half) v.set(a, b + half, c, floor);
                 if (post != null && j == len - 1 && i % 4 == 0) v.fill(a, b + (k == 0 ? 1 : 0), c, a, b + (k == levels - 1 ? half + 1 : rise), c, post);
             }
