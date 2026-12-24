@@ -268,7 +268,7 @@ public final class Road {
             Rand qr = r.fork(i); // azar aparte: cambiar los vehículos instalados no mueve nada más
             long own = r.next();
             int wide = len == 6 ? 7 : 10;
-            com.fallencities.Vehicles.Spec sp = (len == 6 || ty.equals("tank")) && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, len == 6 ? com.fallencities.Vehicles.STREET : com.fallencities.Vehicles.ARMY, ns, ns ? wide : 20, ns ? 20 : wide) : null;
+            com.fallencities.Vehicles.Spec sp = mode[i] == City.ROAD && (len == 6 || ty.equals("tank")) && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, len == 6 ? com.fallencities.Vehicles.STREET : com.fallencities.Vehicles.ARMY, ns, ns ? wide : 20, ns ? 20 : wide) : null;
             double at = r.d(), nx = -tz / Math.hypot(tx, tz), nz = tx / Math.hypot(tx, tz);
             if (sp != null && put(sp.type(), i, nx, nz, qr.d(-4.5, 4.5), ns ? sp.w() : sp.d(), ns ? sp.d() : sp.w(), ns, d, own)) continue; // si no cabe, queda el de adorno
             if (ty.equals("barricade")) d = ns ? Direction.NORTH : Direction.EAST;
