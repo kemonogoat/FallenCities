@@ -44,15 +44,21 @@ final class Mar {
             case "pie" -> walk(a.length > 2 ? i(a[2]) : 12);
             case "capa" -> { // mar capa y...
                 for (int k = 2; k < a.length; k++) { int y = i(a[k]) + v.g; System.out.println("CAPA y" + a[k]);
-                    for (int z = 0; z < v.sz; z++) { var b = new StringBuilder("CAPA "); for (int x = 0; x < v.sx; x++) { BlockState q = v.get(x, y, z); b.append(q != null && q.is(Blocks.SPAWNER) ? 'S' : q != null && q.is(Blocks.BARREL) ? 'B' : rail(q) ? '=' : q != null && q.getBlock() instanceof StairBlock ? '/' : ok != null && ok[Access.at(v, x, y, z)] ? '.' : Access.pass(v, x, y, z) ? v.solid(x, y - 1, z) ? 'o' : ' ' : '#'); } System.out.println(b); } }
+                    for (int z = 0; z < v.sz; z++) { var b = new StringBuilder("CAPA "); for (int x = 0; x < v.sx; x++) { BlockState q = v.get(x, y, z); b.append(q != null && q.is(Blocks.SPAWNER) ? 'S' : q != null && q.is(Blocks.BARREL) ? 'B' : Access.rail(q) ? '=' : q != null && step(q) ? '/' : ok != null && ok[Access.at(v, x, y, z)] ? '.' : Access.pass(v, x, y, z) ? !Access.pass(v, x, y - 1, z) ? 'o' : ' ' : '#'); } System.out.println(b); } }
             }
             default -> System.out.println("DEV mar: suelto, foto, pie, capa");
         }
     }
 
-    private static boolean rail(BlockState s) { return s != null && BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("catwalk_railing"); }
+    private static boolean metal(BlockState s) { return s != null && BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("catwalk_stairs"); }
 
-    private static boolean step(BlockState s) { return s != null && s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM; }
+    private static boolean step(BlockState s) { return metal(s) || s != null && s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM; }
+
+    /** Hacia dónde sube: los peldaños de Create Deco miran hacia abajo. */
+    private static Direction rise(BlockState s) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (B.set(s, "facing", d.getName()) == s) return metal(s) ? d.getOpposite() : d;
+        return Direction.NORTH;
+    }
 
     private static String at(int x, int y, int z) { return (x - M) + "," + (y - v.g) + "," + (z - M); }
 
@@ -65,7 +71,7 @@ final class Mar {
     private static void walk(int max) {
         ok = Access.reach(v);
         var by = new TreeMap<Integer, int[]>(); var far = new ArrayList<String>(); var dead = new ArrayList<String>(); var cross = new ArrayList<String>(); var open = new ArrayList<String>();
-        int sp = 0, all = 0;
+        int sp = 0, all = 0; var rim = new TreeMap<Integer, Integer>();
         for (int y = 1; y < v.sy - 2; y++) for (int z = 1; z < v.sz - 1; z++) for (int x = 1; x < v.sx - 1; x++) {
             BlockState q = v.get(x, y, z);
             if (q != null && q.is(Blocks.SPAWNER)) sp++;
@@ -76,36 +82,43 @@ final class Mar {
             }
             boolean air = Access.pass(v, x, y + 1, z) && Access.pass(v, x, y + 2, z);
             if (step(q) && air && ok[Access.at(v, x, y + 1, z)]) { // un peldaño pisable sube a otro o a un suelo, y viene de otro o de un suelo
-                Direction d = q.getValue(StairBlock.FACING); int a = d.getStepX(), c = d.getStepZ();
+                Direction d = rise(q); int a = d.getStepX(), c = d.getStepZ();
                 boolean up = !Access.pass(v, x + a, y, z + c) || step(v.get(x + a, y + 1, z + c)), low = !Access.pass(v, x - a, y - 1, z - c);
                 if (!up || !low) dead.add(at(x, y, z));
             }
-            if (rail(q)) for (Direction d : Direction.Plane.HORIZONTAL) if (B.set(q, d.getName(), "true") == q && Access.pass(v, x + d.getStepX(), y, z + d.getStepZ()) && v.solid(x + d.getStepX(), y - 1, z + d.getStepZ())) { cross.add(at(x, y, z)); break; }
-            boolean st = v.solid(x, y - 1, z) && Access.pass(v, x, y, z) && Access.pass(v, x, y + 1, z);
+            if (Access.rail(q)) for (Direction d : Direction.Plane.HORIZONTAL) if (B.set(q, d.getName(), "true") == q && Access.pass(v, x + d.getStepX(), y, z + d.getStepZ()) && !Access.pass(v, x + d.getStepX(), y - 1, z + d.getStepZ())) { cross.add(at(x, y, z)); break; }
+            boolean st = !Access.pass(v, x, y - 1, z) && Access.pass(v, x, y, z) && Access.pass(v, x, y + 1, z);
             if (!st) continue;
             boolean on = ok[Access.at(v, x, y, z)];
             int[] n = by.computeIfAbsent(y - v.g, k -> new int[2]); n[0]++; if (on) n[1]++;
-            if (on) for (Direction d : Direction.Plane.HORIZONTAL) { int h = 0; while (h < 9 && y - h > 0 && Access.pass(v, x + d.getStepX(), y - h, z + d.getStepZ())) h++; if (h > 6 && Access.pass(v, x + d.getStepX(), y + 1, z + d.getStepZ())) { open.add(at(x, y, z)); break; } }
+            if (on) for (Direction d : Direction.Plane.HORIZONTAL) { if (Access.panel(v, x, y, z, d.getStepX(), d.getStepZ())) continue; int h = 0; while (h < 9 && y - h > 0 && Access.pass(v, x + d.getStepX(), y - h, z + d.getStepZ())) h++; if (h > 6 && Access.pass(v, x + d.getStepX(), y + 1, z + d.getStepZ()) && wide(x, y - 1, z, d)) { open.add(at(x, y, z)); rim.merge(y - v.g, 1, Integer::sum); break; } }
         }
         var b = new StringBuilder("DEV pie por alturas (se llega/hay):");
         for (var e : by.entrySet()) if (e.getValue()[0] >= 12) b.append(' ').append(e.getKey()).append(':').append(e.getValue()[1]).append('/').append(e.getValue()[0]);
         System.out.println(b);
         System.out.println("DEV pie: barriles " + all + ", generadores " + sp);
-        say("barriles sin llegar", far, max); say("peldanos sin salida", dead, max); say("barandillas atravesadas", cross, max); say("bordes con caida sin barandilla", open, max);
+        say("barriles sin llegar", far, max); say("peldanos sin salida", dead, max); say("barandillas atravesadas", cross, max); say("bordes con caida sin barandilla", open, max); System.out.println("DEV pie: esos bordes por altura " + rim);
         // zonas aisladas
         boolean[] seen = ok.clone(); var lost = new ArrayList<String>();
         for (int y = 1; y < v.sy - 2; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
-            if (seen[Access.at(v, x, y, z)] || !v.solid(x, y - 1, z) || !Access.pass(v, x, y, z) || !Access.pass(v, x, y + 1, z)) continue;
+            if (seen[Access.at(v, x, y, z)] || Access.pass(v, x, y - 1, z) || !Access.pass(v, x, y, z) || !Access.pass(v, x, y + 1, z)) continue;
             var q = new ArrayDeque<int[]>(); var g = new ArrayList<int[]>(); seen[Access.at(v, x, y, z)] = true; q.add(new int[]{x, y, z}); Access.spread(v, q, seen, g);
-            if (g.size() > 12) lost.add(g.size() + " en " + at(x, y, z));
+            boolean floor = false; for (int[] c : g) floor |= wide(c[0], c[1] - 1, c[2], Direction.NORTH) && wide(c[0], c[1] - 1, c[2], Direction.SOUTH);
+            if (g.size() > 12 && floor) lost.add(String.format("%5d en %s", g.size(), at(x, y, z)));
         }
-        say("zonas aisladas", lost, max);
+        lost.sort(Comparator.reverseOrder()); say("zonas aisladas", lost, max);
         // trozos sueltos: lo que no toca por una cara nada que llegue abajo
         boolean[] on = new boolean[v.sx * v.sy * v.sz]; var q = new ArrayDeque<int[]>(); var loose = new ArrayList<String>();
         for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) if (solid(x, 0, z)) { on[z * v.sx + x] = true; q.add(new int[]{x, 0, z}); }
         flood(q, on);
         for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) if (solid(x, y, z) && !on[(y * v.sz + z) * v.sx + x]) { on[(y * v.sz + z) * v.sx + x] = true; q.add(new int[]{x, y, z}); loose.add(flood(q, on) + " " + BuiltInRegistries.BLOCK.getKey(v.get(x, y, z).getBlock()).getPath() + " en " + at(x, y, z)); }
         say("trozos sueltos", loose, max);
+    }
+
+    /** ¿Es el borde de un suelo de verdad, y no lo alto de un tubo o de una viga? Tres de ancho y tres de fondo. */
+    private static boolean wide(int x, int y, int z, Direction d) {
+        for (int k = 0; k < 3; k++) for (int i = -1; i <= 1; i++) if (Access.pass(v, x - d.getStepX() * k + d.getStepZ() * i, y, z - d.getStepZ() * k + d.getStepX() * i)) return false;
+        return true;
     }
 
     private static boolean solid(int x, int y, int z) { BlockState s = v.get(x, y, z); return s != null && !s.isAir() && !(s.getBlock() instanceof LiquidBlock); }
