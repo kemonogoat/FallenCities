@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar, a partir de la 2.4.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.5.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -24,6 +24,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.4.0. Al cerrar un punto,
 | Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
 | Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
+| Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
+| Media | Estación de lanzamiento y base submarina con Terralith, Tectonic y ReTerraForged | Buscar una de cada con `hito ir` y mirar el terreno de alrededor |
 | Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
 | Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
@@ -50,6 +52,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.4.0. Al cerrar un punto,
 
 ### Baja
 
+- **Estación de lanzamiento:** uno o dos barriles de la torre quedan tapados dentro de los contenedores en 7 de cada 10 semillas, y en el cohete pesado puede faltar un tramo de barandilla.
+- **La estación de lanzamiento apenas cambia con el clima:** solo la vegetación.
 - **Barriles sin acceso a pie en la plataforma petrolífera:** entre 2 y 25 de unos 300, según la semilla. Se ven con `mar suelto OIL_RIG n` y `mar pie 20`.
 - **Las plazas militares alargadas** (21x10, 21x8 y 25x9) solo admiten `ats_hmwv2_armed`: los demás blindados miran hacia el otro lado y no caben.
 - **El agua del cráter se ve azul:** su color depende del bioma.
