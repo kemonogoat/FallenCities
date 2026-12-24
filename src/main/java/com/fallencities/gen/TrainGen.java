@@ -35,7 +35,7 @@ final class TrainGen {
             if (lx > w.x0 + 15 || lz > w.z0 + 15 || hx <= w.x0 || hz <= w.z0) continue;
             Vox v = c.vox(alongX);
             if (out) { tilt(w, v, alongX, x0, y0, z0, c.low(), side, dir > 0, own, ruin, under); continue; }
-            car(w, v, x0, y0, z0, own, ruin, under);
+            car(w, v, c.low(), x0, y0, z0, own, ruin, under);
             if (ruin == 0) for (double[] g : Models.glue(c)) {
                 double sx = alongX ? g[3] : g[5], sz = alongX ? g[5] : g[3];
                 w.entity(x0 + (alongX ? g[0] : g[2]), y0 + g[1], z0 + (alongX ? g[2] : g[0]), Models.glue(sx, g[4], sz));
@@ -43,9 +43,10 @@ final class TrainGen {
         }
     }
 
-    private static void car(W w, Vox v, int x0, int y0, int z0, long seed, double ruin, boolean under) {
+    private static void car(W w, Vox v, int low, int x0, int y0, int z0, long seed, double ruin, boolean under) {
         for (int x = Math.max(w.x0, x0); x < Math.min(w.x0 + 16, x0 + v.sx); x++) for (int z = Math.max(w.z0, z0); z < Math.min(w.z0 + 16, z0 + v.sz); z++) for (int y = 0; y < v.sy; y++) {
             BlockState s = v.get(x - x0, y, z - z0);
+            if (y >= low && soft(w.get(x, y0 + y, z))) w.set(x, y0 + y, z, B.AIR);
             if (s == null || ruin > 0 && lost(s, seed, x, y, z, ruin) || under && !free(w.get(x, y0 + y, z))) continue;
             w.set(x, y0 + y, z, s, v.tagAt(x - x0, y, z - z0));
         }
@@ -62,6 +63,7 @@ final class TrainGen {
                 boolean any = false;
                 for (int y = low; y < v.sy; y++) {
                     BlockState s = alongX ? v.get(k, y, q) : v.get(q, y, k);
+                    if (soft(w.get(x, y0 + y, z))) w.set(x, y0 + y, z, B.AIR);
                     if (s == null || lost(s, seed, x, y, z, ruin) || under && !free(w.get(x, y0 + y, z))) continue;
                     w.set(x, y0 + y, z, s, alongX ? v.tagAt(k, y, q) : v.tagAt(q, y, k));
                     any |= y <= low + 1 && !s.isAir();
@@ -72,6 +74,13 @@ final class TrainGen {
     }
 
     private static boolean free(BlockState s) { return s.isAir() || s.is(net.minecraft.world.level.block.Blocks.COBWEB) || s.canBeReplaced() && s.getFluidState().isEmpty(); }
+
+    /** Lo que cría un túnel y no puede atravesar un tren ni colarse entre dos vagones: plantas, telarañas y luces. Los escombros sí. */
+    private static boolean soft(BlockState s) {
+        if (s.isAir() || !s.getFluidState().isEmpty() || RailCross.rail(s)) return false;
+        return s.is(net.minecraft.world.level.block.Blocks.COBWEB) || s.canBeReplaced() || s.getBlock() instanceof net.minecraft.world.level.block.LanternBlock || s.is(net.minecraft.tags.BlockTags.LEAVES)
+                || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().matches(".*(vines?(_plant)?|roots|_lamp|moss_carpet|fern|mushroom)");
+    }
 
     /** Lo que ya no está: cristales y puertas antes que la chapa. Los bogies y los mandos aguantan. */
     static boolean lost(BlockState s, long seed, int x, int y, int z, double ruin) {
