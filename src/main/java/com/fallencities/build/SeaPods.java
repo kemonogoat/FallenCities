@@ -31,7 +31,7 @@ public class SeaPods {
     /** ports: norte, este, sur y oeste; con boca de túnel o cerrado. */
     public static Vox make(Kind k, boolean[] ports, long seed, Theme th) {
         return switch (k) {
-            case DOCK -> new SeaPodsDock(ports, seed).build(k);
+            case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k);
             default -> new SeaPods(ports, seed).build(k);
         };
     }

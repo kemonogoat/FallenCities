@@ -3,7 +3,7 @@ package com.fallencities.build;
 import com.fallencities.util.Noise;
 import net.minecraft.core.Direction;
 
-/** Módulo de la base submarina: el hangar con piscina de inmersión. */
+/** Dos módulos de la base submarina: el hangar con piscina de inmersión y la cúpula mirador. */
 class SeaPodsDock extends SeaPods {
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
     /** Medio ancho y medio largo de la piscina. */
@@ -16,7 +16,7 @@ class SeaPodsDock extends SeaPods {
             v.fill(l[0], 0, l[1], l[0] + l[2] - 1, G + BELLY, l[1] + l[2] - 1, B.mix(LEG_MIX), s);
             v.fill(l[0] - 1, G + BELLY - 1, l[1] - 1, l[0] + l[2], G + BELLY - 1, l[1] + l[2], B.mix(LEG_MIX), s);
         }
-        dock();
+        if (k == Kind.DOCK) dock(); else observatory();
         return v;
     }
 
@@ -122,5 +122,59 @@ class SeaPodsDock extends SeaPods {
         for (int b = 0; b <= 2; b++) for (int a = -1; a <= 1; a++) put(a, 3, b, a == 0 && b == 1 ? "gray_concrete" : "yellow_concrete");
         put(0, 0, 5, "gray_concrete"); put(-1, 0, 5, "iron_bars[waterlogged=true]"); put(1, 0, 5, "iron_bars[waterlogged=true]"); put(0, -1, 5, "iron_bars[waterlogged=true]");
         for (int e : new int[]{-2, 2}) for (int b = -2; b <= 2; b++) { put(e, -3, b, Math.abs(b) == 2 ? "gray_concrete" : "polished_deepslate"); if (Math.abs(b) == 2) { put(e, -2, b, "gray_concrete"); put(e, -1, b, "gray_concrete"); } }
+    }
+
+    /* ---------- mirador ---------- */
+
+    private void observatory() {
+        hull((x, y, z) -> {
+            double d = Math.hypot(x, z);
+            if (y < BELLY || y > 15) return false;
+            if (y < 0) return d <= 12.5 + y * .9;
+            if (y <= 5) return d <= 12.5;
+            double h = (y - 5) / 10.6;
+            return d <= 11.4 * Math.sqrt(Math.max(0, 1 - h * h));
+        });
+        shell(5);
+        paint(5);
+        // cúpula: cristal con ocho costillas y tres aros
+        for (int y = G + 6; y <= G + 15; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
+            if (!at(x, y, z) || open(x, y, z)) continue;
+            int a = x - C, b = z - C;
+            boolean rib = a == 0 || b == 0 || Math.abs(a) == Math.abs(b) || y == G + 6 || y == G + 11 || y == G + 15;
+            v.set(x, y, z, rib ? METAL : "light_blue_stained_glass");
+        }
+        windows(2, 3);
+        doors();
+        gallery();
+        // telescopio en el centro, apuntando a la cúpula
+        v.fill(C - 1, G + 1, C - 1, C + 1, G + 1, C + 1, "gray_concrete"); v.fill(C, G + 2, C, C, G + 3, C, METAL);
+        for (int k = 0; k < 6; k++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int h = 0; h < 2; h++) {
+            int o = k * 2 / 3; // tubo de tres de grueso, sin esquinas
+            if ((a == 0 || b == 0) && free(a + o, 4 + k + h, b - o)) put(a + o, 4 + k + h, b - o, k == 5 && h == 1 ? "black_stained_glass" : k == 0 || k == 4 ? "gray_concrete" : "white_concrete");
+        }
+        // asientos en anillo, mirando al centro
+        for (int a : new int[]{-1, 1}) for (int b : new int[]{-1, 1}) {
+            m.chair(C + 4 * a, G + 1, C + 2 * b, a < 0 ? E : W); m.chair(C + 2 * a, G + 1, C + 4 * b, b < 0 ? SO : N);
+            if (r.chance(.8)) m.chair(C + 3 * a, G + 1, C + 3 * b, b < 0 ? SO : N);
+        }
+        // mesa de mapas, consolas y sonar
+        for (int b = 5; b <= 6; b++) for (int a = 5; a <= 7; a++) put(a, 1, b, a == 6 ? "cartography_table" : "polished_andesite");
+        put(5, 2, 5, "white_carpet"); put(7, 2, 6, "lantern");
+        for (int a = 4; a <= 11; a++) for (int b = -11; b <= -4; b++) { double d = Math.hypot(a, b); if (d > 10 && d < 11.2) console(a, b, (a + b & 1) == 0); }
+        put(6, 1, -5, "gray_concrete"); put(6, 2, -5, "lime_stained_glass"); // pantalla del sonar
+        loot(-8, 1, 7, "seabase"); loot(-7, 1, 8, "lab"); loot(8, 1, 7, "lab"); loot(9, 7, 0, "seabase"); loot(0, 7, 9, "lab");
+        mob(-8, 1, -5, Mobs.Kind.WALKERS); mob(3, 1, 8, Mobs.Kind.SEWER);
+    }
+
+    /** Anillo a +6, con barandilla, y la escalera recta que sube por el oeste. */
+    private void gallery() {
+        for (int a = -11; a <= 11; a++) for (int b = -11; b <= 11; b++) {
+            double d = Math.hypot(a, b);
+            boolean pad = a >= -6 && a <= -5 && b <= -4 && b >= -6;
+            if ((d >= 7.5 || pad) && open(C + a, G + 6, C + b)) put(a, 6, b, d < 8.3 ? "gray_concrete" : (a * a + b * b) % 11 == 0 && d > 8.6 ? "sea_lantern" : "smooth_stone");
+        }
+        Works.flight(v, C - 6, C + 2, G, 6, 2, N);
+        Works.edge(v, C - 11, C - 11, C + 11, C + 11, G + 7);
     }
 }
