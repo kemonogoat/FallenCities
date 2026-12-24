@@ -31,6 +31,24 @@ final class Hito {
                 double x = d[0] - c[0], y = c[1] - d[1], z = d[2] - c[2];
                 World.shotAt(l, a[2], c[0], c[1], c[2], Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), a.length > 9 ? Double.parseDouble(a[9]) : 75, p);
             }
+            case "seco" -> World.clear = a.length < 3 || !a[2].equals("0"); // hito seco [0]: vistas sin agua
+            case "estanco" -> { // hito estanco: en lo generado, agua al lado o encima de una celda de aire, por debajo del mar
+                if (s == null) return;
+                int w = s.sizeX(), d = s.sizeZ(), lo = s.g - 14, h = s.sea - lo, n = 0, dry = 0; byte[] k = new byte[w * d * h]; var b = new StringBuilder();
+                for (int cx = s.x0 >> 4; cx <= s.x0 + w - 1 >> 4; cx++) for (int cz = s.z0 >> 4; cz <= s.z0 + d - 1 >> 4; cz++) {
+                    var c = l.getChunk(cx, cz);
+                    for (int x = Math.max(s.x0, cx << 4); x < Math.min(s.x0 + w, (cx << 4) + 16); x++) for (int z = Math.max(s.z0, cz << 4); z < Math.min(s.z0 + d, (cz << 4) + 16); z++) for (int y = 0; y < h; y++) {
+                        var q = c.getBlockState(new net.minecraft.core.BlockPos(x, lo + y, z)); k[(y * d + z - s.z0) * w + x - s.x0] = (byte) (q.isAir() ? 1 : !q.getFluidState().isEmpty() ? 2 : 0);
+                    }
+                }
+                for (int y = 0; y < h; y++) for (int z = 1; z < d - 1; z++) for (int x = 1; x < w - 1; x++) {
+                    int i = (y * d + z) * w + x;
+                    if (k[i] != 1) continue;
+                    dry++;
+                    if (k[i - 1] == 2 || k[i + 1] == 2 || k[i - w] == 2 || k[i + w] == 2 || y < h - 1 && k[i + w * d] == 2) { if (n++ < 12) { int[] o = s.local(s.x0 + x, s.z0 + z); b.append(' ').append(o[0]).append(',').append(lo + y - s.g).append(',').append(o[1]); } }
+                }
+                System.out.println("DEV estanco: aire " + dry + ", con agua al lado o encima " + n + b);
+            }
             case "cuenta" -> { // hito cuenta TIPO n: cuántas hay en n celdas a la redonda
                 Struct k = Struct.valueOf(a[2]); int n = Integer.parseInt(a[3]), c = 0; long t = System.nanoTime(); java.util.Set<Landmarks.Spot> q = new java.util.HashSet<>();
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(k, i, j); if (o != null) { c++; System.out.println("DEV   " + o.x + " " + o.g + " " + o.z); } }
