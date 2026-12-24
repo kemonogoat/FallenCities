@@ -215,6 +215,9 @@ public final class WorldPlan {
         return false;
     }
 
+    /** ¿Reserva ese punto una mina? En el hilo del servidor, solo con las que ya estén situadas. */
+    public boolean mineKnown(int x, int z) { return serverThread() ? !quarries.known(x, z, 90).isEmpty() : quarries.keepsOut(x, z); }
+
     /** Como inCity, pero en el hilo del servidor no calcula nada: contesta con lo que ya se sepa y encarga lo demás. */
     public boolean inCityKnown(int x, int z, int m) {
         if (!serverThread()) return inCity(x, z, m);

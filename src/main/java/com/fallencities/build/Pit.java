@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
 
 /** Lo que se quedó en una mina a cielo abierto: oficina, trituradora, grúas, excavadoras, camiones, casetas, galerías con botín y nidos de infectados. */
 public final class Pit {
@@ -56,7 +58,79 @@ public final class Pit {
         for (int k = 0, n = new int[]{2, 5, 12}[q.size]; k < n; k++) wall(l, q, r, r.i(1, q.turns - 1) + r.d(.05, .95), 2);
         for (int k = 0, n = new int[]{5, 6, 10}[q.size]; k < n; k++) wall(l, q, r, Math.min(q.turns - .05, deep(q, r) - r.d(.05, .95)), 1);
         for (int k = 0, n = new int[]{6, 11, 20}[q.size] + r.i(3); k < n; k++) wall(l, q, r, r.i(1, q.turns - 1) + r.d(.05, .95), 0);
+        Rand m = new Rand(q.seed ^ 0x2DE2);
+        for (int k = 0, n = new int[]{2, 4, 9}[q.size]; k < n; k++) floor(l, q, nest(m), m.pick(N, S, E, W), m, k + 1);
+        for (int k = 0, n = new int[]{2, 6, 12}[q.size]; k < n; k++) wall(l, q, m, m.i(1, q.turns - 1) + m.d(.05, .95), 1);
+        // socavones a los lados de las galerías, en todas las paredes
+        for (int k = 0, n = new int[]{6, 11, 20}[q.size]; k < n; k++) for (int t = 0; t < 40; t++) if (den(l, q, m, side.get(k % 4), deep(q, m), (int) (q.R * m.d(.22, .45)) * (m.chance(.5) ? 1 : -1))) break;
+        for (Item o : l) for (CompoundTag t : o.v.tags.values()) if (t.getString("id").equals("minecraft:mob_spawner")) shift(t);
         return l;
+    }
+
+    /** Los generadores de la mina trabajan más que los de la ciudad, y sus zombies llevan casco: aguantan el sol del cráter. */
+    private static void shift(CompoundTag t) {
+        t.putShort("MinSpawnDelay", (short) 160); t.putShort("MaxSpawnDelay", (short) 480);
+        t.putShort("MaxNearbyEntities", (short) 7); t.putShort("RequiredPlayerRange", (short) 24);
+        helmet(t.getCompound("SpawnData").getCompound("entity"));
+        ListTag l = t.getList("SpawnPotentials", 10);
+        for (int k = 0; k < l.size(); k++) helmet(l.getCompound(k).getCompound("data").getCompound("entity"));
+    }
+
+    private static void helmet(CompoundTag e) {
+        if (!e.getString("id").startsWith("minecraft:zombie")) return;
+        ListTag a = e.getList("ArmorItems", 10);
+        if (a.size() == 4 && a.getCompound(3).contains("id")) return;
+        while (a.size() < 4) a.add(new CompoundTag());
+        CompoundTag h = new CompoundTag(), c = new CompoundTag(), rgb = new CompoundTag();
+        rgb.putInt("rgb", 0xF2B619); c.put("minecraft:dyed_color", rgb);
+        h.putString("id", "minecraft:leather_helmet"); h.putInt("count", 1); h.put("components", c);
+        a.set(3, h);
+        e.put("ArmorItems", a);
+        ListTag d = new ListTag();
+        for (int k = 0; k < 4; k++) d.add(FloatTag.valueOf(k < 3 ? .085f : .02f));
+        e.put("ArmorDropChances", d);
+    }
+
+    /** Socavón de unos pocos bloques en la pared, medio cegado, con un nido dentro. */
+    private static boolean den(List<Item> l, Quarry q, Rand r, Direction a, int turn, int o) {
+        int d = face(q, a, turn, o), lo = d, hi = d;
+        for (int k = -3; k <= 3; k++) { int e = face(q, a, turn, o + k); lo = Math.min(lo, e); hi = Math.max(hi, e); }
+        if (hi - lo > 4 || hi >= q.reach() || a == q.gate && turn < 2) return false;
+        int y = foot(q, a, lo - 5, o);
+        for (int k = -3; k <= 3; k += 3) if (Math.abs(foot(q, a, lo - 5, o + k) - y) > 1) return false;
+        for (int e = hi; e < hi + 7; e++) for (int k = -3; k <= 3; k++) { // que quede entero dentro de la roca
+            int x = q.x + a.getStepX() * e - a.getStepZ() * (o + k), z = q.z + a.getStepZ() * e + a.getStepX() * (o + k);
+            double m = q.rim(x, z);
+            if (q.ground2(x, z, m, m >= q.R ? -1 : q.down(m, q.turn(x, z))) >> 1 < y + 4) return false;
+        }
+        Vox v = den(r, hi - lo + 4, turn > q.turns * .7);
+        Finish.connect(v);
+        Vox w = v.facing(a.getOpposite());
+        int b = lo - 4 + v.sz / 2;
+        Item n = new Item(w, q.x + a.getStepX() * b - a.getStepZ() * o - w.sx / 2, y - w.g, q.z + a.getStepZ() * b + a.getStepX() * o - w.sz / 2);
+        if (hits(l, n.x0 - 1, n.y0 - 1, n.z0 - 1, n.x0 + w.sx, n.y0 + w.sy, n.z0 + w.sz)) return false;
+        l.add(n);
+        return true;
+    }
+
+    /** ¿Toca esa caja alguna de las piezas? */
+    static boolean hits(List<Item> l, int x0, int y0, int z0, int x1, int y1, int z1) {
+        for (Item o : l) if (x0 < o.x0 + o.v.sx && o.x0 <= x1 && y0 < o.y0 + o.v.sy && o.y0 <= y1 && z0 < o.z0 + o.v.sz && o.z0 <= z1) return true;
+        return false;
+    }
+
+    /** La boca mira al norte; las pre primeras filas solo despejan el derrubio. */
+    private static Vox den(Rand r, int pre, boolean dark) {
+        Vox v = new Vox(7, 6, pre + 6, 1);
+        String rock = dark ? MIXED : "stone*5,andesite*2,cobblestone,granite";
+        v.fill(0, 0, pre, 6, 5, pre + 5, B.mix(rock), r.next());
+        v.fill(1, 2, 0, 5, 4, pre + 4, B.AIR);
+        v.fill(1, 1, 0, 5, 1, pre + 4, B.mix("gravel*4,cobbled_deepslate*2,coarse_dirt*2"), r.next());
+        for (int x : new int[]{1, 5}) for (int z = pre; z < pre + 2; z++) for (int y = 2, h = r.i(2, 4); y <= h; y++) v.set(x, y, z, r.pick("cobblestone", dark ? "cobbled_deepslate" : "andesite", "gravel"));
+        if (r.chance(.5)) v.set(3, 4, pre, "cobweb");
+        for (int x : new int[]{1, 5}) if (r.chance(.6)) v.set(x, 2, pre + 4, r.pick("cobweb", "cobblestone"));
+        new Rooms(v, r).spawner(3, 2, pre + 3, r.chance(.2) ? Mobs.Kind.SPECIAL : r.chance(.5) ? Mobs.Kind.SEWER : Mobs.Kind.WALKERS);
+        return v;
     }
 
     /** Vuelta al azar, de 1 al fondo, más probable cuanto más abajo. */
@@ -109,7 +183,7 @@ public final class Pit {
     }
 
     /** Una pieza suelta, para verla con las órdenes de prueba. */
-    public static Vox piece(int k, Rand r) { Vox v = switch (k) { case 0 -> shed(r); case 1 -> plant(r); case 2 -> post(r, true); case 3 -> crane(r); case 4 -> digger(r); case 5 -> adit(r, 2); case 6 -> works(r, 2); case 7 -> cabin(r); case 8 -> nest(r); default -> pile(r, true); }; Finish.connect(v); return v; }
+    public static Vox piece(int k, Rand r) { Vox v = switch (k) { case 0 -> shed(r); case 1 -> plant(r); case 2 -> post(r, true); case 3 -> crane(r); case 4 -> digger(r); case 5 -> adit(r, 2); case 6 -> works(r, 2); case 7 -> cabin(r); case 8 -> nest(r); case 10 -> den(r, 2, false); default -> pile(r, true); }; Finish.connect(v); return v; }
 
     /** Centra el volumen, ya girado, a (dx,dz) del centro del cráter. */
     private static void put(List<Item> l, Quarry q, Vox v, Direction f, int dx, int dz, int g) {
@@ -137,13 +211,17 @@ public final class Pit {
         }
     }
 
-    /** Spawner entre restos, al aire libre. */
+    /** Spawner entre restos, bajo un cobertizo medio caído. */
     private static Vox nest(Rand r) {
         Vox v = new Vox(3, 4, 3, 0);
         v.fill(0, 0, 0, 2, 0, 2, B.mix("coarse_dirt*3,gravel*2,cobblestone,rooted_dirt"), r.next());
         for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) if (x != 1 && z != 1) v.set(x, 1, z, r.pick("cobblestone", "cobbled_deepslate", "bone_block", "cobblestone_slab", "air", "cobweb"));
         new Rooms(v, r).spawner(1, 1, 1, Mobs.Kind.WALKERS);
         if (r.chance(.4)) new Rooms(v, r).loot(1, 1, r.pick(0, 2), "mine", Direction.UP);
+        r = r.fork(7);
+        boolean flip = r.chance(.5);
+        for (int k = 0; k <= 2; k += 2) v.fill(k, 1, flip ? 2 - k : k, k, 2, flip ? 2 - k : k, "spruce_fence");
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) if (x == 1 || (z == (flip ? 2 - x : x)) || r.chance(.7)) v.set(x, 3, z, r.pick("waxed_weathered_cut_copper_slab", "waxed_weathered_cut_copper_slab", "waxed_oxidized_cut_copper_slab", "spruce_slab"));
         return v;
     }
 
@@ -152,7 +230,7 @@ public final class Pit {
         int s = big ? 9 : 5;
         Vox v = new Vox(s, big ? 6 : 4, s, 0);
         String core = r.pick("raw_iron_block", "raw_copper_block", "raw_gold_block", "create:raw_zinc_block|raw_iron_block", "coal_block");
-        for (int x = 0; x < s; x++) for (int z = 0; z < s; z++) for (int y = 0; y < v.sy - 1; y++) if (Math.hypot(x - s / 2, z - s / 2) + y * (big ? 1.1 : 1) + r.d(-.4, .4) < s / 2. - .1) v.set(x, y + 1, z, r.chance(core.startsWith("raw_gold") ? .12 : .3) ? core : r.pick("cobblestone", "andesite", "cobbled_deepslate", "tuff"));
+        for (int x = 0; x < s; x++) for (int z = 0; z < s; z++) for (int y = 0; y < v.sy - 1; y++) if (Math.hypot(x - s / 2, z - s / 2) + y * (big ? 1.1 : 1) + r.d(-.4, .4) < s / 2. - .1) v.set(x, y + 1, z, r.chance(core.startsWith("raw_gold") ? .09 : .225) ? core : r.pick("cobblestone", "andesite", "cobbled_deepslate", "tuff"));
         // nada en el aire
         for (int x = 0; x < s; x++) for (int z = 0; z < s; z++) for (int y = 2; y < v.sy; y++) if (v.empty(x, y - 1, z)) v.set(x, y, z, (net.minecraft.world.level.block.state.BlockState) null);
         return v;
@@ -228,7 +306,7 @@ public final class Pit {
     }
 
     private static void heap(Vox v, Rand r, int cx, int cz, String core, String... m) {
-        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y < 3; y++) if (Math.hypot(x, z) + y * .9 + r.d(-.3, .3) < 2.1 && v.empty(cx + x, 2 + y, cz + z)) v.set(cx + x, 2 + y, cz + z, y < 2 && r.chance(.2) ? core : r.pick(m));
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y < 3; y++) if (Math.hypot(x, z) + y * .9 + r.d(-.3, .3) < 2.1 && v.empty(cx + x, 2 + y, cz + z)) v.set(cx + x, 2 + y, cz + z, y < 2 && r.chance(.15) ? core : r.pick(m));
     }
 
     private static Vox post(Rand r, boolean left) {
@@ -288,7 +366,7 @@ public final class Pit {
         return v;
     }
 
-    private static final String MIXED = "tuff*3,deepslate*5,cobbled_deepslate*2,smooth_basalt", RICH = "deepslate*6,tuff*3,deepslate_diamond_ore*2,deepslate_gold_ore*2,deepslate_redstone_ore*2,create:deepslate_zinc_ore|deepslate_iron_ore*2,deepslate_lapis_ore,deepslate_emerald_ore";
+    private static final String MIXED = "tuff*3,deepslate*5,cobbled_deepslate*2,smooth_basalt", RICH = "deepslate*10,tuff*5,deepslate_diamond_ore*2,deepslate_gold_ore*2,deepslate_redstone_ore*2,create:deepslate_zinc_ore|deepslate_iron_ore*2,deepslate_lapis_ore,deepslate_emerald_ore";
 
     /** Galería entibada con vía y vagonetas; la boca mira al norte y las pre primeras filas solo despejan el derrubio. */
     private static Vox adit(Rand r, int pre) {

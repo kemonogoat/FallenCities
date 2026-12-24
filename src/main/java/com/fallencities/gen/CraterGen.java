@@ -79,7 +79,7 @@ public final class CraterGen {
             limit[k] = t < 1 ? floor[k] : t < Crater.CUT ? Math.max(floor[k], street[k] + (int) c.left(x, z, t)) : 9999;
         }
         if (min > Crater.FAR) return;
-        if (min < Crater.RAZED) CityGen.SKIP.set(CityGen.WATER | CityGen.NATURE | CityGen.UNDER);
+        if (min < Crater.RAZED) CityGen.SKIP.set(CityGen.WATER | CityGen.NATURE | CityGen.UNDER | BunkerGen.DEEP);
         for (Object o : city.metroIn(w.x0 >> 4, w.z0 >> 4)) { int y = o instanceof Metro m ? m.y : o instanceof Bend b ? b.y : o instanceof Stand s ? s.m().y : 0; if (y == 0) continue; tube0 = tube1 < tube0 ? y - 1 : Math.min(tube0, y - 1); tube1 = Math.max(tube1, y + 7); }
         if (min < Crater.CUT) {
             for (int k = 0; k < 256; k++) if (limit[k] < high) clear(k);

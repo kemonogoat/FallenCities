@@ -1,0 +1,84 @@
+package com.fallencities.gen;
+
+import com.fallencities.build.B;
+import com.fallencities.build.Traps;
+import com.fallencities.plan.Quarry;
+import com.fallencities.util.Rand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+/**
+ * Escribe las trampas de TNT de una mina. En el suelo, placas de presión de Copycats+ vestidas con el bloque que tienen debajo; sin ese
+ * mod, mena de redstone, que se enciende al pisarla, con un observador debajo. En las paredes, una veta con un observador detrás.
+ * Nada de esto recibe avisos al generarse, así que ninguna salta sola. Lo que pasa al dispararse está en com.fallencities.Miners.
+ */
+public final class TrapGen {
+    private static final String PLATE = "copycats:copycat_stone_pressure_plate";
+
+    static void run(W w, Quarry q, QuarryGen g) { for (Traps.Trap t : q.traps()) if (w.in(t.x(), t.z())) if (t.vein()) vein(w, q, g, t); else floor(w, g, t); }
+
+    /** Roca o suelo del montón, entero y sin datos: lo único que se sustituye. */
+    private static boolean plain(BlockState s) { return s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && s.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && !s.hasBlockEntity() && !s.is(Blocks.BEDROCK); }
+
+    private static void floor(W w, QuarryGen g, Traps.Trap t) {
+        String id = plate();
+        for (int k : new int[]{0, -1, 1}) {
+            int x = t.x() + k * t.d().getStepX(), y = t.y(), z = t.z() + k * t.d().getStepZ();
+            BlockState s = w.get(x, y, z);
+            if (!plain(s) || !w.get(x, y + 1, z).isAir() || !plain(w.get(x, y - 1, z)) || !plain(w.get(x, y - 2, z)) || !plain(w.get(x, y - 3, z))) { if (k == 0) return; continue; }
+            if (id != null) {
+                CompoundTag n = new CompoundTag(), item = new CompoundTag();
+                item.putString("id", BuiltInRegistries.ITEM.getKey(s.getBlock().asItem()).toString()); item.putInt("count", 1);
+                n.putString("id", id); n.put("Material", NbtUtils.writeBlockState(s)); n.put("Item", item); n.putBoolean("EnableCT", true);
+                w.set(x, y + 1, z, B.s(PLATE), n);
+                w.set(x, y - 1, z, "tnt");
+            } else {
+                w.set(x, y, z, g.dark(x, y, z) ? "deepslate_redstone_ore" : "redstone_ore");
+                w.set(x, y - 1, z, "observer[facing=up]");
+                w.set(x, y - 2, z, "tnt");
+            }
+        }
+    }
+
+    private static final String[][] BAIT = {{"iron_ore", "gold_ore"}, {"gold_ore", "lapis_ore"}, {"diamond_ore", "gold_ore", "emerald_ore"}, {"diamond_ore", "diamond_ore", "emerald_ore"}};
+
+    private static void vein(W w, Quarry q, QuarryGen g, Traps.Trap t) {
+        int x = t.x(), y = t.y(), z = t.z(), sx = t.d().getStepX(), sz = t.d().getStepZ();
+        if (!w.get(x + sx, y, z + sz).isAir()) return;
+        for (int k = 0; k < 3; k++) if (!plain(w.get(x - k * sx, y, z - k * sz)) || !plain(w.get(x - k * sx, y - 1, z - k * sz))) return;
+        Rand r = new Rand(Rand.hash(q.seed ^ 0x7248, x, z, y));
+        String id = r.pick(BAIT[Math.max(0, Math.min(3, (q.g - y) * 4 / q.depth()))]);
+        ore(w, g, x, y, z, id);
+        // otra casilla de la misma cara, para que parezca una veta
+        int side = r.chance(.5) ? 1 : -1, up = r.i(-1, 1);
+        if (w.get(x + side * sz + sx, y + up, z + side * sx + sz).isAir() && plain(w.get(x + side * sz, y + up, z + side * sx))) ore(w, g, x + side * sz, y + up, z + side * sx, id);
+        w.set(x - sx, y, z - sz, B.f("observer", t.d()));
+        w.set(x - 2 * sx, y, z - 2 * sz, "tnt");
+        w.set(x - 2 * sx, y - 1, z - 2 * sz, "tnt");
+    }
+
+    private static void ore(W w, QuarryGen g, int x, int y, int z, String id) { w.set(x, y, z, (g.dark(x, y, z) ? "deepslate_" : "") + id); }
+
+    private static String type;
+
+    /** Con qué nombre guarda sus datos la placa; null si Copycats+ no está. Se le pregunta al propio bloque para no depender de su versión. */
+    private static synchronized String plate() {
+        if (type != null) return type.isEmpty() ? null : type;
+        type = "";
+        if (B.exists(PLATE)) {
+            BlockState s = B.s(PLATE);
+            var e = s.getBlock() instanceof EntityBlock b && s.hasProperty(BlockStateProperties.POWERED) ? b.newBlockEntity(BlockPos.ZERO, s) : null;
+            if (e != null) type = String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(e.getType()));
+        }
+        return type.isEmpty() ? null : type;
+    }
+
+    private TrapGen() {}
+}

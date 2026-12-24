@@ -3,6 +3,7 @@ package com.fallencities.plan;
 import com.fallencities.FCConfig;
 import com.fallencities.build.Pit;
 import com.fallencities.build.Theme;
+import com.fallencities.build.Traps;
 import com.fallencities.util.Memo;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
@@ -35,6 +36,7 @@ public final class Quarry {
     public final Theme theme;
     public final Road track;
     private volatile List<Pit.Item> items;
+    private volatile List<Traps.Trap> traps;
 
     private Quarry(Try o, int g, int turns, Direction gate, Theme theme, Road track) {
         x = o.x; z = o.z; this.g = g; size = o.size; R = o.R; this.turns = turns; bench = BENCH[size]; lane = (R - FLOOR[size]) / (double) turns(size, 999);
@@ -82,6 +84,25 @@ public final class Quarry {
         return Math.abs(v - odd) <= wide ? (int) odd : 2 * (int) Math.round(v / 2);
     }
 
+    /** Ancho del derrubio al pie de cada pared; en las rampas estrechas, el mínimo. */
+    public double talus(int px, int pz) { return lane < 11 ? 1 : 1 + 2.4 * Math.max(0, Noise.n2(seed ^ 14, px / 8.0, pz / 8.0) * 1.6 - .6); }
+
+    /** Suelo de verdad en medios bloques, con el derrubio de las paredes y los montones de estéril; r y n son los de rim y down (n < 0 = borde). */
+    public int ground2(int px, int pz, double r, double n) {
+        if (n < 0) return 2 * g;
+        int f = floor2(n);
+        if (n < turns) { // pie de talud: la pared no cae a plomo hasta la rampa
+            double u = R - r - n * lane, wide = talus(px, pz);
+            if (u < 1) f += bench + (int) (Rand.at(seed ^ 1, px, pz) * 3); else if (u < wide) f += Math.max(2, (int) (bench * .9 * (wide - u) / wide) + (int) (Rand.at(seed ^ 1, px, pz) * 2)); else if (u < wide + .8 && Rand.at(seed ^ 1, px, pz) < .4) f += 2;
+            return Math.min(f, 2 * g);
+        }
+        if (size > 0 && r < R - turns * lane - 4) { // montones de estéril en el fondo
+            double v = bed(px, pz);
+            if (v < .33) f += (int) ((.33 - v) * 44 * Math.min(1, (R - turns * lane - 4 - r) / 6));
+        }
+        return f;
+    }
+
     /** Hasta qué radio es llano el borde: más ancho junto a la entrada, donde están las casetas. */
     public double yard(int px, int pz) { double d = Math.max(1, Math.hypot(px - x, pz - z)); return R + 6 + 13 * Math.max(0, Math.min(1, ((px - x) * gate.getStepX() + (pz - z) * gate.getStepZ()) / d * 1.6 - .1)); }
 
@@ -91,6 +112,16 @@ public final class Quarry {
         if (l == null) items = l = Pit.items(this);
         return l;
     }
+
+    /** Trampas de TNT escondidas. */
+    public List<Traps.Trap> traps() {
+        List<Traps.Trap> l = traps;
+        if (l == null) traps = l = Traps.of(this);
+        return l;
+    }
+
+    /** Las trampas si ya están pensadas; vacía si no. Para el hilo del servidor. */
+    public List<Traps.Trap> trapsKnown() { List<Traps.Trap> l = traps; return l == null ? List.of() : l; }
 
     /** En el borde, junto al camino, mirando al cráter. */
     public BlockPos arrival() { return new BlockPos(x + gate.getStepX() * (R + 9), g + 1, z + gate.getStepZ() * (R + 9)); }
@@ -260,8 +291,19 @@ public final class Quarry {
         /** La mina de esa celda, o null. Puede planear el pueblo y sus carreteras. */
         public Quarry at(int gx, int gz) { return all.get(Memo.key(gx, gz)); }
 
-        /** Ni aldeas encima ni galerías de otras estructuras asomando por las paredes. */
-        boolean keepsOut(int x, int z) { return !near(x, z, 60).isEmpty(); }
+        /** Lo mismo sin calcular nada, solo con las minas ya situadas: para el hilo del servidor. */
+        public List<Quarry> known(int x, int z, int m) {
+            List<Quarry> l = null;
+            int a = w.spacing, q = far(FCConfig.TOWN_MAX.get(), 2) + m;
+            for (int j = Math.floorDiv(z - q, a); j <= Math.floorDiv(z + q, a); j++) for (int i = Math.floorDiv(x - q, a); i <= Math.floorDiv(x + q, a); i++) {
+                Quarry k = all.peek(Memo.key(i, j));
+                if (k != null && Math.max(Math.abs(x - k.x), Math.abs(z - k.z)) <= k.reach() + m) { if (l == null) l = new ArrayList<>(1); l.add(k); }
+            }
+            return l == null ? List.of() : l;
+        }
+
+        /** Ni aldeas encima ni galerías de otras estructuras asomando por las paredes: las más anchas se alejan unos 130 bloques de donde empiezan. */
+        public boolean keepsOut(int x, int z) { return !near(x, z, 90).isEmpty(); }
 
         public Quarry nearest(int x, int z, int rings) {
             return Bunkers.nearest(x, z, rings, w.spacing, k -> { Site s = w.siteAt(Memo.a(k), Memo.b(k)); return s == null || s.mega() || !lucky(s) ? Double.NaN : Math.max(0, Math.hypot(x - s.cx(), z - s.cz()) - far(s.R(), wanted(s))); }, all::get, q -> Math.hypot(x - q.x, z - q.z));
