@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.4.0] - sin publicar
+
+### Corregido
+
+- TaCZ NPCs 2.1.0 con el TaCZ oficial (1.2.0-hotfix2): los NPC apuntaban sin llegar a disparar, dejaban de hacerlo al recoger otra arma o con el arma sobrecalentada, y podían cerrar el juego con un fusil de tirador. Sin Player Animator ya no dan errores al recargar. No hace falta la adaptación no oficial de TaCZ, que no arranca con Sodium 0.8.15.
+
 ## [2.3.0] - 2026-12-23
 
 **Hay que empezar un mundo nuevo.** Las ciudades cambian de trazado y aparecen estructuras grandes entre ellas.
