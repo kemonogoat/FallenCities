@@ -11,6 +11,8 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
+import java.util.Optional;
+
 /**
  * Dice dónde están las estaciones de tren, las ciudades, las minas y las demás estructuras grandes a los mods que preguntan por estructuras. No sortea nada: contesta
  * con el plano. Deriva de RandomSpreadStructurePlacement porque es la única clase que esos mods miran.
@@ -19,7 +21,9 @@ public final class RailPlacement extends RandomSpreadStructurePlacement {
     /** Chunks entre candidatos: una parada por casilla grande; una caja de 128 bloques por casilla de ciudad, de mina o de otro recinto. */
     private static final int STATION = 40, CITY = 8;
 
-    public static final MapCodec<RailPlacement> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.BOOL.fieldOf("city").forGetter(p -> p.city), Codec.BOOL.optionalFieldOf("pit", false).forGetter(p -> p.pit)).apply(i, RailPlacement::new));
+    /** «salt» se escribe siempre y no se lee: hay programas que lo buscan en toda colocación de este tipo, como la vista previa de mc-server-tool. */
+    public static final MapCodec<RailPlacement> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.BOOL.fieldOf("city").forGetter(p -> p.city), Codec.BOOL.optionalFieldOf("pit", false).forGetter(p -> p.pit),
+            Codec.INT.optionalFieldOf("salt").forGetter(p -> Optional.of(p.salt()))).apply(i, (city, pit, salt) -> new RailPlacement(city, pit)));
 
     /** Qué anuncia: ciudades, minas y otros recintos o, si ninguna, estaciones. */
     private final boolean city, pit;
