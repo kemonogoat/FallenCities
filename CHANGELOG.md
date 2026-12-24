@@ -9,7 +9,7 @@ En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cor
 ### Añadido
 
 - Estación de lanzamiento de cohetes: un recinto de 240x240 con dos plataformas y sus cohetes, el edificio donde se montan, el centro de control y el camino de la oruga (`/locate fallencities:launch`).
-- Base submarina: una base grande de hormigón sobre pilares, unida por túneles de cristal a varias más pequeñas. Se baja desde una boya en la superficie (`/locate fallencities:seabase`).
+- Base submarina: una base grande de hormigón sobre pilares, unida por túneles de cristal a varias más pequeñas: invernadero, laboratorio, camarotes, hangar, reactor, almacén y mirador. Algunas partes están inundadas. Se baja desde una boya en la superficie (`/locate fallencities:seabase`).
 - Tablas de loot `launch` y `seabase`.
 
 ## [2.4.0] - sin publicar

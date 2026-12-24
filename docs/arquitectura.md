@@ -198,7 +198,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
 | `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |
-| `SeaBase`, `SeaPods` | Base submarina grande y sus módulos |
+| `SeaBase` | Base submarina grande: exterior, salas, piscina de inmersión y sala inundada |
+| `SeaPods`, `SeaPodsTech`, `SeaPodsDock` | Módulos pequeños. `SeaPods` tiene el casco y las ayudas comunes, y además invernadero y laboratorio; las otras dos heredan de ella: reactor, almacén y camarotes, y hangar y mirador |
 | `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
