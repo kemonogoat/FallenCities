@@ -35,6 +35,9 @@ public final class Bays {
         return switch (s.type) { case MILITARY -> MilitaryGen.bays(s); case AIRPORT -> AirportGen.bays(s); case HARBOR -> HarborGen.bays(s); default -> List.of(); };
     }
 
+    /** Dónde está el barco de un puerto, para las pruebas: "muelle", "fondeado" o null. */
+    public static String berth(Landmarks.Spot s) { Berth b = s.type == com.fallencities.Struct.HARBOR ? Berth.of(s) : null; return b == null ? null : b.quay() ? "muelle" : "fondeado"; }
+
     /** En las ocupadas retira lo que hubiera, iguala el suelo y deja el marcador. */
     static void draw(W w, Landmarks.Spot s, List<Bay> l) {
         for (Bay b : l) {

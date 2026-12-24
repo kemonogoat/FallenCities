@@ -20,7 +20,7 @@ public enum Struct {
     MILITARY("military", "Bases militares.", 4600, .6, 90, 90, Place.LAND),
     HARBOR("harbor", "Puertos con muelles y barcos grandes, en la costa.", 2600, .85, 110, 100, Place.COAST),
     LIBERTY("liberty", "Isla de la Estatua de la Libertad.", 9000, .7, 75, 75, Place.SEA),
-    OIL_RIG("oil_rig", "Plataformas petrolíferas, en el mar.", 3400, .7, 44, 44, Place.SEA),
+    OIL_RIG("oil_rig", "Plataformas petrolíferas, en el mar.", 3400, .7, 88, 88, Place.SEA),
     MINE("mine", "Minas a cielo abierto."),
     BUNKER("bunker", "Refugios subterráneos secretos."),
     SURVIVOR_CAMP("survivor_camp", "Campamentos aislados de supervivientes, lejos de las ciudades.", 1700, .6, 26, 26, Place.LAND),

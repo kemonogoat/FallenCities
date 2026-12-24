@@ -45,6 +45,12 @@ public final class Pieces {
         all.add(new Piece(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s.g + y, () -> make.get().facing(turn).facing(s.front)));
     }
 
+    /** Como add, con el volumen ya girado hacia el mundo: los copycats de un esquema también giran por dentro. */
+    void turned(int u, int v, int w, int d, int y, Supplier<Vox> make) {
+        int[] a = s.world(u, v), b = s.world(u + w - 1, v + d - 1);
+        all.add(new Piece(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s.g + y, make));
+    }
+
     void draw(W w) {
         for (Piece p : all) if (p.x0 < w.x0 + 16 && p.x1 >= w.x0 && p.z0 < w.z0 + 16 && p.z1 >= w.z0) LandmarkGen.blit(w, p.vox(), p.x0, p.y, p.z0);
         Bays.draw(w, s, bays);

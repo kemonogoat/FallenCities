@@ -13,7 +13,7 @@
   "delictum_puma_07": {"peso": 10, "categoria": "ejercito", "exige": ["createbigcannons"]},
   "pe_2": {"peso": 10, "categoria": "avion", "exige": ["aeronautics"]},
   "kf5s": {"peso": 10, "categoria": "avion", "exige": ["aeronautics"]},
-  "1888_twelve_apostles": {"peso": 1, "categoria": "barco", "exige": ["tfmg", "create_submarine", "createbigcannons"]},
+  "1888_twelve_apostles": {"peso": 1, "categoria": "barco", "altura": 9, "pasarela": [42, 14], "exige": ["tfmg", "create_submarine", "createbigcannons"]},
   "kawasaki_1": {"peso": 10, "categoria": "calle"},
   "60s_muscle": {"peso": 10, "categoria": "calle"},
   "rusty_hot_rod": {"peso": 10, "categoria": "calle"},

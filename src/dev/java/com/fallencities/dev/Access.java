@@ -19,6 +19,14 @@ final class Access {
 
     static boolean ladder(Vox v, int x, int y, int z) { return Dev.ladder(v, x, y, z); }
 
+    static boolean rail(BlockState b) { return b != null && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath().endsWith("catwalk_railing"); }
+
+    /** ¿Hay un panel de barandilla en ese lado de la celda? */
+    static boolean panel(Vox v, int x, int y, int z, int dx, int dz) {
+        BlockState b = v.get(x, y, z);
+        return rail(b) && com.fallencities.build.B.set(b, dx > 0 ? "east" : dx < 0 ? "west" : dz > 0 ? "south" : "north", "true") == b;
+    }
+
     static int at(Vox v, int x, int y, int z) { return (y * (v.sz + 2) + z + 1) * (v.sx + 2) + x + 1; }
 
     static boolean[] reach(Vox v) {
@@ -43,6 +51,7 @@ final class Access {
                     if (ny < 1 || ny >= v.sy - 1 || !pass(v, nx, ny, nz) || !pass(v, nx, ny + 1, nz)) continue;
                     if (k > 3 && !ladder(v, x, y, z) && !ladder(v, x, ny, z)) continue;
                     if (dy > 0 && !pass(v, x, y + 2, z)) continue;
+                    if (k < 4 && (panel(v, x, y, z, nx - x, nz - z) || panel(v, x, y + 1, z, nx - x, nz - z) || panel(v, nx, ny, nz, x - nx, z - nz) || panel(v, nx, ny + 1, nz, x - nx, z - nz))) continue;
                     boolean clear = true;
                     for (int t = dy; t < 0 && k < 4; t++) clear &= pass(v, nx, ny - t + 1, nz);
                     if (!clear) continue;

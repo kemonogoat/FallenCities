@@ -353,7 +353,10 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 
 ### Minas, refugios y casas de campo
 
-- **`Quarry`:** como mucho una por pueblo, pequeña, mediana o gigante según lo que quepa. El suelo baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo. Los refugios se apartan de ellas.
+- **`Quarry`:** como mucho una por pueblo, pequeña, mediana o gigante según lo que quepa. El suelo baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo. Los refugios se apartan de ellas. `Quarry.ground2` da el suelo real de cada columna: la generación, las trampas, los mobs y la vía ajena dependen de ella.
+- **Trampas de las minas:** `build/Traps` elige los sitios, `gen/TrapGen` las escribe sin avisar a los vecinos y `Miners` decide si saltan: solo con un jugador a menos de 9 bloques. `Miners` también saca los infectados sueltos.
+- **Vía ajena en una mina:** con Railways Untold, las minas se anuncian como la estructura `fallencities:pit` para que la vía las rodee. Si aun así cruza, `gen/RailPit`, llamado por `Lines`, quita las trampas cercanas y el relleno, y pone caballetes.
+- **Estructuras de fuera:** en una mina y a 90 bloques de ella no entra ninguna, ni siquiera las permitidas en la configuración. Tampoco fósiles, geodas ni mazmorras (`ChunkGeneratorMixin`).
 - **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores.
 - **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
 
@@ -520,9 +523,11 @@ El mismo código monta el tren de cada estación de superficie. Create solo mont
 
 Los esquemas `.nbt` se leen de la carpeta `vehicles`, del jar o de `config/fallencities/`, y solo si están Sable y Simulated.
 
-1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.05 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno.
+1. `City` y `Road` reservan el sitio al planear, según `vehiculos_proporcion` (0.05 de serie). Si el vehículo no cabe en la calle, queda un coche de adorno. En la base militar, el aeropuerto y el puerto hay plazas fijas (`gen/Bays`), cada una con su propio sorteo y su categoría. `Bays` despeja el hueco al final.
 2. Al generar el chunk solo se guarda un marcador invisible (`minecraft:marker`) con el nombre y la semilla.
 3. Cuando se acerca un jugador, se coloca el esquema entero, con pintura variada, combustible y loot. De lejos son bloques quietos; al acercarse más se ensambla y empieza a tener física. Se montan **de uno en uno** para no parar el servidor.
+
+El barco es distinto: `gen/Berth` lo escribe como bloques, chunk a chunk, y no se ensambla nunca.
 
 El marcador desaparece al terminar, así que no se repite. Si falta el esquema o su mod, se queda esperando.
 

@@ -18,7 +18,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
-- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías y spawners.
+- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, spawners y trampas de TNT.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
 - **Refugios secretos** en laderas apartadas.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
@@ -111,7 +111,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `loot` | 1.0 | 0 – 3 | Cantidad de barriles con loot. Por encima de 1 solo hay más en los edificios importados |
 | `spawners` | 1.0 | 0 – 3 | Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia |
 | `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
-| `vehiculos_proporcion` | 0.05 | 0 – 1 | Parte de los coches de la calle que son utilizables |
+| `vehiculos_proporcion` | 0.05 | 0 – 1 | Parte de los coches de la calle y de las plazas de bases, aeropuertos y puertos que son vehículos utilizables |
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
 
@@ -207,7 +207,7 @@ La primera convierte los edificios de tu copia de DeceasedCraft y los deja en `c
 
 ## Vehículos
 
-Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
+Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Con la misma proporción hay blindados en las bases militares, aviones en los aeropuertos y un acorazado en los puertos, que es fijo y no navega. Los cañones no llevan munición. Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
 
 Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 
@@ -237,9 +237,12 @@ Opcional, en la misma carpeta. Ajusta cada vehículo por el nombre de su archivo
 | --- | --- | --- |
 | `peso` | 10, o 2 si ocupa más de 90 bloques de planta | Frecuencia respecto a los demás |
 | `invertir` | false | Intercambia marcha adelante y marcha atrás |
-| `altura` | 1 | Altura a la que se coloca; 1 es sobre la calzada |
+| `altura` | 1 | Altura a la que se coloca; 1 es sobre la calzada. En un barco, cuántas capas van bajo el agua |
+| `categoria` | `calle` | Dónde aparece: `calle`, `ejercito`, `avion` o `barco`. Una o una lista |
+| `exige` | | Mods sin los que se descarta. Uno o una lista |
+| `pasarela` | | Solo barcos: columna y capa por las que se sube, `[columna, capa]` |
 
-Los cambios se leen al reiniciar el juego o el servidor. Un vehículo solo aparece en calles donde cabe.
+Los cambios se leen al reiniciar el juego o el servidor. El archivo de `config` se combina con el del mod clave a clave. Un vehículo solo aparece donde cabe.
 
 ## Trenes
 

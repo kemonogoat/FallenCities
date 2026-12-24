@@ -266,6 +266,7 @@ final class World {
             case "hito" -> Hito.run(s, l, p, a);
             case "costa" -> Costa.run(l, p, a);
             case "grande" -> Grande.run(s, l, p, a);
+            case "cherno" -> Cherno.run(s, l, p, a);
             case "mar" -> Mar.run(s, l, p, a);
             case "pripiat" -> Pripiat.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);

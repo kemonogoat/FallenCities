@@ -41,7 +41,7 @@ public final class Port {
         // plataforma y brazo con pasarela
         v.fill(1, 37, 29, 13, 37, 46, Works.STEEL);
         for (int z = 0; z < 47; z++) { v.set(4, 36, z, p.at(s, 4, 36, z)); v.set(10, 36, z, p.at(s, 10, 36, z)); if (z < 29) { v.set(4, 37, z, p.at(s, 4, 37, z)); v.set(10, 37, z, p.at(s, 10, 37, z)); v.fill(6, 36, z, 8, 36, z, Works.GRATE); if (z % 4 == 0) v.fill(5, 36, z, 9, 36, z, p, s); } }
-        for (int z = 0; z < 29; z++) { v.set(5, 37, z, Works.RAIL); v.set(9, 37, z, Works.RAIL); }
+        for (int z = 0; z < 29; z++) { v.set(5, 37, z, Works.RAIL.replace("|", "[west=true]|")); v.set(9, 37, z, Works.RAIL.replace("|", "[east=true]|")); }
         v.fill(6, 37, 28, 8, 37, 28, "polished_deepslate_stairs[facing=south]");
         for (int x : new int[]{4, 10}) { Works.line(v, x, 52, 42, x, 38, 4, B.mix("polished_deepslate_wall,chain"), s); Works.line(v, x, 52, 42, x, 38, 18, B.mix("polished_deepslate_wall,chain"), s); }
         // sala de máquinas
@@ -128,7 +128,7 @@ public final class Port {
         v.fill(c, top + 1, light ? 2 : 1, c, top + 2, light ? 3 : 1, B.AIR);
         // hueco de la escalera a la vista
         int end = levels % 2 == 0 ? 0 : 1;
-        for (int x = c - 2; x <= c + 1; x++) for (int z = c - 2; z <= c + 1; z++) if (v.empty(x, top + 1, z) && v.empty(x, top, z) && (x == c - 2 && end == 0)) v.set(x, top + 1, z, Works.RAIL);
+        for (int x = c - 2; x <= c + 1; x++) for (int z = c - 2; z <= c + 1; z++) if (v.empty(x, top + 1, z) && v.empty(x, top, z) && (x == c - 2 && end == 0)) v.set(x, top + 1, z, Works.RAIL.replace("|", "[west=true]|"));
         if (light) { v.fill(c + 3, top + 1, c, c + 3, top + 1, c, "polished_blackstone"); v.set(c + 3, top + 2, c, "redstone_lamp"); v.set(c + 3, top + 3, c, "tinted_glass"); m.loot(c - 3, top + 1, c + 2, "lookout"); m.loot(c + 2, top + 1, c + 3, "harbor"); v.set(c, top + 8, c, "lightning_rod"); }
         else {
             for (int x = 3; x <= 11; x += 2) v.set(x, top + 1, 12, x % 4 == 3 ? "lectern[facing=north]" : "polished_deepslate_stairs[facing=south]");
@@ -171,7 +171,7 @@ public final class Port {
         v.fill(5, 5, 1, 7, 5, 4, Works.STEEL);
         for (int z = 3; z <= 4; z++) for (int y = 1; y < 5; y++) v.set(7, y, z, Works.HULL);
         for (int z = 0; z <= 4; z++) for (int x = 5; x <= 7; x++) for (int y = 6; y <= 7; y++) v.set(x, y, z, B.AIR);
-        for (int z = 1; z <= 4; z++) v.set(8, 6, z, Works.RAIL);
+        for (int z = 1; z <= 4; z++) v.set(8, 6, z, Works.RAIL.replace("|", "[west=true]|"));
         Finish.connect(v);
         return v;
     }
