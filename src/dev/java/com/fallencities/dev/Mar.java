@@ -18,6 +18,9 @@ final class Mar {
     private static Vox v;
     private static boolean[] ok;
 
+    /** Volumen de otra prueba, para mirarlo con las mismas órdenes. */
+    static void set(Vox q) { v = q; ok = null; }
+
     static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         switch (a[1]) {
             case "suelto" -> { // mar suelto TIPO [semilla] [clima]

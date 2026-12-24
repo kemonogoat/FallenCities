@@ -3,8 +3,8 @@ package com.fallencities.plan;
 import com.fallencities.FCConfig;
 import com.fallencities.FallenCities;
 import com.fallencities.Struct;
+import com.fallencities.build.Chernobyl;
 import com.fallencities.build.Nuclear;
-import com.fallencities.build.NuclearGiant;
 import com.fallencities.build.Theme;
 import com.fallencities.build.Vox;
 import com.fallencities.util.Memo;
@@ -22,7 +22,7 @@ public final class Plants {
     public static final int APRON = 48;
     /** Desde cuántos bloques del recinto se nota la radiación de una gigante. */
     public static final int REACH = 120;
-    private static final int HALF = NuclearGiant.S / 2, OUT = 190, FAR = 820;
+    private static final int HALF = Chernobyl.S / 2, OUT = 190, FAR = 820;
     private final WorldPlan w;
     private final Memo<Plant> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), plants = new Memo<>(k -> { Plant p = this.spots.get(k); return p != null && clear(p) ? p : null; });
     private final java.util.Set<Long> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -50,7 +50,7 @@ public final class Plants {
 
         public synchronized Vox vox() {
             Vox v = vox == null ? null : vox.get();
-            if (v == null) vox = new SoftReference<>(v = (o.giant ? NuclearGiant.make(p, Rand.hash(o.seed, p.x(), p.z()), o.seed, o.theme) : Nuclear.make(p, Rand.hash(o.seed, p.x(), p.z()), o.theme)).facing(o.front));
+            if (v == null) vox = new SoftReference<>(v = (o.giant ? Chernobyl.make(p, Rand.hash(o.seed, p.x(), p.z()), o.seed, o.theme) : Nuclear.make(p, Rand.hash(o.seed, p.x(), p.z()), o.theme)).facing(o.front));
             return v;
         }
     }
@@ -70,25 +70,27 @@ public final class Plants {
         private final double ax, az, ux, uz, len;
 
         private Plant(boolean giant, Site s, int x, int z, int g, Direction front, long seed, Theme theme) {
-            this.giant = giant; size = giant ? NuclearGiant.S : Nuclear.S;
+            this.giant = giant; size = giant ? Chernobyl.S : Nuclear.S;
             site = s; x0 = x - size / 2; z0 = z - size / 2; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
-            for (Nuclear.Part p : giant ? NuclearGiant.parts(new Rand(seed)) : Nuclear.parts(new Rand(seed))) {
+            for (Nuclear.Part p : giant ? Chernobyl.parts() : Nuclear.parts(new Rand(seed))) {
                 parts.add(new Part(this, p));
-                double[] q = giant ? NuclearGiant.zone(p) : Nuclear.zone(p);
-                if (q != null) { int[] c = world((int) q[0], (int) q[2]); zones.add(new Zone(c[0] + .5, g + q[1], c[1] + .5, q[3], q[4], giant ? q[5] : 0)); }
+                if (!giant) zone(Nuclear.zone(p));
             }
-            int[] o = world(giant ? NuclearGiant.OUT_X : Nuclear.OUT_X, Nuclear.OUT_Z), a = world(gate(), -20);
+            if (giant) for (double[] q : Chernobyl.zones()) zone(q);
+            int[] o = world(giant ? Chernobyl.OUT_X : Nuclear.OUT_X, Nuclear.OUT_Z), a = world(gate(), -20);
             outlet = new Outlet(new BlockPos(o[0], g + Nuclear.OUT_Y, o[1]), g, front, Nuclear.OUT_W);
             ax = a[0]; az = a[1];
             double dx = s.cx() - ax, dz = s.cz() - az, l = Math.hypot(dx, dz);
             ux = dx / l; uz = dz / l; len = l - s.R() * 1.03;
         }
 
+        private void zone(double[] q) { if (q != null) { int[] c = world((int) q[0], (int) q[2]); zones.add(new Zone(c[0] + .5, g + q[1], c[1] + .5, q[3], q[4], q.length > 5 ? q[5] : 0)); } }
+
         public int x() { return x0 + size / 2; }
         public int z() { return z0 + size / 2; }
 
         /** Eje de la puerta en el plano. */
-        private int gate() { return giant ? NuclearGiant.GATE : Nuclear.GATE; }
+        private int gate() { return giant ? Chernobyl.GATE : Nuclear.GATE; }
 
         /** Lo que se suaviza alrededor del recinto. */
         public int apron() { return giant ? APRON : 34; }
@@ -152,7 +154,7 @@ public final class Plants {
 
     /** El llano más tranquilo alrededor de la metrópolis de la celda, mejor si hay agua cerca. Solo mira el terreno. */
     private Plant spot(int gx, int gz, Site s, boolean giant) {
-        int half = (giant ? NuclearGiant.S : Nuclear.S) / 2, step = giant ? 60 : 30, tall = giant ? 46 : 34, far = giant ? FAR : 570;
+        int half = (giant ? Chernobyl.S : Nuclear.S) / 2, step = giant ? 60 : 30, tall = giant ? 46 : 34, far = giant ? FAR : 570;
         Rand r = new Rand(Rand.hash(w.seed ^ 0x4E55D, gx, gz));
         Terrain t = w.t;
         Site[] near = {w.siteAt(gx + 1, gz), w.siteAt(gx - 1, gz), w.siteAt(gx, gz + 1), w.siteAt(gx, gz - 1)};

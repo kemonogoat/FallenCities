@@ -18,11 +18,11 @@ class Nuke {
         switch (a[0]) {
             // pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ] : un edificio suelto, cortado por arriba o por delante
             case "pieza" -> {
-                boolean big = a[2].startsWith("G:"); String type = big ? a[2].substring(2) : a[2]; // G:TIPO = pieza de la gigante
+                boolean big = a[2].startsWith("G:"); String type = big ? a[2].substring(2) : a[2]; // G:TIPO = pieza de Chernóbil
                 Nuclear.Part o = null; int st = Integer.parseInt(a[3]);
-                for (int k = 0; k < 60 && o == null; k++) for (Nuclear.Part x : big ? NuclearGiant.parts(new com.fallencities.util.Rand(k)) : Nuclear.parts(new com.fallencities.util.Rand(k))) if (x.kind().name().equals(type) && (x.state() == st || st < 0)) o = x;
+                for (int k = 0; k < 60 && o == null; k++) for (Nuclear.Part x : big ? Chernobyl.parts() : Nuclear.parts(new com.fallencities.util.Rand(k))) if (x.kind().name().equals(type) && (x.state() == st || st < 0)) o = x;
                 long t = System.nanoTime();
-                Vox v = big ? NuclearGiant.make(o, Long.parseLong(a[4]), 5, Theme.TEMPERATE) : Nuclear.make(o, Long.parseLong(a[4]), Theme.TEMPERATE);
+                Vox v = big ? Chernobyl.make(o, Long.parseLong(a[4]), 5, Theme.TEMPERATE) : Nuclear.make(o, Long.parseLong(a[4]), Theme.TEMPERATE);
                 System.out.println("DEV pieza " + o + " en " + (System.nanoTime() - t) / 1000000 + " ms, barriles y spawners " + v.tags.size());
                 boolean[] ok = Access.reach(v); int near = 0; StringBuilder far = new StringBuilder();
                 for (int i : v.tags.keySet()) { int x = i % v.sx, z = i / v.sx % v.sz, y = i / v.sx / v.sz; boolean any = false; for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -2; dy <= 2; dy++) if (v.in(x + dx, y + dy, z + dz) && y + dy > 0) any |= ok[Access.at(v, x + dx, y + dy, z + dz)]; if (any) near++; else far.append(" ").append(x).append(',').append(y - v.g).append(',').append(z); }
@@ -53,7 +53,7 @@ class Nuke {
                 q = p.plants.nearest(a.length > 4, a.length > 1 ? Integer.parseInt(a[1]) : 0, a.length > 2 ? Integer.parseInt(a[2]) : 0, 5);
                 if (q == null) { System.out.println("DEV sin central"); return; }
                 System.out.println("DEV central " + q.x() + " " + q.g + " " + q.z() + " frente " + q.front + " " + q.theme + " salida " + q.outlet + " llegada " + q.arrival());
-                for (Plants.Part x : q.parts) if (x.p.kind() == Nuclear.Kind.REACTOR && (x.p.state() & 1) == 1) System.out.println("DEV reactor reventado en el plano " + (x.p.x() + 23) + " " + (x.p.z() + 23));
+                for (Plants.Part x : q.parts) if ((x.p.kind() == Nuclear.Kind.REACTOR || x.p.kind() == Nuclear.Kind.UNIT) && (x.p.state() & 1) == 1) System.out.println("DEV reactor reventado en el plano " + (x.p.x() + 23) + " " + (x.p.z() + 23));
                 World.C.clear();
                 World.run(s, new String[]{"gen", "" + q.x(), "" + q.z(), a.length > 3 ? a[3] : "8"});
                 System.out.println("DEV central propio: " + com.fallencities.gen.PlantGenProbe.report());
