@@ -281,7 +281,7 @@ La orden `apoyo` de `src/dev` cuenta los fallos ([desarrollo.md](desarrollo.md#c
 `CityGen.run` se ejecuta al principio de `applyBiomeDecoration`. Así los árboles respetan el asfalto y la nieve cubre los tejados.
 
 1. Pide las columnas (`cols`) y la ciudad más cercana. Sin nada planeado ni terreno que ajustar, solo quedan por comprobar el subsuelo y el teleférico.
-2. Mide el suelo real y decide qué decoración natural se omite (`SKIP`).
+2. Mide el suelo real y decide qué decoración natural se omite (`SKIP`). Si el chunk acaba con el suelo a otra altura (`MOVED`), también se saltan los pasos de Terralith y ReTerraForged que pelan la roca en los acantilados: junto a un chunk aún sin retocar verían un escalón falso y dejarían una raya de piedra en cada borde.
 3. `apron`: une lo planeado con el campo mediante taludes.
 4. `column`: suelo, calzada, acera, puente o túnel.
 5. `lots`: copia el trozo de cada edificio.
