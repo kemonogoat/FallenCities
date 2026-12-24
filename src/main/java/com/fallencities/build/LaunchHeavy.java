@@ -21,9 +21,9 @@ public final class LaunchHeavy {
     private static final int RISE = 8, FLOORS = 9, CREW = T + 56, TANK = T + 32;
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, O = Direction.WEST;
     /** Losas del hormigón: bloque entero y media losa del mismo tono. */
-    private static final String[][] SLAB = {{"smooth_stone", "smooth_stone_slab"}, {"polished_diorite", "polished_diorite_slab"}, {"polished_andesite", "polished_andesite_slab"}, {"andesite", "andesite_slab"}, {"cobblestone", "cobblestone_slab"}, {"mossy_cobblestone", "mossy_cobblestone_slab"}};
+    private static final String[][] SLAB = {{"diorite", "diorite_slab"}, {"stone", "stone_slab"}, {"andesite", "andesite_slab"}, {"cobblestone", "cobblestone_slab"}, {"mossy_cobblestone", "mossy_cobblestone_slab"}};
     private static final String DARK = "gray_concrete*5,polished_deepslate*3,deepslate_tiles", LIGHT = "smooth_stone*9,polished_andesite", IRON = "create:industrial_iron_block|iron_block",
-            WHITE = "white_concrete*16,smooth_quartz*4,light_gray_concrete", PIPE = "waxed_weathered_cut_copper*2,waxed_exposed_cut_copper*3,waxed_cut_copper";
+            WHITE = "white_concrete", PIPE = "waxed_weathered_cut_copper*2,waxed_exposed_cut_copper*3,waxed_cut_copper";
 
     private final Vox v = new Vox(W, G + H, D, G);
     private final Rand r;
@@ -50,7 +50,6 @@ public final class LaunchHeavy {
         damage();
         Finish.settle(v, r, 0);
         for (int[] q : edges) Works.edge(v, q[0], q[1], q[2], q[3], q[4]);
-        Finish.weather(v, r, .24);
         plants();
         Finish.connect(v);
         return v;
@@ -114,20 +113,16 @@ public final class LaunchHeavy {
         }
     }
 
-    /** Tono de la losa: paños de 9x9 con juntas, manchas y grietas. */
+    /** Tono del hormigón: casi uniforme, con juntas largas, manchas por zonas y alguna grieta con musgo. */
     private int tone(int x, int z, boolean ramp) {
-        double crack = Math.abs(Noise.n2(s ^ 21, x * .13, z * .13) - .5), k = Rand.at(s ^ 4, x, 0, z);
-        if (crack < .012) return k < .45 ? 5 : 4;
-        if (ramp && (x >= 45 && x <= 50 || x >= 57 && x <= 62)) return k < .7 ? 3 : 2; // rodadas de la oruga
-        if (x % 9 == 6 || z % 9 == 5) return k < .1 ? 5 : k < .3 ? 2 : 0;
-        double st = Noise.n2(s ^ 33, x * .09, z * .09);
-        if (st > .72 && k < .7) return k < .4 ? 2 : 0;
-        double p = Rand.at(s ^ 8, Math.floorDiv(x - 6, 9), 0, Math.floorDiv(z - 5, 9));
-        return k < .03 ? 2 : ramp || p < .3 ? 0 : 1;
+        if (Math.abs(Noise.n2(s ^ 21, x * .07, z * .07) - .5) < .006) return Noise.n2(s ^ 22, x * .2, z * .2) > .5 ? 4 : 3;
+        if (ramp && (x >= 45 && x <= 50 || x >= 57 && x <= 62)) return 2; // rodadas de la oruga
+        if (x % 18 == 5 || z % 18 == 14) return 2;
+        return Noise.n2(s ^ 33, x * .07, z * .07) > .83 ? 2 : 0;
     }
 
     private void trench() {
-        B.Mix wall = B.mix("polished_diorite*6,smooth_stone*4,diorite"), burnt = B.mix("bricks*3,polished_granite*2,brown_terracotta*2,gray_concrete"), floor = B.mix("smooth_stone*9,polished_andesite*2,andesite");
+        B.Mix wall = B.mix("polished_diorite*6,smooth_stone*4,diorite"), burnt = B.mix("bricks*3,polished_granite*2,brown_terracotta*2,gray_concrete"), floor = B.mix("smooth_stone*30,polished_andesite*2,andesite");
         for (int x = 0; x < W; x++) {
             for (int z = FZ0; z <= FZ1; z++) { v.fill(x, G + 1, z, x, M + 1, z, B.AIR); v.set(x, G, z, (Math.abs(x - CX) < 22 ? burnt : floor).at(s, x, G, z)); }
             for (int z : new int[]{FZ0 - 1, FZ1 + 1}) {
@@ -168,7 +163,7 @@ public final class LaunchHeavy {
         v.fill(CX - 4, T, CZ - 4, CX + 4, T, CZ + 4, B.AIR);
         for (int c : new int[]{CZ - 7, CZ + 7}) v.fill(CX - 1, T, c - 1, CX + 1, T, c + 1, B.AIR);
         for (int x = CX - 6; x <= CX + 6; x++) for (int z = FZ0 - 2; z <= FZ1 + 2; z++) if (Math.abs(x - CX) == 6 || z == FZ0 - 2 || z == FZ1 + 2) v.set(x, T, z, (x + z) % 4 < 2 ? "yellow_concrete" : "black_concrete");
-        edge(X0, Z0, X1 + 1, Z1 + 1, T); edge(X0, Z0 - 1, X1 + 1, Z1 + 1, T);
+        edge(X0, Z0, X1 + 1, Z1 + 1, T); edge(X0, Z0 - 1, X1 + 1, Z1 + 1, T); edge(X0, Z0 - 1, X1 + 1, Z1 + 1, B0);
         // salas: taller, control y almacén, con un pasillo de servicio alrededor del hueco
         for (int z : new int[]{51, 59}) { v.fill(X0 + 1, B0 + 1, z, CX - 6, T - 1, z, light, s); v.fill(47, B0 + 1, z, 48, B0 + 3, z, B.AIR); m.keepOpen(47, z); m.keepOpen(48, z); }
         for (int z : new int[]{42, 60}) v.fill(CX - 6, B0 + 1, z, CX - 6, T - 1, z + 8, light, s);
@@ -182,7 +177,7 @@ public final class LaunchHeavy {
         // escaleras: de la loma a las salas y a la cubierta
         stairs(X0 - 5, 44, N); stairs(X0 - 1, 66, S);
         // conductos en la cubierta y mástiles de servicio junto a la base del cohete
-        for (int z : new int[]{CZ - 4, CZ + 4}) { for (int k = 1; k <= 9; k++) disk(CX + 8, T + k, z, k > 7 ? 1 : 1.5, 0, B.mix("light_gray_concrete*3,gray_concrete")); }
+        for (int z : new int[]{CZ - 4, CZ + 4}) { for (int k = 1; k <= 9; k++) disk(CX + 8, T + k, z, k > 7 ? 1 : 1.5, 0, B.mix(k == 7 ? "gray_concrete" : "light_gray_concrete")); }
         v.fill(X0 + 3, T + 1, Z0 + 1, CX - 8, T + 1, Z0 + 2, pipe, s); v.fill(X0 + 3, T + 1, Z1 - 1, CX - 8, T + 1, Z1 - 1, pipe, s);
         for (int[] q : new int[][]{{CX + 1, Z0 + 1}, {CX - 3, Z1 - 1}}) v.fill(q[0], T + 1, q[1], q[0] + 3, T + 2, q[1], "gray_concrete");
     }
@@ -230,7 +225,7 @@ public final class LaunchHeavy {
         // aceleradores
         for (int c : new int[]{CZ - 7, CZ + 7}) {
             disk(CX, T + 1, c, 2.9, 1, B.mix("gray_concrete*2,polished_deepslate")); disk(CX, T + 2, c, 2.9, 1, grey);
-            for (int y = T + 3; y <= T + 35; y++) disk(CX, y, c, 2.4, 0, (y - T) % 8 == 3 ? B.mix("light_gray_concrete*3,gray_concrete") : y == T + 33 ? B.mix("black_concrete") : white);
+            for (int y = T + 3; y <= T + 35; y++) disk(CX, y, c, 2.4, 0, y == T + 12 || y == T + 23 ? B.mix("light_gray_concrete") : y == T + 33 ? B.mix("black_concrete") : white);
             for (int y = T + 4; y < T + 35; y++) disk(CX, y, c, 1.5, 0, B.mix("brown_terracotta*3,gray_terracotta*2"));
             disk(CX, T + 36, c, 2.3, 0, white); disk(CX, T + 37, c, 1.5, 0, white); disk(CX, T + 38, c, 1.5, 0, white); disk(CX, T + 39, c, 1, 0, white); v.set(CX, T + 40, c, "white_concrete"); v.set(CX, T + 41, c, "diorite_wall");
         }
@@ -294,24 +289,24 @@ public final class LaunchHeavy {
     /* ---------- pararrayos ---------- */
 
     private void pylon(int cx, int cz) {
-        B.Mix leg = B.mix("white_concrete*12,light_gray_concrete"), bar = B.mix("smooth_stone*9,polished_andesite"), thin = B.mix("diorite_wall*8,andesite_wall");
-        v.fill(cx - 7, G, cz - 7, cx + 7, G, cz + 7, B.mix("smooth_stone*4,polished_andesite,andesite"), s);
+        B.Mix leg = white, bar = B.mix("light_gray_concrete"), thin = B.mix("iron_bars");
+        v.fill(cx - 6, G, cz - 6, cx + 6, G, cz + 6, "smooth_stone");
         int y = G + 1;
-        for (int a : new int[]{-5, 5}) for (int b : new int[]{-5, 5}) v.fill(cx + a - 1, y, cz + b - 1, cx + a + 1, y, cz + b + 1, "smooth_stone");
-        int[] at = {5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1}, tall = {11, 11, 9, 9, 7, 7, 7, 5, 5, 5, 5, 3, 3, 3};
+        for (int a : new int[]{-4, 4}) for (int b : new int[]{-4, 4}) v.fill(cx + a - 1, y, cz + b - 1, cx + a + 1, y, cz + b + 1, "smooth_stone");
+        int[] at = {4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1}, tall = {12, 11, 9, 9, 9, 7, 7, 6, 6, 6, 6, 5};
         for (int k = 0; k < at.length; k++) {
             int w = at[k], n = y + tall[k];
-            for (int o : new int[]{-w, w}) if (w > 1) {
+            for (int o : new int[]{-w, w}) if (w > 0) {
                 line(cx - w, y, cz + o, cx + w, n, cz + o, thin); line(cx + o, y, cz + w, cx + o, n, cz - w, thin);
-                if (w > 2) { line(cx + w, y, cz + o, cx - w, n, cz + o, thin); line(cx + o, y, cz - w, cx + o, n, cz + w, thin); }
+                if (w > 1) { line(cx + w, y, cz + o, cx - w, n, cz + o, thin); line(cx + o, y, cz - w, cx + o, n, cz + w, thin); }
             }
             v.walls(cx - w, n, cz - w, cx + w, n, cz + w, bar, s);
             for (int a : new int[]{-w, w}) for (int b : new int[]{-w, w}) v.fill(cx + a, y, cz + b, cx + a, n, cz + b, leg, s);
             if (k + 1 < at.length && at[k + 1] < w) for (int a : new int[]{-1, 1}) for (int b : new int[]{-1, 1}) v.set(cx + a * (w - 1), n, cz + b * (w - 1), "white_concrete");
             y = n;
         }
-        for (int k = 0; y + k <= G + 101; k++) disk(cx, y + k, cz, k < 1 ? 1.5 : 1, 0, white);
-        v.fill(cx, G + 102, cz, cx, G + 109, cz, "white_concrete"); v.set(cx, G + 110, cz, "lightning_rod");
+        for (int k = 0; y + k <= G + 104; k++) disk(cx, y + k, cz, k < 1 ? 1.5 : 1, 0, white);
+        v.fill(cx, G + 105, cz, cx, G + 109, cz, "white_concrete"); v.set(cx, G + 110, cz, "lightning_rod");
     }
 
     /** Cable tenso entre dos puntas alineadas: con comba se veía a escalones. */
@@ -324,7 +319,7 @@ public final class LaunchHeavy {
     private void around() {
         // depósito esférico
         int cx = 17, cz = 19, cy = G + 11;
-        v.fill(cx - 8, G, cz - 8, cx + 8, G, cz + 8, B.mix("smooth_stone*4,andesite"), s);
+        v.fill(cx - 8, G, cz - 8, cx + 8, G, cz + 8, "smooth_stone");
         for (int a = -7; a <= 7; a++) for (int b = -7; b <= 7; b++) for (int c = -7; c <= 7; c++) { double d = Math.sqrt(a * a + b * b + c * c); if (d <= 7.4 && d > 6.2) v.set(cx + a, cy + b, cz + c, b == 0 ? B.s("light_gray_concrete") : white.at(s, a, b, c)); }
         for (int a : new int[]{-5, 5}) for (int c : new int[]{-5, 5}) v.fill(cx + a, G + 1, cz + c, cx + a, cy + 1, cz + c, "light_gray_concrete");
         for (int a : new int[]{-7, 7}) { v.fill(cx + a, G + 1, cz, cx + a, cy, cz, "light_gray_concrete"); v.fill(cx, G + 1, cz + a, cx, cy, cz + a, "light_gray_concrete"); }
@@ -333,7 +328,7 @@ public final class LaunchHeavy {
         v.fill(cx, G + 2, cz, cx, cy - 7, cz, pipe, s); v.fill(cx, G + 2, cz, cx, G + 2, 30, pipe, s); v.fill(cx, G + 2, 30, cx, py, 30, pipe, s); v.fill(cx, py, 30, cx, py, 35, pipe, s); v.fill(cx, py, 35, 38, py, 35, pipe, s); v.fill(38, py, 35, 38, py, Z0, pipe, s);
         for (int x : new int[]{17, 24, 31, 38}) { int b = py - 1; while (v.empty(x, b, 35)) v.set(x, b--, 35, IRON); }
         // casetas
-        hut(72, 68, 81, 76, M, N); hut(44, 73, 54, 79, M, N);
+        hut(72, 68, 81, 76, M, N); hut(44, 74, 54, 79, M, N);
         hut(46, 103, 60, 107, G, N);
         // focos en la loma y junto al foso
         for (int[] q : new int[][]{{26, 34}, {81, 34}, {82, 66}, {25, 66}}) flood(q[0], q[1]);
@@ -348,6 +343,7 @@ public final class LaunchHeavy {
         m.furnish(r.pick("workshop", "storage", "server"), x0 + 1, z0 + 1, x1 - 1, z1 - 1, y + 1, 4);
         v.fill(x0 + 2, y + 6, z0 + 2, x0 + 4, y + 6, z0 + 3, IRON);
         loot((x0 + x1) / 2, y, (z0 + z1) / 2, "launch");
+        edge(x0, z0, x1, z1, y + 5);
     }
 
     private void flood(int x, int z) {
@@ -357,15 +353,22 @@ public final class LaunchHeavy {
     /* ---------- desgaste ---------- */
 
     private void damage() {
+        // manchas de óxido y suciedad en lo blanco, por zonas y no bloque a bloque
+        BlockState clean = B.s("white_concrete"), dirty = B.s("light_gray_concrete"), rust = B.s("white_terracotta");
+        for (int y = G + 1; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            if (v.get(x, y, z) != clean) continue;
+            double n = Noise.n3(s ^ 61, x * .28, y * .09, z * .28);
+            if (n > .76) v.set(x, y, z, n > .82 ? rust : dirty);
+        }
         // un acelerador reventado por fuera, un paño arrancado del depósito y un mordisco en la torre
-        int side = r.chance(.5) ? -1 : 1, y = T + r.i(20, 30);
-        Finish.blast(v, r, CX + r.i(-1, 1), y, CZ + side * 10, 3.2);
+        int side = r.chance(.5) ? -1 : 1, by = T + r.i(20, 30);
+        Finish.blast(v, r, CX + r.i(-1, 1), by, CZ + side * 10, 3.2);
         int py = T + r.i(12, 24), pz = CZ + r.i(-1, 0);
         for (int h = 0; h < 5; h++) for (int k = 0; k < 3; k++) if (h % 4 != 0 || k == 1) v.set(CX - 4, py + h, pz + k - 1, h == 2 ? "brown_terracotta" : "air");
         boolean north = side < 0;
         Finish.blast(v, r, UX0 + r.i(4, 8), T + 8 * r.i(4, 8) + 4, north ? UZ1 + 1 : UZ0 - 1, 3);
         // paneles caídos en la cubierta y la loma
-        for (int k = 0; k < 40; k++) { int x = r.i(30, 78), z = r.i(36, 76); for (int h : new int[]{T + 1, M + 1}) if (Works.room(v, x, h, z) && r.chance(.6)) v.set(x, h, z, r.pick("white_concrete", "iron_trapdoor", "smooth_stone_slab", "smooth_quartz_slab", "orange_terracotta", "light_gray_carpet")); }
+        for (int k = 0; k < 40; k++) { int x = r.i(30, 78), z = r.i(36, 71); for (int h : new int[]{T + 1, M + 1}) if (Works.room(v, x, h, z) && r.chance(.6) && (h > M + 1 ? x > X0 + 1 && x < X1 && z > Z0 + 1 && z < Z1 - 1 : z < FZ0 - 2 || z > FZ1 + 2)) v.set(x, h, z, r.pick("white_concrete", "iron_trapdoor", "smooth_stone_slab", "smooth_quartz_slab", "orange_terracotta", "light_gray_carpet")); }
     }
 
     /** Hierba en el suelo y las juntas, y enredaderas en las paredes del foso, la mesa y lo bajo de la torre. */
@@ -384,6 +387,9 @@ public final class LaunchHeavy {
                 int a = x + d.getStepX(), c = z + d.getStepZ(), left = 0;
                 for (int y = T + 40; y > G; y--) {
                     if (!v.empty(x, y, z)) { left = 0; continue; }
+                    boolean room = x >= X0 && x <= X1 && z >= Z0 && z <= Z1 && y >= B0 && y <= T; // dentro de las salas y las casetas no crece nada
+                    for (int h = 1; h < 5 && !room && y <= M + 5 && z > FZ1 + 1; h++) room = v.solid(x, y + h, z);
+                    if (room) { left = 0; continue; }
                     boolean wall = v.solid(a, y, c) && (Math.hypot(a - CX, c - CZ) > 11 || y < T);
                     if (wall && left == 0 && Rand.at(s ^ 73, x, y, z) < .12 && Noise.n3(s ^ 74, x * .1, y * .1, z * .1) > (y > T ? .66 : .56)) left = 3 + (int) (Rand.at(s ^ 75, x, y, z) * 6);
                     if (left <= 0) continue;
