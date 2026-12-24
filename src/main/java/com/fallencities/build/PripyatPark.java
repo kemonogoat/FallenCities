@@ -60,8 +60,8 @@ public final class PripyatPark {
             // aro doble y radios
             ring(v, links, cx, hy, z, R);
             ring(v, links, cx, hy, z, R - 6);
-            for (int k = 0; k < CABINS; k++) {
-                double a = Math.toRadians(-90 + k * 360. / CABINS);
+            for (int k = 0; k < 8; k++) { // ocho radios: rectos o en diagonal exacta, sin quiebros
+                double a = Math.toRadians(k * 45);
                 rod(v, links, cx + Math.cos(a) * 2, hy + Math.sin(a) * 2, cx + Math.cos(a) * R, hy + Math.sin(a) * R, z);
             }
             for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) if (Math.abs(x) + Math.abs(y) < 4) v.set(cx + x, hy + y, z, Math.abs(x) + Math.abs(y) < 2 ? "polished_blackstone" : BEAM);
@@ -199,7 +199,7 @@ public final class PripyatPark {
         int g = 1, w = 22, d = 11, top = g + 8;
         Vox v = new Vox(w, 12, d, g);
         v.fill(1, g, 1, w - 2, g, d - 2, B.mix("smooth_stone*4,andesite,gravel"), 3);
-        for (int x = 1; x <= w - 2; x += 5) for (int s = -1; s <= 1; s += 2) for (int k = 0; k <= 7; k++) v.set(x, top - k, 5 + s * (k + 1) / 2, k < 7 ? BEAM : "light_gray_concrete");
+        for (int x = 1; x <= w - 2; x += 5) for (int s = -1; s <= 1; s += 2) for (int k = 0; k <= 7; k++) { v.set(x, top - k, 5 + s * (k + 1) / 2, k < 7 ? BEAM : "light_gray_concrete"); v.set(x, top - k, 5 + s * (k / 2), BEAM); }
         v.fill(1, top + 1, 5, w - 2, top + 1, 5, BEAM);
         String[] c = {"red", "yellow", "light_blue", "green"};
         for (int k = 0; k < 4; k++) {

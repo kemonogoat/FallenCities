@@ -110,11 +110,17 @@ final class PripyatHomes {
         }
         a.stairs(s, z0 + 4, top - H, H);
         v.fill(s, top, z0 + 4, s + 1, top, z0 + 4, "smooth_stone");
-        v.walls(s - 1, top + 1, z0 + 3, s + 2, top + 3, z0 + 8, B.mix(k.joint), a.seed);
-        a.air(s, top + 1, z0 + 4, s + 1, top + 3, z0 + 7);
-        v.fill(s - 1, top + 4, z0 + 3, s + 2, top + 4, z0 + 8, "smooth_stone_slab");
-        v.door(s, top + 1, z0 + 3, "iron_door", N, true, false);
+        hut(a, k, s, z0 + 4, top);
         porch(a, k, s, z0, g, 2);
+    }
+
+    /** Caseta de la azotea sobre una escalera que empieza en z. */
+    static void hut(Arch a, Look k, int s, int z, int top) {
+        Vox v = a.v;
+        v.walls(s - 1, top + 1, z - 1, s + 2, top + 3, z + 4, B.mix(k.joint), a.seed);
+        a.air(s, top + 1, z, s + 1, top + 3, z + 3);
+        v.fill(s - 1, top + 4, z - 1, s + 2, top + 4, z + 4, "smooth_stone_slab");
+        v.door(s, top + 1, z - 1, "iron_door", N, true, false);
     }
 
     static final String[] ROOM = {"living", "bedroom", "living", "bedroom", "bedroom"};
