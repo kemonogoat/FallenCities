@@ -27,7 +27,9 @@ public enum Struct {
     TOWER("tower", "Torres de comunicación."),
     LOST_TRAIN("lost_train", "Trenes abandonados en el campo y sobre las vías principales."),
     FARM("farm", "Casas de campo aisladas."),
-    ABYSS("abyss", "Pozos sin fondo: un tubo vertical de 20 bloques de radio que atraviesa el mundo hasta el vacío.", 5200, .6, 34, 34, Place.LAND);
+    ABYSS("abyss", "Pozos sin fondo: un tubo vertical de 20 bloques de radio que atraviesa el mundo hasta el vacío.", 5200, .6, 34, 34, Place.LAND),
+    LAUNCH("launch", "Estaciones de lanzamiento de cohetes, con dos plataformas.", 6400, .7, 120, 120, Place.LAND),
+    SEABASE("seabase", "Bases submarinas: una grande y varias pequeñas unidas por túneles de cristal.", 3600, .75, 80, 80, Place.SEA);
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
     public enum Place { LAND, COAST, SEA }

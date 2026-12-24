@@ -19,6 +19,8 @@ public final class Landmarks {
     /** Terreno que se suaviza alrededor de las de tierra: lo más que llega (cada una, {@link Spot#apron}). */
     public static final int APRON = 72;
     private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null).toList();
+    /** Dónde sale a flote el acceso de la base submarina, en su plano. */
+    public static final int[] BUOY = {80, 80};
     private final WorldPlan w;
     private final EnumMap<Struct, Memo<Spot>> spots = new EnumMap<>(Struct.class), all = new EnumMap<>(Struct.class);
     /** Las de tierra, con el sitio que tendría cada celda aunque no le toque. */
@@ -45,6 +47,8 @@ public final class Landmarks {
         public final Theme theme;
         /** Para lo que cada dibujo quiera guardar entre chunks (volúmenes ya construidos). Usar synchronized (spot). */
         public Object cache;
+        /** Nivel del mar: en las bases submarinas la cota g es la del suelo de la base, muy por debajo. */
+        public int sea;
         /** Otro sitio de la misma celda, por si este no queda libre de carreteras. Las estructuras inferiores se apartan de todos. */
         Spot alt;
 
@@ -81,7 +85,7 @@ public final class Landmarks {
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], g + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         public int yaw() { return (int) (type.place == Struct.Place.COAST ? front : front.getOpposite()).toYRot(); }
     }
@@ -111,21 +115,24 @@ public final class Landmarks {
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), bx = 0, bz = 0, bg = 0;
         Direction bf = null;
         double best = 1e9;
-        for (int c = 0; c < (s.place == Struct.Place.COAST ? 160 : 60); c++) {
+        for (int c = 0; c < (s == Struct.SEABASE ? 300 : s.place == Struct.Place.COAST ? 160 : 60); c++) {
             int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
             Direction f = Direction.from2DDataValue(r.i(4));
             boolean wet = t.near(x, z) < t.sea - 1;
             if (s.place == Struct.Place.SEA && !wet) continue;
-            double[] v = s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
+            double[] v = s == Struct.SEABASE ? deep(s, x, z) : s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
             if (v == null || v[0] >= best || w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50)) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
             if (best <= enough(s)) break; // mirar más candidatos obligaría a situar todas las ciudades de la celda
         }
-        return bf == null ? null : new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
+        if (bf == null) return null;
+        Spot p = new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
+        p.sea = t.sea;
+        return p;
     }
 
     /** Nota con la que un sitio de mar o costa ya es bueno y no se busca más. */
-    private static double enough(Struct s) { return s == Struct.LIBERTY ? 80 : s.place == Struct.Place.SEA ? 88 : 1; }
+    private static double enough(Struct s) { return s == Struct.SEABASE ? 12 : s == Struct.LIBERTY ? 80 : s.place == Struct.Place.SEA ? 88 : 1; }
 
     /**
      * Las de tierra: una malla con puntos sorteados cubre toda la celda. Una mirada de nueve alturas ordena los candidatos y los mejores se miden a fondo
@@ -218,6 +225,21 @@ public final class Landmarks {
             n -= land == 9 ? 0 : 20 - land * 6;
         }
         return new double[]{n, w.t.sea};
+    }
+
+    /** Fondo hondo y bastante llano. La cota es la del suelo de la base: unos 9 sobre el fondo y con 26 de agua encima, para que las torretas no asomen. */
+    private double[] deep(Struct s, int x, int z) {
+        int hi = -999, sea = w.t.sea;
+        double sum = 0;
+        for (int i = 0; i < 49; i++) {
+            int k = i * 18 % 49, y = w.t.near(x + (k % 7 - 3) * (s.hw + 6) / 3, z + (k / 7 - 3) * (s.hd + 6) / 3);
+            if (y > sea - 21) return null;
+            hi = Math.max(hi, y); sum += y;
+        }
+        double mean = sum / 49;
+        int g = Math.min(sea - 26, (int) Math.round(mean) + 9);
+        if (hi > g + 5) return null; // SeaBaseGen draga lo que estorbe
+        return new double[]{hi - mean + Math.max(0, 9 - (g - mean)) * 2, g};
     }
 
     /** Delante agua navegable y detrás tierra baja. */

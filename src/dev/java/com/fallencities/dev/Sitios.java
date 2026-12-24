@@ -3,12 +3,12 @@ package com.fallencities.dev;
 import com.fallencities.Struct;
 import com.fallencities.plan.*;
 
-/** «sitios TIPO mundo celdas»: en cuántas celdas cabe una estructura de tierra, en un mundo de vanilla imitado, y lo que cuesta buscarla. */
+/** «sitios TIPO mundo celdas»: en cuántas celdas cabe una estructura (las de mar y costa, con su sorteo), en un mundo de vanilla imitado, y lo que cuesta buscarla. */
 final class Sitios {
     static void run(String[] a) throws Exception {
         Struct k = Struct.valueOf(a[1]);
         int n = Integer.parseInt(a[3]), g = k.gap();
-        var f = Landmarks.class.getDeclaredMethod("field", Struct.class, int.class, int.class); f.setAccessible(true);
+        var f = Landmarks.class.getDeclaredMethod(k.place == Struct.Place.LAND ? "field" : "spot", Struct.class, int.class, int.class); f.setAccessible(true);
         for (int m = Integer.parseInt(a[2]), e = m; m <= e; m++) {
             WorldPlan w = Offline.plan(20261222L + m * 7919L);
             for (int x = -n * g; x < n * g; x += 500) for (int z = -n * g; z < n * g; z += 500) w.inCity(x, z, 0); // lo que cuesta situar las ciudades va aparte

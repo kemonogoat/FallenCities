@@ -17,6 +17,33 @@ final class Mar {
     static final int M = 6;
     static Vox v;
     static boolean[] ok;
+    /** Punto de partida de «pie»; null = desde el borde. */
+    static int[] from;
+
+    /** Piezas de la estación de lanzamiento y de la base submarina: clase de build/ con make(semilla, clima), o SeaPods/TIPO/bocas («1010» = norte, este, sur, oeste). */
+    private static boolean loose(String[] a) throws Exception {
+        if (!a[2].startsWith("Launch") && !a[2].startsWith("Sea")) return false;
+        long seed = a.length > 3 ? Long.parseLong(a[3]) : 1, t0 = System.nanoTime(); Theme th = a.length > 4 ? Theme.valueOf(a[4]) : Theme.TEMPERATE;
+        String[] p = a[2].split("/"); Vox q;
+        if (p[0].equals("SeaPods")) { boolean[] b = new boolean[4]; for (int k = 0; k < 4; k++) b[k] = p[2].charAt(k) == '1'; q = SeaPods.make(SeaPods.Kind.valueOf(p[1]), b, seed, th); }
+        else q = (Vox) Class.forName("com.fallencities.build." + p[0]).getMethod("make", long.class, Theme.class).invoke(null, seed, th);
+        long ms = (System.nanoTime() - t0) / 1000000;
+        v = new Vox(q.sx + 2 * M, q.sy + 4, q.sz + 2 * M, q.g);
+        if (p[0].startsWith("Launch")) for (int y = 0; y <= v.g; y++) v.fill(0, y, 0, v.sx - 1, y, v.sz - 1, y == v.g ? "grass_block" : "stone");
+        v.paste(q, M, 0, M); ok = null; from = null;
+        System.out.println("DEV mar " + a[2] + " semilla " + seed + ": " + q.sx + "x" + q.sy + "x" + q.sz + ", " + (long) q.sx * q.sy * q.sz * 2 / 1048576 + " MB, " + ms + " ms");
+        return true;
+    }
+
+    /** Lo que está bajo el agua: ninguna celda de aire ni bloque que no llene la suya puede tocar el exterior, que es lo no definido. */
+    private static void dry(int max) {
+        var l = new ArrayList<String>();
+        for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            if (v.get(x, y, z) != null || y >= v.sy - 4) continue;
+            for (Direction d : Direction.values()) { BlockState q = v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()); if (q != null && q.isAir()) { l.add(at(x, y, z)); break; } }
+        }
+        say("agua que toca aire", l, max);
+    }
 
     /** Volumen de otra prueba, para mirarlo con las mismas órdenes. */
     static void set(Vox q) { v = q; ok = null; }
@@ -24,6 +51,7 @@ final class Mar {
     static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         switch (a[1]) {
             case "suelto" -> { // mar suelto TIPO [semilla] [clima]
+                if (loose(a)) return;
                 Struct t = Struct.valueOf(a[2]); long seed = a.length > 3 ? Long.parseLong(a[3]) : 1; Theme th = a.length > 4 ? Theme.valueOf(a[4]) : Theme.TEMPERATE;
                 long t0 = System.nanoTime(); int n = 1; long cells = 0;
                 if (t == Struct.OIL_RIG) {
@@ -44,6 +72,8 @@ final class Mar {
                 int cut = a.length > 10 ? i(a[10]) + v.g : 9999;
                 Shot.render((q, h, o) -> h >= cut ? null : v.get(q, h, o), new int[]{0, 0, 0}, new int[]{v.sx, v.sy, v.sz}, new double[]{n(a[3]) + M + .5, n(a[4]) + v.g, n(a[5]) + M + .5}, Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), a.length > 9 ? n(a[9]) : 75, 1100, 760, new File(a[2]));
             }
+            case "estanco" -> dry(a.length > 2 ? i(a[2]) : 12);
+            case "desde" -> { from = new int[]{i(a[2]) + M, i(a[3]) + v.g, i(a[4]) + M}; ok = null; } // mar desde u alto v: «pie» empieza a andar ahí
             case "pie" -> walk(a.length > 2 ? i(a[2]) : 12);
             case "capa" -> { // mar capa y...
                 for (int k = 2; k < a.length; k++) { int y = i(a[k]) + v.g; System.out.println("CAPA y" + a[k]);
@@ -73,6 +103,7 @@ final class Mar {
      */
     private static void walk(int max) {
         ok = Access.reach(v);
+        if (from != null) { ok = new boolean[ok.length]; var o = new ArrayDeque<int[]>(); o.add(from); ok[Access.at(v, from[0], from[1], from[2])] = true; Access.spread(v, o, ok, null); }
         var by = new TreeMap<Integer, int[]>(); var far = new ArrayList<String>(); var dead = new ArrayList<String>(); var cross = new ArrayList<String>(); var open = new ArrayList<String>();
         int sp = 0, all = 0; var rim = new TreeMap<Integer, Integer>();
         for (int y = 1; y < v.sy - 2; y++) for (int z = 1; z < v.sz - 1; z++) for (int x = 1; x < v.sx - 1; x++) {
