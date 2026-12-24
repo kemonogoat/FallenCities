@@ -12,7 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Radiación en toda Prípiat, además de en su central: débil en las calles y fuerte en algunos puntos, como el parque o el sótano del hospital.
 - Doce vehículos nuevos de Create: blindados en las bases militares, aviones en los aeropuertos, coches y un camión en las calles, y un acorazado de 1888 en algunos puertos. Cada plaza tiene 5 de cada 100 posibilidades (`vehiculos_proporcion`).
 - Trampas de TNT en las minas a cielo abierto, muy difíciles de ver: bajo placas de Copycats+ con el aspecto del suelo o detrás de una veta. Solo explotan con un jugador cerca.
-- `vehicles.json` admite `categoria`, `exige` y `pasarela`.
+- `vehicles.json` admite `categoria`, `exige`, `pasarela` y `baja`.
 
 ### Cambiado
 

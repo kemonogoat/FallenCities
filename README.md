@@ -241,6 +241,7 @@ Opcional, en la misma carpeta. Ajusta cada vehículo por el nombre de su archivo
 | `altura` | 1 | Altura a la que se coloca; 1 es sobre la calzada. En un barco, cuántas capas van bajo el agua |
 | `categoria` | `calle` | Dónde aparece: `calle`, `ejercito`, `avion` o `barco`. Una o una lista |
 | `exige` | | Mods sin los que se descarta. Uno o una lista |
+| `baja` | | Baja una parte que el esquema trae en el aire, como una torreta: `[desde qué capa, cuántos bloques]` |
 | `pasarela` | | Solo barcos: columna y capa por las que se sube, `[columna, capa]` |
 
 Los cambios se leen al reiniciar el juego o el servidor. El archivo de `config` se combina con el del mod clave a clave. Un vehículo solo aparece donde cabe.

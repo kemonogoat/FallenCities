@@ -46,9 +46,12 @@ final class Bando {
                     var husk = net.minecraft.world.entity.EntityType.HUSK.create(l); husk.moveTo(x, 200, 3, 180, 0); husk.setNoAi(true); husk.setPersistenceRequired();
                     husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); husk.setHealth(1000); l.addFreshEntity(husk);
                     npc.setTarget(husk); LANES.add(new Mob[]{npc, husk});
+                    for (int z = -10; z < 8; z++) for (int u = -2; u <= 3; u++) for (int y = 200; y < 205; y++) if (u == -2 || u == 3 || z == -10 || z == 7 || y == 204) l.setBlock(BlockPos.containing(x - .5 + u, y, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2); // cada uno solo ve su blanco
                 }
             }
-            case "cambia" -> { for (Mob[] m : LANES) { give(m[0], a[2]); m[1].setHealth(1000); m[0].setTarget(m[1]); } } // bandos cambia arma : todos pasan a llevar esa
+            case "cambia" -> { for (Mob[] m : LANES) { give(m[0], a[2]);
+                if (!m[1].isAlive()) { var h = net.minecraft.world.entity.EntityType.HUSK.create(l); h.moveTo(m[1].getX(), 200, 3, 180, 0); h.setNoAi(true); h.setPersistenceRequired(); h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); l.addFreshEntity(h); m[1] = h; }
+                m[1].setHealth(1000); m[0].setTarget(m[1]); } } // bandos cambia arma : todos pasan a llevar esa
             case "balas" -> { // bandos balas : daño que ha hecho cada uno y en qué estado está su arma
                 for (Mob[] m : LANES) {
                     Object goal = m[0].getClass().getField("fireAtNearestTargetGoal").get(m[0]); float hurt = 1000 - m[1].getHealth(); var t = data(m[0]);
@@ -59,7 +62,8 @@ final class Bando {
             }
             case "hilo" -> { // bandos hilo : el aviso de aparición en una estructura, desde otro hilo como al generar el terreno
                 var m = net.minecraft.world.entity.EntityType.PILLAGER.create(l); m.moveTo(0, 200, 12, 0, 0); m.setNoAi(true); Throwable[] bad = {null};
-                var th = new Thread(() -> { try { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(m, l, 0, 200, 12, l.getCurrentDifficultyAt(m.blockPosition()), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null, null)); } catch (Throwable x) { bad[0] = x; } });
+                var hard = l.getCurrentDifficultyAt(m.blockPosition()); // fuera del hilo del servidor se quedaría esperándolo
+                var th = new Thread(() -> { try { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(m, l, 0, 200, 12, hard, net.minecraft.world.entity.MobSpawnType.STRUCTURE, null, null)); } catch (Throwable x) { bad[0] = x; } });
                 th.start(); th.join(5000);
                 boolean noted = m.getPersistentData().contains("fallencities_late_spawn"); l.addFreshEntity(m);
                 System.out.println("DEV hilo: " + (bad[0] == null && !th.isAlive() && noted && !m.getPersistentData().contains("fallencities_late_spawn") ? "bien, aplazado al hilo del servidor" : "FALLO " + bad[0] + " apuntado " + noted + " atascado " + th.isAlive()));

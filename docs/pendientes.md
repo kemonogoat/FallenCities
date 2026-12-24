@@ -49,6 +49,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.4.0. Al cerrar un punto,
 
 ### Baja
 
+- **Barriles sin acceso a pie en la plataforma petrolífera:** entre 2 y 25 de unos 300, según la semilla. Se ven con `mar suelto OIL_RIG n` y `mar pie 20`.
+- **Las plazas militares alargadas** (21x10, 21x8 y 25x9) solo admiten `ats_hmwv2_armed`: los demás blindados miran hacia el otro lado y no caben.
 - **El agua del cráter se ve azul:** su color depende del bioma.
 - **Torre Eiffel dentro de un cráter:** sin probar.
 - **`/locate` de la Estatua de la Libertad tarda** entre 5 y 33 segundos según la semilla. No para el servidor.

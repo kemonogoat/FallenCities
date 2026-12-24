@@ -90,6 +90,7 @@ public final class Vehicles {
                 CompoundTag t = bad != null ? null : NbtIo.readCompressed(in, NbtAccounter.create(64L << 20));
                 if (bad == null) bad = prepare(t);
                 if (bad != null) { FallenCities.LOG.warn("[FallenCities] vehículo {} descartado: falta {}", n, bad); continue; }
+                if (c.has("baja")) lower(t, c.getAsJsonArray("baja").get(0).getAsInt(), c.getAsJsonArray("baja").get(1).getAsInt());
                 ListTag s = t.getList("size", Tag.TAG_INT);
                 List<String> kinds = strings(c, "categoria");
                 double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
@@ -164,6 +165,20 @@ public final class Vehicles {
         }
         t.put("blocks", keep);
         return null;
+    }
+
+    /** Baja n bloques todo lo que hay desde la capa y: apoya una torreta guardada en el aire. Donde ya hay algo, se queda lo de abajo. */
+    private static void lower(CompoundTag t, int y, int n) {
+        ListTag pal = t.getList("palette", Tag.TAG_COMPOUND), all = t.getList("blocks", Tag.TAG_COMPOUND), out = new ListTag();
+        java.util.Set<List<Integer>> used = new java.util.HashSet<>();
+        for (int pass = 0; pass < 2; pass++) for (Tag e : all) {
+            CompoundTag b = (CompoundTag) e; ListTag p = b.getList("pos", Tag.TAG_INT); boolean up = p.getInt(1) >= y;
+            if (up != (pass == 1) || pal.getCompound(b.getInt("state")).getString("Name").equals("minecraft:air")) continue;
+            int to = p.getInt(1) - (up ? n : 0);
+            if (!used.add(List.of(p.getInt(0), to, p.getInt(2)))) continue;
+            p.set(1, IntTag.valueOf(to)); out.add(b);
+        }
+        t.put("blocks", out);
     }
 
     /** Deja del esquema solo el pegamento y convierte en bloques sueltos las piezas que se guardaron en marcha: cañones apuntando, hélices y timones. */
@@ -386,7 +401,7 @@ public final class Vehicles {
             BlockPos start = null, hub = null, desk = null;
             for (BlockPos p : BlockPos.betweenClosed(at, BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1))) {
                 String id = id(l, p);
-                if (id.equals("offroad:wheel_mount") || start == null && !id.equals("minecraft:air")) start = p.immutable();
+                if (id.equals("offroad:wheel_mount") || id.equals("tracks:track_mount") || start == null && !id.equals("minecraft:air")) start = p.immutable();
                 if (id.equals("drivebywire:controller_hub")) hub = p.immutable();
                 if (id.equals("create:lectern_controller")) desk = p.immutable();
             }

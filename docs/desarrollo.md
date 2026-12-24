@@ -200,7 +200,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `force x z radio` | Mantiene chunks cargados |
 | `red mina pon x z`, `red mina ver salida` | Cruza una mina con una vía ajena sobre un muro; después dice cuánto muro queda y saca vistas |
 | `vehiculo lista`, `vehiculo siempre [p]`, `vehiculo plazas [pon]`, `vehiculo calles n`, `vehiculo barco muelle\|fondeado n` | Vehículos por categoría; cambia la proporción; plazas de la estructura elegida con `hito ir`; los primeros de la ciudad; busca un puerto con barco |
-| `vehiculo pon NOMBRE x y z`, `vehiculo ver salida k`, `vehiculo monta` | Coloca uno sobre una losa, lo dibuja y ensambla todos. Lo que falle lleva `DEV FALLO` |
+| `vehiculo pon NOMBRE x y z`, `vehiculo ver salida k`, `vehiculo monta`, `vehiculo reparto TIPO n` | Coloca uno sobre una losa, lo dibuja y ensambla todos, con los bloques que queden sueltos; qué modelo toca en cada plaza de ese tipo de estructura, en n celdas. Lo que falle lleva `DEV FALLO` |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |

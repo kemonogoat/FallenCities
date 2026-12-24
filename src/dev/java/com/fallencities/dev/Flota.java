@@ -41,10 +41,23 @@ final class Flota {
                 for (Wait w : WAIT) {
                     BlockPos off = Vehicles.assemble(l, w.s, w.at);
                     int left = 0;
-                    for (BlockPos q : BlockPos.betweenClosed(w.at, w.at.offset(w.s.w() - 1, w.s.h() - 1, w.s.d() - 1))) if (!l.getBlockState(q).isAir()) left++;
-                    System.out.println((off == null || left > 0 ? "DEV FALLO vehiculo " : "DEV vehiculo ") + w.s.name() + " en " + w.at.toShortString() + ": " + (off == null ? "sin ensamblar" : "ensamblado") + ", " + left + " bloques sueltos");
+                    Map<String, Integer> what = new TreeMap<>();
+                    for (BlockPos q : BlockPos.betweenClosed(w.at, w.at.offset(w.s.w() - 1, w.s.h() - 1, w.s.d() - 1))) if (!l.getBlockState(q).isAir()) { left++; what.merge(q.getY() - w.at.getY() + ":" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(q).getBlock()), 1, Integer::sum); }
+                    System.out.println((off == null || left > 0 ? "DEV FALLO vehiculo " : "DEV vehiculo ") + w.s.name() + " en " + w.at.toShortString() + ": " + (off == null ? "sin ensamblar" : "ensamblado") + ", " + left + " bloques sueltos" + (left > 0 ? " " + what : ""));
                 }
                 WAIT.clear();
+            }
+            case "reparto" -> { // vehiculo reparto TIPO n : qué toca en las plazas de todas las de ese tipo en n celdas
+                int n = Integer.parseInt(a[3]), at = 0;
+                Map<String, Map<String, Integer>> m = new TreeMap<>();
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+                    var s = p.landmarks.at(com.fallencities.Struct.valueOf(a[2]), i, j);
+                    if (s == null) continue;
+                    at++;
+                    for (var b : Bays.of(s)) m.computeIfAbsent(b.kind() + " " + b.w() + "x" + b.d() + "x" + b.h(), k -> new TreeMap<>()).merge(b.car() == null ? "vacía" : b.car().type(), 1, Integer::sum);
+                }
+                System.out.println("DEV reparto " + a[2] + ": " + at + " sitios");
+                m.forEach((k, v) -> System.out.println("DEV   " + k + " " + v));
             }
             case "plazas" -> { // vehiculo plazas [pon] : las de la estructura elegida con «hito ir»; con pon, coloca los de las ocupadas (tras «hito gen»)
                 int n = 0;
