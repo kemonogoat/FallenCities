@@ -91,7 +91,7 @@ public final class Chernobyl {
             for (int y = v.g + 2; y < v.g + 14; y++) for (int x = 0; x < v.sx; x++) for (int z = 0; z < 4; z++) {
                 if (!v.solid(x, y, z)) continue;
                 String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(v.get(x, y, z).getBlock()).getPath(); all++;
-                if (n.contains("concrete") || n.contains("stone") || n.contains("andesite") || n.contains("calcite") || n.contains("diorite") || n.contains("quartz")) grey++;
+                if (n.matches("(?!.*(black|deepslate|sand|red_|brown|orange|yellow|green|blue)).*(concrete|stone|andesite|calcite|diorite|quartz).*")) grey++;
             }
             double q = all == 0 ? 0 : (double) grey / all;
             if (q > most) { most = q; best = v; }

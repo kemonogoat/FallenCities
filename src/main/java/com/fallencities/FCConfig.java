@@ -67,7 +67,7 @@ public final class FCConfig {
         FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 900, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
         NUCLEAR = B.comment("Parte de las metrópolis que buscan sitio para una central nuclear abandonada en las afueras; no todas encuentran un llano. 0 = ninguna.").defineInRange("nucleares_probabilidad", .45, 0, 1);
-        RADIATION = B.comment("Las zonas contaminadas de las centrales debilitan y envenenan un poco. Un casco, el traje de buzo de Create o la leche ayudan.").define("radiacion", true);
+        RADIATION = B.comment("Las zonas contaminadas de las centrales y toda Prípiat debilitan, y en lo peor envenenan. Un casco, el traje de buzo de Create o la leche ayudan.").define("radiacion", true);
         CONVOY_SPACING = B.comment("Bloques entre trenes abandonados en el campo (media).").defineInRange("trenes_perdidos_separacion", 1500, 600, 12000);
         CONVOY_CHANCE = B.comment("Probabilidad de que haya un tren abandonado en cada celda con terreno apto. 0 = ninguno.").defineInRange("trenes_perdidos_probabilidad", .7, 0, 1);
         B.pop().comment("Aspecto").push("aspecto");
