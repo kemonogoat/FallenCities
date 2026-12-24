@@ -32,7 +32,7 @@ public final class Bays {
 
     /** Las plazas de una estructura, para dibujarlas y para las pruebas. */
     public static List<Bay> of(Landmarks.Spot s) {
-        return switch (s.type) { case MILITARY -> MilitaryGen.bays(s); case AIRPORT -> AirportGen.bays(s); case HARBOR -> HarborGen.bays(s); default -> List.of(); };
+        return switch (s.type) { case MILITARY -> MilitaryGen.bays(s); case AIRPORT -> AirportGen.bays(s); case HARBOR -> HarborGen.bays(s); case LAUNCH -> LaunchGen.bays(s); default -> List.of(); };
     }
 
     /** Dónde está el barco de un puerto, para las pruebas: "muelle", "fondeado" o null. */
