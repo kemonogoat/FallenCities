@@ -26,7 +26,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,7 +49,7 @@ public final class Miners {
 
     /** Cargas que disparó un mob sin nadie cerca: vuelven a su sitio al rato. */
     private static final List<Reset> RESET = new ArrayList<>();
-    private static final Set<Long> ASKED = ConcurrentHashMap.newKeySet();
+    private static final Set<Quarry> ASKED = ConcurrentHashMap.newKeySet();
     private static long n;
 
     @SubscribeEvent
@@ -66,11 +65,13 @@ public final class Miners {
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             int x = p.getBlockX(), z = p.getBlockZ();
-            // en un mundo ya generado, tras reiniciar, la mina no está calculada: se encarga en segundo plano, una vez por zona
-            if (ASKED.add(ChunkPos.asLong(x >> 7, z >> 7))) Util.backgroundExecutor().execute(() -> {
-                try { for (Quarry q : plan.quarries.near(x, z, 160)) q.traps(); } catch (Throwable t) { FallenCities.LOG.warn("[FallenCities] no se pudo situar una mina", t); }
-            });
-            for (Quarry q : plan.quarries.known(x, z, 0)) if (q.rim(x, z) < q.R + 8 && p.getY() < q.g + 12) roam(l, q, p);
+            List<Quarry> pits = plan.quarries.known(x, z, 0); // si tras reiniciar aún no está situada, la encarga
+            if (pits != null) for (Quarry q : pits) {
+                if (ASKED.add(q)) Util.backgroundExecutor().execute(() -> {
+                    try { q.traps(); } catch (Throwable t) { FallenCities.LOG.warn("[FallenCities] no se pudieron situar las trampas de una mina", t); }
+                });
+                if (q.rim(x, z) < q.R + 8 && p.getY() < q.g + 12) roam(l, q, p);
+            }
         }
     }
 
@@ -128,7 +129,7 @@ public final class Miners {
     }
 
     private static boolean trap(WorldPlan plan, BlockPos at) {
-        for (Quarry q : plan.quarries.known(at.getX(), at.getZ(), 0)) for (Traps.Trap t : q.trapsKnown()) if (t.holds(at)) return true;
+        for (Quarry q : plan.quarries.placed(at.getX(), at.getZ(), 0)) for (Traps.Trap t : q.trapsKnown()) if (t.holds(at)) return true;
         return false;
     }
 

@@ -271,28 +271,45 @@ public final class Quarry {
         private static int far(int town, int size) { int R = RADIUS[size][1]; return Math.max(town + AWAY[size], R + 44 + R / 24 + town) + (int) (R * WIDE) + 3 + APRON + 12; }
 
         /** Minas cuyo borde está a m bloques o menos. Casi siempre se resuelve comparando distancias. */
-        public List<Quarry> near(int x, int z, int m) { return near(x, z, m, 0); }
+        public List<Quarry> near(int x, int z, int m) { return near(x, z, m, 0, true); }
+
+        /** Lo mismo desde el hilo del servidor: no planea nada. Si falta algo por saber, lo encarga y devuelve null. */
+        public List<Quarry> known(int x, int z, int m) { return near(x, z, m, 0, false); }
 
         /** Minas cuyo camino puede pasar a menos de m: el camino queda siempre entre la mina y su pueblo. */
-        List<Quarry> tracks(int x, int z, int m) { return near(x, z, m, 260); }
+        List<Quarry> tracks(int x, int z, int m) { return near(x, z, m, 260, true); }
 
-        private List<Quarry> near(int x, int z, int m, int way) {
+        private List<Quarry> near(int x, int z, int m, int way, boolean wait) {
             List<Quarry> l = null;
+            boolean miss = false;
             int a = w.spacing, q = far(FCConfig.TOWN_MAX.get(), 2) + m;
             for (int j = Math.floorDiv(z - q, a); j <= Math.floorDiv(z + q, a); j++) for (int i = Math.floorDiv(x - q, a); i <= Math.floorDiv(x + q, a); i++) {
+                if (!wait && !w.sited(i, j)) { miss = true; continue; }
                 Site s = w.siteAt(i, j);
                 if (s == null || s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > far(s.R(), 2) + m || !lucky(s) || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > far(s.R(), wanted(s)) + m) continue;
+                if (!wait && !all.ready(Memo.key(i, j))) { ask(Memo.key(i, j)); miss = true; continue; }
                 Quarry k = all.get(Memo.key(i, j));
                 if (k != null && Math.max(Math.abs(x - k.x), Math.abs(z - k.z)) <= k.reach() + APRON + 12 + m + way) { if (l == null) l = new ArrayList<>(1); l.add(k); }
             }
-            return l == null ? List.of() : l;
+            return miss ? null : l == null ? List.of() : l;
+        }
+
+        private final java.util.Set<Long> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private java.util.concurrent.CompletableFuture<Void> line = java.util.concurrent.CompletableFuture.completedFuture(null);
+
+        /** Encarga una mina en segundo plano. De una en una y con la cola corta: cada una puede planear un pueblo, y los hilos también hacen falta para generar el mundo. */
+        private synchronized void ask(long k) {
+            if (asked.size() >= 16 || !asked.add(k)) return;
+            line = line.thenRunAsync(() -> {
+                try { all.get(k); } catch (Throwable e) { com.fallencities.FallenCities.LOG.warn("[FallenCities] no se pudo planear una mina", e); } finally { asked.remove(k); }
+            }, net.minecraft.Util.backgroundExecutor());
         }
 
         /** La mina de esa celda, o null. Puede planear el pueblo y sus carreteras. */
         public Quarry at(int gx, int gz) { return all.get(Memo.key(gx, gz)); }
 
-        /** Lo mismo sin calcular nada, solo con las minas ya situadas: para el hilo del servidor. */
-        public List<Quarry> known(int x, int z, int m) {
+        /** Minas a m bloques o menos entre las ya situadas, sin calcular ni encargar nada. */
+        public List<Quarry> placed(int x, int z, int m) {
             List<Quarry> l = null;
             int a = w.spacing, q = far(FCConfig.TOWN_MAX.get(), 2) + m;
             for (int j = Math.floorDiv(z - q, a); j <= Math.floorDiv(z + q, a); j++) for (int i = Math.floorDiv(x - q, a); i <= Math.floorDiv(x + q, a); i++) {

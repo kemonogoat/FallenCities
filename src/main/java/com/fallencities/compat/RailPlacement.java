@@ -12,23 +12,24 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
- * Dice dónde están las estaciones de tren y las ciudades a los mods que preguntan por estructuras. No sortea nada: contesta
+ * Dice dónde están las estaciones de tren, las ciudades y las minas a los mods que preguntan por estructuras. No sortea nada: contesta
  * con el plano. Deriva de RandomSpreadStructurePlacement porque es la única clase que esos mods miran.
  */
 public final class RailPlacement extends RandomSpreadStructurePlacement {
-    /** Chunks entre candidatos: una parada por casilla grande; una caja de 128 bloques por casilla de ciudad. */
+    /** Chunks entre candidatos: una parada por casilla grande; una caja de 128 bloques por casilla de ciudad o de mina. */
     private static final int STATION = 40, CITY = 8;
 
-    public static final MapCodec<RailPlacement> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.BOOL.fieldOf("city").forGetter(p -> p.city)).apply(i, RailPlacement::new));
+    public static final MapCodec<RailPlacement> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.BOOL.fieldOf("city").forGetter(p -> p.city), Codec.BOOL.optionalFieldOf("pit", false).forGetter(p -> p.pit)).apply(i, RailPlacement::new));
 
-    private final boolean city;
+    /** Qué anuncia: ciudades, minas o, si ninguna, estaciones. */
+    private final boolean city, pit;
 
-    private RailPlacement(boolean city) { super(city ? CITY : STATION, 0, RandomSpreadType.LINEAR, city ? 7101 : 7102); this.city = city; }
+    private RailPlacement(boolean city, boolean pit) { super(city || pit ? CITY : STATION, 0, RandomSpreadType.LINEAR, city ? 7101 : pit ? 7103 : 7102); this.city = city; this.pit = pit; }
 
     @Override public ChunkPos getPotentialStructureChunk(long seed, int x, int z) {
         int n = spacing(), i = Math.floorDiv(x, n), j = Math.floorDiv(z, n);
         ChunkPos mid = new ChunkPos(i * n + n / 2, j * n + n / 2);
-        if (city) return mid;
+        if (city || pit) return mid;
         WorldPlan p = WorldPlan.current();
         ChunkPos m = p == null ? null : mark(p, i, j);
         return m == null ? mid : m;
@@ -36,10 +37,11 @@ public final class RailPlacement extends RandomSpreadStructurePlacement {
 
     @Override protected boolean isPlacementChunk(ChunkGeneratorStructureState s, int x, int z) {
         int n = spacing(), i = Math.floorDiv(x, n), j = Math.floorDiv(z, n);
-        if (city && (x != i * n + n / 2 || z != j * n + n / 2)) return false;
+        if ((city || pit) && (x != i * n + n / 2 || z != j * n + n / 2)) return false;
         WorldPlan p = WorldPlan.of(s);
         if (p == null) return false;
         if (city) return p.inCityKnown((x << 4) + 8, (z << 4) + 8, 40);
+        if (pit) return p.pitKnown((x << 4) + 8, (z << 4) + 8, CITY * 8);
         ChunkPos m = mark(p, i, j);
         return m != null && m.x == x && m.z == z;
     }

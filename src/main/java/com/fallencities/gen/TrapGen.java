@@ -4,6 +4,7 @@ import com.fallencities.build.B;
 import com.fallencities.build.Traps;
 import com.fallencities.plan.Quarry;
 import com.fallencities.util.Rand;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -43,6 +44,21 @@ public final class TrapGen {
                 w.set(x, y, z, g.dark(x, y, z) ? "deepslate_redstone_ore" : "redstone_ore");
                 w.set(x, y - 1, z, "observer[facing=up]");
                 w.set(x, y - 2, z, "tnt");
+            }
+        }
+    }
+
+    /** Quita las trampas de ese chunk que tengan una vía a menos de diez bloques en planta: volarían los caballetes. Sin avisar a los vecinos, así que no saltan. */
+    static void disarm(W w, Quarry q, List<int[]> rails) {
+        for (Traps.Trap t : q.traps()) {
+            if (!w.in(t.x(), t.z()) || rails.stream().noneMatch(r -> r[1] > t.y() - 12 && Math.hypot(r[0] - t.x(), r[2] - t.z()) < 10)) continue;
+            BlockState rock = B.s(t.y() > 0 ? "stone" : "deepslate");
+            for (int pass = 0; pass < 2; pass++) for (int a = -2; a <= 2; a++) for (int b = -2; b <= 1; b++) { // primero las cargas y luego lo que las dispara
+                int x = t.x() + a * t.d().getStepX(), y = t.y() + b, z = t.z() + a * t.d().getStepZ();
+                BlockState s = w.get(x, y, z);
+                if (pass == 0) { if (s.is(Blocks.TNT) && t.holds(new BlockPos(x, y, z))) w.set(x, y, z, rock); }
+                else if (b < 1 && s.is(Blocks.OBSERVER)) w.set(x, y, z, rock);
+                else if (b == 1 && !t.vein() && B.exists(PLATE) && s.is(B.s(PLATE).getBlock())) w.set(x, y, z, B.AIR);
             }
         }
     }
