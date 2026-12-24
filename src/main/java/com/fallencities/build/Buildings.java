@@ -22,6 +22,7 @@ public final class Buildings {
     public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
         decay *= FCConfig.RUIN.get();
         if (type.startsWith("pack:")) return Pack.make(type.substring(5), seed, decay, th);
+        if (type.startsWith("pri_")) return PripyatBuild.make(type, w, d, height, seed, decay, th);
         Rand r = new Rand(seed);
         if (type.equals("garden") || type.equals("plaza") || type.equals("statue")) { // cuidados: ni desgaste ni maleza
             Vox v = type.equals("garden") ? Parks.garden(r, w, d, th) : type.equals("plaza") ? Parks.plaza(r, w, d, th) : Statues.make(r, Math.min(w, d));

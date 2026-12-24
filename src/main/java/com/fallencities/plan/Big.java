@@ -32,9 +32,14 @@ public final class Big {
     /** De más difícil a más fácil de colocar. */
     static final List<Kind> KINDS = List.of(new Kind(Struct.EIFFEL, 100, 100, .1, .7, .23, 41), new Kind(Struct.STADIUM, 104, 138, .2, .95, 1, 0), new Kind(Struct.MALL, 88, 104, .15, .9, .8, 0));
 
+    /** Los dos de Prípiat, que coloca {@link Microrayon} y no se sortean. */
+    static final Kind PLAZA = new Kind(Struct.PRIPYAT, 139, 139, 0, 1, 1, 0), PARK = new Kind(Struct.PRIPYAT, 139, 76, 0, 1, 1, 0);
+
     static Kind kind(Struct s) { for (Kind k : KINDS) if (k.type == s) return k; return null; }
 
     public final Struct type;
+    /** El parque de atracciones de Prípiat; su plaza lleva el mismo tipo. */
+    public final boolean park;
     /** Todo el recinto, de acera a acera. */
     public final int x0, z0, x1, z1;
     /** Edificio, centrado en el recinto. */
@@ -50,7 +55,7 @@ public final class Big {
     private final int[][] edge;
 
     Big(Kind k, int x0, int z0, int x1, int z1, Direction front, int level, int[][] edge, long seed, double decay, Theme theme, int roof) {
-        type = k.type; this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.front = front; this.level = level; this.seed = seed; this.decay = decay; this.theme = theme;
+        type = k.type; park = k == PARK; this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.front = front; this.level = level; this.seed = seed; this.decay = decay; this.theme = theme;
         boolean turn = front.getAxis() == Direction.Axis.X;
         int w = turn ? k.d : k.w, d = turn ? k.w : k.d;
         int step = 0, mx = x1 - x0 + 1 - w, mz = z1 - z0 + 1 - d, ax = mx / 2, az = mz / 2;
@@ -71,8 +76,12 @@ public final class Big {
     }
 
     /** Uno suelto, en llano y con el frente al norte, para verlo sin generar mundo. */
-    public static Big loose(Struct type, long seed, double decay, Theme theme) {
-        Kind k = kind(type);
+    public static Big loose(Struct type, long seed, double decay, Theme theme) { return loose(kind(type), seed, decay, theme); }
+
+    /** Lo mismo con la plaza o el parque de Prípiat. */
+    public static Big pripyat(boolean park, long seed, double decay, Theme theme) { return loose(park ? PARK : PLAZA, seed, decay, theme); }
+
+    private static Big loose(Kind k, long seed, double decay, Theme theme) {
         int m = 6, w = k.w + 2 * m, d = k.d + 2 * m;
         return new Big(k, -m, -m, w - m - 1, d - m - 1, Direction.NORTH, 80, new int[][]{fill(w), fill(w), fill(d), fill(d)}, seed, decay, theme, 320);
     }

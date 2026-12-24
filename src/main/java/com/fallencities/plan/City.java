@@ -30,8 +30,8 @@ public final class City {
     private final Terrain t;
     private final int half, bx, bz, size;
     // superficie suavizada, rejilla de 16
-    private final int gn, gx0, gz0;
-    private final double[] surf;
+    final int gn, gx0, gz0;
+    final double[] surf;
     /** Cuánto se mueve el terreno natural de alrededor para que la ciudad encaje sin cortes. */
     private final float[] blend;
     // calles: posición inicial, ancho
@@ -44,7 +44,7 @@ public final class City {
     private final List<int[]> gates = new ArrayList<>();
     final double indAngle;
     public final List<Lot> lots = new ArrayList<>();
-    private final Region[][] blk;
+    final Region[][] blk;
     public final List<Prop> props = new ArrayList<>();
     private final Map<Long, List<Prop>> propAt = new HashMap<>();
     public final List<Metro> metro = new ArrayList<>();
@@ -66,7 +66,7 @@ public final class City {
     private final double loose;
 
     /** Manzana, o varias unidas para un edificio grande. i1 y j1 inclusive. */
-    private static final class Region {
+    static final class Region {
         int i0, j0, i1, j1, x0, z0, x1, z1;
         double d;
         Pool.Zone zone;
@@ -92,6 +92,7 @@ public final class City {
         int m = BLEND / 16 + 1;
         gx0 = Math.floorDiv(bx, 16) - m; gz0 = Math.floorDiv(bz, 16) - m; gn = size / 16 + 2 * m + 2;
         surf = surface();
+        if (pripyat) Microrayon.level(this);
         int[][] a = lines(r.fork(2), bx, size, cx), b = lines(r.fork(3), bz, size, cz);
         xs = a[0]; xw = a[1]; zs = b[0]; zw = b[1];
         colX = index(xs, xw, bx, size); colZ = index(zs, zw, bz, size);
@@ -104,18 +105,28 @@ public final class City {
         blk = new Region[xs.length - 1][zs.length - 1];
         blocks(r.fork(4));
         ways = new Ways(bx, bz, size);
-        open(r.fork(12));
-        grand(r.fork(16));
-        merge(r.fork(13));
-        blend = blending();
-        towers(r.fork(14));
-        big(r.fork(8));
-        streets();
-        doors();
         cutV = new byte[xs.length][zs.length - 1]; cutH = new byte[xs.length - 1][zs.length];
-        cut(r.fork(15));
-        bend = bends();
-        build(r.fork(5));
+        if (pripyat) { // plano propio: ni rotondas, ni rascacielos, ni distritos
+            Microrayon own = new Microrayon(this, r.fork(50));
+            own.squares();
+            blend = blending();
+            streets();
+            doors();
+            bend = bends();
+            own.build();
+        } else {
+            open(r.fork(12));
+            grand(r.fork(16));
+            merge(r.fork(13));
+            blend = blending();
+            towers(r.fork(14));
+            big(r.fork(8));
+            streets();
+            doors();
+            cut(r.fork(15));
+            bend = bends();
+            build(r.fork(5));
+        }
         transit(r.fork(6));
         furnish(r.fork(7));
         yards(r.fork(17));
@@ -280,6 +291,7 @@ public final class City {
     private int each(Rand r) { return mega ? r.pick(2, 3, 3, 3, 4) : r.pick(3, 4, 5); }
 
     private int[][] lines(Rand r, int from, int size, int c) {
+        if (pripyat) return Microrayon.lines(r, from, size, c);
         List<Integer> p = new ArrayList<>(), w = new ArrayList<>();
         p.add(c - AVE / 2); w.add(AVE);
         // las avenidas no van a intervalos fijos
@@ -332,14 +344,14 @@ public final class City {
         for (int i = a; i <= b; i++) if (h[i][cj] == 0) h[i][cj] = mode(mx(i), mz(cj), node[i][cj], mx(i + 1), mz(cj), node[i + 1][cj], true);
     }
 
-    private Region at2(int i, int j) { return i >= 0 && j >= 0 && i < blk.length && j < blk[0].length ? blk[i][j] : null; }
+    Region at2(int i, int j) { return i >= 0 && j >= 0 && i < blk.length && j < blk[0].length ? blk[i][j] : null; }
 
     private boolean live(int i, int j) {
         return j < v[i].length && v[i][j] != 0 || j > 0 && v[i][j - 1] != 0 || i < h.length && h[i][j] != 0 || i > 0 && h[i - 1][j] != 0;
     }
 
     /** Altura (en medios bloques) del eje de una calle. */
-    private int streetH2(boolean vert, int i, int j, int at) {
+    int streetH2(boolean vert, int i, int j, int at) {
         int a = vert ? zs[j] + zw[j] : xs[i] + xw[i], b = vert ? zs[j + 1] - 1 : xs[i + 1] - 1;
         return Levels.ramp(node[i][j], vert ? node[i][j + 1] : node[i + 1][j], at - a, b - a + 1);
     }
@@ -355,7 +367,7 @@ public final class City {
             int x0 = xs[i] + xw[i], z0 = zs[j] + zw[j], x1 = xs[i + 1] - 1, z1 = zs[j + 1] - 1;
             double d = dist((x0 + x1) / 2.0, (z0 + z1) / 2.0);
             if (d > 1 || d > .8 && r.chance((d - .8) * 1.6)) continue;
-            double lim = d < .45 ? 15 : 11, sum = 0;
+            double lim = d < .45 ? pripyat ? 19 : 15 : 11, sum = 0;
             int bad = 0, sea = 0;
             for (int p = 0; p <= 3; p++) for (int q = 0; q <= 3; q++) {
                 double g = t.at(x0 + (x1 - x0) * p / 3.0, z0 + (z1 - z0) * q / 3.0), e = g - flat(i, j, i, j, x0 + (x1 - x0) * p / 3.0, z0 + (z1 - z0) * q / 3.0);
@@ -368,6 +380,7 @@ public final class City {
         }
         java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
         for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) if (ci + a >= 0 && cj + b >= 0 && ci + a < nx && cj + b < nz) { ok[ci + a][cj + b] = true; q.add(new int[]{ci + a, cj + b}); }
+        if (pripyat) for (int[] c : Microrayon.core(ci, cj)) if (c[0] >= 0 && c[1] >= 0 && c[0] < nx && c[1] < nz) { ok[c[0]][c[1]] = true; q.add(c); }
         reach(ok, avg, q);
         while (!q.isEmpty()) {
             int[] c = q.poll();
@@ -425,7 +438,7 @@ public final class City {
         }
     }
 
-    private void shape(Region g) {
+    void shape(Region g) {
         g.x0 = xs[g.i0] + xw[g.i0]; g.z0 = zs[g.j0] + zw[g.j0]; g.x1 = xs[g.i1 + 1] - 1; g.z1 = zs[g.j1 + 1] - 1;
         double x = (g.x0 + g.x1) / 2.0, z = (g.z0 + g.z1) / 2.0;
         g.d = dist(x, z);
@@ -436,6 +449,7 @@ public final class City {
 
     private Pool.Zone zone(double d, double x, double z) {
         double q = d + (Noise.fbm(seed ^ 0x20E, x / 170, z / 170) - .5) * .22;
+        if (pripyat) return Pool.Zone.HOME;
         if (mega) {
             if (d > .42 && d < .93 && industrial(x, z)) return Pool.Zone.IND;
             return q < .24 ? Pool.Zone.CORE : q < .46 ? Pool.Zone.CITY : q < .62 ? Pool.Zone.SHOP : Pool.Zone.HOME;
@@ -450,7 +464,7 @@ public final class City {
     }
 
     /** Suelo de un patio: llano junto a cada calle, con el desnivel reunido en el centro como en las cuestas. */
-    private int yard(Region g, double x, double z) { return (int) Math.round(rise(g, x, z)); }
+    int yard(Region g, double x, double z) { return (int) Math.round(rise(g, x, z)); }
 
     private double rise(Region g, double x, double z) {
         double fx = Math.max(0, Math.min(1, (x - (g.x0 + g.x1) / 2.0) / 16 + .5)), fz = Math.max(0, Math.min(1, (z - (g.z0 + g.z1) / 2.0) / 16 + .5));
@@ -584,27 +598,34 @@ public final class City {
             // entrada hacia la avenida, si toca una; si no, hacia el centro
             Direction f = side ? xw[g.i0] == AVE == (xw[g.i1 + 1] == AVE) ? g.x0 > cx ? W : E : xw[g.i0] == AVE ? W : E
                     : zw[g.j0] == AVE == (zw[g.j1 + 1] == AVE) ? g.z0 > cz ? N : S : zw[g.j0] == AVE ? N : S;
-            int[][] edge = {new int[g.x1 - g.x0 + 1], new int[g.x1 - g.x0 + 1], new int[g.z1 - g.z0 + 1], new int[g.z1 - g.z0 + 1]};
-            for (int n = 0; n < 2; n++) {
-                int o = n == 0 ? g.j0 : g.j1 + 1, i = n == 0 ? g.i0 : g.i1 + 1;
-                for (int p = g.i0; p <= g.i1; p++) for (int x = p == g.i0 ? g.x0 : xs[p]; x < xs[p + 1]; x++) edge[n][x - g.x0] = x < xs[p] + xw[p] ? node[p][o] : streetH2(false, p, o, x) + 1 >> 1;
-                for (int p = g.j0; p <= g.j1; p++) for (int z = p == g.j0 ? g.z0 : zs[p]; z < zs[p + 1]; z++) edge[2 + n][z - g.z0] = z < zs[p] + zw[p] ? node[i][p] : streetH2(true, i, p, z) + 1 >> 1;
-            }
-            Map<Integer, Integer> n = new java.util.TreeMap<>();
-            for (int[] a : edge) for (int y : a) n.merge(y, 1, Integer::sum);
-            int y = java.util.Collections.max(n.entrySet(), Map.Entry.comparingByValue()).getKey();
-            double decay = Math.max(.25, Math.min(.8, .3 + .5 * Noise.fbm(seed ^ 0x33, g.x0 / 90.0, g.z0 / 90.0)));
-            Big b = new Big(k, g.x0, g.z0, g.x1, g.z1, f, y, edge, q.next(), decay, theme, t.roof);
-            Lot l = new Lot(g.x0, g.z0, g.x1, g.z1, f, "big:" + k.type().key, 1, b.seed, decay, theme, y);
-            l.big = b;
-            g.lots.add(l); g.closed = true; bigs.add(b);
-            if (k.deep() > 0) { int x = (b.bx0 + b.bx1) / 2, z = (b.bz0 + b.bz1) / 2, e = k.deep(); cellars.add(new Lot(x - e, z - e, x + e, z + e, N, l.type, 1, 0, 0, theme, y)); }
-            for (int p = g.i0; p <= g.i1; p++) for (int o = g.j0; o <= g.j1; o++) blk[p][o] = g;
+            enclose(g, k, f, q);
         }
+    }
+
+    /** Monta el recinto k en la manzana unida g: lo entrega ya con su parcela y sin calles por dentro. */
+    Big enclose(Region g, Big.Kind k, Direction f, Rand q) {
+        int[][] edge = {new int[g.x1 - g.x0 + 1], new int[g.x1 - g.x0 + 1], new int[g.z1 - g.z0 + 1], new int[g.z1 - g.z0 + 1]};
+        for (int n = 0; n < 2; n++) {
+            int o = n == 0 ? g.j0 : g.j1 + 1, i = n == 0 ? g.i0 : g.i1 + 1;
+            for (int p = g.i0; p <= g.i1; p++) for (int x = p == g.i0 ? g.x0 : xs[p]; x < xs[p + 1]; x++) edge[n][x - g.x0] = x < xs[p] + xw[p] ? node[p][o] : streetH2(false, p, o, x) + 1 >> 1;
+            for (int p = g.j0; p <= g.j1; p++) for (int z = p == g.j0 ? g.z0 : zs[p]; z < zs[p + 1]; z++) edge[2 + n][z - g.z0] = z < zs[p] + zw[p] ? node[i][p] : streetH2(true, i, p, z) + 1 >> 1;
+        }
+        Map<Integer, Integer> n = new java.util.TreeMap<>();
+        for (int[] a : edge) for (int y : a) n.merge(y, 1, Integer::sum);
+        int y = java.util.Collections.max(n.entrySet(), Map.Entry.comparingByValue()).getKey();
+        double decay = Math.max(.25, Math.min(.8, .3 + .5 * Noise.fbm(seed ^ 0x33, g.x0 / 90.0, g.z0 / 90.0)));
+        Big b = new Big(k, g.x0, g.z0, g.x1, g.z1, f, y, edge, q.next(), decay, theme, t.roof);
+        Lot l = new Lot(g.x0, g.z0, g.x1, g.z1, f, "big:" + k.type().key, 1, b.seed, decay, theme, y);
+        l.big = b;
+        g.lots.add(l); g.closed = true; bigs.add(b);
+        if (k.deep() > 0) { int x = (b.bx0 + b.bx1) / 2, z = (b.bz0 + b.bz1) / 2, e = k.deep(); cellars.add(new Lot(x - e, z - e, x + e, z + e, N, l.type, 1, 0, 0, theme, y)); }
+        for (int p = g.i0; p <= g.i1; p++) for (int o = g.j0; o <= g.j1; o++) blk[p][o] = g;
+        return b;
     }
 
     /** Farolas, bancos, árboles y coches de las explanadas. */
     private void yards(Rand r) {
+        if (pripyat) return; // la plaza y el parque traen lo suyo
         for (Big b : bigs) {
             boolean park = b.type == com.fallencities.Struct.MALL;
             for (int z = b.z0 + 1; z <= b.z1 - 1; z++) for (int x = b.x0 + 1; x <= b.x1 - 1; x++) {
@@ -686,7 +707,7 @@ public final class City {
         }
     }
 
-    private java.util.Set<Region> regions() {
+    java.util.Set<Region> regions() {
         java.util.Set<Region> all = new java.util.LinkedHashSet<>();
         for (Region[] a : blk) for (Region g : a) if (g != null) all.add(g);
         return all;
@@ -820,7 +841,7 @@ public final class City {
     }
 
     /** Coloca un edificio pegado al lado f de la manzana, a u bloques de su esquina (-1 = centrado). null si no cabe. */
-    private Lot put(Region g, Direction f, int u, Pool.Choice c, Rand r) {
+    Lot put(Region g, Direction f, int u, Pool.Choice c, Rand r) {
         boolean ns = f.getAxis() == Direction.Axis.Z;
         int len = ns ? g.x1 - g.x0 + 1 : g.z1 - g.z0 + 1, dep = ns ? g.z1 - g.z0 + 1 : g.x1 - g.x0 + 1;
         if (c.w() > len || c.d() > dep) return null;
@@ -894,7 +915,7 @@ public final class City {
         return l.isEmpty() || r.chance(.25) ? GREEN : r.pick(l);
     }
 
-    private boolean free(Region g, Direction f, int u, int w, int d) {
+    boolean free(Region g, Direction f, int u, int w, int d) {
         boolean ns = f.getAxis() == Direction.Axis.Z;
         int len = ns ? g.x1 - g.x0 + 1 : g.z1 - g.z0 + 1, dep = ns ? g.z1 - g.z0 + 1 : g.x1 - g.x0 + 1;
         if (u + w > len || d > dep) return false;
@@ -911,7 +932,7 @@ public final class City {
             for (Metro m : tube.legs) if (!m.stations.isEmpty()) metro.add(m);
         }
         for (Region[] a : blk) for (Region g : a) if (g != null && !g.lots.isEmpty() && g.lots.get(0).big != null && !lots.contains(g.lots.get(0))) lots.add(g.lots.get(0));
-        if (mega) {
+        if (mega && !pripyat) {
             List<int[]> c = new ArrayList<>();
             for (int i = 0; i < xs.length; i++) if (xw[i] == AVE && Math.abs(mx(i) - cx) > 30 && Math.abs(mx(i) - cx) < R * .6) c.add(new int[]{0, i});
             for (int j = 0; j < zs.length; j++) if (zw[j] == AVE && Math.abs(mz(j) - cz) > 30 && Math.abs(mz(j) - cz) < R * .6) c.add(new int[]{1, j});
@@ -920,7 +941,7 @@ public final class City {
         }
     }
 
-    private static int nearest(int[] s, int[] w, int c) {
+    static int nearest(int[] s, int[] w, int c) {
         int b = -1;
         for (int i = 0; i < s.length; i++) if (w[i] == AVE && (b < 0 || Math.abs(s[i] + w[i] / 2 - c) < Math.abs(s[b] + w[b] / 2 - c))) b = i;
         return b;
@@ -964,6 +985,7 @@ public final class City {
             if (j < v[i].length && v[i][j] == ROAD) segment(r.fork(i * 4096L + j * 2L), true, i, j);
             if (i < h.length && h[i][j] == ROAD) segment(r.fork(i * 4096L + j * 2L + 1), false, i, j);
         }
+        if (pripyat) { Microrayon.signs(this, r.fork(51)); return; }
         dress(r.fork(-3));
     }
 
@@ -974,6 +996,7 @@ public final class City {
         double d = dist(vert ? c : (a + b) / 2.0, vert ? (a + b) / 2.0 : c);
         boolean ave = w == AVE, town = d < .6;
         int hw = w / 2, walk = ave ? 3 : 2, lanes = hw - walk;
+        if (pripyat) { Microrayon.street(this, r, vert, i, j, a, b, c, ave); return; }
         // farolas alternas en el bordillo; en las avenidas, árboles entre ellas
         for (int u = a + 5, k = 0; u < b - 3; u += 14, k++) {
             int o = (k & 1) == 0 ? lanes + 1 : -lanes - 1;
@@ -1084,12 +1107,12 @@ public final class City {
         return o;
     }
 
-    private boolean prop(Rand r, String type, boolean vert, int across, int along, int w, int d, Direction dir) {
+    boolean prop(Rand r, String type, boolean vert, int across, int along, int w, int d, Direction dir) {
         int x = vert ? across : along, z = vert ? along : across;
         return !ways.hits(x - 1, z - 1, x + w, z + d) && place(r, type, x, z, w, d, dir);
     }
 
-    private boolean place(Rand r, String type, int x, int z, int w, int d, Direction dir) {
+    boolean place(Rand r, String type, int x, int z, int w, int d, Direction dir) {
         for (int k = props.size() - 1, n = 0; k >= 0 && n < 40; k--, n++) { Prop p = props.get(k); if (p.w() * p.d() > 1 && w * d > 1 && x < p.x() + p.w() + 1 && x + w + 1 > p.x() && z < p.z() + p.d() + 1 && z + d + 1 > p.z()) return false; }
         if (mouth(x, z, w, d)) return false;
         // todo el apoyo debe estar a la misma altura: nada flota ni se clava en una cuesta
