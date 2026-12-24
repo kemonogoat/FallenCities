@@ -26,7 +26,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.6.0. Al cerrar un punto,
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
 | Media | Coliseo, observatorio, antenas y campo solar en el juego | Subir al graderío, al plato y al mástil, ver los tirantes, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
-| Baja | Coliseo, observatorio, antenas y campo solar con ReTerraForged | Buscar uno de cada con `hito ir` y mirar el terreno |
+| Baja | Ver dentro del juego el coliseo, el observatorio, las antenas y el campo solar con ReTerraForged y C2ME | Los chunks se generan sin errores y con sus barriles, también con Terralith; falta mirar cómo encajan en ese terreno |
 | Baja | Estación de lanzamiento y base submarina con ReTerraForged | Buscar una de cada con `hito ir` y mirar el terreno. Con Terralith y Tectonic juntos se generan bien |
 | Baja | Base submarina junto a un monumento oceánico | Vista una pegada a otro con Terralith y Tectonic: ver si se cortan entre sí |
 | Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
@@ -55,6 +55,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.6.0. Al cerrar un punto,
 
 ### Baja
 
+- **Con ReTerraForged y un solo continente puede no haber ningún coliseo en todo el mundo.** Hay poco desierto y con desnivel, y las carreteras tienen prioridad. De 7 semillas probadas, solo 2 (1004 y 1006) tenían uno al alcance de `/locate`.
 - **Estación de lanzamiento:** uno o dos barriles de la torre quedan tapados dentro de los contenedores en 7 de cada 10 semillas, y en el cohete pesado puede faltar un tramo de barandilla.
 - **La estación de lanzamiento apenas cambia con el clima:** solo la vegetación.
 - **Barriles sin acceso a pie en la plataforma petrolífera:** entre 2 y 25 de unos 300, según la semilla. Se ven con `mar suelto OIL_RIG n` y `mar pie 20`.

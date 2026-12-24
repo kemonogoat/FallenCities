@@ -67,7 +67,7 @@ public record Link(int dx, int dy, int dz, int sag, int kind) {
 
     /** Los mismos datos con sus cables girados; los de otros bloques se devuelven tal cual. */
     public static CompoundTag turn(CompoundTag t, Rotation r) {
-        if (!t.contains("Links", 9)) return t;
+        if (!t.contains("Links", 9) || !t.getString("id").equals("fallencities:cable_connector")) return t;
         List<Link> l = new java.util.ArrayList<>();
         load(t, l);
         l.replaceAll(k -> { BlockPos p = new BlockPos(k.dx, k.dy, k.dz).rotate(r); return new Link(p.getX(), p.getY(), p.getZ(), k.sag, k.kind); });

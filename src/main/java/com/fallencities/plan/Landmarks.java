@@ -143,22 +143,23 @@ public final class Landmarks {
         Terrain t = w.t;
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s == Struct.COLISEUM ? 40 : s.hw > 2 * s.hd ? 26 : s.hw > 60 ? 14 : 8, most = drop(s);
         double cell = (gap - 2. * edge) / n;
-        List<int[]> quick = new ArrayList<>();
+        List<int[]> quick = new ArrayList<>(), dunes = new ArrayList<>();
         for (int k = 0; k < n * n; k++) {
-            int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4), lo = 999, hi = -999, wet = 0, sum = 0;
-            if (s == Struct.COLISEUM && !desert(x, z)) continue;
-            boolean slim = s.hw > 2 * s.hd, turned = slim && (f & 1) != 0; // las muy alargadas se miran en su orientación, no en un cuadrado
-            for (int q = 0; q < 9 && hi - lo <= most && wet < 4; q++) {
-                int a = q * 4 % 9 % 3 - 1, b = q * 4 % 9 / 3 - 1, i = slim ? s.hw * 17 / 20 * a : m * 3 / 5 * a, j = slim ? s.hd * 3 / 5 * b : m * 3 / 5 * b;
-                int y = t.near(x + (turned ? j : i), z + (turned ? i : j));
-                lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
-                if (y < t.sea) wet++;
-            }
-            if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2 - (int) lift(s, sum / 9), x, z, f});
+            int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4);
+            if (s == Struct.COLISEUM) { if (!desert(x, z)) continue; dunes.add(new int[]{x, z}); }
+            glance(s, x, z, f, most, quick);
+        }
+        // con poco desierto en la celda, el único llano cabe entre dos puntos de la malla: se mira también alrededor de cada uno
+        if (dunes.size() <= 200) for (int[] q : dunes) for (int k = 0; k < 25; k++) {
+            int x = q[0] + (int) ((k % 5 - 2) * cell / 5), z = q[1] + (int) ((k / 5 - 2) * cell / 5);
+            if (k != 12 && Math.floorDiv(x - edge, gap) == gx && Math.floorDiv(x + edge, gap) == gx && Math.floorDiv(z - edge, gap) == gz && Math.floorDiv(z + edge, gap) == gz && desert(x, z)) glance(s, x, z, k & 3, most, quick);
         }
         quick.sort(java.util.Comparator.comparingInt(q -> q[0]));
         List<double[]> good = new ArrayList<>();
+        next:
         for (int[] q : quick) {
+            // el repaso fino da muchos puntos del mismo llano: uno de cada, para que queden suplentes en otros
+            if (s == Struct.COLISEUM) for (double[] o : good) if (Math.hypot(o[2] - q[1], o[3] - q[2]) < m * 2) continue next;
             double[] best = null;
             for (int k = 0; k < (s.hw > 2 * s.hd ? 1 : 2); k++) {
                 Direction f = Direction.from2DDataValue(q[3] + k & 3);
@@ -172,16 +173,30 @@ public final class Landmarks {
         good.sort(java.util.Comparator.comparingDouble(q -> q[0]));
         Spot first = null, last = null;
         int c = 0;
-        next:
+        other:
         for (double[] q : good) {
             int x = (int) q[2], z = (int) q[3], g = (int) q[1];
-            for (Spot o = first; o != null; o = o.alt) if (Math.hypot(o.x - x, o.z - z) < m * 2) continue next;
+            for (Spot o = first; o != null; o = o.alt) if (Math.hypot(o.x - x, o.z - z) < m * 2) continue other;
             Spot p = new Spot(s, gx, gz, x, z, g, Direction.from2DDataValue((int) q[4]), r.next(), Terrain.theme(t.biome(x, g, z)));
             if (first == null) first = p; else last.alt = p;
             last = p;
             if (++c == 4) break;
         }
         return first;
+    }
+
+    /** Mirada rápida: nueve alturas. Si el sitio promete, lo apunta con su nota, su centro y su orientación. */
+    private void glance(Struct s, int x, int z, int f, int most, List<int[]> quick) {
+        Terrain t = w.t;
+        boolean slim = s.hw > 2 * s.hd, turned = slim && (f & 1) != 0; // las muy alargadas se miran en su orientación, no en un cuadrado
+        int m = Math.max(s.hw, s.hd), lo = 999, hi = -999, wet = 0, sum = 0;
+        for (int q = 0; q < 9 && hi - lo <= most && wet < 4; q++) {
+            int a = q * 4 % 9 % 3 - 1, b = q * 4 % 9 / 3 - 1, i = slim ? s.hw * 17 / 20 * a : m * 3 / 5 * a, j = slim ? s.hd * 3 / 5 * b : m * 3 / 5 * b;
+            int y = t.near(x + (turned ? j : i), z + (turned ? i : j));
+            lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
+            if (y < t.sea) wet++;
+        }
+        if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2 - (int) lift(s, sum / 9), x, z, f});
     }
 
     /** Desnivel que se admite dentro del recinto. */
@@ -198,7 +213,7 @@ public final class Landmarks {
         return n >= 3;
     }
 
-    private boolean sand(int x, int z) { return w.t.biome(x, w.t.sea + 8, z).is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT); }
+    private boolean sand(int x, int z) { return w.t.scan(x, w.t.sea + 8, z).is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT); }
 
     /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto, y que los taludes de alrededor lleguen al terreno sin cortarse. */
     private double[] land(Struct s, int x, int z, Direction f) {

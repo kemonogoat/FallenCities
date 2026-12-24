@@ -30,7 +30,7 @@ final class ColosseumGen {
             double far = Math.hypot((y.u - MID) / 90., (y.v - V - 71) / 76.);
             boolean way = a <= 8 && y.v < V + 6;
             if (way || far < 1.04 && far > .8 && y.c < .62 && e > 2) y.mix(0, pave);
-            else if (y.n > .56 && e > 3 && !way) { // dunas bajas
+            else if (y.n > .56 && e > 3 && far > 1.04) { // dunas bajas; las de dentro las pone Colosseum, que sabe dónde hay suelo
                 double h = (y.n - .56) * 16 * Math.min(1, (e - 3) / 8.);
                 for (int q = 1; q <= h; q++) y.set(q, q < h - 1 ? "sandstone" : "sand");
             } else if (y.k < .006) y.set(1, "dead_bush");

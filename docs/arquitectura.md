@@ -389,7 +389,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`OilRigGen`**: las patas, los pilotes y el pozo bajan hasta el fondo real de cada columna.
 - **`LaunchGen`**: cuatro piezas en sitios fijos; el resto del recinto (caminos, césped y valla) se dibuja columna a columna. El camino de la oruga une el edificio de ensamblaje con la plataforma grande.
 - **`SeaBaseGen`**: la base grande en el centro y los módulos alrededor, según la semilla. Los túneles son de bloques enteros, porque el agua entraría por cualquier otro. Donde el fondo sube se draga y se deja agua. `Landmarks.deep` elige la cota según la media del fondo.
-- **`ColosseumGen`**: `Landmarks.desert` exige desierto en el centro del recinto y en tres de sus cuatro lados. Hay tan poco que la celda se mira en una malla de 40 × 40.
+- **`ColosseumGen`**: `Landmarks.desert` exige desierto en el centro del recinto y en tres de sus cuatro lados. La celda se mira en una malla de 40 × 40 puntos y, si 200 o menos caen en desierto, también en 24 puntos alrededor de cada uno (`Landmarks.glance`): donde el desierto escasea, el único llano caía entre dos puntos. El bioma se pregunta con `Terrain.scan`: con ReTerraForged, `biome` tardaba casi un minuto en tantas consultas.
 - **`ObservatoryGen`**: al elegir sitio, `Landmarks.lift` compensa parte del desnivel con la altura.
 - **`AntennaGen`**: todas las parabólicas miran hacia el mismo lado, salvo la caída. Los tirantes del mástil son cables de `Link`, que giran con la pieza (`Vox.facing`).
 - **`SolarGen`**: los paneles son losas que suben medio bloque por fila. No se usan sensores de luz: cada uno es un bloque con entidad y cientos frenan el servidor.

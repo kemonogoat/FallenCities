@@ -40,13 +40,16 @@ public final class Terrain {
     final int roof;
     private volatile Shape shape;
     private volatile Climates climates;
+    /** Para preguntar por miles de sitios: también con ReTerraForged, que calcula una losa entera de terreno por consulta. */
+    private volatile Climates many;
 
     public Terrain(ChunkGenerator gen, RandomState rs, LevelHeightAccessor lh) {
         this.gen = gen; this.rs = rs; this.lh = lh;
         sea = gen.getSeaLevel();
         roof = lh.getMaxBuildHeight();
         shape = gen instanceof NoiseBasedChunkGenerator n ? choose(n.generatorSettings().value(), rs) : null;
-        climates = shape == null ? null : Climates.of(gen, rs);
+        climates = shape == null || !ModList.get().isLoaded("dynamicwaters") ? null : Climates.of(gen, rs);
+        many = climates != null || shape == null || !ModList.get().isLoaded("reterraforged") ? climates : Climates.of(gen, rs);
     }
 
     /** Se decide una sola vez, antes de planear nada: mezclar vías daría ciudades distintas al reiniciar. */
@@ -181,6 +184,17 @@ public final class Terrain {
         return a * (1 - fz) + b * fz;
     }
 
+    /** Como biome, para buscar entre muchos sitios. Con ReTerraForged puede diferir un poco en los bordes. */
+    public Holder<Biome> scan(int x, int y, int z) {
+        Climates c = many;
+        if (c != null) try {
+            return c.at(x, y, z);
+        } catch (RuntimeException | LinkageError e) {
+            many = null;
+        }
+        return biome(x, y, z);
+    }
+
     /** Bioma del plano, para elegir el estilo de lo que se construye. */
     public Holder<Biome> biome(int x, int y, int z) {
         Climates c = climates;
@@ -212,9 +226,8 @@ public final class Terrain {
             });
         }
 
-        /** Null si no hace falta o el mundo no reparte los biomas por clima. */
+        /** Null si el mundo no reparte los biomas por clima. */
         static Climates of(ChunkGenerator gen, RandomState rs) {
-            if (!ModList.get().isLoaded("dynamicwaters")) return null;
             BiomeSource s = gen.getBiomeSource();
             if (!(s instanceof MultiNoiseBiomeSource)) try { // Lithostitched envuelve la fuente de biomas
                 s = (BiomeSource) s.getClass().getMethod("rootDelegate").invoke(s);
