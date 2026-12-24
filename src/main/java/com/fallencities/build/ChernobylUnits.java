@@ -17,8 +17,8 @@ final class ChernobylUnits {
 
     /** Altura entre plantas. */
     static final int F = 9;
-    static final String WHITE = "white_concrete*6,light_gray_concrete*3,calcite", GREY = "light_gray_concrete*5,smooth_stone*3,andesite", DARK = "gray_concrete*4,polished_deepslate*2,cyan_terracotta",
-            SOOT = "gray_concrete*3,cobbled_deepslate*2,tuff*2,polished_basalt,blackstone", TOMB = "light_gray_concrete*4,andesite*3,smooth_stone*2,gray_concrete,create:weathered_iron_block|brown_terracotta",
+    static final String WHITE = "white_concrete*14,calcite*4,light_gray_concrete", GREY = "light_gray_concrete*5,smooth_stone*3,andesite", DARK = "gray_concrete*4,polished_deepslate*2,cyan_terracotta",
+            SOOT = "gray_concrete*3,cobbled_deepslate*2,tuff*2,polished_basalt,blackstone", TOMB = "light_gray_concrete*9,andesite*7,tuff*2,light_gray_terracotta",
             PLATE = "createdeco:brass_sheet_metal|yellow_terracotta", LADDER = "create:andesite_ladder[facing=north]|ladder[facing=north]", BARS = "createdeco:industrial_iron_bars|iron_bars";
 
     static BlockState lamp(Rand r, double lit) { return B.s("createdeco:yellow_industrial_iron_lamp[facing=down,lit=" + r.chance(lit) + "]|lantern[hanging=true]"); }
@@ -117,7 +117,7 @@ final class ChernobylUnits {
     }
 
     private static void room(Rooms m, Rand r, String type, int x0, int z0, int x1, int z1, int y) {
-        m.furnish(type, x0, z0, x1, z1, y, 6);
+        m.furnish(type, x0, z0, x1, z1, y, F - 1);
         int x = (x0 + x1) / 2, z = (z0 + z1) / 2;
         if (r.chance(.3) && m.v.empty(x, y, z)) m.spawner(x, y, z, r.chance(.3) ? Mobs.Kind.INFECTED_LAB : Mobs.Kind.WALKERS);
     }
@@ -162,7 +162,7 @@ final class ChernobylUnits {
         for (int z = 41; z <= 53; z++) for (int x : new int[]{1, 52}) for (int y = 1; y <= 7; y++) v.set(x, top + y, z, y > 2 && y < 6 && z % 6 > 1 ? r.chance(.4) ? B.AIR : B.s("light_blue_stained_glass_pane") : B.mix(WHITE).at(s, x, y, z));
         v.fill(1, top + 8, 41, 52, top + 8, 53, B.mix(DARK), s);
         for (int x : new int[]{18, 35}) { v.fill(x, top + 1, 41, x, top + 7, 52, "white_concrete"); for (int z : new int[]{46, 47}) { gap(v, x, z, x, z, top, 3); m.keepOpen(x, z); } }
-        m.furnish("locker", 2, 42, 17, 52, top + 1, 6); m.furnish("lab", 36, 42, 51, 52, top + 1, 6);
+        m.furnish("locker", 2, 42, 17, 52, top + 1, 7); m.furnish("lab", 36, 42, 51, 52, top + 1, 7);
         for (int x : new int[]{6, 26, 45}) v.set(x, top + 7, 47, lamp(r, .3));
         gap(v, 25, 40, 28, 40, top, 4); gap(v, 25, 53, 28, 53, top, 4);
         well(v, top);
@@ -183,7 +183,7 @@ final class ChernobylUnits {
 
     private static void ruin(Vox v, Rand r, Arch a, int g, int top, long s) {
         Rooms m = a.rooms;
-        B.Mix soot = B.mix(SOOT), slag = B.mix(GRAPHITE), junk = B.mix(RUBBLE), tomb = B.mix(TOMB), roof = B.mix(STEEL + "*5,gray_concrete*2,create:weathered_iron_block|brown_terracotta");
+        B.Mix soot = B.mix(SOOT), slag = B.mix(GRAPHITE), junk = B.mix(RUBBLE), tomb = B.mix(TOMB), roof = B.mix("gray_concrete*8,cyan_terracotta*3,polished_deepslate");
         for (int x = 1; x <= 52; x++) for (int z = 1; z <= 53; z++) for (int y = top + 1; y < top + tomb(z); y++) v.set(x, y, z, B.AIR);
         // foso abierto hasta el suelo y mordiscos de la explosión
         air(v, 17, g + 1, 17, 36, top, 36);
@@ -314,11 +314,11 @@ final class ChernobylUnits {
         m.spawner(3, g + 1, 3, Mobs.Kind.WALKERS); m.spawner(w - 3, g + F + 1, d - 4, Mobs.Kind.INFECTED_LAB);
         for (int f = 0; f < 2; f++) v.set(c, g + (f == 0 ? F : h) - 1, 6, lamp(r, .4));
         a.parapet(0, 0, w - 1, d - 1, g + h + 1);
-        if (!big) { a.roof(1, 1, w - 2, d - 2, g + h + 1); return v; }
-        stripes(v, r, 24, 13, g + h, H - h, s);
-        // conductos de la cubierta a la chimenea y escalera de mano a la azotea
-        pipe(v, 3, g + h + 2, 13, 19, g + h + 3, 14, s); for (int x = 4; x < 19; x += 5) v.fill(x, g + h + 1, 13, x, g + h + 1, 14, "polished_andesite");
         v.fill(6, g + F + 1, d - 2, 6, g + h, d - 2, LADDER);
+        if (!big) { a.roof(1, 1, w - 2, d - 5, g + h + 1); return v; }
+        stripes(v, r, 24, 13, g + h, H - h, s);
+        // conductos de la cubierta a la chimenea
+        pipe(v, 3, g + h + 2, 13, 19, g + h + 3, 14, s); for (int x = 4; x < 19; x += 5) v.fill(x, g + h + 1, 13, x, g + h + 1, 14, "polished_andesite");
         return v;
     }
 
@@ -333,8 +333,8 @@ final class ChernobylUnits {
             BlockState c = B.s(red(y) ? "red_concrete" : "white_concrete");
             for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) { v.set(cx + sx * q, y0 + y, cz + sz * q, c); v.set(cx + sx * p, y0 + y, cz + sz * p, c); }
             for (int side = 0; side < 4; side++) for (int u = -q + 1; u < q; u++) {
-                long d = Math.round(t / 9. * 2 * q) - q;
-                if (t != 0 && d != u && -d != u) continue;
+                long d0 = Math.round(t / 9. * 2 * q) - q, d1 = Math.round((t + 1) / 9. * 2 * q) - q; // tramos que se solapan: ningún bloque queda en el aire
+                if (t != 0 && (u < d0 || u > d1) && (-u < d0 || -u > d1)) continue;
                 int x = side < 2 ? u : side == 2 ? -q : q, z = side == 0 ? -q : side == 1 ? q : u;
                 if (v.empty(cx + x, y0 + y, cz + z)) v.set(cx + x, y0 + y, cz + z, c);
             }
@@ -531,7 +531,7 @@ final class ChernobylUnits {
         for (int x = 12; x < x1; x += 24) { if (v.empty(x, my + 1, 1)) m.loot(x, my + 1, 1, r.pick("electronics", "workshop", "nuclear")); v.fill(x + 2, my + 1, 1, x + 4, my + 2, 1, r.pick(HULL, "create:railway_casing|iron_block")); decal(v, x + 3, my + 1, 2, "electrical", S_); }
         for (int x = 26; x < x1; x += 74) m.spawner(x, my + 1, 3, Mobs.Kind.SPECIAL);
         // condensadores y bancos junto al muro sur
-        for (int x = 12; x < x1 - 14; x += 37) { if (x % 75 < 32 || true) for (int k = 0; k < 9; k++) for (int y = 0; y < 4; y++) for (int z = 0; z < 4; z++) if (Math.hypot(y - 1.5, z - 1.5) < 2.1 && v.empty(x + k, g + 2 + y, 24 + z)) v.set(x + k, g + 2 + y, 24 + z, B.mix(k == 0 || k == 8 ? "polished_deepslate" : "waxed_weathered_cut_copper*3,light_blue_terracotta").at(s, x + k, y, z)); v.fill(x + 1, g + 1, 25, x + 7, g + 1, 26, B.mix(CONC), s); }
+        for (int x = 12; x < x1 - 14; x += 37) { for (int k = 0; k < 9; k++) for (int y = 0; y < 4; y++) for (int z = 0; z < 4; z++) if (Math.hypot(y - 1.5, z - 1.5) < 2.1 && v.empty(x + k, g + 2 + y, 24 + z)) v.set(x + k, g + 2 + y, 24 + z, B.mix(k == 0 || k == 8 ? "polished_deepslate" : "waxed_weathered_cut_copper*3,light_blue_terracotta").at(s, x + k, y, z)); v.fill(x + 1, g + 1, 25, x + 7, g + 1, 26, B.mix(CONC), s); }
         for (int x = 24; x < x1; x += 74) m.workshop(x, z1 - 3, x + 7, z1 - 1, g + 1);
         // puentes grúa sobre dos carriles
         for (int z : new int[]{8, z1 - 1}) v.fill(1, g + 17, z, x1 - 1, g + 17, z, girder(true));
