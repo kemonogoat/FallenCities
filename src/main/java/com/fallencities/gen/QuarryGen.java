@@ -47,15 +47,7 @@ public final class QuarryGen {
             if (r >= q.R) continue;
             double n = down[k] = q.down(r, q.turn(X, Z));
             if (n < 0) continue;
-            f2[k] = q.floor2(n);
-            if (n < q.turns) { // pie de talud: la pared no cae a plomo hasta la rampa
-                double u = into(r, n), wide = talus(X, Z);
-                if (u < 1) f2[k] += q.bench + (int) (Rand.at(seed ^ 1, X, Z) * 3); else if (u < wide) f2[k] += Math.max(2, (int) (q.bench * .9 * (wide - u) / wide) + (int) (Rand.at(seed ^ 1, X, Z) * 2)); else if (u < wide + .8 && Rand.at(seed ^ 1, X, Z) < .4) f2[k] += 2;
-                f2[k] = Math.min(f2[k], 2 * q.g);
-            } else if (q.size > 0 && r < q.R - q.turns * q.lane - 4) { // montones de estéril en el fondo
-                double v = q.bed(X, Z);
-                if (v < .33) f2[k] += (int) ((.33 - v) * 44 * Math.min(1, (q.R - q.turns * q.lane - 4 - r) / 6));
-            }
+            f2[k] = floor2(q, X, Z, r, n);
             if (x >= 0 && z >= 0 && x < 16 && z < 16) in++;
         }
         int near = 0;
@@ -66,8 +58,25 @@ public final class QuarryGen {
         for (Pit.Item o : q.items()) if (o.x0() < w.x0 + 16 && o.x0() + o.v().sx > w.x0 && o.z0() < w.z0 + 16 && o.z0() + o.v().sz > w.z0) w.blit(o.v(), o.x0(), o.y0(), o.z0(), false);
     }
 
+    /** Suelo de esa columna del cráter en medios bloques, con derrubios y montones. r = distancia al centro; n = vueltas bajadas, 0 o más. */
+    static int floor2(Quarry q, int X, int Z, double r, double n) {
+        int f = q.floor2(n);
+        if (n < q.turns) { // pie de talud: la pared no cae a plomo hasta la rampa
+            double u = q.R - r - n * q.lane, wide = talus(q, X, Z);
+            if (u < 1) f += q.bench + (int) (Rand.at(q.seed ^ 1, X, Z) * 3); else if (u < wide) f += Math.max(2, (int) (q.bench * .9 * (wide - u) / wide) + (int) (Rand.at(q.seed ^ 1, X, Z) * 2)); else if (u < wide + .8 && Rand.at(q.seed ^ 1, X, Z) < .4) f += 2;
+            return Math.min(f, 2 * q.g);
+        }
+        if (q.size > 0 && r < q.R - q.turns * q.lane - 4) { // montones de estéril en el fondo
+            double v = q.bed(X, Z);
+            if (v < .33) f += (int) ((.33 - v) * 44 * Math.min(1, (q.R - q.turns * q.lane - 4 - r) / 6));
+        }
+        return f;
+    }
+
+    private double talus(int x, int z) { return talus(q, x, z); }
+
     /** Ancho del derrubio al pie de cada pared; en las rampas estrechas, el mínimo. */
-    private double talus(int x, int z) { return q.lane < 11 ? 1 : 1 + 2.4 * Math.max(0, Noise.n2(seed ^ 14, x / 8.0, z / 8.0) * 1.6 - .6); }
+    private static double talus(Quarry q, int x, int z) { return q.lane < 11 ? 1 : 1 + 2.4 * Math.max(0, Noise.n2(q.seed ^ 14, x / 8.0, z / 8.0) * 1.6 - .6); }
 
     /** Bloques desde la pared de fuera de la rampa. */
     private double into(double rim, double down) { return q.R - rim - down * q.lane; }
