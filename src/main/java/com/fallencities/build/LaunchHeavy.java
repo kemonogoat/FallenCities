@@ -86,6 +86,15 @@ public final class LaunchHeavy {
 
     private void mob(int x, int y, int z) { for (int k = 0; k < 30; k++) { int a = x + (k == 0 ? 0 : r.i(-3, 3)), c = z + (k == 0 ? 0 : r.i(-3, 3)); if (Works.room(v, a, y + 1, c)) { m.spawner(a, y + 1, c, Mobs.Kind.WALKERS); return; } } }
 
+    /** Sala amueblada sin nada de granero: las balas de heno pasan a cajas y los andamios de bambú, a estanterías. */
+    private void furnish(String type, int x0, int z0, int x1, int z1, int y, int h) {
+        m.furnish(type, x0, z0, x1, z1, y, h);
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int k = y; k < y + h; k++) {
+            String b = v.empty(x, k, z) ? "" : B.key(v.get(x, k, z));
+            if (b.equals("hay_block")) v.set(x, k, z, (x + z) % 3 == 0 ? "light_gray_concrete" : IRON); else if (b.equals("scaffolding")) v.set(x, k, z, "bookshelf");
+        }
+    }
+
     /* ---------- suelo, loma y foso ---------- */
 
     /** Altura del terreno sobre G, en medios bloques. */
@@ -169,9 +178,15 @@ public final class LaunchHeavy {
         for (int z : new int[]{42, 60}) v.fill(CX - 6, B0 + 1, z, CX - 6, T - 1, z + 8, light, s);
         for (int z : new int[]{43, 67}) { v.fill(CX - 6, B0 + 1, z, CX - 6, B0 + 3, z, B.AIR); m.keepOpen(CX - 6, z); }
         for (int z : new int[]{43, 66}) { v.fill(X0, B0 + 1, z, X0, B0 + 3, z + 1, B.AIR); m.keepOpen(X0, z); m.keepOpen(X0, z + 1); }
-        m.furnish("workshop", X0 + 1, 42, CX - 7, 50, B0 + 1, 5);
-        m.furnish("server", X0 + 1, 52, CX - 6, 58, B0 + 1, 5);
-        m.furnish("storage", X0 + 1, 60, CX - 7, 68, B0 + 1, 5);
+        furnish("workshop", X0 + 1, 42, CX - 7, 50, B0 + 1, 5);
+        furnish("server", X0 + 1, 52, 45, 58, B0 + 1, 5);
+        // consolas grises con sus pantallas en las dos paredes de la sala de equipos
+        for (int z : new int[]{52, 58}) for (int x = 50; x < CX - 6; x++) {
+            v.set(x, B0 + 1, z, "gray_concrete"); v.set(x, B0 + 2, z, x % 2 == 0 ? "lever[face=floor]" : "stone_button[face=floor]");
+            v.fill(x, B0 + 2, z == 52 ? 51 : 59, x, B0 + 3, z == 52 ? 51 : 59, r.chance(.2) ? "gray_concrete" : "black_concrete");
+        }
+        for (int x : new int[]{50, 53}) { m.chair(x, B0 + 1, 53, N); m.chair(x, B0 + 1, 57, S); }
+        furnish("storage", X0 + 1, 60, CX - 7, 68, B0 + 1, 5);
         loot(38, B0, 47, "launch"); loot(52, B0, 55, "launch"); loot(40, B0, 64, "launch"); loot(68, B0, 55, "launch"); mob(45, B0, 63); mob(68, B0, 50);
         for (int x : new int[]{40, 47, 52, 68}) for (int z : new int[]{46, 55, 64}) lampUnder(x, T - 1, z);
         // escaleras: de la loma a las salas y a la cubierta
@@ -340,7 +355,7 @@ public final class LaunchHeavy {
         int dx = f == E ? x1 : (x0 + x1) / 2, dz = f == E ? (z0 + z1) / 2 : z0;
         v.door(dx, y + 1, dz, "createdeco:industrial_iron_door|spruce_door", f, r.chance(.6), false); m.keepOpen(dx, dz);
         for (int k : new int[]{-3, 3}) v.set(f == E ? x1 : dx + k, y + 2, f == E ? dz + k : z0, "gray_stained_glass");
-        m.furnish(r.pick("workshop", "storage", "server"), x0 + 1, z0 + 1, x1 - 1, z1 - 1, y + 1, 4);
+        furnish(r.pick("workshop", "storage", "server"), x0 + 1, z0 + 1, x1 - 1, z1 - 1, y + 1, 4);
         v.fill(x0 + 2, y + 6, z0 + 2, x0 + 4, y + 6, z0 + 3, IRON);
         loot((x0 + x1) / 2, y, (z0 + z1) / 2, "launch");
         edge(x0, z0, x1, z1, y + 5);
