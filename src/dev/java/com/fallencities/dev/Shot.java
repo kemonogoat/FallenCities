@@ -78,6 +78,10 @@ final class Shot {
         while (t < tf) {
             BlockState s = g.at(c[0], c[1], c[2]);
             if (s != null && !s.isAir() && cell(g.boxes(s, c[0], c[1], c[2]), c, o, d, t0, hit)) return true;
+            if ((s == null || s.isAir()) && (s = g.at(c[0], c[1] - 1, c[2])) != null && !s.isAir() && s.getBlock().getDescriptionId().endsWith("catwalk_stairs")) { // su pasamanos sube a la celda de encima
+                c[1]--; boolean rail = cell(g.boxes(s, c[0], c[1], c[2]), c, o, d, t0, hit); c[1]++;
+                if (rail) return true;
+            }
             int k = nx[0] < nx[1] ? nx[0] < nx[2] ? 0 : 2 : nx[1] < nx[2] ? 1 : 2;
             t = nx[k]; nx[k] += dt[k]; c[k] += st[k];
         }
