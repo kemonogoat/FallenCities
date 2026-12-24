@@ -19,7 +19,7 @@ public final class OilRig {
     public static final int LEG = 12;
     public static final String LEG_MIX = "yellow_concrete*5,yellow_terracotta*3,orange_terracotta", RUST = "exposed_cut_copper*2,brown_terracotta*2,orange_terracotta", WELL_MIX = "polished_deepslate*3,deepslate_tiles";
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
-    private static final String DECK = "smooth_stone*4,light_gray_concrete*3,polished_andesite*3", WHITE = "white_concrete*6,light_gray_concrete,smooth_quartz*2", PIPE = "waxed_weathered_cut_copper*4,waxed_exposed_cut_copper*2,waxed_oxidized_cut_copper",
+    private static final String DECK = "smooth_stone*7,polished_andesite*2,andesite", WHITE = "white_concrete*6,light_gray_concrete,smooth_quartz*2", PIPE = "waxed_weathered_cut_copper*4,waxed_exposed_cut_copper*2,waxed_oxidized_cut_copper",
             IRON = "create:industrial_iron_block|iron_block", LADDER = "create:andesite_ladder[facing=%s]|ladder[facing=%s]", GLASS = "gray_stained_glass_pane", TANK = "white_concrete*4,light_gray_concrete*2,smooth_quartz";
 
     private final Vox v = new Vox(S, G + 132, S, G);
@@ -473,6 +473,7 @@ public final class OilRig {
         loot(118, y, 112, "industrial"); loot(124, y + 8, 112, "tools"); loot(118, y + 8, 138, "industrial"); loot(130, y + 16, 118, "lab"); mob(118, y, 126, Mobs.Kind.WALKERS); mob(121, y + 8, 108, Mobs.Kind.WALKERS); mob(124, y + 16, 134, Mobs.Kind.SPECIAL);
         // compresores
         hall(110, 66, 134, 92, y, y + 9); v.fill(110, y + 10, 66, 134, y + 10, 92, deck, s); gap(121, y, 66, true); gap(121, y, 92, true); gap(110, y, 78, false); gap(134, y, 78, false);
+        ladder(135, y + 1, y + 10, 86, E); edge(110, 66, 134, 92, y + 10); loot(120, y + 10, 72, "electronics"); mob(122, y + 10, 80, Mobs.Kind.WALKERS);
         for (int x : new int[]{112, 129}) for (int z : new int[]{68, 82}) generator(x, y, z, y + 13);
         for (int z : new int[]{69, 84}) pump(118, y, z);
         m.loot(111, y + 1, 67, "industrial"); m.loot(133, y + 1, 91, "electronics"); mob(122, y, 79, Mobs.Kind.SPECIAL); mob(114, y, 79, Mobs.Kind.WALKERS);
@@ -491,11 +492,11 @@ public final class OilRig {
         // cabina con cristales a los lados
         v.fill(px, h + 1, pz, px + 4, h + 6, pz + 4, paint, s); v.fill(px + 1, h + 1, pz + 1, px + 3, h + 4, pz + 3, B.AIR); for (int z : new int[]{pz, pz + 4}) v.fill(px + 1, h + 2, z, px + 3, h + 3, z, GLASS);
         gate(d == E ? px + 4 : px, h + 1, cz + 1, d); m.chair(cx, h + 1, cz, d.getOpposite()); m.loot(d == E ? px + 1 : px + 3, h + 1, pz + 1, "tools");
-        // pluma de celosía: cuatro cordones, travesaños y el tirante que baja del mástil
+        // pluma de celosía: cuatro cordones, y travesaños
         int ty = h + 26, sz = tz < cz ? -1 : 1, n = Math.max(Math.max(Math.abs(tx - cx), Math.abs(tz - cz)), ty - h - 7);
         for (int o = 0; o < 2; o++) for (int k = 0; k < 2; k++) line(cx - 1 + o * 2, h + 7 + k * 2, cz, tx + o, ty + k, tz, paint);
         for (int k = 3; k < n; k += 3) { double t = (double) k / n; int x = (int) Math.round(cx + (tx - cx) * t), a = (int) Math.round(h + 7 + (ty - h - 7) * t), z = (int) Math.round(cz + (tz - cz) * t); v.fill(x - 1, a, z, x + 1, a, z, IRON); }
-        v.fill(cx, h + 7, cz - sz * 2, cx, h + 17, cz - sz * 2, paint, s); line(cx, h + 17, cz - sz * 2, tx, ty + 2, tz, B.mix("iron_bars"));
+v.fill(cx, h + 7, cz - sz * 2, cx, h + 10, cz - sz * 2, paint, s);
         v.fill(tx, ty - drop, tz, tx, ty - 1, tz, "chain[axis=y]");
         if (drop < 30) Works.container(v, m, tx - 1, ty - drop - 4, tz - 4, 9, false, r.pick(Works.PAINT), false, "storage"); else v.fill(tx, ty - drop - 2, tz, tx + 1, ty - drop - 1, tz, "yellow_concrete");
     }

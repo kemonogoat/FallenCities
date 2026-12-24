@@ -80,8 +80,8 @@ public final class Landmarks {
         /** Distancia al recinto; 0 dentro. */
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
-        /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar. */
-        public BlockPos arrival() { int[] a = world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], g + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], g + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         public int yaw() { return (int) (type.place == Struct.Place.COAST ? front : front.getOpposite()).toYRot(); }
     }
@@ -207,6 +207,7 @@ public final class Landmarks {
     private double[] sea(Struct s, int x, int z) {
         double sum = 0;
         for (int i = 0; i < 25; i++) { int k = i * 6 % 25, y = w.t.near(x + (k % 5 - 2) * (s.hw + 12) / 2, z + (k / 5 - 2) * (s.hd + 12) / 2); if (y > w.t.sea - 7) return null; sum += w.t.sea - y; } // salteadas: así la orilla se descubre antes
+        if (s.hw > 60) for (int i = 0; i < 81; i++) { int k = i * 20 % 81; if (w.t.near(x + (k % 9 - 4) * (s.hw + 12) / 4, z + (k / 9 - 4) * (s.hd + 12) / 4) > w.t.sea - 7) return null; } // en las grandes cabe un islote entre dos puntos
         double n = 100 - Math.min(s == Struct.LIBERTY ? 14 : 30, sum / 25);
         if (s == Struct.LIBERTY) {
             int land = 9;
