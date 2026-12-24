@@ -3,6 +3,7 @@ package com.fallencities.gen;
 import com.fallencities.FCConfig;
 import com.fallencities.build.B;
 import com.fallencities.build.Homes;
+import com.fallencities.build.PripyatProps;
 import com.fallencities.build.Theme;
 import com.fallencities.build.Vox;
 import com.fallencities.plan.*;
@@ -224,6 +225,8 @@ public final class CityGen {
         int h2 = c.h2[k], y = Math.floorDiv(h2, 2), aux = c.aux[k], off = aux < 0 ? 99 : (aux & 255) - 64, hw = aux >> 8 & 255;
         boolean half = (h2 & 1) != 0;
         double wear = Noise.fbm(seed ^ 0xA5, x * .06, z * .06), fine = Rand.at(seed ^ 0xB6, x, z);
+        boolean wild = city != null && city.pripyat; // Prípiat: el bosque se ha comido calles y aceras
+        if (wild && (kind == Cols.WALK || kind == Cols.LANE)) wear += .14;
         switch (kind) {
             case Cols.LOT -> {
                 level(x, z, y);
@@ -234,7 +237,7 @@ public final class CityGen {
                 if (low == y)
                     weeds(x, y + 1, z, urban(x, z) && !((Lot) c.ref[k]).empty() ? .08 : .3);
             }
-            case Cols.GREEN -> { level(x, z, y); w.set(x, y, z, fine < .12 ? B.s("coarse_dirt") : ground(x, y, z, B.s("grass_block"), true)); weeds(x, y + 1, z, .55); }
+            case Cols.GREEN -> { level(x, z, y); w.set(x, y, z, fine < .12 ? B.s("coarse_dirt") : ground(x, y, z, B.s("grass_block"), true)); weeds(x, y + 1, z, wild ? 1 : .55); }
             case Cols.LAWN -> { // isleta: césped cuidado con alguna flor
                 level(x, z, y);
                 w.set(x, y, z, "grass_block");
@@ -252,7 +255,7 @@ public final class CityGen {
             case Cols.WALK -> {
                 level(x, z, y);
                 // la hierba asoma en baldosas sueltas; el resto de la acera sigue llano
-                boolean gone = wear > .7 && fine < .22, old = wear > .62, curb = curb(k);
+                boolean gone = wear > .7 && fine < (wild ? .4 : .22), old = wear > .62, curb = curb(k);
                 w.set(x, y, z, half ? "stone" : "smooth_stone");
                 if (half) w.set(x, y + 1, z, curb ? B.s("polished_andesite") : B.mix(PAVE).at(seed, x, y, z));
                 else if (gone && !curb) { w.set(x, y, z, ground(x, y, z, B.s("grass_block"), true)); weeds(x, y + 1, z, 1.6); }
@@ -277,7 +280,7 @@ public final class CityGen {
     private boolean rises(int k, int y) { for (int q = 0; q < 4; q++) { int o = k + AROUND[q]; if (c.kind[o] == Cols.PLAZA && c.h2[o] == 2 * y + 2) return true; } return false; }
 
     /** Centro de una metrópolis: entre los edificios hay pavimento, no campo. */
-    private boolean urban(int x, int z) { return city != null && city.mega && city.dist(x, z) < .62 + (Noise.fbm(seed ^ 0x5A, x * .04, z * .04) - .5) * .16; }
+    private boolean urban(int x, int z) { return city != null && city.mega && !city.pripyat && city.dist(x, z) < .62 + (Noise.fbm(seed ^ 0x5A, x * .04, z * .04) - .5) * .16; }
 
     /** Suelo de una parcela. nat = lo que habría en el campo. */
     private BlockState ground(int x, int y, int z, BlockState nat, boolean park) {
@@ -476,6 +479,7 @@ public final class CityGen {
 
     /** Árboles en solares y patios, en una rejilla fija para que no dependan del chunk. */
     private void details() {
+        if (city != null && city.pripyat) { forest(); return; }
         int S = 8;
         for (int gz = Math.floorDiv(z0 - 6, S); gz * S <= z0 + 21; gz++) for (int gx = Math.floorDiv(x0 - 6, S); gx * S <= x0 + 21; gx++) {
             Rand r = new Rand(Rand.hash(seed ^ 0x7EE, gx, gz));
@@ -486,6 +490,21 @@ public final class CityGen {
             if (!green || !r.chance(Math.min(.85, .5 * theme.green + .12) * Math.min(1.3, FCConfig.GREEN.get()))) continue;
             Vox t = Homes.streetTree(r, theme);
             soft(t, x - 5, c.h2[k] / 2, z - 5);
+        }
+    }
+
+    /** Bosque de Prípiat: patios y solares llenos de chopos, abedules y pinos, y brotes en las calzadas más rotas. */
+    private void forest() {
+        int S = 5, P = 2;
+        for (int gz = Math.floorDiv(z0 - P, S); gz * S <= z0 + 15 + P; gz++) for (int gx = Math.floorDiv(x0 - P, S); gx * S <= x0 + 15 + P; gx++) {
+            Rand r = new Rand(Rand.hash(seed ^ 0x7EF, gx, gz));
+            int x = gx * S + r.i(S), z = gz * S + r.i(S);
+            if (x < c.x0 || z < c.z0 || x >= c.x0 + Cols.N || z >= c.z0 + Cols.N) continue;
+            int k = i(x, z), kind = c.kind[k];
+            boolean green = kind == Cols.GREEN || kind == Cols.LOT && ((Lot) c.ref[k]).type.equals("green");
+            double p = green ? .25 + .75 * Noise.fbm(seed ^ 0x3D, x * .03, z * .03) : kind == Cols.LANE && Noise.fbm(seed ^ 0xA5, x * .06, z * .06) > .66 ? .16 : 0;
+            if (p == 0 || !r.chance(Math.min(.8, p * FCConfig.GREEN.get()))) continue;
+            soft(PripyatProps.tree(r), x - P, c.h2[k] / 2, z - P);
         }
     }
 
@@ -511,7 +530,7 @@ public final class CityGen {
             if (p.x() - pad > x0 + 15 || p.x() + p.w() + pad <= x0 || p.z() - pad > z0 + 15 || p.z() + p.d() + pad <= z0) continue;
             Vox v = PropArt.make(p, theme);
             int ox = p.x() - (v.sx - p.w()) / 2, oz = p.z() - (v.sz - p.d()) / 2;
-            if (p.type().equals("tree") || p.type().equals("lamp")) soft(v, ox, p.y(), oz);
+            if (p.type().equals("tree") || p.type().equals("pri_tree") || p.type().equals("lamp")) soft(v, ox, p.y(), oz);
             else w.blit(v, ox, p.y() - v.g, oz, false);
         }
     }

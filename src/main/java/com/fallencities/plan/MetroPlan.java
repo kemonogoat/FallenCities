@@ -326,7 +326,7 @@ final class MetroPlan {
 
     /** Edificios únicos de la ciudad, que no se quitan para abrir una boca. */
     private static boolean keep(String t) {
-        if (t.equals("metro") || City.OWN.contains(t)) return true;
+        if (t.equals("metro") || City.OWN.contains(t) || Microrayon.unique(t)) return true;
         if (t.equals("crater") || t.equals("camp")) return false;
         for (Pool.Special s : Pool.get().civic) if (s.c().type().equals(t)) return true;
         return false;

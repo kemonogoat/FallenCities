@@ -52,7 +52,7 @@ public final class Hold {
     }
 
     private static Hold find(City c) {
-        if (!c.mega || !Struct.SURVIVOR_BASE.on()) return null;
+        if (!c.mega || c.pripyat || !Struct.SURVIVOR_BASE.on()) return null;
         Rand r = new Rand(Rand.hash(c.seed, 0x401D, 0xBA5E));
         if (!r.chance(FCConfig.BASE_CHANCE.get())) return null;
         List<Lot> l = new ArrayList<>();
