@@ -63,7 +63,7 @@ final class SeaPodsTech extends SeaPods {
     private interface Spot { boolean in(int a, int b); }
 
     /** Franja de ventanas entre dos alturas, con marco oscuro arriba y abajo, un parteluz cada cuatro y focos detrás de la fila alta. */
-    private void windows(int y0, int y1, Spot where) {
+    private void band(int y0, int y1, Spot where) {
         for (int z = 1; z < S - 1; z++) for (int x = 1; x < S - 1; x++) {
             int a = x - C, b = z - C;
             if (mouth(a, b) || !where.in(a, b) || !at(x, G + y0, z) || inner(x, G + y0, z)) continue;
@@ -78,14 +78,13 @@ final class SeaPodsTech extends SeaPods {
 
     /* ---------- ayudas de interior ---------- */
 
-    private void put(int a, int y, int b, String q) { v.set(C + a, G + y, C + b, q); }
 
-    private boolean room(int x, int y, int z) { return v.get(x, y, z) != null && v.empty(x, y, z) && v.empty(x, y + 1, z) && v.get(x, y - 1, z) != null && !v.empty(x, y - 1, z); }
+    private boolean free(int x, int y, int z) { return v.get(x, y, z) != null && v.empty(x, y, z) && v.empty(x, y + 1, z) && v.get(x, y - 1, z) != null && !v.empty(x, y - 1, z); }
 
     /** Barril en el primer hueco libre cerca. y = suelo. */
-    private void loot(int a, int y, int b, String t) { for (int k = 0; k < 40; k++) { int x = C + a + (k == 0 ? 0 : r.i(-2, 2)), z = C + b + (k == 0 ? 0 : r.i(-2, 2)); if (room(x, G + y + 1, z) && (k > 30 || Math.abs(x - C) > 1 && Math.abs(z - C) > 1)) { m.loot(x, G + y + 1, z, t); return; } } }
+    private void stash(int a, int y, int b, String t) { for (int k = 0; k < 40; k++) { int x = C + a + (k == 0 ? 0 : r.i(-2, 2)), z = C + b + (k == 0 ? 0 : r.i(-2, 2)); if (free(x, G + y + 1, z) && (k > 30 || Math.abs(x - C) > 1 && Math.abs(z - C) > 1)) { m.loot(x, G + y + 1, z, t); return; } } }
 
-    private void mob(int a, int y, int b, Mobs.Kind q) { for (int k = 0; k < 40; k++) { int x = C + a + (k == 0 ? 0 : r.i(-2, 2)), z = C + b + (k == 0 ? 0 : r.i(-2, 2)); if (room(x, G + y + 1, z)) { m.spawner(x, G + y + 1, z, q); return; } } }
+    private void mob(int a, int y, int b, Mobs.Kind q) { for (int k = 0; k < 40; k++) { int x = C + a + (k == 0 ? 0 : r.i(-2, 2)), z = C + b + (k == 0 ? 0 : r.i(-2, 2)); if (free(x, G + y + 1, z)) { m.spawner(x, G + y + 1, z, q); return; } } }
 
     private void door(int a, int y, int b, Direction f) { v.door(C + a, G + y, C + b, "createdeco:industrial_iron_door|spruce_door", f, r.chance(.6), false); m.keepOpen(C + a, C + b); }
 
@@ -100,7 +99,7 @@ final class SeaPodsTech extends SeaPods {
             boolean rib = Math.abs(a) < 1 || Math.abs(b) < 1 || Math.abs(Math.abs(a) - Math.abs(b)) < 1;
             if (rib || y == 6 || Math.hypot(a, b) < 3) v.set(C + a, G + y, C + b, TRIM);
         }
-        windows(2, 4, (a, b) -> Math.min(Math.abs(a), Math.abs(b)) > 2 || Math.min(Math.abs(a), Math.abs(b)) < 3);
+        band(2, 4, (a, b) -> Math.min(Math.abs(a), Math.abs(b)) > 2 || Math.min(Math.abs(a), Math.abs(b)) < 3);
         // chimeneas cortas
         for (int[] q : new int[][]{{-8, 4}, {-4, 8}, {8, -4}}) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int y = 6; y <= (a == 0 && b == 0 ? 13 : 14); y++)
             if (!at(C + q[0] + a, G + y, C + q[1] + b)) put(q[0] + a, y, q[1] + b, y == 14 ? TRIM : y == 12 ? METAL : "smooth_stone");
@@ -137,7 +136,7 @@ final class SeaPodsTech extends SeaPods {
         for (int a = 3; a <= 7; a++) { put(a, 1, 7, "gray_concrete"); put(a, 2, 7, r.pick("lever[face=floor]", "stone_button[face=floor]", "daylight_detector", "lever[face=floor,powered=true]")); if (a % 2 == 0) m.chair(C + a, G + 1, C + 8, N); }
         rails(5);
         rails(0);
-        loot(8, 0, 6, "seabase"); loot(7, 0, -5, "industrial"); loot(-7, 0, 4, "industrial"); loot(-3, 0, 9, "seabase"); loot(7, 5, 7, "seabase"); loot(-7, 5, 7, "industrial"); loot(7, 5, -7, "seabase");
+        stash(8, 0, 6, "seabase"); stash(7, 0, -5, "industrial"); stash(-7, 0, 4, "industrial"); stash(-3, 0, 9, "seabase"); stash(7, 5, 7, "seabase"); stash(-7, 5, 7, "industrial"); stash(7, 5, -7, "seabase");
         mob(4, 0, -7, Mobs.Kind.SEWER); mob(-6, 5, 8, Mobs.Kind.WALKERS);
         for (int o : new int[]{-1, 1}) for (int q : new int[]{-1, 1}) { int y = 7; while (v.empty(C + o * 5, G + y + 1, C + q * 5)) y++; put(o * 5, y, q * 5, "sea_lantern"); }
     }
@@ -145,9 +144,9 @@ final class SeaPodsTech extends SeaPods {
     /* ---------- almacén ---------- */
 
     private void storeSkin() {
-        windows(3, 5, (a, b) -> Math.abs(b) < 6 && Math.abs(a) > 9);
-        windows(3, 5, (a, b) -> b < -6 && Math.abs(a) < 9);
-        windows(3, 5, (a, b) -> b > 6 && a < 3 && a > -9);
+        band(3, 5, (a, b) -> Math.abs(b) < 6 && Math.abs(a) > 9);
+        band(3, 5, (a, b) -> b < -6 && Math.abs(a) < 9);
+        band(3, 5, (a, b) -> b > 6 && a < 3 && a > -9);
         // puerta de carga cerrada al sur, con marco amarillo, umbral en voladizo y raíles
         for (int a = 4; a <= 10; a++) for (int y = 0; y <= 6; y++) {
             boolean rim = a == 4 || a == 10 || y == 6;
@@ -178,8 +177,8 @@ final class SeaPodsTech extends SeaPods {
         for (int a : new int[]{2, 6}) for (int b : new int[]{-8, -2}) for (int y = 1; y < 4; y++) if (inner(C + a, G + y, C + b)) put(a, y, b, METAL);
         Works.flight(v, C + 10, C - 2, G, 4, 2, WE);
         m.table(C + 3, G + 5, C - 5); m.chair(C + 4, G + 5, C - 5, WE); put(3, 6, -5, "lantern");
-        loot(3, 4, -7, "seabase"); loot(5, 4, -6, "industrial"); loot(4, 0, -6, "food"); loot(9, 0, -7, "industrial"); loot(-10, 0, 4, "seabase");
-        for (int k = 0; k < 7; k++) { int a = r.i(7, 11), b = r.i(-8, -5); if (room(C + a, G + 1, C + b)) { put(a, 1, b, r.pick("create:cardboard_block|composter", "hay_block")); if (r.chance(.4)) put(a, 2, b, "create:cardboard_block|composter"); } }
+        stash(3, 4, -7, "seabase"); stash(5, 4, -6, "industrial"); stash(4, 0, -6, "food"); stash(9, 0, -7, "industrial"); stash(-10, 0, 4, "seabase");
+        for (int k = 0; k < 7; k++) { int a = r.i(7, 11), b = r.i(-8, -5); if (free(C + a, G + 1, C + b)) { put(a, 1, b, r.pick("create:cardboard_block|composter", "hay_block")); if (r.chance(.4)) put(a, 2, b, "create:cardboard_block|composter"); } }
         // puente grúa: viga de punta a punta, carro y una caja colgando
         int t = r.pick(-6, -5, 5, 6);
         for (int a = -11; a <= 11; a++) if (inner(C + a, G + 9, C)) put(a, 9, 0, "yellow_concrete");
@@ -194,10 +193,10 @@ final class SeaPodsTech extends SeaPods {
     /* ---------- camarotes ---------- */
 
     private void quartersSkin() {
-        windows(2, 4, (a, b) -> !(a < 0 && b < 0 && Math.min(-a, -b) > 5));
-        windows(2, 5, (a, b) -> a < 0 && b < 0 && Math.min(-a, -b) > 5); // ventanal de la sala común
+        band(2, 4, (a, b) -> !(a < 0 && b < 0 && Math.min(-a, -b) > 5));
+        band(2, 5, (a, b) -> a < 0 && b < 0 && Math.min(-a, -b) > 5); // ventanal de la sala común
         boolean[] keep = ports.clone(); java.util.Arrays.fill(ports, false); // arriba no hay bocas que respetar
-        windows(8, 10, (a, b) -> true);
+        band(8, 10, (a, b) -> true);
         System.arraycopy(keep, 0, ports, 0, 4);
         for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { put(a, 13, b, "smooth_stone"); if (Math.max(Math.abs(a), Math.abs(b)) < 2) put(a, 14, b, TRIM); }
     }
@@ -220,13 +219,13 @@ final class SeaPodsTech extends SeaPods {
         // sala común: sofás hacia el ventanal, mesa larga y estantería
         for (int k = -6; k <= -4; k++) { m.sofa(C + k, G + 1, C - 4, N); if (k > -6) m.table(C + k - 2, G + 1, C - 7); }
         m.chair(C - 9, G + 1, C - 7, E); for (int y = 1; y <= 2; y++) { put(-3, y, -9, "bookshelf"); put(-3, y, -8, "bookshelf"); }
-        loot(-9, 0, -4, "seabase"); loot(-4, 0, 7, "food"); loot(-9, 0, 6, "seabase");
+        stash(-9, 0, -4, "seabase"); stash(-4, 0, 7, "food"); stash(-9, 0, 6, "seabase");
         // arriba: tres camarotes al norte, baño al sudeste y rellano
         for (int k = -8; k <= 8; k++) for (int y = 7; y <= 11; y++) { wall(k, y, -2, wall); if (k >= 2) { wall(k, y, 2, wall); wall(2, y, k, wall); } if (k <= -2) { wall(-3, y, k, wall); wall(3, y, k, wall); } }
         door(-5, 7, -2, SO); door(0, 7, -2, SO); door(5, 7, -2, SO); door(4, 7, 2, N);
         cabin(-6, -5, -4, -3, 7); cabin(-2, -7, 2, -3, 7); cabin(4, -5, 6, -3, 7);
-        m.furnish("bath", C + 3, C + 3, C + 5, C + 5, G + 7, 5); loot(3, 6, 4, "medicine");
-        loot(-1, 6, 6, "seabase");
+        m.furnish("bath", C + 3, C + 3, C + 5, C + 5, G + 7, 5); stash(3, 6, 4, "medicine");
+        stash(-1, 6, 6, "seabase");
         rails(6);
         for (int[] q : new int[][]{{0, 5, 0}, {-6, 5, -6}, {-7, 5, 7}, {0, 11, 0}, {0, 11, 4}}) put(q[0], q[1], q[2], "sea_lantern");
         mob(-5, 0, 8, Mobs.Kind.WALKERS); mob(5, 6, 0, Mobs.Kind.WALKERS); mob(-9, 0, -2, Mobs.Kind.SEWER);
