@@ -42,7 +42,7 @@ public class SeaPods {
 
     /** ports: norte, este, sur y oeste; con boca de túnel o cerrado. */
     public static Vox make(Kind k, boolean[] ports, long seed, Theme th) {
-        return switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed).build(k); default -> new SeaPods(ports, seed).build(k); };
+        return switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed).build(k); case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k); default -> new SeaPods(ports, seed).build(k); };
     }
 
     SeaPods(boolean[] ports, long seed) { this.ports = ports; r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .6; }

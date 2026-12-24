@@ -22,7 +22,6 @@ class SeaPodsDock extends SeaPods {
 
     /* ---------- piezas ---------- */
 
-    private void put(int dx, int y, int dz, String b) { v.set(C + dx, G + y, C + dz, b); }
 
     /** Interior de verdad: sin las celdas que rellenan los escalones del techo, para que cada capa del casco toque a la siguiente por una cara. */
     private boolean open(int x, int y, int z) {
@@ -59,7 +58,7 @@ class SeaPodsDock extends SeaPods {
     /** Mandos: mueble gris con pantalla o palanca encima. */
     private void console(int dx, int dz, boolean screen) { if (!free(dx, 1, dz)) return; put(dx, 1, dz, "gray_concrete"); if (free(dx, 2, dz)) put(dx, 2, dz, screen ? "black_concrete" : "lever[face=floor]"); }
 
-    private void loot(int dx, int y, int dz, String t) { if (free(dx, y, dz)) m.loot(C + dx, G + y, C + dz, t); }
+    private void stash(int dx, int y, int dz, String t) { if (free(dx, y, dz)) m.loot(C + dx, G + y, C + dz, t); }
 
     private void mob(int dx, int y, int dz, Mobs.Kind k) { if (free(dx, y, dz)) m.spawner(C + dx, G + y, C + dz, k); }
 
@@ -98,13 +97,13 @@ class SeaPodsDock extends SeaPods {
             if (Math.floorMod(b, 2) != 0) { for (int y = 1; y < 4; y++) if (free(-9, y, b)) put(-9, y, b, "light_gray_concrete"); continue; }
             put(-9, 1, b, "orange_terracotta"); put(-9, 2, b, "orange_concrete"); if (free(-9, 3, b)) put(-9, 3, b, "light_blue_stained_glass");
         }
-        for (int b = 4; b <= 7; b++) if (b % 2 == 0) loot(-9, 1, b, "seabase"); else if (free(-9, 1, b)) { put(-9, 1, b, "light_gray_concrete"); put(-9, 2, b, "light_gray_concrete"); }
+        for (int b = 4; b <= 7; b++) if (b % 2 == 0) stash(-9, 1, b, "seabase"); else if (free(-9, 1, b)) { put(-9, 1, b, "light_gray_concrete"); put(-9, 2, b, "light_gray_concrete"); }
         // taller, al este por el norte, y mandos por el sur
         m.furnish("workshop", C + 7, C - 10, C + 9, C - 3, G + 1, 3);
         for (int a = 5; a <= 10; a++) for (int b = -11; b <= -2; b++) if (inner(C + a, G + 3, C + b) && B.key(v.get(C + a, G + 3, C + b)).endsWith("lamp")) put(a, 3, b, "air"); // colgaría en el aire: el techo está más alto
         for (int b = 3; b <= 8; b++) console(9, b, b % 3 != 0);
         for (int b : new int[]{4, 7}) if (free(8, 1, b)) m.chair(C + 8, G + 1, C + b, E);
-        loot(6, 1, 10, "industrial"); loot(-6, 1, -10, "industrial"); loot(-5, 1, 11, "seabase");
+        stash(6, 1, 10, "industrial"); stash(-6, 1, -10, "industrial"); stash(-5, 1, 11, "seabase");
         for (int[] q : new int[][]{{5, -11}, {6, -10}, {-6, 10}}) if (free(q[0], 1, q[1])) put(q[0], 1, q[1], r.pick("barrel", "yellow_concrete", "create:cardboard_block|composter"));
         lights(new int[][]{{-8, -10}, {8, -10}, {-8, 10}, {8, 10}, {0, -11}, {0, 11}});
         mob(-7, 1, 0, Mobs.Kind.SEWER); mob(6, 1, 9, Mobs.Kind.WALKERS);
@@ -163,7 +162,7 @@ class SeaPodsDock extends SeaPods {
         put(5, 2, 5, "white_carpet"); put(7, 2, 6, "lantern");
         for (int a = 4; a <= 11; a++) for (int b = -11; b <= -4; b++) { double d = Math.hypot(a, b); if (d > 10 && d < 11.2) console(a, b, (a + b & 1) == 0); }
         put(6, 1, -5, "gray_concrete"); put(6, 2, -5, "lime_stained_glass"); // pantalla del sonar
-        loot(-8, 1, 7, "seabase"); loot(-7, 1, 8, "lab"); loot(8, 1, 7, "lab"); loot(9, 7, 0, "seabase"); loot(0, 7, 9, "lab");
+        stash(-8, 1, 7, "seabase"); stash(-7, 1, 8, "lab"); stash(8, 1, 7, "lab"); stash(9, 7, 0, "seabase"); stash(0, 7, 9, "lab");
         mob(-8, 1, -5, Mobs.Kind.WALKERS); mob(3, 1, 8, Mobs.Kind.SEWER);
     }
 
