@@ -110,7 +110,7 @@ public final class WorldPlan {
                 double s = score(x, z, want);
                 if (s < best) { best = s; bx = x; bz = z; }
             }
-            if (best < (big ? 17 + q * 3 : 12)) return new Site(gx, gz, bx, bz, want, big, r.next());
+            if (best < (big ? 17 + q * 3 : 12)) return new Site(gx, gz, bx, bz, want, big, r.next(), big && Pripyat.lucky(seed, gx, gz));
             if (!mega && q > 0) break;
         }
         return null;
@@ -144,7 +144,7 @@ public final class WorldPlan {
         Site s = sites.get(k);
         if (s == null) return null;
         long a = System.nanoTime();
-        City c = new City(Names.city(seed, s.gx(), s.gz()), s.seed(), s.cx(), s.cz(), s.R(), s.mega(), t);
+        City c = new City(s.pripyat() ? Pripyat.NAME : Names.city(seed, s.gx(), s.gz()), s.seed(), s.cx(), s.cz(), s.R(), s.mega(), s.pripyat(), t);
         FallenCities.LOG.info("[FallenCities] {} planeada en {} {} (radio {}, {} parcelas) en {} ms", c.name, c.cx, c.cz, c.R, c.lots.size(), (System.nanoTime() - a) / 1_000_000);
         return c;
     }

@@ -14,7 +14,7 @@ public enum Struct {
     CRATER("crater", "Ciudades muy raras con el cráter de una bomba nuclear."),
     SURVIVOR_BASE("survivor_base", "Grupo grande de supervivientes que ocupa un edificio entero de una metrópolis: uno por ciudad como mucho."),
     NUCLEAR("nuclear", "Centrales nucleares."),
-    NUCLEAR_GIANT("nuclear_giant", "Centrales nucleares gigantes, raras y muy radiactivas."),
+    PRIPYAT("pripyat", "Prípiat: una metrópolis muy rara, abandonada entera, con la central de Chernóbil al lado. Todo es radiactivo."),
     DAM("dam", "Represas."),
     AIRPORT("airport", "Aeropuertos gigantes.", 7000, .75, 210, 110, Place.LAND),
     MILITARY("military", "Bases militares.", 4600, .6, 90, 90, Place.LAND),

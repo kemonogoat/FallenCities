@@ -23,8 +23,6 @@ public final class Plants {
     /** Desde cuántos bloques del recinto se nota la radiación de una gigante. */
     public static final int REACH = 120;
     private static final int HALF = NuclearGiant.S / 2, OUT = 190, FAR = 820;
-    /** Una de cada tantas centrales se intenta que sea gigante; no siempre hay un llano así de grande. */
-    private static final double GIANT = .25;
     private final WorldPlan w;
     private final Memo<Plant> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), plants = new Memo<>(k -> { Plant p = this.spots.get(k); return p != null && clear(p) ? p : null; });
     private final java.util.Set<Long> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -134,11 +132,10 @@ public final class Plants {
 
     /* ---------- elección del sitio ---------- */
 
-    /** Sorteo de la celda, sin mirar el terreno: 0 nada, 1 normal, 2 gigante. */
+    /** Sorteo de la celda, sin mirar el terreno: 0 nada, 1 normal, 2 la de Chernóbil, que acompaña siempre a Prípiat. */
     private int kind(int gx, int gz) {
-        boolean small = Struct.NUCLEAR.on(), big = Struct.NUCLEAR_GIANT.on();
-        if (!small && !big || !new Rand(Rand.hash(w.seed ^ 0x4E55C, gx, gz)).chance(FCConfig.NUCLEAR.get())) return 0;
-        return big && new Rand(Rand.hash(w.seed ^ 0x4E55E, gx, gz)).chance(GIANT) ? 2 : small ? 1 : 0;
+        if (Pripyat.lucky(w.seed, gx, gz)) return w.mayBeMega(gx, gz) ? 2 : 0;
+        return Struct.NUCLEAR.on() && new Rand(Rand.hash(w.seed ^ 0x4E55C, gx, gz)).chance(FCConfig.NUCLEAR.get()) ? 1 : 0;
     }
 
     private boolean dice(int gx, int gz) { return kind(gx, gz) > 0; }

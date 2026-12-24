@@ -142,7 +142,8 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); })))
                 .then(Commands.literal(FallenCities.ID + ":dams").executes(c -> dams(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource(), false, "_nuclear")))
-                .then(Commands.literal(FallenCities.ID + ":nuclear_giant").executes(c -> nuclear(c.getSource(), true, "_place")));
+                .then(Commands.literal(FallenCities.ID + ":chernobyl").executes(c -> nuclear(c.getSource(), true, "_place")))
+                .then(Commands.literal(FallenCities.ID + ":pripyat").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Pripyat.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.literal(k.name), k.arrival(), -90); })));
         root.then(Commands.literal(FallenCities.ID + ":survivor_base").executes(c -> search(c.getSource(), "_place", (p, at) -> { var h = com.fallencities.plan.Hold.nearest(p, at.getX(), at.getZ(), 5); return h == null ? null : new Found(Component.translatable("fallencities.survivor_base"), h.arrival(), (int) h.lot.front.getOpposite().toYRot()); })));
         root.then(Commands.literal(FallenCities.ID + ":crater").executes(c -> search(c.getSource(), "_place", (p, at) -> { var k = com.fallencities.plan.Crater.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.crater"), k.arrival(), k.yaw()); })));
         root.then(Commands.literal(FallenCities.ID + ":stadium").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = com.fallencities.plan.Big.nearest(p, Struct.STADIUM, at.getX(), at.getZ(), 6); return q == null ? null : new Found(Component.translatable("fallencities.stadium"), q.arrival(), q.yaw()); })));
@@ -172,7 +173,7 @@ public final class Events {
     }
 
     private static int nuclear(CommandSourceStack s, boolean giant, String key) {
-        return search(s, key, (p, at) -> { var m = p.plants.nearest(giant, at.getX(), at.getZ(), giant ? 12 : 7); return m == null ? null : new Found(Component.translatable(giant ? "fallencities.nuclear_giant" : "fallencities.nuclear"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
+        return search(s, key, (p, at) -> { var m = p.plants.nearest(giant, at.getX(), at.getZ(), giant ? 12 : 7); return m == null ? null : new Found(Component.translatable(giant ? "fallencities.chernobyl" : "fallencities.nuclear"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
     }
 
     /** Buscar puede llevar segundos: se hace aparte y se contesta desde el hilo del servidor. key = final de los textos de búsqueda. */

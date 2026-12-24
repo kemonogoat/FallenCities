@@ -34,7 +34,7 @@ public final class Crater {
     private static long roll(long world, int gx, int gz) { return Rand.hash(world ^ 0xB0BA, gx, gz); }
 
     /** ¿Le tocó a esa celda? Solo la semilla: no mira ni si la ciudad existe. */
-    public static boolean lucky(WorldPlan w, int gx, int gz) { return Struct.CRATER.on() && new Rand(roll(w.seed, gx, gz)).chance(1. / ODDS); }
+    public static boolean lucky(WorldPlan w, int gx, int gz) { return Struct.CRATER.on() && !Pripyat.lucky(w.seed, gx, gz) && new Rand(roll(w.seed, gx, gz)).chance(1. / ODDS); }
 
     /** El de esa ciudad, o null. Barato: se puede preguntar en cada chunk. */
     public static Crater of(WorldPlan w, City c) {

@@ -22,6 +22,8 @@ public final class City {
     public final int cx, cz, R;
     /** Metrópolis (rascacielos, metro, distritos) o pueblo. */
     public final boolean mega;
+    /** La ciudad de Chernóbil: bloques de paneles, plaza y parque de atracciones en vez de distritos. */
+    public final boolean pripyat;
     public final String name;
     public final int population;
     public final Theme theme;
@@ -78,8 +80,8 @@ public final class City {
     /** Hasta dónde se retoca el terreno fuera del recinto. */
     public static final int BLEND = 112;
 
-    public City(String name, long seed, int cx, int cz, int R, boolean mega, Terrain t) {
-        this.seed = seed; this.cx = cx; this.cz = cz; this.R = R; this.t = t; this.mega = mega;
+    public City(String name, long seed, int cx, int cz, int R, boolean mega, boolean pripyat, Terrain t) {
+        this.seed = seed; this.cx = cx; this.cz = cz; this.R = R; this.t = t; this.mega = mega; this.pripyat = pripyat;
         Rand r = new Rand(seed);
         this.name = name;
         population = (int) (R * R * (.35 + r.d() * .4));
