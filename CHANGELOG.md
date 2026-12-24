@@ -15,6 +15,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Cambiado
 
 - Minas a cielo abierto: un 25 % menos de mineral y más del doble de generadores de mobs, en socavones y nidos. También aparecen infectados sueltos cerca del jugador, más cuanto más abajo (`vagabundos`).
+- Plataforma petrolífera rehecha al doble de tamaño (176x176), transitable desde el agua hasta la corona.
+- Catacumbas de seis niveles y 94 bloques de profundidad: criptas, galerías inundadas, necrópolis, cantera y santuario.
+- Centro comercial: escaleras mecánicas, fuente y barandillas rehechas.
 - Los vagones van unidos por un fuelle del tamaño del vagón, y el hueco del tren queda libre de plantas, telarañas y faroles.
 
 ### Corregido
