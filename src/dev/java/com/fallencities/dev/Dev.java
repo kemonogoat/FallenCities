@@ -202,7 +202,7 @@ public class Dev {
 
     static boolean pass(Vox v, int x, int y, int z) {
         BlockState b = v.get(x, y, z);
-        if (b == null || b.isAir()) return true;
+        if (b == null || b.isAir() || Access.rail(b)) return true; // la barandilla es un panel fino: solo cierra el lado que tiene puesto
         if (b.getBlock() instanceof net.minecraft.world.level.block.DoorBlock || b.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock || b.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock || b.is(net.minecraft.tags.BlockTags.CLIMBABLE) || !b.getFluidState().isEmpty()) return true;
         var s = b.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
         return s.isEmpty() || s.max(net.minecraft.core.Direction.Axis.Y) < .3;

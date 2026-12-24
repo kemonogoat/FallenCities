@@ -11,10 +11,10 @@ final class OilRigGen {
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
         for (int[] q : OilRig.LEGS) {
             sink(w, s, l, q[0], q[1], OilRig.LEG, 0, OilRig.LEG_MIX);
-            sink(w, s, l, q[0] - 2, q[1] - 2, OilRig.LEG + 4, 4, "smooth_stone*3,andesite*2,mossy_cobblestone"); // zapata
+            sink(w, s, l, q[0] - 3, q[1] - 3, OilRig.LEG + 6, 5, "smooth_stone*3,andesite*2,mossy_cobblestone"); // zapata
         }
         for (int[] q : OilRig.PILES) sink(w, s, l, q[0], q[1], 2, 0, OilRig.LEG_MIX);
-        sink(w, s, l, OilRig.WELL, OilRig.WELL, 2, 0, OilRig.WELL_MIX);
+        for (int[] q : OilRig.WELLS) sink(w, s, l, q[0], q[1], 2, 0, OilRig.WELL_MIX);
         Pieces.of(s, q -> q.add(0, 0, OilRig.S, OilRig.S, 0, Direction.NORTH, () -> OilRig.make(s.seed, s.theme))).draw(w);
     }
 
