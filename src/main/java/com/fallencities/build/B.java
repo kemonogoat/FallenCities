@@ -61,6 +61,8 @@ public final class B {
     /** Gira un bloque. Create gira mal su viga metálica: las de un sentido quedan de poste y las del otro, de cruz. */
     public static BlockState turn(BlockState s, net.minecraft.world.level.block.Rotation r) {
         BlockState o = s.rotate(r);
+        // hay barandillas de otros mods que al girar pierden el agua
+        if (o != s && val(s, "waterlogged").equals("true")) o = set(o, "waterlogged", "true");
         if (r == net.minecraft.world.level.block.Rotation.NONE || r == net.minecraft.world.level.block.Rotation.CLOCKWISE_180 || !key(s).equals("metal_girder")) return o;
         return set(set(o, "x", val(s, "z")), "z", val(s, "x"));
     }
