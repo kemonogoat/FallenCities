@@ -50,8 +50,7 @@ public class SeaPods {
     Vox build(Kind k) {
         switch (k) {
             case GREENHOUSE -> greenhouse();
-            case LAB -> lab();
-            default -> plain();
+            default -> lab();
         }
         return finish(k != Kind.DOCK);
     }
@@ -104,6 +103,19 @@ public class SeaPods {
         if (wet > .84 && Rand.at(s ^ 12, x, y, z) < .55) return B.mix(GREEN).at(s, x, y, z);
         if (h % 4 == 0 && Rand.at(s ^ 13, x, y, z) < .8) return B.s(JOINT);
         return B.mix(TONE[(int) (Rand.at(s ^ 14, h / 4, x / 6 + z / 6 * 37, 0) * TONE.length)]).at(s, x, y, z);
+    }
+
+    /** Une por caras los escalones de cúpulas y cubiertas, que solo se tocan en diagonal: rellena por dentro el rincón bajo cada uno con lo mismo que lleva al lado. */
+    void join() {
+        java.util.Map<Integer, BlockState> add = new java.util.HashMap<>();
+        for (int y = G + 2; y < G + H; y++) for (int z = 1; z < S - 1; z++) for (int x = 1; x < S - 1; x++) {
+            if (!at(x, y, z) || inner(x, y, z) || !inner(x, y - 1, z)) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int a = x + d.getStepX(), c = z + d.getStepZ();
+                if (!at(a, y, c) && at(a, y - 1, c) && !inner(a, y - 1, c)) { add.put(i(x, y - 1, z), v.get(a, y - 1, c)); break; }
+            }
+        }
+        add.forEach((k, b) -> v.set(k % S, k / S / S, k / S % S, b));
     }
 
     /** Bocas de túnel: vestíbulo de 5x5 del casco al borde de la caja, con marco. */
@@ -161,14 +173,28 @@ public class SeaPods {
         }
         for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
             BlockState b = v.get(x, y, z);
-            if (!at(x, y, z) || open[i(x, y, z)] || b == null || full(b) || b.is(Blocks.SPAWNER) || !b.getFluidState().isEmpty()) continue;
-            v.set(x, y, z, b.hasProperty(BlockStateProperties.WATERLOGGED) ? b.setValue(BlockStateProperties.WATERLOGGED, true) : water);
+            if (!at(x, y, z) || open[i(x, y, z)] || b == null) continue;
+            if (b.hasProperty(BlockStateProperties.WATERLOGGED)) v.set(x, y, z, b.setValue(BlockStateProperties.WATERLOGGED, true));
+            else if (!full(b) && !b.is(Blocks.SPAWNER) && b.getFluidState().isEmpty()) v.set(x, y, z, water);
         }
         double a = Math.toRadians(45 + 90 * r.fork(10).i(4)); // en una esquina, lejos de las bocas
         for (int y = 1; y < 8; y++) for (int z = -C; z < C; z++) for (int x = -C; x < C; x++) if (at(C + x, G + y, C + z) && !inner(C + x, G + y, C + z)) {
             double b = Math.atan2(z, x) - a, e = Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) * 11;
             if (Math.hypot(e, y - 3) + Noise.n3(s ^ 31, x * .5, y * .5, z * .5) * 2 < 4.4) put(x, y, z, water);
         }
+        // lo que el boquete dejó sin tocar el resto: se cuenta desde un pilar
+        boolean[] ok = new boolean[hull.length];
+        java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+        todo.add(new int[]{LEGS[0][0], 0, LEGS[0][1]});
+        while (!todo.isEmpty()) {
+            int[] q = todo.poll();
+            if (!v.in(q[0], q[1], q[2]) || ok[i(q[0], q[1], q[2])]) continue;
+            BlockState b = v.get(q[0], q[1], q[2]);
+            if (b == null || b.isAir() || b.is(Blocks.WATER)) continue;
+            ok[i(q[0], q[1], q[2])] = true;
+            for (Direction d : Direction.values()) todo.add(new int[]{q[0] + d.getStepX(), q[1] + d.getStepY(), q[2] + d.getStepZ()});
+        }
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (at(x, y, z) && !inner(x, y, z) && !ok[i(x, y, z)]) v.set(x, y, z, water);
     }
 
     /* ---------- ayudas para el interior: x, z desde el centro; y desde el suelo ---------- */
@@ -258,6 +284,7 @@ public class SeaPods {
             boolean rib = Math.min(a % n, n - a % n) * Math.PI / 180 * d < .62 || y == 8 && !at(C + x, G + 9, C + z) || y > 13 && d < 4;
             put(x, y, z, y == 2 ? B.s(JOINT) : rib ? B.s("smooth_stone") : B.s(Rand.at(s ^ 22, (int) (a / 30), y / 8, 0) < .3 ? "glass" : "light_blue_stained_glass"));
         }
+        join();
         Rand q = r.fork(41);
         // bancales entre los pasillos en cruz: dos de cultivo, uno de huerto y uno que se ha asilvestrado
         int turn = q.i(4);
@@ -308,6 +335,7 @@ public class SeaPods {
         doors();
         windows(2, 4, (x, z) -> { int k = Math.abs(x) > Math.abs(z) ? z : x; return lane(x, z, 3) || Math.abs(k) > 9 ? 0 : Math.floorMod(k, 4) == 3 ? 2 : 1; });
         windows(10, 11, (x, z) -> Math.min(Math.abs(x), Math.abs(z)) < 5 ? Math.floorMod(Math.min(Math.abs(x), Math.abs(z)), 3) == 2 ? 2 : 1 : 0);
+        join();
         // patio y cuatro salas en las esquinas, con mampara de cristal al patio
         String quartz = "smooth_quartz*9,white_concrete*3";
         for (int k = 0; k < 4; k++) {
@@ -343,14 +371,6 @@ public class SeaPods {
         put(x, 1, z, IRON);
         for (int y = 2; y <= 3; y++) put(x, y, z, whole || y == 2 ? color + "_stained_glass" : "air");
         put(x, 4, z, whole ? IRON : "air");
-    }
-
-    /** Casco sin amueblar, para los tipos que aún no tienen el suyo. */
-    private void plain() {
-        hull((x, y, z) -> y >= BELLY && y <= 8 && oct(x, z) <= (y < 0 ? 12.5 + y * .5 : y < 6 ? 12.5 : 18 - y));
-        shell(5); doors();
-        windows(2, 4, (x, z) -> lane(x, z, 3) || Math.min(Math.abs(x), Math.abs(z)) > 4 ? 0 : 1);
-        lights(1, 5, .8);
     }
 
     /* ---------- acceso desde la superficie ---------- */

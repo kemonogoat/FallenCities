@@ -97,7 +97,7 @@ final class SeaBaseGen {
             for (Way w : ways) paint(w);
             dig.add(new int[]{MAIN[0], MAIN[1], MAIN[0] + SeaBase.W - 1, MAIN[1] + SeaBase.D - 1, -9});
             dig.add(new int[]{MAIN[0] + 24, MAIN[1] + 10, MAIN[0] + 50, MAIN[1] + 32, -11}); // bajo el módulo colgado, para salir buceando por su piscina
-            for (Pod p : pods) dig.add(new int[]{p.u, p.v, p.u + S - 1, p.v + S - 1, -8});
+            for (Pod p : pods) dig.add(new int[]{p.u, p.v, p.u + S - 1, p.v + S - 1, SeaPods.BELLY - 6});
         }
 
         private static int row(int k) { return k < 6 ? 0 : 2; }
@@ -159,14 +159,16 @@ final class SeaBaseGen {
         /** Pilar de túnel, salvo que ya haya otro al lado (los tramos compartidos se recorren dos veces). */
         private void prop(int u, int v) { for (int[] q : props) if (Math.abs(q[0] - u) + Math.abs(q[1] - v) < 9) return; props.add(new int[]{u, v}); }
 
-        /** Lo más alto que puede quedar el fondo en esa columna, respecto a g: a ras bajo cada pieza y en pendiente suave alrededor. */
-        double floor(int u, int v) {
-            double best = 999;
+        /** Lo más alto que puede quedar el fondo en esa columna, respecto a g, y lo lejos que cae de la pieza más próxima: a ras bajo cada una y en pendiente alrededor. bend = cuánto se tuerce el talud. */
+        double[] floor(int u, int v, double bend) {
+            double best = 999, near = 999;
             for (int[] q : dig) {
                 double d = Math.max(0, Math.hypot(Math.max(0, Math.max(q[0] - u, u - q[2])), Math.max(0, Math.max(q[1] - v, v - q[3]))) - 2);
+                near = Math.min(near, d);
+                d = Math.max(0, d + bend * Math.min(1, d / 5));
                 best = Math.min(best, q[4] + d * .4 + d * d * .013);
             }
-            return best;
+            return new double[]{best, near};
         }
     }
 
@@ -204,17 +206,28 @@ final class SeaBaseGen {
         return y;
     }
 
-    /** Rebaja el fondo donde estorba, con su misma arena o grava encima, y deja agua: en el recinto tampoco quedan icebergs. Devuelve la cota de cada columna. */
+    /** Rebaja el fondo donde estorba, con un talud irregular de arena, grava y rocas, y deja agua: en el recinto tampoco quedan icebergs. Devuelve la cota de cada columna. */
     private static int[] dredge(W w, Landmarks.Spot s, Outskirts.Land l, Plan p) {
         int[] top = new int[256];
-        BlockState water = Blocks.WATER.defaultBlockState();
+        BlockState water = Blocks.WATER.defaultBlockState(); B.Mix stone = B.mix("stone*4,andesite*3,tuff,mossy_cobblestone");
         for (int k = 0; k < 256; k++) {
             int x = w.x0 + (k & 15), z = w.z0 + (k >> 4), t = top[k] = bed(w, l, x, z);
             int[] c = s.local(x, z);
-            double e = s.dist(x, z), f = p.floor(c[0], c[1]);
-            int y = e > REACH ? t : Math.min(t, s.g + (int) Math.round(f + (f < -4 ? 0 : (Noise.n2(s.seed, x / 7., z / 7.) - .5) * 3)));
+            double e = s.dist(x, z);
+            int y = t; boolean rock = false;
+            if (e <= REACH) {
+                double[] f = p.floor(c[0], c[1], (Noise.fbm(s.seed ^ 61, x / 13., z / 13.) - .5) * 14);
+                double rough = Noise.n2(s.seed ^ 62, x / 6., z / 6.) * 2.6 + Noise.n2(s.seed ^ 63, x / 2.3, z / 2.3) * .9, lump = Noise.n2(s.seed ^ 64, x / 4.5, z / 4.5);
+                double far = Math.min(1, f[1] / 6); // junto a las piezas, el relieve solo va hacia abajo
+                rock = f[1] > 2 && lump > .8;
+                y = Math.min(t, s.g + (int) Math.floor(f[0] + .5 - rough * (1 - far) + (rough - 1.7) * 1.5 * far + (rock ? (lump - .8) * 14 : 0)));
+            }
             if (y == t && e > 2) continue;
-            if (y < t) { BlockState skin = w.get(x, t, z); top[k] = y; for (int i = 0; i < 3; i++) w.set(x, y - i, z, skin); }
+            if (y < t) { 
+                double soil = Noise.fbm(s.seed ^ 65, x / 9., z / 9.) + (Rand.at(s.seed ^ 66, x, z) - .5) * .12;
+                BlockState own = w.get(x, t, z); top[k] = y;
+                for (int i = 0; i < 3; i++) w.set(x, y - i, z, rock || soil > .68 ? stone.at(s.seed, x, y - i, z) : soil < .4 ? B.s("gravel") : soil < .54 ? B.s("sand") : own);
+            }
             int hi = w.chunk.getHeight(w.chunk instanceof net.minecraft.world.level.chunk.LevelChunk ? Heightmap.Types.WORLD_SURFACE : Heightmap.Types.WORLD_SURFACE_WG, x, z);
             for (int i = y + 1; i <= Math.max(hi, s.sea - 1); i++) {
                 BlockState b = w.get(x, i, z);
