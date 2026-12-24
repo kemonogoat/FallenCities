@@ -267,12 +267,14 @@ public final class Road {
             int len = switch (ty) { case "truck" -> 12; case "bus" -> 11; case "tank" -> 9; case "car", "burnt", "police" -> 6; case "barricade" -> 2; default -> 1; }, wd = switch (ty) { case "tank" -> 5; case "barricade" -> 7; case "debris", "roadsign" -> 1; default -> 3; };
             Rand qr = r.fork(i); // azar aparte: cambiar los vehículos instalados no mueve nada más
             long own = r.next();
-            com.fallencities.Vehicles.Spec sp = len == 6 && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, ns, ns ? 7 : 20, ns ? 20 : 7) : null;
+            int wide = len == 6 ? 7 : 10;
+            com.fallencities.Vehicles.Spec sp = (len == 6 || ty.equals("tank")) && qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get()) ? com.fallencities.Vehicles.pick(qr, len == 6 ? com.fallencities.Vehicles.STREET : com.fallencities.Vehicles.ARMY, ns, ns ? wide : 20, ns ? 20 : wide) : null;
             double at = r.d(), nx = -tz / Math.hypot(tx, tz), nz = tx / Math.hypot(tx, tz);
             if (sp != null && put(sp.type(), i, nx, nz, qr.d(-4.5, 4.5), ns ? sp.w() : sp.d(), ns ? sp.d() : sp.w(), ns, d, own)) continue; // si no cabe, queda el de adorno
             if (ty.equals("barricade")) d = ns ? Direction.NORTH : Direction.EAST;
             put(ty, i, nx, nz, ty.equals("roadsign") ? at < .5 ? -HW : HW : ty.equals("barricade") ? 0 : at * 9 - 4.5, wd, len, ns, d, own);
         }
+        com.fallencities.Vehicles.reserve(props);
     }
 
     /** Deja un objeto en la calzada, a off bloques del eje; si se sale, se arrima al centro. Todo el apoyo debe ser firme llano: nada flota. */

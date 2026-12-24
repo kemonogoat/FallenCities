@@ -965,6 +965,7 @@ public final class City {
             if (i < h.length && h[i][j] == ROAD) segment(r.fork(i * 4096L + j * 2L + 1), false, i, j);
         }
         dress(r.fork(-3));
+        com.fallencities.Vehicles.reserve(props);
     }
 
     private void segment(Rand r, boolean vert, int i, int j) {
@@ -998,10 +999,12 @@ public final class City {
             boolean live = false;
             if (qr.chance(com.fallencities.FCConfig.VEHICLE_RATE.get())) for (int g = 0; g < 8 && !live; g++) {
                 int room = b - a - 7, wide = ave ? 2 * lanes + 1 : 2 * lanes - 2;
-                com.fallencities.Vehicles.Spec sp = com.fallencities.Vehicles.pick(qr, vert, vert ? wide : room, vert ? room : wide);
+                com.fallencities.Vehicles.Spec sp = com.fallencities.Vehicles.pick(qr, com.fallencities.Vehicles.STREET, vert, vert ? wide : room, vert ? room : wide);
                 if (sp == null) break;
                 int len = vert ? sp.d() : sp.w(), wid = vert ? sp.w() : sp.d(), way = g % 2 == 0 ? side : -side;
-                live = free.prop(true, qr, sp.type(), vert, c + (wid > lanes ? -wid / 2 : way > 0 ? 1 : -wid), qr.i(a + 3, b - len - 3), sp.w(), sp.d(), N);
+                int across = c + (wid > lanes ? -wid / 2 : way > 0 ? 1 : -wid), along = qr.i(a + 3, b - len - 3);
+                if (viaduct != null && !viaduct.clears(vert ? across : along, vert ? along : across, sp.w(), sp.d(), sp.h() + sp.lift() - 1)) continue;
+                live = free.prop(true, qr, sp.type(), vert, across, along, sp.w(), sp.d(), N);
             }
             if (live) { r.next(); continue; }
             free.prop(false, r, ty, vert, vert ? c + o - cw / 2 : c + o - cd / 2, u, cw, cd, dir);
