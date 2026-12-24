@@ -13,15 +13,16 @@ Lo que falta por probar y por mejorar, a partir de la 2.4.0. Al cerrar un punto,
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
 | Media | Conducir los vehículos cuyo nombre no empieza por `ats_`, incluidos blindados y aviones | Subir, girar, marcha atrás y repostar. En las pruebas no responden a las órdenes, que solo sirven para Drive By Wire |
 | Media | Trampas de TNT de las minas en el juego | Ver si se distinguen, cuánto daño hacen y si la cantidad de mobs es la adecuada |
-| Media | Infinite Railways o Railways Untold junto a una mina | Mundo nuevo: la vía debe rodearla. Si la cruza, que las trampas cercanas desaparezcan sin explotar |
+| Media | Vías de Infinite Railways o Railways Untold junto a una estructura | Probado con una línea real en un puerto. Falta ver en partida cómo queda la vía cortada en el borde y qué hacen sus trenes |
+| Media | Campamentos de azotea y minas ocupadas en el juego | Ver si la cantidad de gente es la adecuada y si disparan desde arriba |
 | Media | NPC de TaCZ NPCs en el juego, con y sin Player Animator | Ver que apuntan, disparan, recargan y mueven las piernas |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
 | Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |
 | Media | Partida sin Steam 'n' Rails | Comprobar que los trenes con sus piezas se sustituyen o se descartan sin errores |
 | Media | Shaders con vehículos y trenes en marcha | Los cables ya están comprobados con Sodium e Iris |
-| Alta | Unión de la estación con la red de Infinite Railways | La red reconoce la parada, pero en las pruebas cortas aún no había trazado ninguna línea hasta ella. Esperar a que termine los ramales y mirar `enlace` |
+| Alta | Unión de la estación con la red de Infinite Railways | La red ya traza rutas en un par de minutos. Falta ver que una llegue hasta la parada y mirar `enlace` |
 | Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
-| Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. Los edificios que queden bajo una vía ajena no se quitan |
+| Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |

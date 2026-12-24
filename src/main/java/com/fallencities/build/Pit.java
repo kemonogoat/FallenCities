@@ -1,5 +1,6 @@
 package com.fallencities.build;
 
+import com.fallencities.Survivors;
 import com.fallencities.plan.Quarry;
 import com.fallencities.util.Rand;
 import java.util.ArrayList;
@@ -8,6 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Lo que se quedó en una mina a cielo abierto: oficina, trituradora, grúas, excavadoras, camiones, casetas, galerías con botín y nidos de infectados. */
 public final class Pit {
@@ -63,8 +66,43 @@ public final class Pit {
         for (int k = 0, n = new int[]{2, 6, 12}[q.size]; k < n; k++) wall(l, q, m, m.i(1, q.turns - 1) + m.d(.05, .95), 1);
         // socavones a los lados de las galerías, en todas las paredes
         for (int k = 0, n = new int[]{6, 11, 20}[q.size]; k < n; k++) for (int t = 0; t < 40; t++) if (den(l, q, m, side.get(k % 4), deep(q, m), (int) (q.R * m.d(.22, .45)) * (m.chance(.5) ? 1 : -1))) break;
+        if (q.bandits()) { bandits(l, q); return l; }
         for (Item o : l) for (CompoundTag t : o.v.tags.values()) if (t.getString("id").equals("minecraft:mob_spawner")) shift(t);
         return l;
+    }
+
+    /** Mina ocupada por gente armada: donde habría un generador, un candil y alguien de guardia; en los nidos, cajas en vez de huesos. */
+    private static void bandits(List<Item> l, Quarry q) {
+        Rand r = new Rand(q.seed ^ 0xBA4D17L);
+        int n = 0;
+        for (Item o : l) for (CompoundTag t : o.v.tags.values()) if (t.getString("id").equals("minecraft:mob_spawner")) n++;
+        double some = Math.min(.9, 30. / Math.max(1, n));
+        for (Item o : l) {
+            Vox v = o.v;
+            for (int i : new java.util.TreeSet<>(v.tags.keySet())) {
+                if (!v.tags.get(i).getString("id").equals("minecraft:mob_spawner")) continue;
+                int x = i % v.sx, y = i / (v.sx * v.sz), z = i % (v.sx * v.sz) / v.sx;
+                v.tags.remove(i);
+                v.set(x, y, z, r.pick("lantern", "lantern", "crafting_table", "create:cardboard_block|composter"));
+                for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int h = 0; h < 3; h++) {
+                    BlockState s = v.get(x + a, y + h, z + b);
+                    if (s != null && s.is(Blocks.COBWEB)) v.set(x + a, y + h, z + b, B.AIR); else if (s != null && s.is(Blocks.BONE_BLOCK)) v.set(x + a, y + h, z + b, "spruce_planks");
+                }
+                if (!r.chance(some)) continue;
+                Direction f = r.pick(N, E, S, W);
+                for (int k = 0; k < 4; k++, f = f.getClockWise()) {
+                    int a = x + f.getStepX(), b = z + f.getStepZ();
+                    if (v.in(a, y, b) && (!v.empty(a, y, b) || !v.empty(a, y + 1, b))) continue;
+                    v.ents.add(new Vox.Ent(a + .5, y, b + .5, Survivors.marker(Survivors.Side.HOSTILE, q.seed, r.next(), 8)));
+                    break;
+                }
+            }
+        }
+        for (int k = -1; k <= 1; k += 2) { // aviso en la entrada
+            Vox v = new Vox(1, 6, 1, 0);
+            v.fill(0, 1, 0, 0, 4, 0, "spruce_fence"); v.set(0, 5, 0, Survivors.Side.HOSTILE.color + "_banner[rotation=" + q.gate.get2DDataValue() * 4 + "]");
+            put(l, q, v, N, q.gate.getStepX() * (q.R + 21) + q.gate.getClockWise().getStepX() * 5 * k, q.gate.getStepZ() * (q.R + 21) + q.gate.getClockWise().getStepZ() * 5 * k, q.g);
+        }
     }
 
     /** Los generadores de la mina trabajan más que los de la ciudad, y sus zombies llevan casco: aguantan el sol del cráter. */
@@ -321,7 +359,7 @@ public final class Pit {
     }
 
     /** Grúa torre con la pluma hacia el norte y una carga que se quedó colgada. */
-    private static Vox crane(Rand r) {
+    static Vox crane(Rand r) {
         Vox v = new Vox(5, 40, 30, 14);
         int g = 14, cz = 25, h = 15, tip = 1;
         v.fill(0, g - 1, cz - 2, 4, g, cz + 2, B.mix("smooth_stone*3,gray_concrete"), r.next());

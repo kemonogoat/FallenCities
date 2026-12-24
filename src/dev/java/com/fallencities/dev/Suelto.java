@@ -66,6 +66,8 @@ final class Suelto {
             if (s.isEmpty()) continue;
             String[] q = s.split("\\s+");
             if (q[0].equals("clase")) { Class.forName(q[1]).getMethod("go").invoke(null); continue; } // clase nombre: una prueba propia, con public static void go()
+            if (q[0].equals("sitios")) { Sitios.run(q); continue; }
+            if (q[0].equals("recinto")) { for (int i = 0; i < Integer.parseInt(q[1]); i++) System.out.println("DEV recinto " + i + " " + com.fallencities.build.Yard.clashes(i * 31 + 3)); continue; }
             if (q[0].equals("pripiat")) Pripiat.run(null, null, null, q); else if (q[0].equals("cherno")) Cherno.run(null, null, null, q); else if (q[0].equals("grande")) Grande.run(null, null, null, q); else Mar.run(null, null, null, q);
         }
         System.exit(0);

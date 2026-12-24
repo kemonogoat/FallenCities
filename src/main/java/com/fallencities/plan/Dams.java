@@ -232,6 +232,18 @@ public final class Dams {
         return null;
     }
 
+    /** Como near, para el hilo del servidor: contesta con lo ya situado y encarga lo demás. */
+    boolean known(int x, int z, int m) {
+        int q = REACH + m;
+        for (int j = Math.floorDiv(z - q, cell); j <= Math.floorDiv(z + q, cell); j++) for (int i = Math.floorDiv(x - q, cell); i <= Math.floorDiv(x + q, cell); i++) {
+            long k = Memo.key(i, j);
+            if (!spots.ready(k)) { w.ask(spots, k); continue; }
+            Site d = spots.peek(k);
+            if (d != null && d.near(x, z, m)) return true;
+        }
+        return false;
+    }
+
     /** La que hay que dibujar en el chunk de centro (x,z). */
     public Site here(int x, int z) { Site d = near(x, z, 24); return d == null ? null : at(d.gx, d.gz); }
 

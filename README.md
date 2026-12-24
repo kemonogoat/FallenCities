@@ -18,7 +18,8 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
-- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, spawners y trampas de TNT.
+- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT e infectados o gente armada, según la mina.
+- **Pozos sin fondo:** un tubo de 20 bloques de radio con una rampa en espiral que atraviesa la roca madre hasta el vacío.
 - **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
 - **Refugios secretos** en laderas apartadas.
@@ -151,6 +152,8 @@ Campamentos aislados en el campo y, en algunas metrópolis, un grupo grande que 
 | `neutrales` | 0.3 | Proporción de grupos que responden todos si se ataca a uno |
 | `hostiles` | 0.3 | Proporción de grupos que atacan al ver a un jugador |
 | `base_probabilidad` | 0.5 | Parte de las metrópolis con un edificio ocupado; nunca más de uno |
+| `azoteas` | 6 | Campamentos hostiles por metrópolis, en las azoteas más altas con sitio; 0 = ninguno |
+| `minas_ocupadas` | 0.5 | Parte de las minas tomadas por gente armada en vez de infectados |
 | `mobs` | `tacznpcs:npc` | Mobs de los tres bandos, si su mod está |
 | `mobs_pasivos` | aldeano y comerciante | Pasivos cuando no está ninguno de `mobs` |
 | `mobs_armados` | saqueador | Neutrales y hostiles cuando no está ninguno de `mobs` |
@@ -176,6 +179,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:military` | Busca la base militar más cercana |
 | `/locate fallencities:harbor` | Busca el puerto más cercano |
 | `/locate fallencities:liberty` | Busca la Estatua de la Libertad más cercana. Puede tardar medio minuto |
+| `/locate fallencities:abyss` | Busca el pozo sin fondo más cercano |
 | `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |

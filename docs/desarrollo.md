@@ -163,6 +163,14 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito ir TIPO [x z]` | Elige la estructura suelta más cercana de ese tipo de `Struct` (`AIRPORT`, `MILITARY`, `OIL_RIG`…). Las siguientes actúan sobre ella |
 | `hito gen [margen]`, `hito ver salida u alto v u alto v [fov]` | La genera y da ms por chunk; vista entre dos puntos en coordenadas de su plano |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
+| `fondo`, `rampa` | Pozo elegido con `hito ir ABYSS`: que esté vacío hasta el final y sin líquidos. En cuatro pozos sueltos, que se baje a pie |
+| `campamentos x z`, `azotea salida k [jugador]` | Azoteas ocupadas de la metrópolis más cercana; genera y dibuja una |
+| `ocupadas p`, `gente [radio]` | Proporción de minas con gente; mobs alrededor del jugador, por tipo |
+| `red resto salida x z` | Bloques cambiados en los recintos vigilados, y vistas de ese punto |
+| `red recintos k` | Tras `cmd railway export`: rutas de Infinite Railways que entran en una estructura, y lleva al jugador al k-ésimo cruce |
+| `cruza salida`, `cruza mira` | Atraviesa con una vía la estructura elegida con `hito ir`; después, qué vía queda y qué bloques han cambiado |
+| `giros` | Bloques que no vuelven a su estado tras cuatro cuartos de vuelta |
+| `sitios TIPO mundo celdas` | Con `tools/suelto.sh`: en cuántas celdas cabe una estructura, sin generar mundo |
 | `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
 | `grande cuenta n`, `grande ir TIPO [x z]`, `grande gen` | Recintos grandes (`STADIUM`, `MALL`, `EIFFEL`): cuántos hay, elegir uno y generarlo con sus tiempos |
 | `grande ver salida u alto v u alto v [fov]` | Vista entre dos puntos en coordenadas de su plano |

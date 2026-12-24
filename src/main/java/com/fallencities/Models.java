@@ -287,7 +287,7 @@ public final class Models {
             if (s == null) continue;
             int nx = switch (r) { case CLOCKWISE_90 -> v.sz - 1 - z; case CLOCKWISE_180 -> v.sx - 1 - x; default -> z; };
             int nz = switch (r) { case CLOCKWISE_90 -> x; case CLOCKWISE_180 -> v.sz - 1 - z; default -> v.sx - 1 - x; };
-            BlockState q = map.computeIfAbsent(s, k -> { try { return f.apply(k); } catch (RuntimeException | LinkageError e) { return k.rotate(r); } });
+            BlockState q = map.computeIfAbsent(s, k -> { try { return com.fallencities.build.B.key(k).equals("metal_girder") ? com.fallencities.build.B.turn(k, r) : f.apply(k); } catch (RuntimeException | LinkageError e) { return k.rotate(r); } });
             o.set(nx, y, nz, q);
             CompoundTag t = v.tagAt(x, y, z);
             if (t != null) o.tag(nx, y, nz, tag(s, q, t, f));

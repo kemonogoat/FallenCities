@@ -7,9 +7,16 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 
-/** Aeropuerto de 420 x 220 con la entrada al norte. Los edificios son piezas sueltas; el suelo (gen/AirportGen) sale de una fórmula. */
+/**
+ * Aeropuerto de 840 x 250 con la entrada al norte: la terminal en el centro, el despliegue militar al oeste y la carga al este, a lo largo de una pista
+ * de 828 x 61. Los edificios son piezas sueltas; el suelo (gen/AirportGen) sale de una fórmula.
+ */
 public final class Airport {
-    public static final int W = 420, D = 220;
+    public static final int W = 840, D = 250;
+    /** Donde empieza la parte central, y la pista: extremos, bordes y eje. */
+    public static final int MID = 210, RUN0 = 6, RUN1 = 833, SIDE0 = 175, SIDE1 = 235, AXIS = 205;
+    /** Explanada de los blindados: plazas de ancho x fondo en filas; esquina de la primera y distancia entre ellas. */
+    public static final int BAY_W = 24, BAY_D = 28, BAY_U = 22, BAY_V = 70, BAY_DU = 29, BAY_DV = 38, BAY_N = 12;
     static final Direction NO = Direction.NORTH, SO = Direction.SOUTH, EA = Direction.EAST, WE = Direction.WEST;
 
     /** Qué hay en el suelo en cada punto del plano. */
@@ -17,10 +24,30 @@ public final class Airport {
 
     private Airport() {}
 
+    /** Esquina (u, v) de la plaza k de los blindados. */
+    public static int[] bay(int k) { return new int[]{BAY_U + k % 6 * BAY_DU, BAY_V + k / 6 * BAY_DV}; }
+
     /** Cuál de los tres puestos de embarque está vacío: el primer sorteo de pieces. */
     public static int vacant(long seed) { return new Rand(seed).i(3); }
 
     static List<Yard.Piece> pieces(Rand r) {
+        List<Yard.Piece> l = new ArrayList<>();
+        for (Yard.Piece p : middle(r)) l.add(new Yard.Piece(p.name(), p.u() + MID, p.v(), p.w(), p.d(), p.turn(), p.make()));
+        // oeste: el ejército
+        l.add(new Yard.Piece("cuartel", 14, 3, 184, 32, SO, Airport::barracks));
+        for (int k = 0; k < BAY_N; k++) if (r.chance(.4)) { int[] b = bay(k); l.add(new Yard.Piece("blindado", b[0] + 2, b[1] + 2, 20, 24, r.pick(NO, SO), Airport::wreck)); }
+        for (int k = 0; k < 7; k++) l.add(new Yard.Piece("focos", BAY_U - 4 + k * BAY_DU, BAY_V + BAY_D + 3, 3, 3, NO, Airport::lamp));
+        // este: carga y desguace
+        l.add(new Yard.Piece("hangar", 638, 66, 66, 70, NO, Airport::hangar));
+        l.add(new Yard.Piece("avionetas", 716, 90, 36, 46, NO, Airport::small));
+        l.add(new Yard.Piece("coches", 640, 5, 78, 29, NO, Airport::lot));
+        city(l, "warehouse", 728, 6, 30, 28, 1, SO); city(l, "warehouse", 766, 6, 30, 28, 1, SO);
+        city(l, "containers", 716, 50, 26, 26, 1, NO); city(l, "containers", 748, 50, 26, 26, 1, NO); city(l, "warehouse", 780, 48, 30, 30, 1, NO);
+        return l;
+    }
+
+    /** La terminal y lo que la rodea, en coordenadas de la parte central. */
+    private static List<Yard.Piece> middle(Rand r) {
         List<Yard.Piece> l = new ArrayList<>();
         int empty = r.i(3);
         l.add(new Yard.Piece("terminal", 125, 44, 170, 44, NO, Airport::terminal));
@@ -47,38 +74,96 @@ public final class Airport {
 
     private static boolean box(int u, int v, int a, int b, int c, int d) { return u >= a && u <= c && v >= b && v <= d; }
 
+    /** Enlaces entre la calle de rodaje y la pista. */
+    private static final int[] LINKS = {20, 124, MID + 20, MID + 130, MID + 262, MID + 400, 716, 820};
+
     public static Floor floor(int u, int v) {
-        if (box(u, v, 6, 175, 413, 205)) return runway(u, v) ? Floor.RUNWAY_LINE : Floor.RUNWAY;
-        // enlaces y calle de rodaje
-        int c = v > 162 && v < 175 ? Math.min(Math.min(Math.abs(u - 20), Math.abs(u - 130)), Math.min(Math.abs(u - 262), Math.abs(u - 400))) : 99;
-        if (c <= 7) return c == 0 || c == 7 ? Floor.APRON_LINE : Floor.APRON;
-        if (box(u, v, 8, 148, 412, 162)) return v == 155 || v == 148 || v == 162 ? Floor.APRON_LINE : Floor.APRON;
+        if (box(u, v, RUN0, SIDE0, RUN1, SIDE1)) return runway(u, v) ? Floor.RUNWAY_LINE : Floor.RUNWAY;
+        if (v > 162 && v < SIDE0) {
+            int c = 99;
+            for (int q : LINKS) c = Math.min(c, Math.abs(u - q));
+            return c > 7 ? Floor.GRASS : c == 0 || c == 7 ? Floor.APRON_LINE : Floor.APRON;
+        }
+        if (box(u, v, 8, 148, W - 8, 162)) return v == 155 || v == 148 || v == 162 ? Floor.APRON_LINE : Floor.APRON;
+        if (box(u, v, 6, 36, W - 8, 43)) return v == 39 && u % 8 < 4 ? Floor.ROAD_LINE : v == 36 || v == 43 ? Floor.WALK : Floor.ROAD;
+        if (u < MID) return west(u, v);
+        return u < MID + 420 ? middle(u - MID, v) : east(u, v);
+    }
+
+    private static Floor west(int u, int v) {
+        if (box(u, v, 100, 44, 107, 63)) return Floor.ROAD;
+        if (!box(u, v, 14, 64, 202, 147)) return Floor.GRASS;
+        int a = Math.floorMod(u - BAY_U, BAY_DU), b = v - BAY_V, row = b >= BAY_DV ? b - BAY_DV : b;
+        if (u < BAY_U || u >= BAY_U + 6 * BAY_DU || b < 0 || row >= BAY_D || a >= BAY_W) return Floor.APRON;
+        return a == 0 || a == BAY_W - 1 || row == BAY_D - 1 ? Floor.APRON_LINE : Floor.APRON; // plaza abierta por el norte
+    }
+
+    private static Floor middle(int u, int v) {
         if (box(u, v, 118, 88, 302, 147)) { // plataforma, con la guía de cada avión
             int k = u < 183 ? 154 : u < 239 ? 210 : 266;
             return u == k || Math.abs(u - k) == 27 && v < 142 ? Floor.APRON_LINE : Floor.APRON;
         }
         if (box(u, v, 6, 137, 116, 147) || box(u, v, 73, 62, 124, 147) || box(u, v, 303, 105, 341, 147)) return Floor.APRON;
-        if (box(u, v, 6, 36, 412, 43)) return v == 39 && u % 8 < 4 ? Floor.ROAD_LINE : v == 36 || v == 43 ? Floor.WALK : Floor.ROAD;
         if (box(u, v, 201, 0, 218, 35)) return u == 201 || u == 218 ? Floor.WALK : u >= 209 && u <= 210 ? Floor.ROAD_LINE : Floor.ROAD;
         if (box(u, v, 296, 44, 303, 104) || box(u, v, 326, 44, 333, 104)) return Floor.ROAD;
         if (box(u, v, 304, 67, 333, 83) || box(u, v, 334, 80, 404, 91) || box(u, v, 326, 105, 341, 111)) return Floor.ROAD;
         return Floor.GRASS;
     }
 
-    private static boolean runway(int u, int v) {
-        int c = Math.abs(v - 190), e = Math.min(u - 6, 413 - u);
-        if (c == 13) return true;
-        if (e >= 3 && e <= 16) return c >= 2 && c <= 12 && (c - 2) % 3 != 2; // umbral
-        if (e >= 20 && e <= 29) return digits(u < 200 ? "09" : "27", u < 200 ? u - 26 : 393 - u, u < 200 ? v - 190 : 190 - v);
-        if (e >= 60 && e <= 74 || e >= 90 && e <= 98) return c >= 5 && c <= 7;
-        return e > 34 && c <= 0 && u % 20 < 12;
+    private static Floor east(int u, int v) {
+        if (box(u, v, 636, 137, 832, 147) || box(u, v, 706, 80, 832, 147)) return u == 754 && v > 84 ? Floor.APRON_LINE : Floor.APRON;
+        return box(u, v, 706, 44, 713, 79) || box(u, v, 814, 44, 821, 79) ? Floor.ROAD : Floor.GRASS;
     }
 
-    /** Dos cifras al doble de tamaño, para leerlas al aterrizar. */
+    private static boolean runway(int u, int v) {
+        int c = Math.abs(v - AXIS), e = Math.min(u - RUN0, RUN1 - u);
+        if (c >= 27 && c <= 28) return true;
+        if (e >= 4 && e <= 26) return c >= 3 && c <= 25 && (c - 3) % 5 < 3; // umbral
+        if (e >= 32 && e <= 51) return digits(u < W / 2 ? "09" : "27", e - 32, u < W / 2 ? v - AXIS : AXIS - v);
+        if (e >= 100 && e <= 126 || e >= 160 && e <= 174 || e >= 200 && e <= 214) return c >= 9 && c <= 13;
+        return e > 58 && c <= 1 && u % 36 < 21;
+    }
+
+    /** Dos cifras gigantes, para leerlas al aterrizar: along crece hacia el centro de la pista y across hacia la derecha. */
     private static boolean digits(String t, int along, int across) {
-        int row = Math.floorDiv(4 - along, 2), col = Math.floorDiv(across + 7, 2);
+        int row = 4 - along / 4, col = Math.floorDiv(across + 14, 4);
         if (row < 0 || row > 4 || col < 0 || col > 6 || col == 3) return false;
         return Yard.glyph(t.charAt(col / 4))[row].charAt(col % 4) == '#';
+    }
+
+    /* ---------- despliegue militar ---------- */
+
+    /** Tanque o camión destrozado en su plaza. */
+    static Vox wreck(Rand r, Theme t) {
+        Vox v = new Vox(20, 12, 24, 1);
+        Vox c = r.chance(.7) ? Wrecks.tank(r) : Wrecks.truck(r, 2);
+        Wrecks.park(v, r, c, 10 - c.sx / 2, 12 - c.sz / 2, NO);
+        return Yard.done(v, r, t, false, .35);
+    }
+
+    static Vox lamp(Rand r, Theme t) { Vox v = new Vox(3, 11, 3, 1); Yard.flood(v, r, 1, 1, 8); return v; }
+
+    /** Campamento del ejército: seis tiendas, parapetos y material. */
+    static Vox barracks(Rand r, Theme t) {
+        int w = 184, d = 32;
+        Vox v = new Vox(w, 14, d, 2);
+        int g = v.g;
+        long s = r.next();
+        Rooms m = new Rooms(v, r);
+        for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) if (Noise.fbm(s, x * .09, z * .09) > .5) v.set(x, g, z, B.mix("coarse_dirt*3,gravel*2,dirt_path").at(s, x, 0, z));
+        for (int k = 0; k < 7; k++) {
+            int x = 6 + k * 25;
+            Yard.tent(v, x, 5, 11, 15, k % 3 == 1 ? "gray_wool*4,light_gray_wool" : "green_wool*3,green_terracotta*2", s + k);
+            for (int z = 7; z < 18; z += 3) for (int q : new int[]{1, 8}) if (r.chance(.7)) m.bed(x + q + (q == 1 ? 0 : 1), g + 1, z, q == 1 ? WE : EA);
+            m.loot(x + 2, g + 1, 6, k % 3 == 0 ? "guns" : k % 3 == 1 ? "military" : "survivor"); if (k % 2 == 0) m.loot(x + 8, g + 1, 18, "medicine");
+            if (k % 2 == 1) m.spawner(x + 5, g + 1, 11, Mobs.Kind.WALKERS);
+            if (k < 6) for (int q = 0; q < 6; q++) { int a = x + 14 + r.i(8), b = r.i(4, 18); if (v.empty(a, g + 1, b)) { v.set(a, g + 1, b, r.pick("create:andesite_casing|smooth_stone", "create:cardboard_block|composter", "spruce_planks", "green_concrete")); if (r.chance(.35)) v.set(a, g + 2, b, "spruce_planks"); } }
+        }
+        for (int x : new int[]{16, 60, 118, 162}) Yard.sandbags(v, m, x, 26, "military");
+        for (int[] q : new int[][]{{3, 3}, {45, 24}, {97, 24}, {140, 24}, {180, 3}}) Yard.flood(v, r, q[0], q[1], 7);
+        Wrecks.park(v, r, Wrecks.truck(r, 2), 76, 23, EA); Wrecks.park(v, r, Wrecks.truck(r, 0), 144, 23, EA);
+        m.spawner(100, g + 1, 27, Mobs.Kind.SPECIAL);
+        return Yard.done(v, r, t, false, .25);
     }
 
     /* ---------- terminal ---------- */

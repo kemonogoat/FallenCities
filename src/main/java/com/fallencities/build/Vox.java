@@ -158,7 +158,7 @@ public final class Vox {
         boolean swap = r != Rotation.CLOCKWISE_180;
         Vox o = new Vox(swap ? sz : sx, sy, swap ? sx : sz, g);
         short[] map = new short[pal.size()];
-        for (int k = 1; k < map.length; k++) map[k] = o.id(pal.get(k).rotate(r));
+        for (int k = 1; k < map.length; k++) map[k] = o.id(B.turn(pal.get(k), r));
         int n = 0;
         for (int y = 0; y < sy; y++)
             for (int z = 0; z < sz; z++)

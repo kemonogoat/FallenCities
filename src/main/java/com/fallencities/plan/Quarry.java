@@ -50,6 +50,9 @@ public final class Quarry {
     /** Vueltas que caben por encima del fondo permitido. */
     private static int turns(int size, int room) { return Math.min(TURNS[size], room / BENCH[size]); }
 
+    /** ¿La ocupa un grupo hostil? Si no, hay infectados. */
+    public boolean bandits() { return new Rand(seed ^ 0xBA4D).chance(FCConfig.MINE_BANDITS.get()); }
+
     public int depth() { return turns * bench; }
 
     /** Lo más lejos del centro que puede llegar el borde. */

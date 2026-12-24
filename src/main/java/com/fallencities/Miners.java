@@ -78,7 +78,7 @@ public final class Miners {
     /** Como los vagabundos de la ciudad, con la misma opción, pero más cuanto más abajo. */
     private static void roam(ServerLevel l, Quarry q, ServerPlayer p) {
         int max = FCConfig.ROAMERS.get();
-        if (max == 0 || l.getDifficulty() == Difficulty.PEACEFUL || !l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || l.random.nextInt(3) == 0 || l.getServer().getAverageTickTimeNanos() > 42_000_000L) return;
+        if (max == 0 || q.bandits() || l.getDifficulty() == Difficulty.PEACEFUL || !l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || l.random.nextInt(3) == 0 || l.getServer().getAverageTickTimeNanos() > 42_000_000L) return;
         double deep = Math.max(0, Math.min(1, (q.g - p.getY()) / q.depth()));
         int want = (int) Math.ceil(max * (.6 + .5 * deep) * (l.isNight() ? 1.3 : 1)), left = Math.min(want - l.getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(48, 20, 48)).size(), 2 + l.random.nextInt(3));
         for (int k = 0, n = 0; k < 8 && n == 0 && left > 0; k++) {

@@ -33,6 +33,13 @@ final class W {
         if (joins(s) && y > min && y < max && in(x, z) && !(chunk instanceof net.minecraft.world.level.chunk.LevelChunk)) chunk.markPosForPostprocessing(new BlockPos(x, y, z)); // se une a sus vecinos al activarse el chunk
     }
 
+    /** Quita el lecho del mundo en esa columna, que {@link #set} nunca toca. */
+    void pierce(int x, int z) {
+        if (!in(x, z)) return;
+        p.set(x, min, z);
+        if (chunk instanceof net.minecraft.world.level.chunk.LevelChunk) live(p, B.AIR, null); else chunk.setBlockState(p, B.AIR, false);
+    }
+
     void set(int x, int y, int z, String s) { set(x, y, z, B.s(s)); }
 
     private static boolean joins(BlockState s) { var b = s.getBlock(); return b instanceof net.minecraft.world.level.block.WallBlock || b instanceof net.minecraft.world.level.block.CrossCollisionBlock; }

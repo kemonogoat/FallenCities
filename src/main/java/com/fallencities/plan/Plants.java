@@ -300,6 +300,16 @@ public final class Plants {
     /** ¿Hay una central a menos de m bloques? Barato, para que otras construcciones la eviten: no planea ciudades, y carreteras solo junto a Prípiat. */
     public boolean near(int x, int z, int m) { return cells(x, z, m, (i, j) -> { Plant p = spots.get(Memo.key(i, j)); return p != null && p.dist(x, z) <= m; }); }
 
+    /** Como near, para el hilo del servidor: contesta con lo ya situado y encarga lo demás. */
+    boolean known(int x, int z, int m) {
+        return cells(x, z, m, (i, j) -> {
+            long k = Memo.key(i, j);
+            if (!spots.ready(k)) { w.ask(spots, k); return false; }
+            Plant p = spots.peek(k);
+            return p != null && p.dist(x, z) <= m;
+        });
+    }
+
     /** La que escribe en ese chunk, con su camino. */
     public Plant touching(int cx, int cz) {
         Plant[] r = {null};

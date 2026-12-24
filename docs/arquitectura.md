@@ -57,7 +57,7 @@ De mayor a menor prioridad:
 1. Ciudades, carreteras y vías
 2. `Plants` (centrales nucleares)
 3. `Dams` (represas)
-4. `Landmarks` (aeropuertos, bases, puertos, isla, plataformas y campamentos, en el orden de `Struct`)
+4. `Landmarks` (aeropuertos, bases, puertos, isla, plataformas, campamentos y pozos, en el orden de `Struct`)
 5. `Quarry` (minas)
 6. `Bunkers` (refugios)
 7. `Mast` (torres) y `Convoy` (trenes abandonados)
@@ -169,7 +169,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
-| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen` y `CampGen` |
+| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen` y `AbyssGen` |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
 | `BigGen` | Dibuja por piezas los recintos de `Big` |
 | `RailFell` | Retira torres, postes y pilares sobre los que otro mod ha puesto su vía. Los vuelve a dibujar con una goma que solo borra bloques iguales a los suyos |
@@ -362,8 +362,9 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 ### Minas, refugios y casas de campo
 
 - **`Quarry`:** como mucho una por pueblo, pequeña, mediana o gigante según lo que quepa. El suelo baja en espiral, a la vez terraza y rampa, y un camino la une al pueblo. Los refugios se apartan de ellas. `Quarry.ground2` da el suelo real de cada columna: la generación, las trampas, los mobs y la vía ajena dependen de ella.
+- **Minas ocupadas:** `Quarry.bandits` decide por la semilla. Entonces `Pit` cambia los spawners por candiles y cajas y deja marcadores de `Survivors`, y `Miners` no saca infectados sueltos.
 - **Trampas de las minas:** `build/Traps` elige los sitios, `gen/TrapGen` las escribe sin avisar a los vecinos y `Miners` decide si saltan: solo con un jugador a menos de 9 bloques. `Miners` también saca los infectados sueltos.
-- **Vía ajena en una mina:** con Railways Untold, las minas se anuncian como la estructura `fallencities:pit` para que la vía las rodee. Si aun así cruza, `gen/RailPit`, llamado por `Lines`, quita las trampas cercanas y el relleno, y pone caballetes.
+- **Vía ajena en una mina:** con Railways Untold, las minas se anuncian como la estructura `fallencities:pit` para que la vía las rodee. Si aun así entra, la quita `Keep` ([más abajo](#cómo-llegan-las-vías-de-fuera)). Cuando ya no puede, porque el chunk se generó hace rato, `gen/RailPit`, llamado por `Lines`, quita las trampas cercanas y el relleno, y pone caballetes.
 - **Estructuras de fuera:** en una mina y a 90 bloques de ella no entra ninguna, ni siquiera las permitidas en la configuración. Tampoco fósiles, geodas ni mazmorras (`ChunkGeneratorMixin`).
 - **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores.
 - **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
@@ -375,6 +376,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 `LandmarkGen` deja llano el recinto a la cota `Spot.g` y suaviza el terreno alrededor hasta `Spot.apron()`, más ancho cuanto mayor es la estructura. Cada dibujo trabaja en el plano del recinto, frente al norte, y `Spot` convierte las coordenadas.
 
 - **`AirportGen`**: las cuatro celdas que tocan el origen lo tienen siempre que haya sitio; si en ninguna cabe, las del anillo siguiente.
+- **`AbyssGen`**: vacía el tubo hasta el fondo del mundo, lecho incluido (`W.pierce`), tapa agua, lava y cuevas alrededor y coloca `Abyss`, cuya capa 0 es el fondo del mundo. Cerca no entra ninguna estructura de fuera.
 - **`MilitaryGen`**: seis sectores de 62 × 38 repartidos por la semilla. Uno sale bombardeado, nunca el de mando.
 - **`OilRigGen`**: las patas, los pilotes y el pozo bajan hasta el fondo real de cada columna.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
@@ -425,8 +427,13 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 1. `fallencities:train_station` es una estructura vacía, 150 bloques más allá del final de la vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
 2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+   `fallencities:pit` hace lo mismo con las minas y las demás estructuras grandes (`WorldPlan.bigKnown`).
 3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1500 bloques de una parada del mod: IR separa sus paradas 1000 bloques o más (1500 con los ajustes recomendados) y podía quedarse con la aldea.
 4. Cuando su vía aparece cerca del final de la vía del mod, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
+
+Sus vías se ponen siempre después de generarse el chunk. Rodear solo les sale más barato: no lo tienen prohibido. Por eso `Keep` copia cada chunk recién generado dentro de una ciudad, una mina u otra estructura (`WorldPlan.enclosed`) y lo repasa durante 5 minutos. Si aparece vía ajena, la quita con el tren que hubiera encima, si va vacío, y devuelve a su estado los chunks a 2 o menos, uno por tick, repasándolos durante un minuto: un terraplén en el agua es muy ancho y llega por tandas. Donde un jugador pone o quita bloques se tira la copia, y si usa vías, también las de alrededor.
+
+IR busca destinos a unos 40.000 bloques a la redonda antes de trazar la primera ruta. `WorldPlan.far` reconoce sus hilos (`railway…`) y, lejos de todos los jugadores, contesta solo con lo ya situado: a más de 4000 bloques en minas y recintos, y a más de 8000 en ciudades y estaciones. Calcularlo todo lo tenía varios minutos sin poner una vía.
 
 Los conjuntos de estructuras de 1 y 2 solo se cargan si está `railwaysuntold` (`neoforge:conditions`), y `RailLink` solo trabaja en ese caso.
 

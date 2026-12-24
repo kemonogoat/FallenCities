@@ -459,6 +459,7 @@ final class RailLink extends SavedData {
 
         private static void put(ServerLevel l, BlockPos p, boolean x) {
             if (l.getBlockState(p).getBlock() instanceof ITrackBlock) return;
+            Keep.forget(p, 0);
             l.setBlock(p, B.s("create:track[shape=" + (x ? "xo" : "zo") + "]"), Block.UPDATE_ALL);
         }
 

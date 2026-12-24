@@ -47,30 +47,34 @@ final class AirportGen {
             boolean worn = Rand.at(s.seed, u, 9, v) < .16, joint = (u % 10 == 0 || v % 10 == 0) && Rand.at(s.seed, u, 6, v) < .8;
             w.set(x, s.g, z, switch (f) {
                 case RUNWAY_LINE -> worn ? TAR.at(s.seed, x, 0, z) : B.s("white_concrete");
-                case RUNWAY -> v > 180 && v < 200 && Noise.n2(s.seed ^ 21, u * .02, v * .5) > .66 ? B.s("black_concrete") : TAR.at(s.seed, x, 0, z); // huella de los neumáticos
+                case RUNWAY -> Math.abs(v - Airport.AXIS) < 20 && Noise.n2(s.seed ^ 21, u * .02, v * .5) > .66 ? B.s("black_concrete") : TAR.at(s.seed, x, 0, z); // huella de los neumáticos
                 case APRON_LINE -> worn ? SLAB.at(s.seed, x, 0, z) : B.s("yellow_concrete");
                 case APRON -> joint ? B.s("gray_concrete") : SLAB.at(s.seed, x, 0, z);
                 case ROAD_LINE -> worn ? ROAD.at(s.seed, x, 0, z) : B.s("yellow_concrete");
                 case ROAD -> ROAD.at(s.seed, x, 0, z);
                 default -> WALK.at(s.seed, x, 0, z);
             });
-            if ((v == 175 || v == 205) && u % 16 == 6 && Rand.at(s.seed, u, 5, v) < .8) { w.set(x, s.g + 1, z, "andesite_wall"); w.set(x, s.g + 2, z, Rand.at(s.seed, u, 4, v) < .15 ? "sea_lantern" : "redstone_lamp"); }
+            if ((v == Airport.SIDE0 || v == Airport.SIDE1) && u % 16 == 6 && Rand.at(s.seed, u, 5, v) < .8) { w.set(x, s.g + 1, z, "andesite_wall"); w.set(x, s.g + 2, z, Rand.at(s.seed, u, 4, v) < .15 ? "sea_lantern" : "redstone_lamp"); }
             if (fence && f == Airport.Floor.WALK) for (int k = 1; k <= 4; k++) w.set(x, s.g + k, z, k == 4 ? "redstone_lamp" : "stone_bricks");
         }
         for (Yard.Part a : Yard.airport(s)) if (a.x0 < w.x0 + 16 && a.x1 >= w.x0 && a.z0 < w.z0 + 16 && a.z1 >= w.z0) LandmarkGen.blit(w, a.vox(), a.x0, s.g, a.z0);
         Bays.draw(w, s, bays(s));
     }
 
-    /** Aviones en la plataforma, el hangar pequeño y el puesto sin avión; un blindado en la cuarentena y coches en los aparcamientos. */
+    /** Blindados en la explanada militar y la cuarentena; aviones en las plataformas, los hangares pequeños y el puesto sin avión; coches en los aparcamientos. */
     static java.util.List<Bays.Bay> bays(Landmarks.Spot s) {
         java.util.List<Bays.Bay> l = new java.util.ArrayList<>();
-        for (int u : new int[]{10, 45}) Bays.add(l, s, Vehicles.PLANE, u, 137, u + 26, 162, 12);
-        Bays.add(l, s, Vehicles.PLANE, 88, 143, 114, 168, 12);
-        Bays.add(l, s, Vehicles.PLANE, 84, 104, 112, 136, 7); // el hangar pequeño entero, por debajo de las cerchas
-        int gate = 130 + 56 * Airport.vacant(s.seed);
+        int m = Airport.MID;
+        for (int k = 0; k < Airport.BAY_N; k++) { int[] b = Airport.bay(k); Bays.add(l, s, Vehicles.ARMY, b[0], b[1], b[0] + Airport.BAY_W - 1, b[1] + Airport.BAY_D - 1, 14); }
+        for (int u : new int[]{m + 10, m + 45, 640, 672}) Bays.add(l, s, Vehicles.PLANE, u, 137, u + 26, 162, 12);
+        for (int u : new int[]{758, 796}) Bays.add(l, s, Vehicles.PLANE, u, 104, u + 30, 134, 12);
+        Bays.add(l, s, Vehicles.PLANE, m + 88, 143, m + 114, 168, 12);
+        Bays.add(l, s, Vehicles.PLANE, 720, 98, 748, 130, 7);
+        Bays.add(l, s, Vehicles.PLANE, m + 84, 104, m + 112, 136, 7); // el hangar pequeño entero, por debajo de las cerchas
+        int gate = m + 130 + 56 * Airport.vacant(s.seed);
         Bays.add(l, s, Vehicles.PLANE, gate + 11, 108, gate + 37, 134, 12);
-        Bays.add(l, s, Vehicles.ARMY, 308, 20, 332, 33, 12);
-        for (int u : new int[]{120, 222}) for (int k : new int[]{16, 40}) Bays.add(l, s, Vehicles.STREET, u + k, 16, u + k + 19, 25, 7);
+        Bays.add(l, s, Vehicles.ARMY, m + 308, 20, m + 332, 33, 12);
+        for (int u : new int[]{m + 120, m + 222, 640}) for (int k : new int[]{16, 40}) Bays.add(l, s, Vehicles.STREET, u + k, 16, u + k + 19, 25, 7);
         return l;
     }
 

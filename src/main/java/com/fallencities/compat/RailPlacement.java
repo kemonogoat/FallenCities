@@ -12,16 +12,16 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
- * Dice dónde están las estaciones de tren, las ciudades y las minas a los mods que preguntan por estructuras. No sortea nada: contesta
+ * Dice dónde están las estaciones de tren, las ciudades, las minas y las demás estructuras grandes a los mods que preguntan por estructuras. No sortea nada: contesta
  * con el plano. Deriva de RandomSpreadStructurePlacement porque es la única clase que esos mods miran.
  */
 public final class RailPlacement extends RandomSpreadStructurePlacement {
-    /** Chunks entre candidatos: una parada por casilla grande; una caja de 128 bloques por casilla de ciudad o de mina. */
+    /** Chunks entre candidatos: una parada por casilla grande; una caja de 128 bloques por casilla de ciudad, de mina o de otro recinto. */
     private static final int STATION = 40, CITY = 8;
 
     public static final MapCodec<RailPlacement> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.BOOL.fieldOf("city").forGetter(p -> p.city), Codec.BOOL.optionalFieldOf("pit", false).forGetter(p -> p.pit)).apply(i, RailPlacement::new));
 
-    /** Qué anuncia: ciudades, minas o, si ninguna, estaciones. */
+    /** Qué anuncia: ciudades, minas y otros recintos o, si ninguna, estaciones. */
     private final boolean city, pit;
 
     private RailPlacement(boolean city, boolean pit) { super(city || pit ? CITY : STATION, 0, RandomSpreadType.LINEAR, city ? 7101 : pit ? 7103 : 7102); this.city = city; this.pit = pit; }
@@ -41,7 +41,7 @@ public final class RailPlacement extends RandomSpreadStructurePlacement {
         WorldPlan p = WorldPlan.of(s);
         if (p == null) return false;
         if (city) return p.inCityKnown((x << 4) + 8, (z << 4) + 8, 40);
-        if (pit) return p.pitKnown((x << 4) + 8, (z << 4) + 8, CITY * 8);
+        if (pit) return p.pitKnown((x << 4) + 8, (z << 4) + 8, CITY * 8) || p.bigKnown((x << 4) + 8, (z << 4) + 8, CITY * 8);
         ChunkPos m = mark(p, i, j);
         return m != null && m.x == x && m.z == z;
     }

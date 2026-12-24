@@ -16,7 +16,7 @@ public enum Struct {
     NUCLEAR("nuclear", "Centrales nucleares."),
     PRIPYAT("pripyat", "Prípiat: una metrópolis muy rara, abandonada entera, con la central de Chernóbil al lado. Todo es radiactivo."),
     DAM("dam", "Represas."),
-    AIRPORT("airport", "Aeropuertos gigantes.", 7000, .75, 210, 110, Place.LAND),
+    AIRPORT("airport", "Aeropuertos gigantes.", 6000, .75, 420, 125, Place.LAND),
     MILITARY("military", "Bases militares.", 4600, .6, 90, 90, Place.LAND),
     HARBOR("harbor", "Puertos con muelles y barcos grandes, en la costa.", 2600, .85, 110, 100, Place.COAST),
     LIBERTY("liberty", "Isla de la Estatua de la Libertad.", 9000, .7, 75, 75, Place.SEA),
@@ -26,7 +26,8 @@ public enum Struct {
     SURVIVOR_CAMP("survivor_camp", "Campamentos aislados de supervivientes, lejos de las ciudades.", 1700, .6, 26, 26, Place.LAND),
     TOWER("tower", "Torres de comunicación."),
     LOST_TRAIN("lost_train", "Trenes abandonados en el campo y sobre las vías principales."),
-    FARM("farm", "Casas de campo aisladas.");
+    FARM("farm", "Casas de campo aisladas."),
+    ABYSS("abyss", "Pozos sin fondo: un tubo vertical de 20 bloques de radio que atraviesa el mundo hasta el vacío.", 5200, .6, 34, 34, Place.LAND);
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
     public enum Place { LAND, COAST, SEA }

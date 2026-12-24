@@ -160,7 +160,7 @@ final class Lines extends SavedData {
             ChunkPos p = new ChunkPos(f.getKey());
             LevelChunk c = l.getChunkSource().getChunkNow(p.x, p.z);
             if (c == null) continue;
-            List<int[]> own = tracks(c, plan);
+            List<int[]> own = Keep.holds(p.toLong()) ? List.of() : tracks(c, plan); // la de un recinto la quita Keep
             if (!own.isEmpty()) note(c, own);
             List<Quarry> pits = pits(plan, p);
             if (!own.isEmpty() || RailCross.any(plan.cols(p.x, p.z)) || pits == null || !pits.isEmpty()) { todo.add(p.toLong()); setDirty(); }

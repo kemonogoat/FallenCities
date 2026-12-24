@@ -42,7 +42,40 @@ public final class Hold {
 
     private Hold(Lot lot, Survivors.Side side, long seed) { this.lot = lot; this.side = side; this.seed = seed; }
 
-    public static void clear() { ALL.clear(); }
+    public static void clear() { ALL.clear(); ROOFS.clear(); }
+
+    private static final Map<City, List<Hold>> ROOFS = new ConcurrentHashMap<>();
+
+    /**
+     * Azoteas con un campamento hostil: las de los edificios más altos de la metrópolis, separadas entre sí. Alguna puede quedarse sin él si arriba no hay
+     * sitio, cosa que solo se sabe al construir el edificio.
+     */
+    public static List<Hold> roofs(City c) {
+        List<Hold> l = ROOFS.get(c);
+        if (l == null) synchronized (c.lots) { l = ROOFS.computeIfAbsent(c, Hold::tops); }
+        return l;
+    }
+
+    private static List<Hold> tops(City c) {
+        List<Hold> l = new ArrayList<>();
+        int most = c.mega && !c.pripyat ? FCConfig.ROOFS.get() : 0, left = most * 3;
+        if (most == 0) return l;
+        Hold home = of(c);
+        WorldPlan w = WorldPlan.current();
+        Crater k = w == null ? null : Crater.of(w, c);
+        List<Lot> q = new ArrayList<>(c.lots);
+        q.removeIf(o -> o.empty() || o.height < 4 || (o.x1 - o.x0 + 1) * (o.z1 - o.z0 + 1) < 180 || home != null && home.lot == o || k != null && k.at((o.x0 + o.x1) / 2., (o.z0 + o.z1) / 2.) < Crater.FAR);
+        q.sort(Comparator.comparingInt((Lot o) -> -o.height).thenComparingInt(o -> o.x0).thenComparingInt(o -> o.z0));
+        next:
+        for (Lot o : q) {
+            if (l.size() == most || left == 0) break;
+            for (Hold h : l) if (Math.abs(h.lot.x0 + h.lot.x1 - o.x0 - o.x1) + Math.abs(h.lot.z0 + h.lot.z1 - o.z0 - o.z1) < 120) continue next;
+            Hold h = new Hold(o, Survivors.Side.HOSTILE, Rand.hash(o.seed, 0x7A07, 0xCA4));
+            left--;
+            if (com.fallencities.gen.HoldGen.height(h) != null) l.add(h); // hay azoteas sin sitio: agujas, coronas, ruinas
+        }
+        return l;
+    }
 
     /** La de esa ciudad, o null. La primera vez construye algún edificio: fuera del hilo del servidor. */
     public static Hold of(City c) {

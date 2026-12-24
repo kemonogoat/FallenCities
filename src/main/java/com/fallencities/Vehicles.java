@@ -390,6 +390,7 @@ public final class Vehicles {
 
     /** Ensambla lo colocado en at. Devuelve el desplazamiento hasta su parcela de física, o null si falla. */
     public static BlockPos assemble(ServerLevel l, Spec s, BlockPos at) {
+        Keep.forget(at, 1); // sus bloques dejan de estar: que no los devuelva
         try {
             AABB box = new AABB(at.getX(), at.getY(), at.getZ(), at.getX() + s.w, at.getY() + s.h, at.getZ() + s.d);
             // un único pegamento para todo el vehículo: así no se deja piezas sueltas

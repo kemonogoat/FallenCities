@@ -12,12 +12,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Radiación en toda Prípiat, además de en su central: débil en las calles y fuerte en algunos puntos, como el parque o el sótano del hospital.
 - Doce vehículos nuevos de Create: blindados en las bases militares, aviones en los aeropuertos, coches y un camión en las calles, y un acorazado de 1888 en algunos puertos. Cada plaza tiene 5 de cada 100 posibilidades (`vehiculos_proporcion`).
 - Trampas de TNT en las minas a cielo abierto, muy difíciles de ver: bajo placas de Copycats+ con el aspecto del suelo o detrás de una veta. Solo explotan con un jugador cerca.
+- Pozo sin fondo: un tubo vertical de 20 bloques de radio que atraviesa la roca madre y acaba en el vacío, con una rampa en espiral por la pared, cuartos excavados y la obra abandonada arriba (`/locate fallencities:abyss`).
+- Campamentos hostiles en las azoteas más altas de las metrópolis: tiendas, parapetos, botín y gente armada (`azoteas`).
+- Minas a cielo abierto de dos clases: con infectados o tomadas por gente armada (`minas_ocupadas`).
 - `vehicles.json` admite `categoria`, `exige`, `pasarela` y `baja`.
 
 ### Cambiado
 
 - La central de Chernóbil sustituye a la central nuclear gigante. `/locate fallencities:nuclear_giant` desaparece.
 - Minas a cielo abierto: un 25 % menos de mineral y más del doble de generadores de mobs, en socavones y nidos. También aparecen infectados sueltos cerca del jugador, más cuanto más abajo (`vagabundos`).
+- Aeropuertos el doble de largos: pista de 828 bloques, y una zona militar con doce plazas para tanques y otros blindados, cuartel y restos de otros destrozados.
 - Plataforma petrolífera rehecha al doble de tamaño (176x176), transitable desde el agua hasta la corona.
 - Catacumbas de seis niveles y 94 bloques de profundidad: criptas, galerías inundadas, necrópolis, cantera y santuario.
 - Centro comercial: escaleras mecánicas, fuente y barandillas rehechas.
@@ -25,7 +29,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
-- Vías de otros mods que cruzaban las minas a cielo abierto sobre un muro macizo. Railways Untold las rodea y, si alguna cruza, queda sobre caballetes de hierro.
+- Vías de otros mods que atravesaban minas, aeropuertos, bases, centrales y otras estructuras. Railways Untold tiende a rodearlas y, si alguna entra, se retira y queda todo como estaba.
+- Con Infinite Railways, las primeras vías tardaban muchos minutos en aparecer: el mod situaba antes todo lo que hay a 40.000 bloques.
+- Vigas metálicas de Create giradas al revés en los edificios que miran al este o al oeste, como la nave de turbinas de Chernóbil.
 - Fósiles, geodas, mazmorras y otras estructuras de Minecraft flotando en el hueco de las minas o cortando el metro.
 - Vehículos utilizables que no aparecían por falta de sitio: el plano les reserva el hueco y la generación lo despeja.
 - Barandillas metálicas con un panel atravesado en cada bloque.

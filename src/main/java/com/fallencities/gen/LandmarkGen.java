@@ -28,6 +28,7 @@ public final class LandmarkGen {
                 case LIBERTY -> LibertyGen.run(w, s, l, p);
                 case OIL_RIG -> OilRigGen.run(w, s, l, p);
                 case SURVIVOR_CAMP -> CampGen.run(w, s, l, p);
+                case ABYSS -> AbyssGen.run(w, s, l);
                 default -> { }
             }
             w.struct = old;

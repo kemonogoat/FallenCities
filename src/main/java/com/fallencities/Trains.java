@@ -167,6 +167,7 @@ final class Trains extends SavedData {
         try {
             if (s.edgePoint.hasValidTrack() && s.getStation() != null) {
                 s.getStation().name = k.name;
+                for (int i = 0; i <= k.len + 15; i += 16) Keep.forget(at.relative(k.dir, Math.min(i, k.len)), 1); // sus bloques dejan de estar: que no los devuelva
                 s.enterAssemblyMode(null);
                 s.assemble(new java.util.UUID(0, 0));
                 s.exitAssemblyMode();

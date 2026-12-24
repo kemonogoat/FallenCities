@@ -30,6 +30,7 @@ public final class B {
         for (String one : spec.split("\\|")) {
             try {
                 BlockState st = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), new StringReader(one.indexOf(':') < 0 ? "minecraft:" + one : one), false).blockState();
+                if (one.contains("metal_girder[") && !one.contains("axis=")) return set(st, "axis", one.contains("x=true") ? "x" : one.contains("z=true") ? "z" : "y"); // sin eje, al tocar un bloque vecino se vuelve poste
                 // la barandilla de Create Deco trae de serie el lado norte puesto: sin esto sale un panel atravesado en cada bloque
                 return one.contains("catwalk_railing") && !one.contains("north=") ? set(st, "north", "false") : st;
             } catch (Exception e) {
@@ -57,8 +58,17 @@ public final class B {
         return st;
     }
 
+    /** Gira un bloque. Create gira mal su viga metálica: las de un sentido quedan de poste y las del otro, de cruz. */
+    public static BlockState turn(BlockState s, net.minecraft.world.level.block.Rotation r) {
+        BlockState o = s.rotate(r);
+        if (r == net.minecraft.world.level.block.Rotation.NONE || r == net.minecraft.world.level.block.Rotation.CLOCKWISE_180 || !key(s).equals("metal_girder")) return o;
+        return set(set(o, "x", val(s, "z")), "z", val(s, "x"));
+    }
+
+    private static String val(BlockState s, String prop) { for (var p : s.getProperties()) if (p.getName().equals(prop)) return s.getValue(p).toString(); return ""; }
+
     /** Nombre del bloque, sin el del mod. */
-    static String key(BlockState s) { return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(); }
+    public static String key(BlockState s) { return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(); }
 
     public static boolean exists(String id) {
         return BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.parse(id));

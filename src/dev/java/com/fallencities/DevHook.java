@@ -24,6 +24,9 @@ public class DevHook {
         return false;
     }
 
+    public static java.util.Map<String, Integer> changed(net.minecraft.server.level.ServerLevel l) { return Keep.changed(l); }
+    public static String kept() { return "chunks vigilados " + Keep.size() + ", bloques devueltos " + Keep.back + ", peor tick " + Keep.worst / 1000000 + " ms"; }
+
     /** Conduce todos los trenes montados durante left ticks, en el sentido de dir. */
     public static int left, dir = 1;
 

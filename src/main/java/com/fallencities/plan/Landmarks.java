@@ -134,13 +134,15 @@ public final class Landmarks {
     private Spot field(Struct s, int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Terrain t = w.t;
-        int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s.hw > 60 ? 14 : 8, most = drop(s);
+        int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s.hw > 2 * s.hd ? 26 : s.hw > 60 ? 14 : 8, most = drop(s);
         double cell = (gap - 2. * edge) / n;
         List<int[]> quick = new ArrayList<>();
         for (int k = 0; k < n * n; k++) {
             int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4), lo = 999, hi = -999, wet = 0;
+            boolean slim = s.hw > 2 * s.hd, turned = slim && (f & 1) != 0; // las muy alargadas se miran en su orientación, no en un cuadrado
             for (int q = 0; q < 9 && hi - lo <= most && wet < 4; q++) {
-                int y = t.near(x + (q * 4 % 9 % 3 - 1) * m * 3 / 5, z + (q * 4 % 9 / 3 - 1) * m * 3 / 5);
+                int a = q * 4 % 9 % 3 - 1, b = q * 4 % 9 / 3 - 1, i = slim ? s.hw * 17 / 20 * a : m * 3 / 5 * a, j = slim ? s.hd * 3 / 5 * b : m * 3 / 5 * b;
+                int y = t.near(x + (turned ? j : i), z + (turned ? i : j));
                 lo = Math.min(lo, y); hi = Math.max(hi, y);
                 if (y < t.sea) wet++;
             }
@@ -150,7 +152,7 @@ public final class Landmarks {
         List<double[]> good = new ArrayList<>();
         for (int[] q : quick) {
             double[] best = null;
-            for (int k = 0; k < 2; k++) {
+            for (int k = 0; k < (s.hw > 2 * s.hd ? 1 : 2); k++) {
                 Direction f = Direction.from2DDataValue(q[3] + k & 3);
                 double[] v = land(s, q[1], q[2], f);
                 if (v != null && (best == null || v[0] < best[0])) best = new double[]{v[0], v[1], q[1], q[2], f.get2DDataValue()};
@@ -182,15 +184,16 @@ public final class Landmarks {
         boolean swap = f.getAxis() == Direction.Axis.X, big = s.hw > 100;
         int a = swap ? s.hd : s.hw, b = swap ? s.hw : s.hd, lo = 999, hi = -999, wet = 0, sea = w.t.sea, most = drop(s);
         double sum = 0, dev = 0;
-        int[] h = new int[49];
-        for (int k = 0; k < 49; k++) {
-            int y = h[k] = w.t.near(x + (k % 7 - 3) * a / 3, z + (k / 7 - 3) * b / 3);
+        int ni = a > 2 * b ? 15 : 7, nj = b > 2 * a ? 15 : 7, n = ni * nj; // el doble de puntos a lo largo en las muy alargadas
+        int[] h = new int[n];
+        for (int k = 0; k < n; k++) {
+            int y = h[k] = w.t.near(x + (k % ni - ni / 2) * a / (ni / 2), z + (k / ni - nj / 2) * b / (nj / 2));
             lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
-            if (y < sea && ++wet > (big ? 11 : 5) || hi - lo > most || lo < sea - (big ? 14 : 7)) return null;
+            if (y < sea && ++wet > (n > 49 ? 20 : big ? 11 : 5) || hi - lo > most || lo < sea - (big ? 14 : 7)) return null;
         }
-        int g = (int) Math.max(sea + 1, Math.round(sum / 49)), over = 0;
+        int g = (int) Math.max(sea + 1, Math.round(sum / n)), over = 0;
         if (hi - g > most * .6) return null; // nada de vaciar montes
-        for (int y : h) dev += Math.abs(y - sum / 49) / 49;
+        for (int y : h) dev += Math.abs(y - sum / n) / n;
         for (int q = 1; q <= 2; q++) {
             int e = apronOf(s) * q / 2 - 2;
             for (int k = 0; k < 24; k++) {
@@ -262,6 +265,20 @@ public final class Landmarks {
 
     /** ¿Hay alguna a menos de m? Barato: solo mira los sitios elegidos. Para que la eviten las estructuras inferiores. */
     public boolean near(int x, int z, int m) { for (Struct s : TYPES) if (nearSpot(s, x, z, m) != null) return true; return false; }
+
+    /** Como near, para el hilo del servidor y solo con las que están en tierra: contesta con lo ya situado y encarga lo demás. */
+    boolean known(int x, int z, int m) {
+        boolean[] r = {false};
+        for (Struct s : TYPES) if (!r[0] && s.place != Struct.Place.SEA) cells(s, x, z, m, (a, b, k) -> {
+            if (!a.ready(k)) { w.ask(a, k); return false; }
+            Spot p = b.ready(k) ? b.peek(k) : a.peek(k);
+            return r[0] |= p != null && p.dist(x, z) <= m;
+        });
+        return r[0];
+    }
+
+    /** ¿Hay cerca un pozo sin fondo? Lo que se generase bajo tierra a su alrededor quedaría colgando dentro. */
+    public boolean pit(int x, int z) { return nearSpot(Struct.ABYSS, x, z, 90) != null; }
 
     /** Las confirmadas a menos de m. Puede planear carreteras: fuera del hilo del servidor. */
     public List<Spot> touching(int x, int z, int m) {

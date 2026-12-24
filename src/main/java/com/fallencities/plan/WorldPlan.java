@@ -214,9 +214,50 @@ public final class WorldPlan {
 
     /** ¿Toca una mina el cuadrado de medio lado half centrado ahí? En el hilo del servidor contesta con lo ya planeado y encarga lo demás. */
     public boolean pitKnown(int x, int z, int half) {
-        List<Quarry> l = serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
+        List<Quarry> l = far(x, z, 4000) ? quarries.placed(x, z, half) : serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
         if (l != null) for (Quarry q : l) if (Math.hypot(Math.max(0, Math.abs(x - q.x) - half), Math.max(0, Math.abs(z - q.z) - half)) <= q.reach() + 16) return true;
         return false;
+    }
+
+    /** ¿Hay una estructura grande con recinto (aeropuerto, base, central, represa...) a menos de m? En el hilo del servidor contesta con lo ya situado y encarga lo demás. */
+    public boolean bigKnown(int x, int z, int m) {
+        if (serverThread() || far(x, z, 4000)) return landmarks.known(x, z, m) | plants.known(x, z, m) | dams.known(x, z, m);
+        return landmarks.near(x, z, m) || plants.near(x, z, m) || dams.near(x, z, m) != null;
+    }
+
+    /** Hasta dónde se le sitúan las estaciones: son los destinos de sus líneas. */
+    private static final int STATIONS = 8000;
+    /** Dónde está cada jugador (x, z), para los hilos de otros mods. */
+    public static volatile int[] players = {};
+
+    /**
+     * ¿Es el trazado de otro mod preguntando por un sitio a más de m de todos los jugadores? Mira a decenas de miles de bloques, y situar allí minas, carreteras
+     * y recintos lo tenía minutos sin poner una vía. Lejos se le contesta solo con lo ya situado. La generación del mundo va por otros hilos y no cambia.
+     */
+    private static boolean far(int x, int z, int m) {
+        if (!Thread.currentThread().getName().startsWith("railway")) return false;
+        int[] p = players;
+        if (p.length == 0) return Math.max(Math.abs(x), Math.abs(z)) > m;
+        for (int i = 0; i < p.length; i += 2) if (Math.max(Math.abs(x - p[i]), Math.abs(z - p[i + 1])) <= m) return false;
+        return true;
+    }
+
+    /** ¿Está el punto dentro de una ciudad, una mina u otra estructura grande, lejos de nuestras propias vías de salida? Para un chunk recién generado: ya se sabe todo. */
+    public boolean enclosed(int x, int z) {
+        if (!inCityKnown(x, z, -12) && !bigKnown(x, z, 14) && quarries.placed(x, z, 8).isEmpty() && farms.near(x, z, 40) == null) return false;
+        return railsNear(x, z, 26).isEmpty();
+    }
+
+    private final java.util.Set<Object> asking = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Encarga un sitio en segundo plano, con la cola corta: los hilos también hacen falta para generar el mundo. */
+    void ask(Memo<?> m, long k) {
+        if (!serverThread()) return;
+        Object o = java.util.List.of(System.identityHashCode(m), k);
+        if (asking.size() >= 24 || !asking.add(o)) return;
+        net.minecraft.Util.backgroundExecutor().execute(() -> {
+            try { m.get(k); } catch (Throwable e) { com.fallencities.FallenCities.LOG.warn("[FallenCities] no se pudo situar una estructura", e); } finally { asking.remove(o); }
+        });
     }
 
     /** ¿Está el punto dentro del contorno? Barato: no planea la ciudad. */
@@ -230,13 +271,14 @@ public final class WorldPlan {
     }
 
     /** ¿Reserva ese punto una mina? En el hilo del servidor, solo con las que ya estén situadas. */
-    public boolean mineKnown(int x, int z) { return serverThread() ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
+    public boolean mineKnown(int x, int z) { return serverThread() || far(x, z, 4000) ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
 
     /** Como inCity, pero en el hilo del servidor no calcula nada: contesta con lo que ya se sepa y encarga lo demás. */
     public boolean inCityKnown(int x, int z, int m) {
-        if (!serverThread()) return inCity(x, z, m);
+        boolean away = far(x, z, STATIONS);
+        if (!away && !serverThread()) return inCity(x, z, m);
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
-        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { later(Memo.key(gx, gz), false); return false; }
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { if (!away) later(Memo.key(gx, gz), false); return false; }
         return inCity(x, z, m);
     }
 
@@ -332,10 +374,10 @@ public final class WorldPlan {
     /** Estaciones cuya parada anunciada puede estar a menos de m del punto (en X y en Z). En el hilo del servidor, solo las ya situadas. */
     public List<Terminal> terminalsNear(int x, int z, int m) {
         List<Terminal> l = new ArrayList<>(1);
-        boolean wait = !serverThread();
+        boolean away = far(x, z, STATIONS), wait = !serverThread();
         int far = m + FCConfig.MAX_RADIUS.get() * 13 / 10 + 200 + Terminal.MARK, a = Math.floorDiv(x - far, spacing), b = Math.floorDiv(x + far, spacing), c = Math.floorDiv(z - far, spacing), d = Math.floorDiv(z + far, spacing);
         for (int j = c; j <= d; j++) for (int i = a; i <= b; i++) {
-            if (!mayBeMega(i, j) || !wait && !terminalKnown(i, j)) continue;
+            if (!mayBeMega(i, j) || (away ? !terminals.ready(Memo.key(i, j)) : !wait && !terminalKnown(i, j))) continue;
             Terminal h = terminalAt(i, j);
             if (h != null && Math.max(Math.abs(h.markX() - x), Math.abs(h.markZ() - z)) <= m) l.add(h);
         }
@@ -482,7 +524,7 @@ public final class WorldPlan {
         if (!railsNear(x, z, 40).isEmpty()) return true;
         if (dams.near(x, z, 32) != null) return true;
         if (plants.near(x, z, 60)) return true;
-        if (landmarks.near(x, z, 40)) return true;
+        if (landmarks.near(x, z, 40) || landmarks.pit(x, z)) return true;
         Convoy c = convoyNear(x, z);
         if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;
         if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z)) return true;

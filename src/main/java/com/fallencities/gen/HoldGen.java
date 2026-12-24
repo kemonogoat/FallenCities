@@ -25,7 +25,8 @@ public final class HoldGen {
     /** Bloque suelto en coordenadas del mundo; solo se pone si ahí hay aire. */
     private record Extra(int x, int y, int z, BlockState s) {}
 
-    private record Plan(Vox v, List<Extra> extra) {}
+    /** low = capa del edificio en la que empieza el volumen. */
+    private record Plan(Vox v, List<Extra> extra, int low) {}
 
     static void run(W w, City c) {
         Hold h = Hold.of(c);
@@ -38,6 +39,25 @@ public final class HoldGen {
         front(w, h);
         w.struct = old;
     }
+
+    /** Campamentos de las azoteas. */
+    static void roofs(W w, City c) {
+        for (Hold h : Hold.roofs(c)) {
+            if (h.lot.x1 < w.x0 || h.lot.x0 > w.x0 + 15 || h.lot.z1 < w.z0 || h.lot.z0 > w.z0 + 15) continue;
+            Plan p = camp(h);
+            LandmarkGen.blit(w, p.v, h.lot.x0, h.lot.level + p.low, h.lot.z0);
+        }
+    }
+
+    private static Plan camp(Hold h) {
+        synchronized (h) {
+            if (h.cache == null) h.cache = new HoldGen(h).top();
+            return (Plan) h.cache;
+        }
+    }
+
+    /** Lo que hay en esa azotea, para las pruebas: {altura sobre la calle, gente}, o null si no cabía nada. */
+    public static int[] height(Hold h) { Plan p = camp(h); return p.v.ents.isEmpty() ? null : new int[]{p.low + BELOW, p.v.ents.size()}; }
 
     /** Lo que se dibuja encima del edificio, en sus mismas coordenadas; lo miran también las pruebas. */
     public static Vox overlay(Hold h) { return plan(h).v; }
@@ -102,7 +122,75 @@ public final class HoldGen {
         roof(r.fork(4));
         banners();
         guards(f, r.fork(5));
-        return new Plan(o, extra);
+        return new Plan(o, extra, 0);
+    }
+
+    /** Capas que se guardan por debajo de la azotea, para la escala, y por encima. */
+    private static final int BELOW = 10, ABOVE = 8;
+
+    /** Solo el campamento de la azotea. Se guarda la rodaja que ocupa: los edificios son los más grandes de la ciudad. */
+    private Plan top() {
+        int y = roof(r.fork(4), true);
+        if (y == 0) return new Plan(new Vox(1, 1, 1, 0), extra, 0);
+        for (int[] p : posts) o.ents.add(new Vox.Ent(p[0] + .5, p[1], p[2] + .5, Survivors.marker(h.side, h.seed, r.next(), 5)));
+        int low = Math.max(0, y - BELOW), high = Math.min(o.sy, y + ABOVE);
+        Vox c = new Vox(o.sx, high - low, o.sz, 0);
+        c.paste(o, 0, -low, 0);
+        return new Plan(c, extra, low - v.g);
+    }
+
+    /** Tiendas, hoguera, cajas y gente alrededor, donde quede sitio llano. */
+    private void tents(List<int[]> flat, int y, Rand r) {
+        java.util.Set<Long> free = new java.util.HashSet<>();
+        for (int[] p : flat) if (o.empty(p[0], y, p[2])) free.add(com.fallencities.util.Memo.key(p[0], p[2]));
+        for (int[] p : posts) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) free.remove(com.fallencities.util.Memo.key(p[0] + a, p[2] + b));
+        List<int[]> at = new ArrayList<>(flat);
+        for (int k = at.size() - 1; k > 0; k--) java.util.Collections.swap(at, k, r.i(k + 1));
+        int[] f = spot(at, free, 3, 3);
+        if (f != null) {
+            int x = f[0] + 1, z = f[2] + 1;
+            o.set(x, y, z, "campfire[lit=true]");
+            for (int k = 0; k < 4; k++) if (r.chance(.7)) o.set(x + DIR[k][0], y, z + DIR[k][1], k % 2 == 0 ? "stripped_spruce_log[axis=x]" : "stripped_spruce_log[axis=z]");
+        }
+        for (int k = 0, n = flat.size() > 260 ? 4 : flat.size() > 130 ? 3 : 2; k < n; k++) {
+            boolean ax = r.chance(.5);
+            int[] p = spot(at, free, ax ? 6 : 5, ax ? 5 : 6);
+            if (p == null) p = spot(at, free, (ax = !ax) ? 6 : 5, ax ? 5 : 6);
+            if (p == null) break;
+            tent(p[0], y, p[2], ax, r.pick("green", "gray", "brown", "black"), k == 0 ? "hold_armory" : k == 1 ? "guns" : "hold", r);
+        }
+        for (int k = 0; k < 4; k++) {
+            int[] p = spot(at, free, 2, 2);
+            if (p == null) break;
+            for (int q = 0; q < 4; q++) if (r.chance(.75)) { o.set(p[0] + q % 2, y, p[2] + q / 2, r.pick("spruce_planks", "create:cardboard_block|composter", "hay_block", "stripped_spruce_log")); if (r.chance(.3)) o.set(p[0] + q % 2, y + 1, p[2] + q / 2, "spruce_planks"); }
+            if (k < 2) rooms.loot(p[0], y, p[2], k == 0 ? "hold" : "camp", Direction.UP);
+        }
+        int most = posts.size() + (flat.size() > 200 ? 5 : 3);
+        for (int[] p : at) { if (posts.size() >= most) break; if (free.contains(com.fallencities.util.Memo.key(p[0], p[2])) && posts.stream().allMatch(q -> Math.abs(q[0] - p[0]) + Math.abs(q[2] - p[2]) > 3)) posts.add(p); }
+    }
+
+    /** Esquina de un rectángulo libre de w x d, que deja ocupado con un pasillo alrededor. */
+    private static int[] spot(List<int[]> at, java.util.Set<Long> free, int w, int d) {
+        next:
+        for (int[] p : at) {
+            for (int a = 0; a < w; a++) for (int b = 0; b < d; b++) if (!free.contains(com.fallencities.util.Memo.key(p[0] + a, p[2] + b))) continue next;
+            for (int a = -1; a <= w; a++) for (int b = -1; b <= d; b++) free.remove(com.fallencities.util.Memo.key(p[0] + a, p[2] + b));
+            return p;
+        }
+        return null;
+    }
+
+    /** Tienda de lona a dos aguas de cinco de ancho y seis de fondo, con el fondo cerrado, dos jergones y una caja. */
+    private void tent(int x, int y, int z, boolean ax, String c, String loot, Rand r) {
+        for (int d = 0; d < 6; d++) for (int a = 0; a < 5; a++) {
+            int q = Math.min(a, 4 - a), px = ax ? x + d : x + a, pz = ax ? z + a : z + d;
+            o.set(px, y + q, pz, c + "_wool");
+            if (d == 5) for (int k = 0; k < q; k++) o.set(px, y + k, pz, c + "_wool");
+            else if (q > 0) for (int k = 0; k < q; k++) if (o.get(px, y + k, pz) == null) o.set(px, y + k, pz, k == 0 && d > 0 ? h.side.color + "_carpet" : "air");
+        }
+        int mx = ax ? x + 4 : x + 2, mz = ax ? z + 2 : z + 4;
+        rooms.loot(mx, y, mz, loot, Direction.UP);
+        o.set(ax ? x + 3 : x + 1, y, ax ? z + 1 : z + 3, "hay_block");
     }
 
     /** Fuera los spawners del edificio. */
@@ -240,7 +328,10 @@ public final class HoldGen {
     /* ---------- azotea ---------- */
 
     /** La azotea más amplia: parapetos en las esquinas, focos, estandartes y una escala si no se podía subir. */
-    private void roof(Rand r) {
+    private void roof(Rand r) { roof(r, false); }
+
+    /** Con high, la más alta en la que quepa un campamento, que también se monta. Devuelve la capa pisable, o 0 si no hay azotea. */
+    private int roof(Rand r, boolean high) {
         int[] top = new int[v.sx * v.sz], many = new int[v.sy + 1];
         for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
             int y = v.sy - 1;
@@ -250,7 +341,7 @@ public final class HoldGen {
         }
         int Y = 0;
         for (int y = 0; y < many.length; y++) if (many[y] > many[Y]) Y = y;
-        if (many[Y] < 60) return;
+        if (high) { Y = level(top); if (Y == 0) return 0; } else if (many[Y] < 60) return 0;
         int y = Y + 1;
         boolean[] ok = w.reach();
         boolean up = false;
@@ -260,7 +351,7 @@ public final class HoldGen {
             for (int k = 0; k < 9 && all; k++) all = top[(z - 1 + k / 3) * v.sx + x - 1 + k % 3] == Y;
             if (all) { flat.add(new int[]{x, y, z}); up |= y < v.sy - 1 && ok[w.i(x, y, z)]; }
         }
-        if (flat.size() < 9) return;
+        if (flat.size() < (high ? 60 : 9)) return 0;
         if (!up) ladder(ok, top, Y);
         int done = 0;
         for (int k = 0; k < 4; k++) {
@@ -275,9 +366,47 @@ public final class HoldGen {
         }
         int[] c = r.pick(flat); // un barril para los de guardia
         if (o.empty(c[0], y, c[2]) && posts.stream().noneMatch(q -> q[0] == c[0] && q[2] == c[2])) rooms.loot(c[0], y, c[2], "hold", Direction.UP);
+        if (high) tents(flat, y, r.fork(6));
+        return y;
     }
 
-    private void bag(int x, int y, int z, Rand r) { if (!v.empty(x, y, z)) return; o.set(x, y, z, "packed_mud"); if (r.chance(.6)) o.set(x, y + 1, z, "mud_brick_slab"); }
+    /** La azotea más alta con sitio. Allí tapa con tablas los agujeros, quita la maleza y deja apuntado en top lo que ya es suelo. 0 si no la hay. */
+    private int level(int[] top) {
+        int W = v.sx, D = v.sz;
+        int[] roof = new int[W * D], many = new int[v.sy];
+        for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            int y = v.sy - 1;
+            while (y > 0 && !v.solid(x, y, z)) y--;
+            roof[z * W + x] = y;
+            if (y > v.g + 12) many[y]++;
+        }
+        for (int y = many.length - 2; y > 0; y--) {
+            if (many[y] < 90) continue;
+            boolean[] fit = new boolean[W * D];
+            int n = 0;
+            for (int z = 1; z < D - 1; z++) for (int x = 1; x < W - 1; x++) {
+                int k = 0; boolean over = false;
+                for (int q = 0; q < 9; q++) { int t = roof[(z - 1 + q / 3) * W + x - 1 + q % 3]; if (t == y) k++; else if (t > y && q == 4) over = true; }
+                if (fit[z * W + x] = k >= 5 && !over) n++;
+            }
+            if (n < 90) continue;
+            java.util.Arrays.fill(top, -1);
+            for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+                int i = z * W + x;
+                if (!fit[i] && roof[i] != y) continue;
+                top[i] = y;
+                if (roof[i] != y) o.set(x, y, z, "spruce_planks");
+                for (int q = y + 1; q < v.sy; q++) if (!v.empty(x, q, z)) o.set(x, q, z, B.AIR);
+            }
+            return y;
+        }
+        return 0;
+    }
+
+    /** ¿Libre, contando la maleza que se quita? */
+    private boolean bare(int x, int y, int z) { return v.empty(x, y, z) || B.AIR.equals(o.get(x, y, z)); }
+
+    private void bag(int x, int y, int z, Rand r) { if (!bare(x, y, z)) return; o.set(x, y, z, "packed_mud"); if (r.chance(.6)) o.set(x, y + 1, z, "mud_brick_slab"); }
 
     /** Escala por dentro, contra una pared, desde la última planta a la que se llega. */
     private void ladder(boolean[] ok, int[] top, int Y) {

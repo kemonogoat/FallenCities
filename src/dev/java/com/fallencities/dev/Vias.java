@@ -92,6 +92,39 @@ final class Vias {
                     com.fallencities.DevHook.player(l, x, 110, z);
                 } catch (java.io.IOException e) { System.out.println("DEV sin plano: " + e); }
             }
+            // red resto salida x z : qué ha cambiado en los recintos vigilados, y vista desde arriba de ese punto
+            case "resto" -> {
+                System.out.println("DEV resto: " + com.fallencities.DevHook.changed(l) + "; " + com.fallencities.DevHook.kept());
+                int x = Integer.parseInt(a[3]), z = Integer.parseInt(a[4]); var w = com.fallencities.plan.WorldPlan.of(l); int g = w.t.near(x, z);
+                try { World.C.clear(); World.run(l.getServer(), new String[]{"gen", "" + x, "" + z, "8"}); World.shotAt(l, a[2] + "_0.png", x + 70, g + 70, z + 70, 135, 38, 80, w); World.shotAt(l, a[2] + "_1.png", x - 70, g + 70, z - 70, -45, 38, 80, w); } catch (Exception e) { throw new RuntimeException(e); }
+            }
+            // red recintos k : rutas exportadas que pasan por dentro de una estructura nuestra, y lleva al jugador al k-ésimo cruce más cercano al origen
+            case "recintos" -> {
+                var w = com.fallencities.plan.WorldPlan.of(l);
+                try (var r = java.nio.file.Files.newBufferedReader(java.nio.file.Path.of("railway_export.json"))) {
+                    var o = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+                    List<int[]> hit = new ArrayList<>(); int[] all = {0};
+                    java.util.concurrent.CompletableFuture.runAsync(() -> {
+                        for (var q : o.getAsJsonArray("routes")) {
+                            var path = q.getAsJsonObject().getAsJsonArray("path"); int last = -9;
+                            for (int i = 1, step = 0; i < path.size(); i++) {
+                                var u = path.get(i - 1).getAsJsonObject(); var v = path.get(i).getAsJsonObject();
+                                int x0 = u.get("x").getAsInt(), z0 = u.get("z").getAsInt(), x1 = v.get("x").getAsInt(), z1 = v.get("z").getAsInt(), n = Math.max(1, (int) Math.hypot(x1 - x0, z1 - z0) / 24);
+                                for (int k = 0; k < n; k++, step++) {
+                                    int x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n; all[0]++;
+                                    if (Math.max(Math.abs(x), Math.abs(z)) > 9000) continue;
+                                    int kind = w.inCity(x, z, -12) ? 1 : w.bigKnown(x, z, 0) ? 2 : w.pitKnown(x, z, 0) ? 3 : 0;
+                                    if (kind > 0) { if (step - last > 8) hit.add(new int[]{x, z, kind}); last = step; }
+                                }
+                            }
+                        }
+                    }, net.minecraft.Util.backgroundExecutor()).join();
+                    hit.sort(java.util.Comparator.comparingInt(q -> Math.max(Math.abs(q[0]), Math.abs(q[1]))));
+                    System.out.println("DEV recintos: " + o.getAsJsonArray("routes").size() + " rutas, " + all[0] + " puntos; entran en una estructura " + hit.size() + " (1 ciudad, 2 grande, 3 mina) " + hit.stream().limit(20).map(java.util.Arrays::toString).toList());
+                    int k = Integer.parseInt(a[2]);
+                    if (k < hit.size()) com.fallencities.DevHook.player(l, hit.get(k)[0], 120, hit.get(k)[1]);
+                } catch (java.io.IOException e) { System.out.println("DEV sin plano: " + e); }
+            }
             // red vista salida cruce|apartadero|varado|tren k : mira el k-ésimo de los hechos, separados 60 bloques
             case "vista" -> {
                 List<double[]> q = new ArrayList<>();
