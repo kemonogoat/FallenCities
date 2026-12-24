@@ -26,14 +26,16 @@ final class LaunchGen {
     private static final int[][] PATHS = {
             {5, 114, 9, 76, 9, 44, 9, 12, 9, 12, 38, 12, 70, 12, 100}, {5, 125, 9, 160, 9, 196, 9, 228, 9, 228, 38, 228, 70, 228, 100}, // vuelta por detrás de los edificios
             {5, 97, 48, 104, 48, 107, 58, 114, 58}, {7, 125, 52, 138, 52}, {4, 125, 74, 131, 74, 131, 84, 138, 84},
-            {4, 28, 111, 28, 117, 38, 117, 48, 117}, {4, 71, 116, 88, 116, 98, 116, 104, 111}, {8, 180, 111, 180, 124}, {4, 212, 111, 212, 118, 200, 118, 183, 118}, {4, 138, 111, 138, 117, 150, 117, 176, 117}};
+            {4, 23, 117, 38, 117, 48, 117}, {4, 71, 116, 88, 116, 98, 116, 104, 111}, {4, 212, 111, 212, 118, 200, 118, 160, 118}, {4, 138, 111, 138, 117, 150, 117, 156, 117}};
+    /** Tramos rectos de hormigón, de esquina a esquina: patio de contenedores y salidas de las plataformas hasta las calles. */
+    private static final int[][] SLABS = {{98, 65, 113, 94}, {126, 177, 129, 184}, {154, 112, 161, 123}, {21, 112, 25, 123}, {90, 232, 125, 235}};
     /** Canales y charcas: centro y semiejes; los canales rectos llevan un 1. */
     private static final int[][] WATERS = {{31, 95, 12, 2, 1}, {166, 95, 17, 2, 1}, {205, 95, 12, 2, 1}, {105, 29, 4, 9, 0}, {132, 30, 3, 8, 0}, {233, 215, 1, 9, 0}};
     private static final byte[] MAP = map();
 
     private static void plan(Pieces q, Landmarks.Spot s) {
         Rand r = new Rand(s.seed ^ 0x1A7C4L);
-        for (int[] t : new int[][]{{132, 66}, {131, 92}, {18, 28}, {18, 58}, {18, 84}, {233, 24}, {233, 62}, {233, 88}, {62, 13}, {86, 4}, {160, 4}, {186, 13}, {218, 115}, {80, 95}, {92, 93}, {8, 118}, {158, 113}}) {
+        for (int[] t : new int[][]{{132, 66}, {131, 92}, {18, 28}, {18, 58}, {18, 84}, {233, 24}, {233, 62}, {233, 88}, {62, 13}, {86, 4}, {160, 4}, {186, 13}, {218, 115}, {80, 95}, {92, 93}, {8, 118}, {170, 114}}) {
             long seed = r.next();
             if (r.chance(.72)) q.add(t[0] - 5, t[1] - 5, 11, 11, 0, Direction.NORTH, () -> Homes.streetTree(new Rand(seed), s.theme));
         }
@@ -73,7 +75,7 @@ final class LaunchGen {
     private static byte[] map() {
         byte[] m = new byte[N * N];
         for (int[] p : PATHS) path(m, p);
-        for (int v = 65; v <= 94; v++) for (int u = 98; u < MAIN; u++) m[v * N + u] = PATH; // patio de contenedores
+        for (int[] a : SLABS) for (int v = a[1]; v <= a[3]; v++) for (int u = a[0]; u <= a[2]; u++) m[v * N + u] = PATH;
         for (int v = 0; v < N; v++) for (int u = 0; u < N; u++) if (m[v * N + u] == PATH && (u % 8 == 0 || v % 8 == 0)) m[v * N + u] = JOINT;
         for (int[] c : WATERS) for (int v = 0; v < N; v++) for (int u = 0; u < N; u++) {
             int i = v * N + u, a = Math.abs(u - c[0]), b = Math.abs(v - c[1]);
@@ -195,7 +197,7 @@ final class LaunchGen {
         double q = Rand.at(seed ^ 77, u, v);
         int top = q < .15 ? 2 : 6; // alguna está partida
         w.set(0, B.s("smooth_stone"));
-        for (int y = 1; y <= top; y++) w.set(y, B.s("polished_deepslate_wall"));
+        for (int y = 1; y <= top; y++) w.set(y, B.s(LaunchControl.POST));
         if (top == 6) w.set(7, B.s("createdeco:yellow_iron_lamp[facing=up,lit=" + (q < .5) + "]|lantern"));
     }
 

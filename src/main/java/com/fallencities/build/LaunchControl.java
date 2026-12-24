@@ -15,29 +15,32 @@ public final class LaunchControl {
     public static final int W = 84, D = 74, G = 12, H = 50;
     /** Piezas sueltas del recinto que coloca LaunchGen: puerta, patio de contenedores y tuberías sobre caballetes, con su u en el plano. */
     public static final int GATE_U = 92, GATE_W = 56, GATE_D = 15, YARD_W = 13, YARD_D = 26, PIPE_U = 76, PIPE_W = 72, PIPE_D = 4;
-    public static final String FENCE = Works.BAR, ASPHALT = "gray_concrete*18,gray_concrete_powder*2,cyan_terracotta";
+    public static final String FENCE = Works.BAR, POST = "nether_brick_fence", ASPHALT = "gray_concrete*18,gray_concrete_powder*2,cyan_terracotta";
 
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST, WE = Direction.WEST;
     /** Edificio: fachadas, alto de planta, escalera, sala de control (paredes laterales, pared norte y techo) y suelo del sótano. */
     private static final int X0 = 24, X1 = 75, Z0 = 27, Z1 = 57, R = 6, ST = 50, RX0 = 29, RX1 = 70, RZ = 38, TOP = G + 3 * R, HIGH = G + 23, CELLAR = G - R;
-    private static final String SKIN = "smooth_quartz*4,white_concrete*6,calcite", RIB = "light_gray_concrete*4,smooth_stone*2", DARK = "gray_concrete*5,cyan_terracotta*2", ROOF = "gray_concrete*4,light_gray_concrete*2,gray_concrete_powder", IN = "white_terracotta*3,light_gray_concrete",
-            PAVE = "smooth_stone*10,polished_andesite*2,andesite", BUNK = "gray_concrete*4,light_gray_concrete*2,polished_deepslate", GLASS = "gray_stained_glass", STEEL = "create:industrial_iron_block|iron_block", LAMP = "createdeco:yellow_iron_lamp[facing=%s,lit=%s]|lantern";
+    private static final String SKIN = "white_concrete", RIB = "light_gray_concrete", DARK = "gray_concrete", ROOF = "gray_concrete", IN = "white_concrete",
+            PAVE = "smooth_stone*10,polished_andesite*2,andesite", BUNK = "light_gray_concrete", GLASS = "gray_stained_glass", VIEW = "light_blue_stained_glass", STEEL = "create:industrial_iron_block|iron_block", LAMP = "createdeco:yellow_iron_lamp[facing=%s,lit=%s]|lantern";
     /** Mapa de la pantalla mural, de norte a sur y de oeste a este. */
     private static final String[] WORLD = {
-            "..#####.###.......#..########...",
-            ".#########..##..################",
-            "...#######.....########.#######.",
-            "....####.......####.#########.#.",
-            "....###.......########.####.....",
-            "......####....#######...##.###..",
-            ".......####.....####......##.##.",
-            ".......###......###.#.....####..",
-            ".......##.......#...........##.#"};
+            ".....####..###..........#####...",
+            ".##########.#..#################",
+            ".....#####.....#############....",
+            ".....####......######.######.#..",
+            ".......##.....#######.##.##.....",
+            ".........###...#####.....####...",
+            ".........####....###.......##...",
+            "..........###....##.#.....####..",
+            "..........##.....#.........##...",
+            "..........#....................."};
 
     private final Vox v;
     private final Rand r;
     private final long s;
     private final Rooms m;
+    /** Puertas puestas: x, y, z y si se cruzan de norte a sur. */
+    private final java.util.List<int[]> doors = new java.util.ArrayList<>();
 
     private LaunchControl(long seed, int w, int h, int d, int g) { v = new Vox(w, g + h, d, g); r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .5; }
 
@@ -54,10 +57,58 @@ public final class LaunchControl {
         roof();
         grounds(th);
         double ruin = FCConfig.RUIN.get();
+        java.util.List<int[]> free = new java.util.ArrayList<>();
+        for (int[] d : doors) for (int k = -2; k <= 2; k++) for (int y = d[1]; y < d[1] + 2; y++) { int x = d[0] + (d[3] == 0 ? k : 0), z = d[2] + (d[3] == 1 ? k : 0); if (k != 0 && v.empty(x, y, z)) free.add(new int[]{x, y, z}); }
         if (r.chance(.75 * ruin)) Finish.blast(v, r, X1 - 2, TOP - 2, Z0 + 1, r.d(3, 4.5)); // la esquina noreste, lejos de la escalera y de la sala
         Finish.settle(v, r, .4);
-        Finish.last(v, r, .28 * ruin, th, true, .4, .4 * FCConfig.GREEN.get());
+        stains();
+        Finish.last(v, r, .28 * ruin, th, true, .2, .2 * FCConfig.GREEN.get());
+        for (int[] c : free) v.set(c[0], c[1], c[2], B.AIR); // los escombros no cierran puertas
+        for (int f = 1; f < 3; f++) for (int x : new int[]{X0 + 2, RX1 + 2}) for (int z = RZ; z < Z1; z++) if (v.empty(x, G + f * R, z)) v.set(x, G + f * R, z, "spruce_planks"); // tablones: un boquete no parte los palcos
+        loose();
+        sign(); // el desgaste no se lleva letras
+        // sin hiedra delante del rótulo ni de la pantalla
+        air(X0 - 1, G + 8, Z0, X0 - 1, TOP + 1, Z1);
+        air(RX0 + 4, G + R + 1, RZ + 2, RX1 - 4, HIGH - 1, RZ + 2); air(RX0 + 1, G + R + 7, RZ + 2, RX1 - 1, HIGH - 2, 49);
         return v;
+    }
+
+    private void sign() {
+        v.fill(X0, G + 2 * R + 1, Z0 + 1, X0, TOP - 1, Z1 - 1, "white_concrete");
+        Glyphs.put(v, r, X0, G + 13, Z0 + 1 + (Z1 - Z0 - 1 - Glyphs.width("CONTROL")) / 2, WE, "CONTROL", "blue_concrete", 0);
+    }
+
+    /** Quita los cristales del ventanal que se quedaron sin nada que los sujete. */
+    private void loose() {
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        var pane = B.s(VIEW).getBlock();
+        for (int y = G + R + 5; y < HIGH; y++) for (int z = Z1; z <= Z1 + 4; z++) for (int x = RX0; x <= RX1; x++) {
+            if (v.get(x, y, z) == null || v.get(x, y, z).getBlock() != pane || !seen.add(key(x, y, z))) continue;
+            java.util.List<int[]> l = new java.util.ArrayList<>(java.util.List.of(new int[]{x, y, z}));
+            boolean held = false;
+            for (int k = 0; k < l.size(); k++) for (Direction d : Direction.values()) {
+                int[] p = l.get(k);
+                int a = p[0] + d.getStepX(), b = p[1] + d.getStepY(), c = p[2] + d.getStepZ();
+                BlockState q = v.in(a, b, c) ? v.get(a, b, c) : null;
+                if (q == null) continue;
+                if (q.getBlock() != pane) held |= v.solid(a, b, c) && !(q.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock);
+                else if (seen.add(key(a, b, c))) l.add(new int[]{a, b, c});
+            }
+            if (!held) for (int[] p : l) v.set(p[0], p[1], p[2], B.AIR);
+        }
+    }
+
+    private static long key(int x, int y, int z) { return (long) y << 32 | z << 16 | x; }
+
+    /** Manchas de humedad en el hormigón: por zonas y alargadas hacia abajo. */
+    private void stains() {
+        for (int y = CELLAR; y <= HIGH + 1; y++) for (int z = Z0 - 1; z <= Z1 + 4; z++) for (int x = X0 - 1; x <= X1 + 1; x++) {
+            if (x == X0 && y > G + 2 * R && y < TOP) continue; // el paño del rótulo
+            BlockState q = v.get(x, y, z);
+            if (q == null || q.isAir() || Noise.n3(s ^ 41, x * .16, y * .05, z * .16) < .72) continue;
+            String b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(q.getBlock()).getPath();
+            if (b.equals("white_concrete")) v.set(x, y, z, "calcite"); else if (b.equals("light_gray_concrete")) v.set(x, y, z, "andesite"); else if (b.equals("gray_concrete")) v.set(x, y, z, "cyan_terracotta");
+        }
     }
 
     /* ---------- piezas ---------- */
@@ -67,7 +118,7 @@ public final class LaunchControl {
     /** Vano sin puerta. */
     private void open(int x0, int z0, int x1, int z1, int y, int h) { air(x0, y, z0, x1, y + h - 1, z1); for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) m.keepOpen(x, z); }
 
-    private void door(int x, int z, int y, Direction f) { v.door(x, y, z, r.chance(.5) ? "createdeco:industrial_iron_door|spruce_door" : "spruce_door", f, r.chance(.7), false); m.keepOpen(x, z); }
+    private void door(int x, int z, int y, Direction f) { v.door(x, y, z, r.chance(.5) ? "createdeco:industrial_iron_door|spruce_door" : "spruce_door", f, r.chance(.7), false); m.keepOpen(x, z); doors.add(new int[]{x, y, z, f.getAxis() == Direction.Axis.Z ? 1 : 0}); }
 
     /** Despeja el paso; de una cama se lleva las dos mitades. */
     private void clear(int x, int y, int z) {
@@ -109,7 +160,7 @@ public final class LaunchControl {
     private void shell() {
         B.Mix skin = B.mix(SKIN), rib = B.mix(RIB), dark = B.mix(DARK), in = B.mix(IN);
         air(X0 - 1, G + 1, Z0 - 1, X1 + 1, HIGH + 2, Z1 + 4);
-        for (int f = 0; f <= 3; f++) paint(X0, Z0, X1, Z1, G + f * R, f == 0 ? "polished_andesite*3,smooth_stone*3" : f == 3 ? ROOF : "light_gray_concrete*3,smooth_stone*2");
+        for (int f = 0; f <= 3; f++) paint(X0, Z0, X1, Z1, G + f * R, f == 0 ? "polished_andesite" : f == 3 ? ROOF : "smooth_stone");
         for (int f = 0; f < 3; f++) { int y = G + f * R; v.walls(X0, y, Z0, X1, y, Z1, dark, s); v.walls(X0, y + 1, Z0, X1, y + R - 1, Z1, skin, s); }
         v.walls(X0, TOP, Z0, X1, TOP + 1, Z1, rib, s);
         // bandas de ventanas y costillas de hormigón en las fachadas
@@ -135,7 +186,7 @@ public final class LaunchControl {
         v.fill(X0 - 6, G + 6, 32, X0 - 1, G + 6, 40, dark, s); v.fill(X0 - 6, G + 7, 32, X0 - 6, G + 7, 40, rib, s);
         for (int z : new int[]{32, 40}) v.fill(X0 - 6, G + 1, z, X0 - 6, G + 5, z, rib, s);
         lamp(X0 - 3, G + 5, 36, .6);
-        Glyphs.put(v, r, X0 - 1, G + 13, 28, WE, "CONTROL", "blue_concrete", .04);
+        sign();
         // salidas: al este y a la terraza del sur
         door(X1, 36, G + 1, E); door(46, Z1, G + 1, SO); v.set(X1, G + 3, 36, "light_gray_concrete");
     }
@@ -163,10 +214,10 @@ public final class LaunchControl {
         lamp(29, G + 5, 36, .3); lamp(33, G + 5, 36, .3); lamp(30, G + 5, 31, .2);
         if (r.chance(.8)) m.spawner(33, y, 42, Mobs.Kind.WALKERS);
         // enfermería
-        paint(X0 + 1, 46, 35, Z1 - 1, G, "white_concrete*3,calcite"); door(30, 45, y, N);
+        paint(X0 + 1, 46, 35, Z1 - 1, G, "white_concrete"); door(30, 45, y, N);
         m.furnish("ward", X0 + 1, 46, 35, Z1 - 1, y, h); m.loot(35, y, 56, "medicine"); lane(30, 46, y, SO);
         // cafetería, con las cocinas al fondo y un paso por el centro hasta la terraza
-        paint(37, 39, 54, Z1 - 1, G, "polished_andesite*2,smooth_stone"); door(46, RZ, y, N);
+        paint(37, 39, 54, Z1 - 1, G, "polished_andesite"); door(46, RZ, y, N);
         m.wood = "birch"; m.furnish("diner", 37, 39, 44, Z1 - 1, y, h); m.furnish("restaurant", 48, 39, 54, Z1 - 1, y, h);
         for (int z = 39; z < Z1; z++) for (int x = 45; x <= 47; x++) clear(x, y, z);
         press(y);
@@ -189,7 +240,7 @@ public final class LaunchControl {
 
     /** Sala de prensa: tarima al este con telón y mesa, sillas y cámaras. */
     private void press(int y) {
-        paint(56, 39, X1 - 1, Z1 - 1, G, "blue_terracotta*3,cyan_terracotta"); door(57, RZ, y, N);
+        paint(56, 39, X1 - 1, Z1 - 1, G, "blue_terracotta"); door(57, RZ, y, N);
         v.fill(X1 - 4, y, 40, X1 - 1, y, 55, "stripped_dark_oak_wood");
         for (int z = 41; z <= 54; z++) for (int k = 1; k < 5; k++) v.set(X1 - 1, y + k, z, k == 4 || (z + k) % 5 == 0 ? "white_concrete" : "blue_concrete");
         v.fill(X1 - 3, y + 1, 45, X1 - 3, y + 1, 50, "dark_oak_planks"); v.set(X1 - 3, y + 2, 46, "lever[face=floor,facing=west]"); v.set(X1 - 3, y + 2, 49, "lever[face=floor,facing=west]");
@@ -206,7 +257,7 @@ public final class LaunchControl {
     private void upper() {
         for (int f = 1; f < 3; f++) {
             int y = G + f * R + 1;
-            paint(X0 + 1, 35, X1 - 1, 37, y - 1, "gray_terracotta*2,light_gray_terracotta");
+            paint(X0 + 1, 35, X1 - 1, 37, y - 1, "light_gray_terracotta");
             m.wood = f == 1 ? "spruce" : "dark_oak";
             if (f == 1) rooms(y, 0, "office", "server", "office", "bath"); else rooms(y, 0, "meeting", "office", "server", "kitchen");
             // a los lados de la sala: comunicaciones abajo y palcos con cristal arriba
@@ -228,7 +279,7 @@ public final class LaunchControl {
     /** Filas escalonadas de consolas que miran al norte, a la pantalla mural; detrás, la galería y el ventanal inclinado hacia las plataformas. */
     private void control() {
         int b = G + R, x0 = RX0 + 1, x1 = RX1 - 1, mid = (x0 + x1) / 2;
-        B.Mix rib = B.mix(RIB), dark = B.mix(DARK), skin = B.mix(SKIN), carpet = B.mix("gray_terracotta*2,cyan_terracotta");
+        B.Mix rib = B.mix(RIB), dark = B.mix(DARK), skin = B.mix(SKIN), carpet = B.mix("cyan_terracotta");
         air(x0, b + 1, RZ + 1, x1, HIGH - 1, Z1 - 1); air(x0, b + 5, Z1, x1, HIGH - 1, Z1);
         // el cuerpo de la sala sobresale de la azotea
         for (int x : new int[]{RX0, RX1}) { v.fill(x, b + 1, RZ, x, HIGH, Z1, skin, s); v.fill(x, G + 2 * R + 2, 41, x, G + 2 * R + 4, 54, "light_gray_stained_glass"); }
@@ -238,8 +289,11 @@ public final class LaunchControl {
         paint(RX0, RZ, RX1, Z1 + 4, HIGH, ROOF); v.walls(RX0 - 1, HIGH, RZ - 1, RX1 + 1, HIGH + 1, Z1 + 4, rib, s);
         // ventanal: sube hacia fuera, entre lamas de hormigón
         v.fill(RX0, b, Z1, RX1, b + 4, Z1, dark, s);
-        for (int y = b + 5, p = Z1; y < HIGH; y++) { int z = slant(y); v.fill(x0, y, p, x1, y, z, GLASS); p = z; }
-        for (int x = RX0; x <= RX1; x++) if ((x - RX0) % 5 == 0 && x < RX1 - 1 || x == RX1) for (int y = b - 1; y < HIGH; y++) v.fill(x, y, x == RX0 || x == RX1 ? Z1 : slant(y), x, y, y < b + 5 ? Z1 + 1 : Z1 + 4, rib, s);
+        for (int y = b + 5, p = Z1; y < HIGH; y++) { int z = slant(y); v.fill(x0, y, p, x1, y, z, VIEW); p = z; }
+        for (int x = RX0; x <= RX1; x++) if ((x - RX0) % 5 == 0 && x < RX1 - 1 || x == RX1) for (int y = b - 1; y < HIGH; y++) {
+            boolean end = x == RX0 || x == RX1;
+            v.fill(x, y, end ? Z1 : slant(y), x, y, end ? y < b + 5 ? Z1 + 1 : Z1 + 4 : y < b + 5 ? Z1 + 1 : slant(y), rib, s);
+        }
         screen(b, x0 + 4);
         // consolas
         for (int k = 0; k < 4; k++) {
@@ -268,19 +322,12 @@ public final class LaunchControl {
     private void screen(int b, int x0) {
         int w = WORLD[0].length(), n = WORLD.length, z = RZ + 1;
         v.fill(x0 - 1, b + 1, z, x0 + w, HIGH - 1, z, "black_concrete");
-        double a = r.d(0, 6.28), c = r.d(1.6, 2.4);
-        for (int i = 0; i < w; i++) for (int j = 0; j < n; j++) {
-            if (Noise.n2(s ^ 9, i * .3, j * .3) > .83) continue; // paneles apagados
-            v.set(x0 + i, b + 1 + n - j, z, WORLD[j].charAt(i) == '#' ? "lime_terracotta" : i % 8 == 0 || j == 4 ? "light_blue_concrete" : "blue_concrete");
-        }
-        for (int t = 0; t < 2; t++) for (int i = 0, old = -1; i < w; i++) {
-            int j = (int) Math.round(4 + 3.4 * Math.sin(a + t * 1.4 + i * Math.PI * c / w)), from = old < 0 ? j : j > old ? old + 1 : j < old ? old - 1 : j;
-            v.fill(x0 + i, b + 2 + Math.min(from, j), z, x0 + i, b + 2 + Math.max(from, j), z, t == 0 ? "yellow_concrete" : "red_concrete");
-            old = j;
-        }
+        double a = r.d(0, 6.28), c = r.d(1.6, 2.2);
+        for (int i = 0; i < w; i++) for (int j = 0; j < n; j++) if (Noise.n2(s ^ 9, i * .3, j * .3) < .9) v.set(x0 + i, b + n - j, z, WORLD[j].charAt(i) == '#' ? "lime_terracotta" : "blue_concrete"); // el resto, paneles apagados
+        for (int t = 0; t < 2; t++) for (int i = 0; i < w; i++) v.set(x0 + i, b + 1 + (int) Math.round(4.5 + 3 * Math.sin(a + t * 1.6 + i * Math.PI * c / w)), z, t == 0 ? "yellow_concrete" : "red_concrete");
         v.set(x0 + r.i(8, w - 9), b + 2 + r.i(3, 5), z, "sea_lantern");
         String clock = "T-00-" + r.pick("17", "09", "31", "46");
-        Glyphs.put(v, r, x0 + (w - Glyphs.width(clock)) / 2, b + 12, z, SO, clock, "orange_concrete", .03);
+        Glyphs.put(v, r, x0 + (w - Glyphs.width(clock)) / 2, b + 12, z, SO, clock, "orange_concrete", 0);
     }
 
     /* ---------- sótano ---------- */
@@ -299,7 +346,7 @@ public final class LaunchControl {
         Object[][] q = {{"bedroom", x0, z0, 38, 33, 34}, {"armory", 40, z0, ST - 2, 33, 44}, {"server", ST + 11, z0, x1, 33, 67}, {"storage", x0, 39, 41, z1, 35}, {"office", 43, 39, 55, z1, 49}, {"bedroom", 57, 39, 65, z1, 61}, {"workshop", 67, 39, x1, z1, 70}};
         String c = m.color; m.color = "gray"; m.wood = "spruce";
         // mapa del puesto de emergencia, en su pared del fondo
-        for (int x = 44; x <= 54; x++) for (int k = 1; k < 4; k++) v.set(x, y + k, z1 + 1, WORLD[5 - k].charAt(x - 40) == '#' ? "green_terracotta" : "black_concrete");
+        for (int x = 44; x <= 54; x++) for (int k = 1; k < 4; k++) v.set(x, y + k, z1 + 1, WORLD[5 - k].charAt(x - 30) == '#' ? "green_terracotta" : "black_concrete");
         for (Object[] o : q) {
             int za = (int) o[2], zb = (int) o[4], dx = (int) o[5]; boolean north = za == z0;
             v.door(dx, y, north ? 34 : 38, "createdeco:industrial_iron_door|spruce_door", north ? SO : N, r.chance(.8), false); m.keepOpen(dx, north ? 34 : 38);
@@ -318,7 +365,8 @@ public final class LaunchControl {
     private void roof() {
         int y = TOP + 1, t = HIGH + 1;
         // radomo
-        for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) for (int k = 0; k <= 8; k++) { double d = Math.sqrt(a * a + b * b + (k - 3.5) * (k - 3.5)); if (d < 4.6 && d > 3.6) v.set(66 + a, y + k, 32 + b, B.mix("white_concrete*5,smooth_quartz*2,white_terracotta").at(s, a, k, b)); }
+        for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) for (int k = 0; k <= 8; k++) { double d = Math.sqrt(a * a + b * b + (k - 3.5) * (k - 3.5)); if (d < 4.6 && d > 3.6) v.set(66 + a, y + k, 32 + b, B.mix("white_concrete").at(s, a, k, b)); }
+        air(66, y, 34, 66, y + 1, 36); v.set(66, y, 31, "observer"); m.loot(65, y, 32, "electronics"); // entrada al radomo
         // máquinas de aire
         for (int x : new int[]{27, 33, 39}) { v.fill(x, y, 30, x + 3, y + 1, 32, Works.STEEL); v.set(x + 1, y + 2, 31, B.f("create:encased_fan|iron_trapdoor", Direction.UP)); v.set(x + 2, y + 2, 31, "smooth_stone_slab"); }
         // mástiles de comunicaciones sobre la sala; alguno, partido
@@ -362,7 +410,7 @@ public final class LaunchControl {
         dish(66, G + 14, 12, .35, .8, .5, 10, false); pedestal(66, 12, 10, false);
         dish(43, G + 5, 11, .72, .55, -.3, 8, true); pedestal(32, 12, r.i(4, 6), true);
         plant();
-        for (int[] c : new int[][]{{1, 13}, {22, 13}, {78, 61}, {78, 25}, {30, 62}, {60, 62}, {15, 49}}) { air(c[0], G + 1, c[1], c[0], G + 2, c[1]); Works.lamp(v, c[0], G + 1, c[1], 5, r.chance(.4)); }
+        for (int[] c : new int[][]{{1, 13}, {22, 13}, {78, 61}, {78, 25}, {30, 62}, {60, 62}, {15, 49}}) { air(c[0], G + 1, c[1], c[0], G + 2, c[1]); v.fill(c[0], G + 1, c[1], c[0], G + 5, c[1], POST); v.set(c[0], G + 6, c[1], "createdeco:yellow_iron_lamp[facing=up,lit=" + r.chance(.4) + "]|lantern"); }
         for (int[] t : new int[][]{{27, 67}, {38, 66}, {72, 67}, {2, 51}, {80, 6}, {53, 4}}) if (r.chance(.7)) { v.set(t[0], G + 1, t[1], B.AIR); Homes.tree(v, r, t[0], G + 1, t[1], th); }
     }
 
@@ -387,13 +435,13 @@ public final class LaunchControl {
         int w = Glyphs.width(t), x = 50 - w / 2;
         for (int a : new int[]{x, x + w - 1}) v.fill(a, G + 1, 71, a, G + 2, 71, STEEL);
         v.fill(x - 2, G + 3, 71, x + w + 1, G + 9, 71, "gray_concrete"); v.fill(x - 1, G + 4, 71, x + w, G + 8, 71, "black_concrete");
-        Glyphs.put(v, r, x, G + 4, 71, SO, t, "yellow_concrete", .05);
+        Glyphs.put(v, r, x, G + 4, 71, SO, t, "yellow_concrete", 0);
     }
 
     /** Plato de una parabólica: centro, dirección a la que apunta y radio. broken = reventado. */
     private void dish(int cx, int cy, int cz, double nx, double ny, double nz, int rad, boolean broken) {
         double l = Math.sqrt(nx * nx + ny * ny + nz * nz), f = rad * .62; nx /= l; ny /= l; nz /= l;
-        B.Mix face = B.mix("white_concrete*6,smooth_quartz*2,white_terracotta"), back = B.mix(RIB);
+        B.Mix face = B.mix("white_concrete"), back = B.mix(RIB);
         int q = rad + 3;
         for (int a = -q; a <= q; a++) for (int c = -q; c <= q; c++) for (int b = -q; b <= q; b++) {
             double t = a * nx + b * ny + c * nz, p = Math.sqrt(Math.max(0, a * a + b * b + c * c - t * t)), o = t - p * p / (4 * f);
@@ -450,9 +498,9 @@ public final class LaunchControl {
         B.Mix rib = B.mix(RIB);
         for (int x : new int[]{3, 18, 35, 50}) v.fill(x, 0, 3, x + 2, 7, 4, rib, s);
         for (int x : new int[]{21, 34}) { v.fill(x, 0, 3, x, 1, 3, "light_gray_concrete"); v.fill(x, 2, 3, x, 4, 3, FENCE); } // de los pilares a la calzada
-        v.fill(2, 8, 3, 53, 14, 3, B.mix("blue_concrete*5,blue_terracotta"), s); v.fill(2, 8, 4, 53, 8, 4, STEEL); v.fill(2, 14, 4, 53, 14, 4, STEEL); v.fill(2, 15, 3, 53, 15, 4, rib, s);
+        v.fill(2, 8, 3, 53, 14, 3, B.mix("blue_concrete"), s); v.fill(2, 8, 4, 53, 8, 4, STEEL); v.fill(2, 14, 4, 53, 14, 4, STEEL); v.fill(2, 15, 3, 53, 15, 4, rib, s);
         for (int x = 2; x <= 53; x += 4) v.fill(x, 9, 4, x, 13, 4, "iron_bars");
-        Glyphs.put(v, r, 27 + Glyphs.width("LANZAMIENTO") / 2, 9, 2, N, "LANZAMIENTO", "white_concrete", .05);
+        Glyphs.put(v, r, 27 + Glyphs.width("LANZAMIENTO") / 2, 9, 3, N, "LANZAMIENTO", "white_concrete", 0);
         // garita
         v.fill(26, 0, 5, 29, 0, 11, "smooth_stone"); v.walls(26, 1, 5, 29, 1, 11, rib, s); v.walls(26, 2, 5, 29, 3, 11, B.mix(GLASS), s);
         for (int x : new int[]{26, 29}) for (int z : new int[]{5, 11}) v.fill(x, 1, z, x, 3, z, rib, s);
