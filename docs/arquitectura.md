@@ -192,6 +192,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
 | `Nuclear`, `Dam`, `Pit`, `Bunker` | Centrales nucleares, represas, restos de las minas y refugios |
+| `Chernobyl`, `ChernobylUnits`, `ChernobylSite` | Central de Chernóbil: conjunto, bloques con sus reactores y obras de alrededor |
+| `PripyatBuild` y las demás `Pripyat…` | Edificios, plaza, parque y objetos de Prípiat |
 | `Stadium`, `Mall`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos |
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
@@ -341,7 +343,13 @@ La celosía (`Masts.Art.lattice`) calcula el medio ancho de cada altura y de ah�
 
 `Plants` va por celdas de ciudad: casi la mitad de las metrópolis (`nucleares_probabilidad`) busca el sitio más llano entre 190 y 570 bloques más allá de su borde, mejor con agua cerca. Como con las torres, el sitio solo mira el terreno y se confirma después: si una carretera o un teleférico lo pisan, no hay central. Entre eso y las que no encuentran un llano, debería quedar una por cada tres o cuatro metrópolis. `plants.near(x, z, margen)` sirve para que otras construcciones la eviten sin planear nada.
 
-El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada edificio es un `Vox` aparte que se construye cuando lo pide el primer chunk que lo toca y queda en una `SoftReference`. `Fallout` mira cada dos segundos si algún jugador está cerca de una central ya calculada; nunca planea nada en el hilo del servidor.
+El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada edificio es un `Vox` aparte que se construye cuando lo pide el primer chunk que lo toca y queda en una `SoftReference`. `Fallout` mira cada dos segundos si algún jugador está cerca de una central, una Prípiat o un cráter ya calculados; nunca planea nada en el hilo del servidor. Si coinciden varias zonas cuenta la más fuerte: no se suman.
+
+### Prípiat y Chernóbil
+
+`Pripyat.lucky` elige por la semilla una de cada ocho celdas de ciudad, y solo vale si es metrópolis. `City` lo guarda en `pripyat` y cambia el reparto: una plaza y un parque (`Big.pripyat`), edificios únicos por ciudad y bloques de pisos (tipos `pri_…`, en `PripyatBuild`).
+
+Su central la pone `Plants` (`giant`), con las piezas de `Chernobyl`. A diferencia de las normales, prueba muchos sitios y va admitiendo más relieve y más agua hasta encontrar uno. Una carretera la une a la ciudad.
 
 ### Represas y red eléctrica
 

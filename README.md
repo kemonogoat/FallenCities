@@ -19,6 +19,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
 - **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, spawners y trampas de TNT.
+- **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
 - **Refugios secretos** en laderas apartadas.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
@@ -94,7 +95,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `tendido_electrico` | true | | Tendido eléctrico abandonado junto a las carreteras y las vías |
 | `torres_separacion` | 1100 | 400 – 12000 | Bloques entre torres de comunicación vecinas, de media |
 | `nucleares_probabilidad` | 0.45 | 0 – 1 | Parte de las metrópolis que buscan sitio para una central nuclear. Sin un llano cerca no hay central |
-| `radiacion` | true | | Efectos de las zonas contaminadas |
+| `radiacion` | true | | Efectos de las zonas contaminadas: centrales, Prípiat y cráteres |
 | `torres_probabilidad` | 0.75 | 0 – 1 | Probabilidad de torre en cada zona con terreno apto. 0 = ninguna |
 | `casas_separacion` | 900 | 300 – 12000 | Bloques entre casas de campo, de media |
 | `casas_probabilidad` | 0.8 | 0 – 1 | Probabilidad de casa de campo en cada zona con terreno apto |
@@ -132,7 +133,7 @@ Cada tipo tiene su apartado `[estructuras.<clave>]`:
 | `separacion` | según el tipo | Bloques entre una y otra, de media. Solo en las marcadas con * |
 | `probabilidad` | según el tipo | Probabilidad en cada zona con sitio. Solo en las marcadas con * |
 
-Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `nuclear_giant`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
+Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
 
 ```toml
 [estructuras.dam]
@@ -169,7 +170,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:dams` | Busca la represa más cercana |
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
 | `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
-| `/locate fallencities:nuclear_giant` | Busca la central nuclear gigante más cercana |
+| `/locate fallencities:pripyat` o `chernobyl` | Busca la ciudad de Prípiat o su central más cercanas |
 | `/locate fallencities:stadium`, `mall` o `eiffel` | Busca el estadio, el centro comercial o la Torre Eiffel más cercanos |
 | `/locate fallencities:airport` | Busca el aeropuerto más cercano |
 | `/locate fallencities:military` | Busca la base militar más cercana |

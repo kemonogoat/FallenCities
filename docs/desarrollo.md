@@ -57,7 +57,7 @@ tools/run.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 El guion es un texto con una orden por línea. Se ejecuta una por tick y, al acabar, el servidor se cierra. Las líneas con `#` se ignoran y `wait n` deja pasar `n` ticks.
 
 - **La ruta del guion debe ser absoluta**, porque el script entra antes en la carpeta de ejecución. Las imágenes con ruta relativa se guardan en esa carpeta.
-- Para ver un edificio suelto sin arrancar un servidor: `tools/suelto.sh guion.txt`, con las órdenes `mar` y `grande`. `mar pie` dice si se llega andando a todo y si algo flota.
+- Para ver un edificio suelto sin arrancar un servidor: `tools/suelto.sh guion.txt`, con las órdenes `mar`, `grande` y `pripiat suelto`. `mar pie` dice si se llega andando a todo y si algo flota.
 - Sin carpeta se usa `run/`. La memoria normal es `1800m`.
 - El proceso se corta a los 170 segundos. Para pruebas largas: `T=600 tools/run.sh …`.
 - `JOPT` añade opciones de Java, por ejemplo `JOPT="-Dfc.w=1600 -Dfc.h=900"`.
@@ -157,6 +157,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `presa anda`, `presa agua` | Recorrido a pie; la segunda vez, `agua` dice qué agua ha cambiado (`presa nueva` olvida la primera) |
 | `presa linea [prefijo]`, `presa nuclear [prefijo]` | Línea de alta tensión de la represa o de la primera central nuclear |
 | `presa suelta prefijo TIPO bóveda apron alto semilla` | El volumen suelto, sin generar mundo |
+| `pripiat ir`, `pripiat gen QUÉ…`, `pripiat ver QUÉ salida u alto v u alto v [fov]` | Elige la Prípiat más cercana; genera y dibuja `plaza`, `parque` o un tipo `pri_…` |
+| `cherno busca`, `cherno dosis`, `cherno ve SITIO` | Prípiat y su central más cercanas; dosis en varios puntos; lleva al jugador a uno de ellos |
+| `cherno genera [radio]`, `cherno foto salida u alto v u alto v [fov]`, `cherno mundos` | Genera y dibuja la central; reparto y tiempos en varias semillas, sin generar mundo |
 | `hito ir TIPO [x z]` | Elige la estructura suelta más cercana de ese tipo de `Struct` (`AIRPORT`, `MILITARY`, `OIL_RIG`…). Las siguientes actúan sobre ella |
 | `hito gen [margen]`, `hito ver salida u alto v u alto v [fov]` | La genera y da ms por chunk; vista entre dos puntos en coordenadas de su plano |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |

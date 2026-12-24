@@ -8,12 +8,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
+- Prípiat, una metrópolis muy rara y con edificios propios: plaza con el palacio Energetik y el hotel Polissya, parque con la noria, piscina, escuela, hospital, cine y bloques de 5, 9 y 16 plantas (`/locate fallencities:pripyat`). Al lado está la central de Chernóbil, con cuatro bloques, el sarcófago bajo su arco y la obra parada de los reactores 5 y 6 (`/locate fallencities:chernobyl`).
+- Radiación en toda Prípiat, además de en su central: débil en las calles y fuerte en algunos puntos, como el parque o el sótano del hospital.
 - Doce vehículos nuevos de Create: blindados en las bases militares, aviones en los aeropuertos, coches y un camión en las calles, y un acorazado de 1888 en algunos puertos. Cada plaza tiene 5 de cada 100 posibilidades (`vehiculos_proporcion`).
 - Trampas de TNT en las minas a cielo abierto, muy difíciles de ver: bajo placas de Copycats+ con el aspecto del suelo o detrás de una veta. Solo explotan con un jugador cerca.
 - `vehicles.json` admite `categoria`, `exige` y `pasarela`.
 
 ### Cambiado
 
+- La central de Chernóbil sustituye a la central nuclear gigante. `/locate fallencities:nuclear_giant` desaparece.
 - Minas a cielo abierto: un 25 % menos de mineral y más del doble de generadores de mobs, en socavones y nidos. También aparecen infectados sueltos cerca del jugador, más cuanto más abajo (`vagabundos`).
 - Plataforma petrolífera rehecha al doble de tamaño (176x176), transitable desde el agua hasta la corona.
 - Catacumbas de seis niveles y 94 bloques de profundidad: criptas, galerías inundadas, necrópolis, cantera y santuario.
