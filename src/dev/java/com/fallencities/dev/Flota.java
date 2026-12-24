@@ -30,6 +30,13 @@ final class Flota {
                 for (BlockPos q : BlockPos.betweenClosed(o.offset(-4, 0, -4), o.offset(s.w() + 3, 0, s.d() + 3))) l.setBlock(q, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
                 put(l, s, o.above(s.lift()), 7);
             }
+            case "ver" -> { // vehiculo ver salida k : imagen del colocado k (0 = primero), antes de montarlo
+                int k = Integer.parseInt(a[3]);
+                if (k >= WAIT.size()) { System.out.println("DEV vehiculo ver: solo hay " + WAIT.size() + " colocados"); return; }
+                Wait w = WAIT.get(k); double far = Math.max(w.s.w(), w.s.d()) * .5 + 6, cx = w.at.getX() + w.s.w() / 2., cy = w.at.getY() + w.s.h() / 2., cz = w.at.getZ() + w.s.d() / 2.;
+                World.shotAt(l, a[2], cx - far, cy + far * .6, cz - far, -45, 23, 75, p);
+                System.out.println("DEV vehiculo ver " + a[2] + " " + w.s.name());
+            }
             case "monta" -> { // unos 45 ticks después de colocar, como en el juego
                 for (Wait w : WAIT) {
                     BlockPos off = Vehicles.assemble(l, w.s, w.at);
@@ -62,7 +69,7 @@ final class Flota {
                 }
                 System.out.println("DEV FALLO vehiculo barco: ningún puerto en " + 4 * n * n + " celdas");
             }
-            default -> System.out.println("DEV vehiculo: lista, siempre, pon, monta, plazas, calles, barco");
+            default -> System.out.println("DEV vehiculo: lista, siempre, pon, ver, monta, plazas, calles, barco");
         }
     }
 
@@ -72,7 +79,7 @@ final class Flota {
     }
 
     private static boolean put(ServerLevel l, Vehicles.Spec s, BlockPos at, long seed) {
-        for (int x = at.getX() - 8 >> 4; x <= at.getX() + s.w() + 8 >> 4; x++) for (int z = at.getZ() - 8 >> 4; z <= at.getZ() + s.d() + 8 >> 4; z++) { l.setChunkForced(x, z, true); l.getChunk(x, z); }
+        for (int x = at.getX() - 8 >> 4; x <= at.getX() + s.w() + 8 >> 4; x++) for (int z = at.getZ() - 8 >> 4; z <= at.getZ() + s.d() + 8 >> 4; z++) { l.setChunkForced(x, z, true); World.C.put(com.fallencities.util.Memo.key(x, z), l.getChunk(x, z)); } // World.C: lo que sale en las imágenes
         boolean ok = Vehicles.place(l, s, at, seed);
         System.out.println((ok ? "DEV vehiculo " : "DEV FALLO vehiculo ") + s.name() + " en " + at.toShortString() + ": " + (ok ? "colocado" : "sin sitio (" + Vehicles.why + ")"));
         if (ok) WAIT.add(new Wait(s, at));
