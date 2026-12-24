@@ -19,9 +19,6 @@ final class SeaBaseGen {
     /** Lado del plano y esquina de la base principal en él: su centro cae en (80, 80). */
     static final int SIZE = 160;
     static final int[] MAIN = {40, 48};
-    /** Pilares de la principal, {x, z, lado} en su plano: siguen los suyos por debajo de su volumen. */
-    private static final int[][] LEGS = {{4, 4, 8}, {24, 4, 8}, {48, 4, 8}, {68, 4, 8}, {4, 52, 8}, {24, 52, 8}, {48, 52, 8}, {68, 52, 8}};
-    private static final String LEG_MIX = SeaPods.LEG_MIX;
     /** Hasta dónde se rebaja el fondo alrededor del recinto. */
     private static final int REACH = 46;
 
@@ -99,6 +96,7 @@ final class SeaBaseGen {
             if (!can.isEmpty() && r.chance(.7)) broken = r.pick(can);
             for (Way w : ways) paint(w);
             dig.add(new int[]{MAIN[0], MAIN[1], MAIN[0] + SeaBase.W - 1, MAIN[1] + SeaBase.D - 1, -9});
+            dig.add(new int[]{MAIN[0] + 24, MAIN[1] + 10, MAIN[0] + 50, MAIN[1] + 32, -11}); // bajo el módulo colgado, para salir buceando por su piscina
             for (Pod p : pods) dig.add(new int[]{p.u, p.v, p.u + S - 1, p.v + S - 1, -8});
         }
 
@@ -192,7 +190,7 @@ final class SeaBaseGen {
         if (s.dist(w.x0 + 8, w.z0 + 8) > REACH + 12) return;
         Plan q = plan(s);
         int[] bed = dredge(w, s, l, q);
-        for (int[] o : LEGS) pillar(w, s, bed, MAIN[0] + o[0], MAIN[1] + o[1], o[2], 2, 4, s.g - SeaBase.G - 1, LEG_MIX);
+        for (int[] o : SeaBase.LEGS) pillar(w, s, bed, MAIN[0] + o[0], MAIN[1] + o[1], o[2], 1, 1, s.g - SeaBase.G - 1, SeaBase.LEG_MIX);
         for (Pod o : q.pods) for (int[] a : SeaPods.LEGS) pillar(w, s, bed, o.u + a[0], o.v + a[1], a[2], 1, 3, s.g + SeaPods.BELLY - 1, SeaPods.LEG_MIX);
         for (int[] o : q.props) { pillar(w, s, bed, o[0] - 1, o[1] - 1, 3, 1, 2, s.g - 2, SeaPods.LEG_MIX); slab(w, s, o[0] - 2, o[1] - 2, 5, s.g - 2, SeaPods.LEG_MIX); }
         tunnels(w, s, q);
