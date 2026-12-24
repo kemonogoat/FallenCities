@@ -13,9 +13,8 @@ final class SeaPodsTech extends SeaPods {
 
     @Override Vox build(Kind k) {
         for (int[] l : LEGS) {
-            v.fill(l[0], 0, l[1], l[0] + l[2] - 1, G + BELLY, l[1] + l[2] - 1, "smooth_stone");
-            v.fill(l[0] - 1, G + BELLY - 1, l[1] - 1, l[0] + l[2], G + BELLY - 1, l[1] + l[2], "smooth_stone");
-            v.fill(l[0] - 1, 0, l[1] - 1, l[0] + l[2], 2, l[1] + l[2], "smooth_stone");
+            v.fill(l[0], 0, l[1], l[0] + l[2] - 1, G + BELLY, l[1] + l[2] - 1, "smooth_stone"); // fuste
+            v.fill(l[0] - 1, G + BELLY, l[1] - 1, l[0] + l[2], G - 2, l[1] + l[2], "smooth_stone"); // capitel, metido en el casco
         }
         switch (k) {
             case REACTOR -> hull((x, y, z) -> Math.hypot(x, z) <= (y < BELLY || y > 13 ? -1 : y < 0 ? 12.5 + y * .9 : y < 6 ? 12.5 : 12.5 * Math.sqrt(1 - (y - 5) * (y - 5) / 80.)));
@@ -23,6 +22,7 @@ final class SeaPodsTech extends SeaPods {
             default -> hull((x, y, z) -> oct(x, z) <= (y < BELLY || y > 12 ? -1 : y < 0 ? 12.5 + y * .9 : y <= 5 ? 12.5 : y == 6 ? 11.5 : y < 12 ? 8.5 : 7.5));
         }
         shell(k == Kind.STORE ? 8 : 6);
+        if (k == Kind.REACTOR) thicken();
         paint(k == Kind.STORE ? 8 : 6);
         switch (k) { case REACTOR -> reactorSkin(); case STORE -> storeSkin(); default -> quartersSkin(); }
         doors();
@@ -39,12 +39,22 @@ final class SeaPodsTech extends SeaPods {
     /** Hormigón liso con manchas grandes; las cubiertas, más claras, y musgo solo por debajo del suelo. */
     private void paint(int roof) {
         for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
-            boolean leg = y <= G + BELLY && v.get(x, y, z) != null;
+            boolean leg = y < G - 1 && v.get(x, y, z) != null;
             if (!leg && (!at(x, y, z) || inner(x, y, z) || y == G && at(x, y + 1, z) && inner(x, y + 1, z))) continue;
             double n = Noise.n3(s, x * .13, y * .13, z * .13), g = Noise.n3(s + 3, x * .22, y * .22, z * .22);
             boolean top = y >= G + roof || y > G && !at(x, y + 1, z);
-            v.set(x, y, z, y < G - 1 && g > .66 + (y - 4) * .025 ? "mossy_cobblestone" : top ? n > .62 ? "light_gray_concrete" : "smooth_quartz" : n > .62 ? "stone" : n < .36 ? "light_gray_concrete" : "smooth_stone");
+            v.set(x, y, z, y < G - 1 && g > .66 + (y - 4) * .025 ? "mossy_cobblestone" : top ? "smooth_quartz" : n > .62 ? "andesite" : "smooth_stone");
         }
+    }
+
+    /** Une por caras los escalones de la cúpula, que solo se tocan en diagonal: rellena por dentro el rincón bajo cada uno. */
+    private void thicken() {
+        java.util.List<int[]> add = new java.util.ArrayList<>();
+        for (int y = G + 6; y < G + H; y++) for (int z = 1; z < S - 1; z++) for (int x = 1; x < S - 1; x++) {
+            if (!at(x, y, z) || inner(x, y, z) || !inner(x, y - 1, z)) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL) { int a = x + d.getStepX(), c = z + d.getStepZ(); if (!at(a, y, c) && at(a, y - 1, c) && !inner(a, y - 1, c)) { add.add(new int[]{x, y - 1, z}); break; } }
+        }
+        for (int[] q : add) v.set(q[0], q[1], q[2], "smooth_quartz");
     }
 
     /** ¿Queda delante de una boca abierta? */
@@ -88,7 +98,7 @@ final class SeaPodsTech extends SeaPods {
         for (int y = 6; y <= 13; y++) for (int a = -13; a <= 13; a++) for (int b = -13; b <= 13; b++) {
             if (!at(C + a, G + y, C + b) || inner(C + a, G + y, C + b)) continue;
             boolean rib = Math.abs(a) < 1 || Math.abs(b) < 1 || Math.abs(Math.abs(a) - Math.abs(b)) < 1;
-            if (rib || y == 6 || Math.hypot(a, b) < 3) v.set(C + a, G + y, C + b, METAL);
+            if (rib || y == 6 || Math.hypot(a, b) < 3) v.set(C + a, G + y, C + b, TRIM);
         }
         windows(2, 4, (a, b) -> Math.min(Math.abs(a), Math.abs(b)) > 2 || Math.min(Math.abs(a), Math.abs(b)) < 3);
         // chimeneas cortas
@@ -129,7 +139,7 @@ final class SeaPodsTech extends SeaPods {
         rails(0);
         loot(8, 0, 6, "seabase"); loot(7, 0, -5, "industrial"); loot(-7, 0, 4, "industrial"); loot(-3, 0, 9, "seabase"); loot(7, 5, 7, "seabase"); loot(-7, 5, 7, "industrial"); loot(7, 5, -7, "seabase");
         mob(4, 0, -7, Mobs.Kind.SEWER); mob(-6, 5, 8, Mobs.Kind.WALKERS);
-        for (int o : new int[]{-1, 1}) for (int q : new int[]{-1, 1}) if (inner(C + o * 5, G + 10, C + q * 5)) put(o * 5, 10, q * 5, "sea_lantern");
+        for (int o : new int[]{-1, 1}) for (int q : new int[]{-1, 1}) { int y = 7; while (v.empty(C + o * 5, G + y + 1, C + q * 5)) y++; put(o * 5, y, q * 5, "sea_lantern"); }
     }
 
     /* ---------- almacén ---------- */
@@ -160,7 +170,7 @@ final class SeaPodsTech extends SeaPods {
                 if (k % 3 == 0) put(a, y, b, "create:industrial_iron_block|iron_block");
                 else if (y == 3 || y == 5) put(a, y, b, "spruce_planks");
                 else if (y < 3 && r.chance(.12)) m.loot(C + a, G + y, C + b, r.pick("industrial", "food", "seabase"));
-                else if (r.chance(y == 2 ? .5 : .75)) put(a, y, b, r.pick("barrel", "create:cardboard_block|composter", "create:cardboard_block|composter", "createdeco:brown_shipping_container|smooth_stone", "hay_block", "white_wool"));
+                else if (r.chance(y == 2 ? .5 : .75)) put(a, y, b, r.pick("create:andesite_casing|iron_block", "create:cardboard_block|composter", "create:cardboard_block|composter", "createdeco:brown_shipping_container|smooth_stone", "hay_block", "white_wool"));
             }
         }
         // altillo a +4 con su escalera y despacho encima
@@ -169,7 +179,7 @@ final class SeaPodsTech extends SeaPods {
         Works.flight(v, C + 10, C - 2, G, 4, 2, WE);
         m.table(C + 3, G + 5, C - 5); m.chair(C + 4, G + 5, C - 5, WE); put(3, 6, -5, "lantern");
         loot(3, 4, -7, "seabase"); loot(5, 4, -6, "industrial"); loot(4, 0, -6, "food"); loot(9, 0, -7, "industrial"); loot(-10, 0, 4, "seabase");
-        for (int k = 0; k < 7; k++) { int a = r.i(7, 11), b = r.i(-8, -5); if (room(C + a, G + 1, C + b)) { put(a, 1, b, r.pick("barrel", "create:cardboard_block|composter", "hay_block")); if (r.chance(.4)) put(a, 2, b, "create:cardboard_block|composter"); } }
+        for (int k = 0; k < 7; k++) { int a = r.i(7, 11), b = r.i(-8, -5); if (room(C + a, G + 1, C + b)) { put(a, 1, b, r.pick("create:cardboard_block|composter", "hay_block")); if (r.chance(.4)) put(a, 2, b, "create:cardboard_block|composter"); } }
         // puente grúa: viga de punta a punta, carro y una caja colgando
         int t = r.pick(-6, -5, 5, 6);
         for (int a = -11; a <= 11; a++) if (inner(C + a, G + 9, C)) put(a, 9, 0, "yellow_concrete");
@@ -193,9 +203,9 @@ final class SeaPodsTech extends SeaPods {
     }
 
     private void quarters() {
-        B.Mix wall = B.mix("white_terracotta"), wood = B.mix("birch_planks");
+        B.Mix wall = B.mix("white_concrete"), wood = B.mix("birch_planks");
         // forjado
-        for (int a = -12; a <= 12; a++) for (int b = -12; b <= 12; b++) { if (inner(C + a, G + 6, C + b)) v.set(C + a, G + 6, C + b, wood.first()); if (inner(C + a, G + 1, C + b) && a > 2 && Math.abs(b) > 2) put(a, 0, b, b < 0 ? "white_terracotta" : "birch_planks"); if (inner(C + a, G + 1, C + b) && a < -2 && b < -2) put(a, 0, b, "cyan_wool"); }
+        for (int a = -12; a <= 12; a++) for (int b = -12; b <= 12; b++) { if (inner(C + a, G + 6, C + b)) v.set(C + a, G + 6, C + b, wood.first()); if (inner(C + a, G + 1, C + b) && a > 2 && Math.abs(b) > 2) put(a, 0, b, b < 0 ? "smooth_quartz" : "birch_planks"); if (inner(C + a, G + 1, C + b) && a < -2 && b < -2) put(a, 0, b, "cyan_wool"); }
         // abajo: cocina al nordeste, dos camarotes al sudeste, sala común al noroeste y escalera al sudoeste
         for (int k = 2; k <= 12; k++) for (int y = 1; y <= 5; y++) {
             for (int b : new int[]{-2, 2}) wall(k, y, b, wall);
