@@ -88,8 +88,8 @@ final class LaunchGen {
             else if (cross && w >= 0 && w < 24) m[i] = SLAB; // la oruga cruza la calle sobre losas
             else if (w >= 0 && w < 24 && v >= WAY_FROM && v <= WAY_TO) m[i] = (byte) (w == 0 || w == 23 || w == 9 || w == 14 ? CURB : w < 9 || w > 14 ? TRACK : GRASS);
             else if (cross && main) m[i] = ROAD;
-            else if (cross) m[i] = (byte) ((c == 5 || c == 6) && u % 8 < 4 ? YELLOW : (w == -3 || w == 26) && c > 0 && c < 11 || c == 0 || c == 11 ? WHITE : ROAD);
-            else if (main) m[i] = (byte) ((a == 5 || a == 6) && v % 8 < 4 && (c < -4 || c > 15) ? YELLOW : (c == -3 || c == 14) && a % 3 != 0 || a == 0 || a == 11 ? WHITE : ROAD);
+            else if (cross) m[i] = (byte) (c == 5 && u % 8 < 4 ? YELLOW : (w == -3 || w == 26) && c > 0 && c < 11 || c == 0 || c == 11 ? WHITE : ROAD);
+            else if (main) m[i] = (byte) (a == 5 && v % 8 < 4 && (c < -4 || c > 15) ? YELLOW : (c == -3 || c == 14) && a % 3 != 0 || a == 0 || a == 11 ? WHITE : ROAD);
             else { // esquinas redondeadas del cruce
                 int e = a < 0 ? -a : a - 11, f = c < 0 ? -c : c - 11;
                 if (e > 0 && e < 6 && f > 0 && f < 6 && Math.hypot(6 - e, 6 - f) > 5.6) m[i] = ROAD;
@@ -129,12 +129,10 @@ final class LaunchGen {
     /** Alto de la valla: 0 donde está caída. */
     private static int fence(long seed, int u, int v) { double n = Noise.n2(seed ^ 91, (u + v) / 7., (u - v) / 7.); return n > .9 ? 0 : n > .84 ? 2 : 4; }
 
-    /** Farolas: 1 = poste, 2 = brazo sobre la calzada. */
-    private static int lamp(int u, int v) {
+    /** ¿Hay farola aquí? A los dos lados de las calles. */
+    private static boolean lamp(int u, int v) {
         int a = u - MAIN, c = v - CROSS;
-        if (v % 24 == 12 && v > 20 && v < MAIN_END && (c < -2 || c > 14)) { if (a == -1 || a == 12) return 1; if (a == 0 || a == 11) return 2; }
-        if (u % 24 == 16 && (u < WAY - 2 || u > WAY + 26) && u < N - 14) { if (c == -1 || c == 12) return 1; if (c == 0 || c == 11) return 2; }
-        return 0;
+        return v % 24 == 12 && v > 20 && v < MAIN_END && (c < -2 || c > 14) && (a == -1 || a == 12) || u % 24 == 16 && (u < WAY - 2 || u > WAY + 26) && u < N - 14 && (c == -1 || c == 12);
     }
 
     /* ---------- dibujo ---------- */
@@ -153,7 +151,7 @@ final class LaunchGen {
             boolean post = (u + v) % 6 == 0;
             w.set(0, B.mix("light_gray_concrete*3,smooth_stone*2,andesite").at(seed, x, 0, z));
             for (int y = 1; y <= h; y++) {
-                BlockState b = B.s(post ? "polished_deepslate_wall" : y == 4 ? "iron_bars" : LaunchControl.FENCE);
+                BlockState b = B.s(y == 1 ? "light_gray_concrete" : post ? "polished_deepslate_wall" : LaunchControl.FENCE);
                 for (Direction d : Direction.Plane.HORIZONTAL) { int[] o = to.apply(d); if (wall(o[0], o[1]) && fence(seed, o[0], o[1]) >= y) b = B.set(b, d.getName(), post ? "low" : "true"); }
                 w.set(y, b);
             }
@@ -163,11 +161,11 @@ final class LaunchGen {
         switch (t) {
             case ROAD, YELLOW, WHITE -> {
                 boolean torn = c > .74;
-                w.set(0, t != ROAD && k < .78 && !torn ? B.s(t == YELLOW ? "yellow_concrete" : "white_concrete") : B.mix(torn ? "gravel*3,coarse_dirt*2,cobbled_deepslate,gray_concrete_powder" : Military.ASPHALT).at(seed, x, 0, z));
+                w.set(0, t != ROAD && k < .88 && !torn ? B.s(t == YELLOW ? "yellow_concrete" : "white_concrete") : B.mix(torn ? "gravel*3,coarse_dirt*2,cobbled_deepslate,gray_concrete_powder" : LaunchControl.ASPHALT).at(seed, x, 0, z));
                 if (!dry && torn && k < .3) w.set(1, B.s("moss_carpet"));
             }
             case PATH, JOINT -> {
-                w.set(0, B.mix(c > .77 ? "coarse_dirt*2,gravel*2,cobblestone" : t == JOINT ? "andesite*2,light_gray_concrete" : "smooth_stone*4,light_gray_concrete*4,polished_andesite,andesite").at(seed, x, 0, z));
+                w.set(0, B.mix(c > .77 ? "coarse_dirt*2,gravel*2,cobblestone" : t == JOINT ? "polished_andesite*3,andesite" : "smooth_stone*12,polished_andesite*2,andesite,stone").at(seed, x, 0, z));
                 if (!dry && c > .7 && k < .25) w.set(1, B.s("moss_carpet"));
             }
             case TRACK -> w.set(0, B.mix(n > .7 ? "gravel*4,coarse_dirt*2,andesite" : "diorite*3,gravel*3,light_gray_concrete_powder*3,white_concrete_powder,andesite").at(seed, x, 0, z));
@@ -193,17 +191,12 @@ final class LaunchGen {
                 }
             }
         }
-        int l = lamp(u, v);
-        if (l == 1) {
-            boolean stub = Rand.at(seed ^ 77, u, v) < .2;
-            w.set(0, B.s("smooth_stone")); w.set(1, B.s("polished_deepslate"));
-            for (int y = 2; y <= (stub ? 3 : 7); y++) w.set(y, B.s("polished_deepslate_wall"));
-        } else if (l == 2) {
-            int pu = u == MAIN ? u - 1 : u == MAIN + 11 ? u + 1 : u, pv = pu != u ? v : v == CROSS ? v - 1 : v + 1;
-            if (at(pu, pv) == PIECE || Rand.at(seed ^ 77, pu, pv) < .2) return;
-            w.set(7, B.s("polished_deepslate_wall"));
-            w.set(6, B.s("createdeco:yellow_iron_lamp[facing=down,lit=" + (k < .4) + "]|lantern[hanging=true]"));
-        }
+        if (!lamp(u, v)) return;
+        double q = Rand.at(seed ^ 77, u, v);
+        int top = q < .15 ? 2 : 6; // alguna está partida
+        w.set(0, B.s("smooth_stone"));
+        for (int y = 1; y <= top; y++) w.set(y, B.s("polished_deepslate_wall"));
+        if (top == 6) w.set(7, B.s("createdeco:yellow_iron_lamp[facing=up,lit=" + (q < .5) + "]|lantern"));
     }
 
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {

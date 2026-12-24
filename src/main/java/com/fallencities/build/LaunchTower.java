@@ -15,18 +15,18 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class LaunchTower {
     public static final int W = 100, D = 108, G = 8, H = 116;
     /** Eje del cohete (y de la torre en x), eje de la torre en z, y alturas. */
-    private static final int CX = 50, CZ = 57, TZ = 78, BASE = G + 11, TIP = G + 95, NOSE = G + 80, TABLE = G + 10, LINK = G + 50, ARM = G + 70, TOP = G + 100;
+    private static final int CX = 50, CZ = 57, TZ = 78, BASE = G + 11, TIP = G + 95, NOSE = G + 81, TABLE = G + 10, LINK = G + 50, ARM = G + 70, TOP = G + 100;
     private static final int X0 = CX - 6, X1 = CX + 6, Z0 = TZ - 6, Z1 = TZ + 6;
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST, WE = Direction.WEST;
     private static final String IRON = "create:industrial_iron_block|iron_block", LADDER = "ladder[facing=%s]", GLASS = "gray_stained_glass_pane",
-            DARK = "polished_deepslate*6,deepslate_tiles*3,gray_concrete*2,brown_terracotta", SILO = "white_concrete*6,light_gray_concrete*2,smooth_quartz*2", PIPE = "light_gray_concrete*4,createdeco:zinc_sheet_metal|white_concrete,exposed_cut_copper";
+            DARK = "polished_deepslate*36,deepslate_tiles*5,brown_terracotta", BRACE = "createdeco:industrial_iron_bars|iron_bars", SILO = "white_concrete", PIPE = "light_gray_concrete*8,exposed_cut_copper";
 
     private final Vox v = new Vox(W, G + H, D, G);
     private final Rand r;
     private final long s;
     private final Rooms m;
     private final Theme th;
-    private final B.Mix dark = B.mix(DARK), silo = B.mix(SILO), pipe = B.mix(PIPE);
+    private final B.Mix dark = B.mix(DARK), brace = B.mix(BRACE), silo = B.mix(SILO), pipe = B.mix(PIPE);
     /** Suelos que llevan barandilla: x0, z0, x1, z1, y. Se ponen al final. */
     private final List<int[]> edges = new ArrayList<>();
     /** Lado del brazo vencido: -1 oeste, 1 este, 0 ninguno. Y depósitos reventado y helado. */
@@ -42,6 +42,9 @@ public final class LaunchTower {
 
     private Vox build() {
         ground();
+        hut(6, 34);
+        yard();
+        Finish.weather(v, r.fork(7), .3); // solo hasta aquí: el metal y los depósitos van lisos
         table();
         rocket();
         tower();
@@ -51,15 +54,12 @@ public final class LaunchTower {
         legged(18, 96);
         bullets();
         rack();
-        hut(6, 34);
-        yard();
-        Works.scorch(v, s ^ 7, CX, G - 1, CZ, 17);
+        soot(s ^ 7, CX, G + 3, CZ, 17);
         wear();
         Finish.settle(v, r.fork(6), 0);
         for (int[] q : edges) Works.edge(v, q[0], q[1], q[2], q[3], q[4]);
         v.set(CX - 10, TABLE + 1, CZ, B.AIR); // por aquí sale la escala de la mesa
         weeds();
-        Finish.weather(v, r.fork(7), .4);
         Finish.connect(v);
         return v;
     }
@@ -89,6 +89,17 @@ public final class LaunchTower {
 
     private void mob(int x, int y, int z) { for (int k = 0; k < 40; k++) { int a = x + (k == 0 ? 0 : r.i(-3, 3)), c = z + (k == 0 ? 0 : r.i(-3, 3)); if (room(a, y + 1, c)) { m.spawner(a, y + 1, c, Mobs.Kind.WALKERS); return; } } }
 
+    /** Hollín: negro liso cerca del centro y gris alrededor, con el borde ondulado. No pasa a las chapas ni a la franja amarilla. */
+    private void soot(long q, int cx, int cy, int cz, int rad) {
+        for (int y = cy - rad; y <= cy + rad; y++) for (int z = cz - rad; z <= cz + rad; z++) for (int x = cx - rad; x <= cx + rad; x++) {
+            if (!v.solid(x, y, z) || (v.trait(x, y, z) & Vox.KEEP) != 0) continue;
+            String k = B.key(v.get(x, y, z));
+            double d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy) * 1.4 + (z - cz) * (z - cz)) / rad + .35 * Noise.n3(q, x * .15, y * .15, z * .15);
+            if (d > 1.05 || k.contains("iron") || k.equals("yellow_concrete") || k.contains("snow") || k.contains("ice")) continue;
+            v.set(x, y, z, d < .62 ? "black_concrete" : "gray_concrete");
+        }
+    }
+
     /* ---------- suelo ---------- */
 
     private static boolean road(int x, int z) { return z >= 53 && z <= 60 && x < 34 || x >= 24 && x <= 31 && z < 92; }
@@ -117,9 +128,9 @@ public final class LaunchTower {
             String k = B.key(f);
             double far = Math.hypot(x - CX, z - CZ), n = Noise.n3(s + 9, x * .11, 3, z * .11);
             if (k.equals("grass_block") || k.endsWith("dirt")) {
-                if (q.chance(dry ? .1 : .32)) v.set(x, G + 1, z, dry ? "dead_bush" : q.pick("short_grass", "short_grass", "short_grass", "fern", "oxeye_daisy", "dandelion"));
+                if (q.chance(dry ? .1 : .22)) v.set(x, G + 1, z, dry ? "dead_bush" : q.pick("short_grass", "short_grass", "short_grass", "short_grass", "fern", "oxeye_daisy", "dandelion"));
                 else if (!road(x, z) && x > 1 && z > 1 && x < W - 2 && z < D - 2 && q.chance(.012)) v.set(x, G + 1, z, dry ? "dead_bush" : "oak_leaves[persistent=true]");
-            } else if (far > 17 && n > .5 && v.solid(x, G, z) && !k.contains("terracotta") && v.empty(x, G + 2, z) && q.chance(x % 9 == 7 || z % 9 == 3 ? .5 : .1)) {
+            } else if (far > 17 && n > .5 && v.solid(x, G, z) && !k.contains("terracotta") && v.empty(x, G + 2, z) && q.chance(x % 9 == 7 || z % 9 == 3 ? .4 : .05)) {
                 v.set(x, G, z, q.chance(.7) ? "grass_block" : "moss_block");
                 if (q.chance(.6)) v.set(x, G + 1, z, dry ? "dead_bush" : "short_grass");
             }
@@ -129,14 +140,14 @@ public final class LaunchTower {
     /* ---------- mesa de lanzamiento ---------- */
 
     private void table() {
-        B.Mix steel = B.mix("gray_concrete*5,polished_deepslate*3,cyan_terracotta,brown_terracotta"), plate = B.mix(IRON + "*4,polished_deepslate*2,exposed_cut_copper");
+        B.Mix steel = B.mix("gray_concrete"), plate = B.mix(IRON + "*4,polished_deepslate*2,exposed_cut_copper");
         // foso de llamas con la placa de agua: chapa con agujeros por los que rebosa
         for (int a = -13; a <= 13; a++) for (int b = -13; b <= 13; b++) {
             double d = Math.hypot(a, b);
             if (d > 9.3) continue;
             boolean pit = d < 7.6;
             v.set(CX + a, G - 4, CZ + b, "smooth_stone");
-            for (int y = G - 3; y <= G; y++) v.set(CX + a, y, CZ + b, y > G - 3 && pit ? B.AIR : pit && d < 6.5 && Math.floorMod(a, 3) == 1 && Math.floorMod(b, 3) == 1 ? B.s("water") : pit ? plate.at(s, a, y, b) : B.s("polished_blackstone"));
+            for (int y = G - 3; y <= G; y++) v.set(CX + a, y, CZ + b, y > G - 3 && pit ? B.AIR : pit && d < 6.5 && Math.floorMod(a, 3) == 1 && Math.floorMod(b, 3) == 1 && (Math.abs(a) > 2 || Math.abs(b) < 5) ? B.s("water") : pit ? plate.at(s, a, y, b) : B.s("polished_blackstone"));
         }
         for (int o : new int[]{-1, 1}) for (int a = -2; a <= 2; a++) for (int k = 0; k < 3; k++) { // rampas al norte y al sur
             int z = CZ + o * (6 + k);
@@ -154,7 +165,7 @@ public final class LaunchTower {
         for (int a = -11; a <= 11; a++) for (int b = -11; b <= 11; b++) {
             double d = Math.hypot(a, b);
             if (d > 10.4 || d < 4.8) continue;
-            for (int y = TABLE - 4; y <= TABLE; y++) if (y == TABLE || d > 6.3 && (y > TABLE - 4 || d < 9.6)) v.set(CX + a, y, CZ + b, y == TABLE && d > 9.5 ? B.s(Math.floorMod(a + b, 4) < 2 ? "yellow_concrete" : "black_concrete") : steel.at(s, a, y, b));
+            for (int y = TABLE - 4; y <= TABLE; y++) if (y == TABLE || d > 6.3 && (y > TABLE - 4 || d < 9.6)) v.set(CX + a, y, CZ + b, y == TABLE && d > 9.5 ? B.s("yellow_concrete") : steel.at(s, a, y, b));
         }
         // garras que sujetan el cohete
         for (int[] q : new int[][]{{5, 0}, {-5, 0}, {0, 5}, {0, -5}, {4, 4}, {-4, 4}, {4, -4}, {-4, -4}}) { v.set(CX + q[0], TABLE + 1, CZ + q[1], IRON); v.set(CX + q[0], TABLE + 2, CZ + q[1], "polished_deepslate_slab"); }
@@ -178,20 +189,18 @@ public final class LaunchTower {
     private static boolean hull(int a, int y, int b) { double q = radius(y); return q > 0 && a * a + b * b <= Math.max(q * q, .1); }
 
     private void rocket() {
-        B.Mix shine = B.mix("iron_block*4,smooth_quartz"), body = B.mix("createdeco:iron_sheet_metal|iron_block*4,iron_block*2,light_gray_concrete"), shade = B.mix("light_gray_concrete*4,createdeco:zinc_sheet_metal|light_gray_concrete*2,andesite"),
-                ring = B.mix("gray_concrete*4,polished_deepslate*3,black_concrete"), frost = B.mix("white_concrete*4,smooth_quartz*3,snow_block*2"), tile = B.mix("black_concrete*9,polished_blackstone*2,coal_block,gray_concrete"), core = B.mix("black_concrete");
+        B.Mix body = B.mix("createdeco:iron_sheet_metal|iron_block"), tile = B.mix("black_concrete*24,coal_block,gray_concrete"), core = B.mix("black_concrete");
         for (int y = BASE; y <= TIP; y++) for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {
             if (!hull(a, y, b)) continue;
             int h = y - G;
             boolean skin = !hull(a + 1, y, b) || !hull(a - 1, y, b) || !hull(a, y, b + 1) || !hull(a, y, b - 1) || !hull(a, y + 1, b);
             if (!skin) { v.set(CX + a, y, CZ + b, h > 50 && h < 87 && h != 58 && h != 57 && h != 64 && h != 70 && h != 76 && h != 82 ? B.AIR : h >= 50 && h < 87 ? B.s("smooth_stone") : core.first()); continue; }
-            double d = Math.max(.1, Math.hypot(a, b)), light = (-a + .45 * b) / d / 1.097; // el brillo mira al oeste
-            BlockState q = (light > .82 ? shine : light > -.1 ? body : shade).at(s, a, y, b);
-            if (h >= 49 && h <= 54) q = h == 49 || h == 54 ? B.s("polished_deepslate") : ring.at(s, a, y, b);
-            else if (h >= 36 && h <= 44) q = frost.at(s, a, y, b);
+            BlockState q = body.first();
+            if (h >= 49 && h <= 54) q = B.s(h == 49 || h == 54 ? "polished_deepslate" : "gray_concrete");
+            else if (h >= 36 && h <= 44) q = B.s("white_concrete");
             else if (h > 55 && a - .55 * b > 1.2) q = tile.at(s, a, y, b);
             else if (h > 93) q = B.s("light_gray_concrete");
-            else if (h == 11 || h == 12 || h == 28) q = B.s("light_gray_terracotta");
+            else if (h < 13 || h == 25) q = B.s("light_gray_concrete");
             v.set(CX + a, y, CZ + b, q);
         }
         // nueve toberas bajo la mesa
@@ -243,20 +252,21 @@ public final class LaunchTower {
         v.fill(X0 - 2, G, Z0 - 2, X1 + 2, G, Z1 + 2, "polished_deepslate");
         for (int k = 0; k < 10; k++) {
             int a = G + k * 10, b = a + 10;
-            v.fill(X0, b, Z0, X1, b, Z1, Works.GRATE);
+            v.fill(X0, b, Z0, X1, b, k == 9 ? Z1 : Z0 + 3, Works.GRATE);
             for (int x = X0; x <= X1; x++) for (int z = Z0; z <= Z1; z++) if (x == X0 || x == X1 || z == Z0 || z == Z1) v.set(x, b, z, dark.at(s, x, b, z));
             for (int o : new int[]{0, 12}) {
-                if (k < 2 || !q.chance(.06)) { line(X0 + 1, a, Z0 + o, X1 - 1, b, Z0 + o, dark); line(X1 - 1, a, Z0 + o, X0 + 1, b, Z0 + o, dark); }
-                if (k < 2 || !q.chance(.06)) { line(X0 + o, a, Z0 + 1, X0 + o, b, Z1 - 1, dark); line(X0 + o, a, Z1 - 1, X0 + o, b, Z0 + 1, dark); }
+                if (k < 5 ? (k & 1) == 0 == (o == 0) : !q.chance(.06)) cross(a, Z0 + o, true); // abajo, un aspa por cada dos caras enfrentadas: deja ver a través
+                if (k < 5 ? (k & 1) == 0 == (o == 0) : !q.chance(.06)) cross(a, X0 + o, false);
             }
         }
         for (int x : new int[]{X0, X1 - 1}) for (int z : new int[]{Z0, Z1 - 1}) v.fill(x, G + 1, z, x + 1, TOP, z + 1, dark, s);
         // montacargas parado entre dos plantas cualesquiera, y tuberías de subida
         int cab = q.i(2, 8);
-        for (int k = 1; k <= 10; k++) if (k != cab && k < 10) v.fill(X0 + 1, G + k * 10, TZ, X0 + 3, G + k * 10, TZ + 2, B.AIR);
+        for (int k = 1; k <= 10; k++) if (k == cab) v.fill(X0 + 1, G + k * 10, Z0 + 4, X0 + 3, G + k * 10, TZ + 2, Works.GRATE);
         v.fill(X0 + 2, G + cab * 10 + 5, TZ + 1, X0 + 2, TOP - 1, TZ + 1, "chain[axis=y]");
         v.fill(X0 + 1, G + cab * 10 + 4, TZ, X0 + 3, G + cab * 10 + 4, TZ + 2, IRON); for (int x : new int[]{1, 3}) for (int z : new int[]{0, 2}) v.fill(X0 + x, G + cab * 10 + 1, TZ + z, X0 + x, G + cab * 10 + 3, TZ + z, "createdeco:industrial_iron_bars|iron_bars");
         loot(X0 + 2, G + cab * 10, TZ + 1, "launch");
+        edge(X0 + 1, TZ, X0 + 3, TZ + 2, G + cab * 10 + 4);
         for (int x = CX - 2; x <= CX - 1; x++) v.fill(x, G + 1, Z1 - 1, x, LINK + 5, Z1 - 1, pipe, s);
         Works.tower(v, CX + 5, Z0 + 1, G, 10, 10, SO, Works.GRATE, null);
         for (int k = 0; k < 10; k++) { edge(CX + 1, Z0 + 1, CX + 5, Z0 + 9, G + k * 10 + 5); edge(X0, Z0, X1, Z1, G + k * 10 + 10); }
@@ -264,14 +274,23 @@ public final class LaunchTower {
         v.fill(CX - 1, G + 1, Z0, CX + 1, G + 3, Z0, B.AIR); v.fill(X0, G + 1, TZ - 2, X0, G + 3, TZ, B.AIR); v.fill(CX - 1, G + 1, Z1, CX + 1, G + 3, Z1, B.AIR);
         for (int k = 1; k < 10; k++) {
             int y = G + k * 10;
-            if (r.chance(.8)) lamp(CX - 1, y - 1, TZ - 3, "down");
-            if (k % 2 == 1) loot(CX - 2, y, TZ + 3, k == 7 ? "launch" : r.pick("industrial", "tools", "launch"));
-            if (r.chance(.6) && room(X0 + 1, y + 1, Z0 + 3)) v.set(X0 + 1, y + 1, Z0 + 3, r.pick("barrel", "create:fluid_tank|cauldron", "scaffolding", "cobweb"));
+            if (r.chance(.8)) lamp(CX - 1, y - 1, Z0 + 2, "down");
+            if (k % 2 == 1) loot(CX - 2, y, Z0 + 2, k == 7 ? "launch" : r.pick("industrial", "tools", "launch"));
+            if (r.chance(.6) && room(X0 + 1, y + 1, Z0 + 2)) v.set(X0 + 1, y + 1, Z0 + 2, r.pick("barrel", "create:fluid_tank|cauldron", "scaffolding", "cobweb"));
         }
-        mob(CX - 2, G + 30, TZ); mob(CX - 2, G + 80, TZ);
+        mob(CX - 3, G + 30, Z0 + 2); mob(CX - 3, G + 80, Z0 + 2);
         // pasarela de la mesa
         walk(CX - 1, CZ + 10, CX + 1, Z0 - 1, TABLE); v.fill(CX - 1, TABLE + 1, Z0, CX + 1, TABLE + 3, Z0, B.AIR);
         crown();
+    }
+
+    /** Un aspa simétrica en una cara, de montante a montante; los codos son de reja para que se vea a través. at = plano de la cara. */
+    private void cross(int a, int at, boolean along) {
+        for (int pass = 0; pass < 2; pass++) for (int h = 1; h < 10; h++) for (int i : pass == 0 ? new int[]{h + 2, 10 - h} : new int[]{h + 1, 11 - h}) {
+            if (i < 2 || i > 10) continue;
+            int x = along ? X0 + i : at, z = along ? at : Z0 + i;
+            v.set(x, a + h, z, (pass == 0 ? brace : dark).at(s, x, a + h, z));
+        }
     }
 
     private void walk(int x0, int z0, int x1, int z1, int y) { Works.walkway(v, x0, z0, x1, z1, y, IRON); edge(x0, z0, x1, z1, y); }
@@ -301,6 +320,7 @@ public final class LaunchTower {
         // carro: dos anillos alrededor de la torre y montantes
         for (int y : new int[]{ARM - 6, ARM + 6}) for (int o : new int[]{-1, 13}) { v.fill(X0 - 1, y, Z0 + o, X1 + 1, y, Z0 + o, dark, s); v.fill(X0 + o, y, Z0 - 1, X0 + o, y, Z1 + 1, dark, s); }
         for (int x : new int[]{X0 - 1, X1 + 1}) for (int z : new int[]{Z0 - 1, Z1 + 1}) v.fill(x, ARM - 6, z, x, ARM + 6, z, dark, s);
+        for (int y : new int[]{ARM - 6, ARM + 6}) edge(X0 - 1, Z0 - 1, X1 + 1, Z1 + 1, y);
         v.fill(X0 - 1, ARM, Z0 - 3, X1 + 1, ARM, Z0 - 1, Works.GRATE); v.fill(X0 - 1, ARM - 1, Z0 - 1, X1 + 1, ARM - 1, Z0 - 1, IRON); v.fill(X0 - 1, ARM - 1, Z0 - 3, X1 + 1, ARM - 1, Z0 - 3, IRON);
         edge(X0 - 1, Z0 - 3, X1 + 1, Z0 - 1, ARM);
         v.fill(CX - 1, ARM + 1, Z0, CX + 1, ARM + 3, Z0, B.AIR);
@@ -312,7 +332,7 @@ public final class LaunchTower {
             for (int x : new int[]{in, out}) {
                 // cordón inferior, diagonales y montantes
                 int pz = near;
-                for (int z = near; z >= cut; z--) { int y = low(z); v.set(x, y, z, dark.at(s, x, y, z)); if (z < near && low(z + 1) != y) v.set(x, y, z + 1, dark.at(s, x, y, z + 1)); if ((near - z) % 5 == 0) { v.fill(x, y, z, x, ARM, z, dark, s); if (z < near) line(x, low(pz), pz, x, ARM, z, dark); pz = z; } }
+                for (int z = near; z >= cut; z--) { int y = low(z); v.set(x, y, z, dark.at(s, x, y, z)); if (z < near && low(z + 1) != y) v.set(x, y, z + 1, dark.at(s, x, y, z + 1)); if ((near - z) % 5 == 0) { v.fill(x, y, z, x, ARM, z, dark, s); if (z < near) line(x, low(pz) + 1, pz - 1, x, ARM - 1, z + 1, brace); pz = z; } }
             }
             for (int z = cut; z <= near; z += 4) v.set(CX + o * 6, low(z), z, IRON);
             // tirante de arriba, por el lado de fuera
@@ -333,7 +353,7 @@ public final class LaunchTower {
     private void link() {
         int z0 = CZ + 5, z1 = Z0 - 1;
         for (int z = z0; z <= z1; z++) for (int a = -2; a <= 2; a++) v.set(CX + a, LINK, z, Math.abs(a) == 2 ? dark.at(s, a, LINK, z) : B.s(Works.GRATE));
-        for (int a : new int[]{-2, 2}) { v.fill(CX + a, LINK - 4, z0 + 2, CX + a, LINK - 4, z1, dark, s); for (int z = z1; z >= z0 + 3; z -= 3) { v.fill(CX + a, LINK - 4, z, CX + a, LINK, z, dark, s); line(CX + a, LINK - 4, z, CX + a, LINK, Math.max(z0, z - 3), dark); } line(CX + a, LINK + 5, z1, CX + a, LINK + 1, z0 + 2, dark); v.set(CX + a, LINK + 5, Z0, dark.first()); }
+        for (int a : new int[]{-2, 2}) { v.fill(CX + a, LINK - 4, z0 + 2, CX + a, LINK - 4, z1, dark, s); for (int z = z1; z >= z0 + 3; z -= 3) { v.fill(CX + a, LINK - 4, z, CX + a, LINK, z, dark, s); line(CX + a, LINK - 3, z - 1, CX + a, LINK - 1, Math.max(z0, z - 2), brace); } line(CX + a, LINK + 5, z1, CX + a, LINK + 1, z0 + 2, dark); v.set(CX + a, LINK + 5, Z0, dark.first()); }
         edge(CX - 2, z0, CX + 2, z1, LINK);
         v.fill(CX - 1, LINK + 1, Z0, CX + 1, LINK + 3, Z0, B.AIR); v.fill(CX - 1, LINK + 1, CZ + 4, CX + 1, LINK + 3, CZ + 4, B.AIR);
         v.fill(CX, LINK - 1, z0, CX, LINK - 1, Z0, pipe, s);
@@ -345,23 +365,23 @@ public final class LaunchTower {
 
     /** Ocho depósitos de pie en dos filas pegadas, con pasarela por arriba, colector en el pasillo y muro de contención. */
     private void farm() {
-        v.fill(37, G, 2, 68, G, 42, B.mix("stone*3,gravel*2,andesite*2,smooth_stone"), s);
-        v.walls(37, G + 1, 2, 68, G + 2, 42, B.mix("light_gray_concrete*4,smooth_stone*2,andesite"), s);
-        for (int z : new int[]{2, 42}) v.fill(49, G + 1, z, 51, G + 2, z, B.AIR);
-        v.fill(37, G + 1, 40, 37, G + 2, 41, B.AIR); v.fill(68, G + 1, 28, 68, G + 2, 30, B.AIR);
-        for (int k = 0; k < 8; k++) silo(k < 4 ? 44 : 56, 8 + k % 4 * 9, k);
+        v.fill(37, G, 0, 68, G, 45, B.mix("stone*3,gravel*2,andesite*2,smooth_stone"), s);
+        v.walls(37, G + 1, 0, 68, G + 2, 45, B.mix("light_gray_concrete*4,smooth_stone*2,andesite"), s);
+        for (int z : new int[]{0, 45}) v.fill(49, G + 1, z, 51, G + 2, z, B.AIR);
+        v.fill(37, G + 1, 21, 37, G + 2, 23, B.AIR); v.fill(68, G + 1, 28, 68, G + 2, 30, B.AIR);
+        for (int k = 0; k < 8; k++) silo(k < 4 ? 44 : 56, 6 + k % 4 * 11, k);
         // colector en el pasillo, a tres de alto, con una bajada y una válvula por depósito
         for (int o : new int[]{-1, 1}) v.fill(CX + o, G + 4, 5, CX + o, G + 4, 40, pipe, s);
-        for (int k = 0; k < 4; k++) { int z = 8 + k * 9; v.fill(CX - 1, G + 4, z, CX + 1, G + 4, z, pipe, s); v.set(CX, G + 5, z, "create:fluid_valve[axis=x]|lever[face=floor]"); v.set(CX, G + 6, z, B.AIR); }
+        for (int k = 0; k < 4; k++) { int z = 6 + k * 11; v.fill(CX - 1, G + 4, z, CX + 1, G + 4, z, pipe, s); v.set(CX, G + 5, z, "create:fluid_valve[axis=x]|lever[face=floor]"); v.set(CX, G + 6, z, B.AIR); }
         for (int z : new int[]{5, 40}) for (int o : new int[]{-1, 1}) v.fill(CX + o, G + 1, z, CX + o, G + 3, z, IRON);
         // pasarela de arriba y su torre de escaleras
-        v.fill(CX - 1, TANK, 6, CX + 1, TANK, 37, Works.GRATE); edge(40, 4, 61, 39, TANK);
+        v.fill(CX - 1, TANK, 4, CX + 1, TANK, 41, Works.GRATE); edge(40, 2, 61, 43, TANK);
         Works.tower(v, 66, 18, G, 8, 3, SO, Works.GRATE, IRON);
-        v.fill(61, TANK, 18, 61, TANK, 19, Works.GRATE); v.fill(60, TANK, 18, 60, TANK, 19, Works.GRATE);
+        v.fill(61, TANK, 18, 61, TANK, 19, Works.GRATE);
         for (int k = 0; k < 3; k++) { edge(62, 18, 66, 25, G + k * 8 + 4); edge(61, 17, 66, 25, G + k * 8 + 8); }
         for (int x : new int[]{62, 66}) v.fill(x, G + 1, 17, x, TANK, 17, IRON);
         for (int y = G + 8; y < TANK; y += 8) v.fill(62, y, 17, 66, y, 17, IRON);
-        loot(44, TANK, 8, "launch"); loot(56, TANK, 35, "industrial"); loot(64, G, 34, "industrial"); mob(63, G, 9);
+        loot(44, TANK, 8, "launch"); loot(56, TANK, 37, "industrial"); loot(64, G, 34, "industrial"); mob(63, G, 9);
     }
 
     private void silo(int x, int z, int k) {
@@ -372,7 +392,7 @@ public final class LaunchTower {
             boolean skin = a * a + b * b > 12 || Math.hypot(Math.abs(a) + 1, b) > 4.6 || Math.hypot(a, Math.abs(b) + 1) > 4.6;
             for (int y = G + 1; y <= TANK; y++) {
                 int h = y - G;
-                v.set(x + a, y, z + b, !skin && y < TANK ? broken ? B.AIR : B.s("black_concrete") : h == 1 || h == 8 || h == 16 || h == 23 ? B.s("light_gray_concrete") : silo.at(s, x + a, y, z + b));
+                v.set(x + a, y, z + b, !skin && y < TANK ? broken ? B.AIR : B.s("black_concrete") : h == 8 || h == 16 || Math.abs(b) == 4 && Math.abs(a) == 2 ? B.s("light_gray_concrete") : silo.at(s, x + a, y, z + b));
                 if (ice && skin && h < 20 && Noise.n3(s + 4, (x + a) * .25, y * .2, (z + b) * .25) > .36 + h * .014) v.set(x + a, y, z + b, h < 4 ? "blue_ice" : r.chance(.5) ? "packed_ice" : "snow_block");
             }
         }
@@ -386,7 +406,7 @@ public final class LaunchTower {
             if (d < 2.4 + 2.6 * Noise.n3(q, a * .4, y * .4, b * .4) || Math.abs(b) < 2 && y < G + 5) v.set(x + o * a, y, z + b, B.AIR);
         }
         for (int i = 0; i < 9; i++) { int a = x + o * r.i(5, 7), c = z + r.i(-4, 4); if (v.empty(a, G + 1, c) && Math.abs(c - z) > 1 && a > 38 && a < 61) v.set(a, G + 1, c, r.pick("white_concrete", "light_gray_concrete", "smooth_quartz_slab")); }
-        Works.scorch(v, s ^ 21, x + o * 4, G + 6, z, 8);
+        soot(s ^ 21, x + o * 4, G + 6, z, 7);
         v.fill(x + o, G + 1, z - 2, x + o * 3, G + 3, z - 2, B.AIR);
         m.loot(x - o * 2, G + 1, z - 1, "launch"); m.loot(x - o * 2, G + 1, z + 1, "industrial");
     }
@@ -443,7 +463,7 @@ public final class LaunchTower {
         int x1 = x + 16, z1 = z + 14, y = G;
         v.fill(x, y, z, x1, y, z1, "gray_concrete"); v.fill(x + 1, y + 1, z + 1, x1 - 1, y + 5, z1 - 1, B.AIR);
         v.walls(x, y + 1, z, x1, y + 5, z1, B.mix("white_concrete*5,light_gray_concrete*2,white_terracotta"), s); v.fill(x, y + 6, z, x1, y + 6, z1, B.mix("gray_concrete*5,light_gray_concrete"), s);
-        v.walls(x, y + 5, z, x1, y + 5, z1, B.mix("blue_terracotta*3,cyan_terracotta"), s);
+        v.walls(x, y + 5, z, x1, y + 5, z1, B.mix("cyan_concrete*3,cyan_terracotta"), s);
         v.fill(x + 1, y + 1, z + 7, x1 - 1, y + 5, z + 7, "light_gray_concrete"); v.fill(x + 8, y + 1, z + 1, x + 8, y + 5, z + 6, "light_gray_concrete");
         for (int a = x + 6; a < x1 - 1; a++) v.fill(a, y + 2, z1, a, y + 3, z1, r.chance(.25) ? "air" : GLASS);
         for (int c = z + 9; c < z1 - 1; c++) v.fill(x1, y + 2, c, x1, y + 3, c, r.chance(.25) ? "air" : GLASS);
@@ -465,13 +485,19 @@ public final class LaunchTower {
     }
 
     private void yard() {
-        Works.stack(v, m, 74, G + 1, 6, 2, 2, 9, true, 3, .9, "industrial", "storage", "launch", "tools");
-        Works.stack(v, m, 74, G + 1, 24, 2, 3, 9, true, 2, .85, "storage", "launch", "industrial", "food");
-        Works.stack(v, m, 40, G + 1, 98, 4, 1, 9, true, 2, .7, "industrial", "tools", "storage");
+        stack(74, 6, 2, 3, .9, "industrial", "storage", "launch", "tools");
+        stack(74, 24, 3, 2, .85, "storage", "launch", "industrial", "food");
+        stack(40, 98, 1, 2, .7, "industrial", "tools", "storage");
         mob(84, G, 19);
         for (int[] q : new int[][]{{35, 48}, {36, 88}, {68, 90}, {73, 48}, {34, 4}}) mast(q[0], q[1]);
         for (int[] q : new int[][]{{22, 30}, {22, 64}, {33, 66}, {33, 20}, {22, 84}}) Works.lamp(v, q[0], G + 1, q[1], 6, r.chance(.4));
-        for (int k = 0; k < 16; k++) { int x = r.i(34, 94), z = r.i(44, 92); if (Math.hypot(x - CX, z - CZ) > 13 && Works.room(v, x, G + 1, z)) v.set(x, G + 1, z, r.pick("barrel", "create:fluid_tank|cauldron", "red_concrete", "scaffolding", "create:cardboard_block|composter", "orange_concrete")); }
+        for (int k = 0; k < 16; k++) { int x = r.i(34, 94), z = r.i(44, 92); if (Math.hypot(x - CX, z - CZ) > 13 && (Math.abs(x - CX) > 9 || Math.abs(z - TZ) > 9) && Works.room(v, x, G + 1, z)) v.set(x, G + 1, z, r.pick("barrel", "create:fluid_tank|cauldron", "red_concrete", "scaffolding", "create:cardboard_block|composter", "orange_concrete")); }
+    }
+
+    /** Contenedores apilados en dos columnas; solo se abren los de abajo, que son los que se alcanzan. */
+    private void stack(int x, int z, int nz, int top, double fill, String... tables) {
+        for (int a = 0; a < 2; a++) for (int b = 0; b < nz; b++) for (int k = 0; k < top && r.chance(k == 0 ? fill : fill * .7); k++)
+            Works.container(v, m, x + a * 11, G + 1 + k * 4, z + b * 4, 9, true, r.pick(Works.PAINT), k == 0 && r.chance(.65), r.pick(tables));
     }
 
     /** Poste de focos que miran al cohete. */
@@ -486,16 +512,18 @@ public final class LaunchTower {
     /** Chorretones de óxido y paneles caídos del casco y de los depósitos; las chapas quedan al pie. */
     private void wear() {
         Rand q = r.fork(12);
-        B.Mix rust = B.mix("exposed_cut_copper*2,light_gray_terracotta*3,brown_terracotta,granite");
-        for (int k = 0; k < 26; k++) {
-            double t = q.d() * 2 * Math.PI; int y = G + q.i(16, 92), n = q.i(3, 8), a = (int) Math.round(4 * Math.cos(t)), b = (int) Math.round(4 * Math.sin(t));
-            for (int i = 0; i < n; i++) { int x = CX + a, z = CZ + b; if (hull(a, y - i, b) && v.solid(x, y - i, z) && !B.key(v.get(x, y - i, z)).contains("black")) v.set(x, y - i, z, rust.at(s, x, y, z)); }
+        for (int k = 0; k < 2; k++) { // dos franjas de óxido, cada una de un color y sin cortes
+            double t = q.d() * 2 * Math.PI; int y = G + (k == 0 ? q.i(30, 35) : q.i(70, 78)), n = q.i(7, 12), a = (int) Math.round(4 * Math.cos(t)), b = (int) Math.round(4 * Math.sin(t));
+            for (int i = 0; i < n; i++) if (v.solid(CX + a, y - i, CZ + b) && B.key(v.get(CX + a, y - i, CZ + b)).contains("iron")) v.set(CX + a, y - i, CZ + b, i < n - 3 ? "light_gray_terracotta" : "light_gray_concrete");
         }
-        for (int k = 0; k < 4; k++) { // paneles que faltan en la primera etapa: se ve la estructura
+        for (int k = 0; k < 1; k++) { // un panel que falta en la primera etapa: se ve la estructura
             double t = q.d() * 2 * Math.PI; int y = G + q.i(15, 45);
             for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) { int a = (int) Math.round(4.2 * Math.cos(t + j * .24)), b = (int) Math.round(4.2 * Math.sin(t + j * .24)); if (hull(a, y + i, b) && q.chance(.85)) v.set(CX + a, y + i, CZ + b, (i & 1) == 0 ? "polished_deepslate" : "black_concrete"); }
         }
         for (int k = 0; k < 22; k++) { double t = q.d() * 2 * Math.PI, d = 11.5 + 7 * q.d(); int x = CX + (int) (d * Math.cos(t)), z = CZ + (int) (d * Math.sin(t)); if (Works.room(v, x, G + 1, z)) v.set(x, G + 1, z, q.pick("light_gray_concrete", "iron_trapdoor", "createdeco:iron_sheet_metal|iron_block", "smooth_stone_slab", "iron_trapdoor")); }
-        for (int k = 0; k < 14; k++) { int i = q.i(8), x = (i < 4 ? 44 : 56) + (i < 4 ? -4 : 4), z = 8 + i % 4 * 9 + q.i(-2, 2), y = TANK - 1; for (int n = q.i(4, 14); n > 0; n--, y--) if (v.solid(x, y, z)) v.set(x, y, z, rust.at(s, x, y, z)); }
+        for (int i = 0; i < 8; i++) for (int o : new int[]{-1, 1}) for (int k = q.i(1, 2); k > 0; k--) { // chorretones desde la tapa de los depósitos
+            int x = (i < 4 ? 44 : 56) + 4 * o, z = 6 + i % 4 * 11 + q.i(-2, 2), n = q.i(5, 15); String c = q.pick("light_gray_concrete", "light_gray_concrete", "light_gray_terracotta");
+            for (int y = TANK - 1; y > TANK - 1 - n; y--) if (v.solid(x, y, z) && B.key(v.get(x, y, z)).equals("white_concrete")) v.set(x, y, z, c);
+        }
     }
 }
