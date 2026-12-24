@@ -56,6 +56,7 @@ final class MastGen {
         if (bare || y < t) p.clear(x, z, y + 1);
         if (y == t) return;
         if (skin.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) && y > t) skin = B.s("grass_block");
+        if (skin.is(net.minecraft.tags.BlockTags.ICE)) skin = B.s("grass_block"); // un talud de hielo quedaría en escalones
         for (int k = t; k < y; k++) w.set(x, k, z, y - k > 3 ? "stone" : "dirt");
         w.set(x, y, z, y < sea ? B.s("gravel") : skin);
         for (int k = y - 1; k > y - 4; k--) { BlockState s = w.get(x, k, z); if (s.isAir() || !s.getFluidState().isEmpty()) w.set(x, k, z, "stone"); }

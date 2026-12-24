@@ -212,7 +212,7 @@ final class World {
                 shotAt(l, a[1], o[1] - 22, o[3] + 34, o[2] - 22, -45, 48, 75, p);
             }
             case "shot" -> { // shot salida x y z yaw pitch fov  (y con ~ = sobre el suelo)
-                int x = co(a[2], city.cx), z = co(a[4], city.cz);
+                int x = co(a[2], city == null ? 0 : city.cx), z = co(a[4], city == null ? 0 : city.cz);
                 double y = a[3].startsWith("~") ? Double.parseDouble(a[3].substring(1)) + (city != null && city.near(x, z, 0) ? city.surf(x, z) : p.t.at(x, z)) : Double.parseDouble(a[3]);
                 shotAt(l, a[1], x + .5, y, z + .5, Double.parseDouble(a[5]), Double.parseDouble(a[6]), a.length > 7 ? Double.parseDouble(a[7]) : 70, p);
             }

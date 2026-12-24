@@ -42,7 +42,10 @@ abstract class ChunkGeneratorMixin {
     @WrapOperation(method = "applyBiomeDecoration", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;placeWithBiomeCheck(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Z"))
     private boolean fallencities$nature(PlacedFeature f, WorldGenLevel l, ChunkGenerator g, RandomSource r, BlockPos p, Operation<Boolean> op, @Local(ordinal = 2) int step) {
         int skip = CityGen.SKIP.get();
-        if (skip != 0) {
+        // Terralith y ReTerraForged pelan la roca donde ven un acantilado: junto a un chunk aún sin retocar verían uno falso
+        // y dejarían una raya de piedra en cada borde de chunk
+        if ((skip & CityGen.MOVED) != 0 && step == GenerationStep.Decoration.RAW_GENERATION.ordinal() && fallencities$peels(f)) return false;
+        if ((skip & ~CityGen.MOVED) != 0) {
             GenerationStep.Decoration[] d = GenerationStep.Decoration.values();
             GenerationStep.Decoration s = step < d.length ? d[step] : null;
             if (s == GenerationStep.Decoration.LAKES || s == GenerationStep.Decoration.FLUID_SPRINGS) return false;
@@ -53,6 +56,14 @@ abstract class ChunkGeneratorMixin {
             if ((skip & CityGen.NATURE) != 0 && (s == GenerationStep.Decoration.VEGETAL_DECORATION || s == GenerationStep.Decoration.SURFACE_STRUCTURES || s == GenerationStep.Decoration.LOCAL_MODIFICATIONS)) return false;
         }
         return op.call(f, l, g, r, p);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean fallencities$peels(PlacedFeature f) {
+        var t = f.feature().value().feature();
+        if (t == net.minecraft.world.level.levelgen.feature.Feature.VEGETATION_PATCH || t == net.minecraft.world.level.levelgen.feature.Feature.SIMPLE_BLOCK) return true;
+        var id = net.minecraft.core.registries.BuiltInRegistries.FEATURE.getKey(t);
+        return id != null && id.getNamespace().equals("reterraforged") && id.getPath().equals("erode");
     }
 
     /** La ciudad es solo ciudad: sin aldeas ni otras estructuras dentro ni pegadas. */

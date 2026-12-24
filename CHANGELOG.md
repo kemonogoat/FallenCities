@@ -17,6 +17,8 @@ En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cor
 ### Corregido
 
 - Una boca de incendio o una farola podía caer en la misma casilla que un árbol de la calle y dejarlo flotando.
+- Con Terralith, el campo alrededor de ciudades y construcciones salía cruzado por una cuadrícula de rayas de piedra, una en cada borde de chunk.
+- En zonas heladas, los taludes de centrales, torres y minas salían de hielo en escalones.
 
 ## [2.5.0] - sin publicar
 

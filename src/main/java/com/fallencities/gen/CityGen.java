@@ -25,7 +25,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class CityGen {
     /** Lo que hay que saltarse de la decoración natural en el chunk que se está decorando en este hilo. */
     public static final ThreadLocal<Integer> SKIP = ThreadLocal.withInitial(() -> 0);
-    public static final int WATER = 1, NATURE = 2, UNDER = 4;
+    public static final int WATER = 1, NATURE = 2, UNDER = 4,
+            /** El suelo ya no está a su altura natural. */ MOVED = 16;
 
     /** Tiempo acumulado; lo leen las pruebas de src/dev. */
     public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), CHUNKS = new java.util.concurrent.atomic.LongAdder();
@@ -55,6 +56,7 @@ public final class CityGen {
         long t0 = System.nanoTime();
         int cx = ch.getPos().x, cz = ch.getPos().z;
         Cols cols = p.cols(cx, cz);
+        int[] was = floor(ch);
         CityGen q = new CityGen(l, ch, p, cols);
         q.city = p.cityNear(q.x0 + 8, q.z0 + 8, City.BLEND + 8);
         com.fallencities.Struct kind = q.city == null ? null : q.city.mega ? com.fallencities.Struct.METROPOLIS : com.fallencities.Struct.TOWN;
@@ -74,7 +76,18 @@ public final class CityGen {
         t = step(4, t);
         for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r);
         step(5, t);
+        int[] now = floor(ch);
+        int n = 0;
+        for (int k = 0; k < 256; k++) if (now[k] != was[k]) n++;
+        if (n > 7) SKIP.set(SKIP.get() | MOVED);
         if (cols.any) { NANOS.add(System.nanoTime() - t0); CHUNKS.increment(); }
+    }
+
+    /** Alturas del suelo. Las terminadas en _WG no valen: se quedan como estaban antes de construir. */
+    private static int[] floor(ChunkAccess ch) {
+        int[] h = new int[256];
+        for (int k = 0; k < 256; k++) h[k] = ch.getHeight(Heightmap.Types.OCEAN_FLOOR, k & 15, k >> 4);
+        return h;
     }
 
     private int i(int x, int z) { return c.i(x, z); }

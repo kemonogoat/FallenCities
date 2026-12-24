@@ -79,7 +79,7 @@ public final class QuarryGen {
         BlockState skin = w.get(X, t, Z);
         if (d < 3 || y < t || wet > t) land.clear(X, Z, y + 1);
         if (y == t) return;
-        if (w.get(X, t, Z).is(BlockTags.BASE_STONE_OVERWORLD) && y > t) skin = B.s("grass_block");
+        if (w.get(X, t, Z).is(BlockTags.BASE_STONE_OVERWORLD) && y > t || skin.is(BlockTags.ICE)) skin = B.s("grass_block");
         for (int j = t; j < y; j++) w.set(X, j, Z, y - j > 3 ? "stone" : "dirt");
         w.set(X, y, Z, skin);
         for (int j = y - 1; j > y - 4; j--) if (hollow(w.get(X, j, Z))) w.set(X, j, Z, "stone");
