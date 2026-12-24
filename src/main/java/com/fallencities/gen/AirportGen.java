@@ -1,6 +1,7 @@
 package com.fallencities.gen;
 
 import com.fallencities.FCConfig;
+import com.fallencities.Vehicles;
 import com.fallencities.build.Airport;
 import com.fallencities.build.B;
 import com.fallencities.build.Theme;
@@ -57,6 +58,20 @@ final class AirportGen {
             if (fence && f == Airport.Floor.WALK) for (int k = 1; k <= 4; k++) w.set(x, s.g + k, z, k == 4 ? "redstone_lamp" : "stone_bricks");
         }
         for (Yard.Part a : Yard.airport(s)) if (a.x0 < w.x0 + 16 && a.x1 >= w.x0 && a.z0 < w.z0 + 16 && a.z1 >= w.z0) LandmarkGen.blit(w, a.vox(), a.x0, s.g, a.z0);
+        Bays.draw(w, s, bays(s));
+    }
+
+    /** Aviones en la plataforma, el hangar pequeño y el puesto sin avión; un blindado en la cuarentena y coches en los aparcamientos. */
+    static java.util.List<Bays.Bay> bays(Landmarks.Spot s) {
+        java.util.List<Bays.Bay> l = new java.util.ArrayList<>();
+        for (int u : new int[]{10, 45}) Bays.add(l, s, Vehicles.PLANE, u, 137, u + 26, 162, 12);
+        Bays.add(l, s, Vehicles.PLANE, 88, 143, 114, 168, 12);
+        Bays.add(l, s, Vehicles.PLANE, 84, 104, 112, 136, 7); // el hangar pequeño entero, por debajo de las cerchas
+        int gate = 130 + 56 * Airport.vacant(s.seed);
+        Bays.add(l, s, Vehicles.PLANE, gate + 11, 108, gate + 37, 134, 12);
+        Bays.add(l, s, Vehicles.ARMY, 308, 20, 332, 33, 12);
+        for (int u : new int[]{120, 222}) for (int k : new int[]{16, 40}) Bays.add(l, s, Vehicles.STREET, u + k, 16, u + k + 19, 25, 7);
+        return l;
     }
 
     private static void weed(W w, Landmarks.Spot s, int x, int z) {

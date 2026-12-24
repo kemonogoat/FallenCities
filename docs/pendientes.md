@@ -12,6 +12,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.3.0. Al cerrar un punto,
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
 | Media | Conducir los cinco vehículos cuyo nombre no empieza por `ats_` | Subir, girar, marcha atrás y repostar. En las pruebas no responden a las órdenes, que solo sirven para Drive By Wire |
+| Media | NPC de TaCZ NPCs en el juego, con y sin Player Animator | Ver que apuntan, disparan, recargan y mueven las piernas |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
 | Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |
 | Media | Partida sin Steam 'n' Rails | Comprobar que los trenes con sus piezas se sustituyen o se descartan sin errores |
