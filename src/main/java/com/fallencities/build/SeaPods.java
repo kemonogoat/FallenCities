@@ -194,7 +194,7 @@ public class SeaPods {
             ok[i(q[0], q[1], q[2])] = true;
             for (Direction d : Direction.values()) todo.add(new int[]{q[0] + d.getStepX(), q[1] + d.getStepY(), q[2] + d.getStepZ()});
         }
-        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (at(x, y, z) && !inner(x, y, z) && !ok[i(x, y, z)]) v.set(x, y, z, water);
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (v.get(x, y, z) != null && !v.empty(x, y, z) && !ok[i(x, y, z)]) v.set(x, y, z, water);
     }
 
     /* ---------- ayudas para el interior: x, z desde el centro; y desde el suelo ---------- */
