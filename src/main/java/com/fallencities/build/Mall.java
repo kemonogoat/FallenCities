@@ -17,7 +17,7 @@ public final class Mall {
     private static final int X0 = 36, X1 = 51, Z0 = 16, Z1 = 74;
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, WE = Direction.WEST;
     private static final B.Mix WALL = B.mix("white_concrete*9,light_gray_concrete*5,smooth_stone*2,diorite"), FLOOR = B.mix("polished_diorite*9,smooth_stone*6,polished_andesite*2,cracked_stone_bricks"), BASE = B.mix("gray_concrete*9,gray_concrete_powder*3,stone,tuff"), IN = B.mix("light_gray_concrete*6,white_concrete*4,smooth_stone");
-    private static final String STEEL = "createdeco:industrial_iron_hull|iron_block";
+    private static final String STEEL = "gray_concrete";
 
     public static List<Big.Piece> pieces() { return List.of(new Big.Piece(0, 0, W, D, 0, (r, decay, t) -> new Mall(r).make(decay, t))); }
 
@@ -56,6 +56,8 @@ public final class Mall {
         Finish.blast(v, r, 20, G + 18, 33, 6);
         for (int k = 0; k < 60; k++) { int x = 20 + r.i(-6, 6), z = 33 + r.i(-6, 6), y = G + 11; while (y > G + 1 && v.empty(x, y - 1, z)) y--; if (v.empty(x, y, z)) v.set(x, y, z, r.pick("cobblestone", "light_gray_concrete", "andesite", "gravel", "cobblestone_slab")); }
         Finish.last(v, r, decay, th, true, .4 + decay * .5, (.35 + decay * .55) * FCConfig.GREEN.get());
+        // el deterioro no deja cascotes en las escaleras mecánicas ni cristales sueltos en vez de barandillas
+        escalators(); rails(); Finish.connect(v);
         return v;
     }
 
@@ -206,26 +208,57 @@ public final class Mall {
         }
         // puentes y escaleras mecánicas del patio
         box(X0, 6, 37, X1, 6, 41, FLOOR); box(X0, 12, 48, X1, 12, 52, FLOOR); box(X0, 6, 56, X1, 6, 60, FLOOR);
-        for (int x : new int[]{39, 46}) {
-            flight(x, 0, 31, 1); flight(x, 6, 42, 1); flight(x, 0, 66, -1);
-            for (int e = -1; e <= 3; e += 4) for (int k = 0; k < 6; k++) { v.set(x + e, G + k + 1, 31 + k, STEEL); v.set(x + e, G + k + 2, 31 + k, "glass_pane"); v.set(x + e, G + k + 7, 42 + k, STEEL); v.set(x + e, G + k + 8, 42 + k, "glass_pane"); v.set(x + e, G + k + 1, 66 - k, STEEL); v.set(x + e, G + k + 2, 66 - k, "glass_pane"); }
+        escalators();
+    }
+
+    private void escalators() {
+        for (int x : new int[]{39, 46}) { escalator(x, 0, 31, 1); escalator(x, 6, 42, 1); escalator(x, 0, 66, -1); }
+    }
+
+    /**
+     * Escalera mecánica de tres de ancho: peldaños oscuros, zócalo liso a los lados y antepecho de cristal de dos de alto con pasamanos negro.
+     * Los cristales de columnas vecinas comparten una altura, así que se unen en diagonal, y siguen un bloque más allá de cada extremo.
+     * Se embarca y se desembarca a ras de suelo, sobre una placa metálica.
+     */
+    private void escalator(int x, int y, int z, int dz) {
+        for (int k = -2; k < 8; k++) { // paso libre, también delante y detrás
+            int f = Math.max(0, Math.min(k + 1, 6)), c = z + dz * k;
+            v.fill(x, G + y + f + 1, c, x + 2, G + y + f + 3, c, B.AIR);
+            if (k == -1 || k == 6) v.fill(x, G + y + f, c, x + 2, G + y + f, c, "createdeco:industrial_iron_sheet_metal|smooth_stone");
+            else if (k >= 0 && k < 6) for (int q = 0; q < 3; q++) {
+                v.set(x + q, G + y + k + 1, c, B.f("polished_deepslate_stairs", dz > 0 ? S : N));
+                if (k > 0) v.set(x + q, G + y + k, c, "polished_deepslate");
+            }
+            if (k < -1 || k > 6) continue;
+            for (int e = -1; e <= 3; e += 4) {
+                int b = k < 0 ? 1 : k == 6 ? 7 : k + 2;
+                if (k >= 0 && k < 6) v.fill(x + e, G + y + Math.max(1, k), c, x + e, G + y + k + 1, c, "smooth_quartz");
+                v.set(x + e, G + y + b, c, "glass_pane"); v.set(x + e, G + y + b + 1, c, "black_stained_glass_pane");
+            }
+        }
+    }
+
+    /** Cristal en una celda del borde, si hay suelo debajo y no la ocupa otra cosa. */
+    private void pane(int x, int y, int z) { if (v.solid(x, G + y - 1, z) && !v.solid(x, G + y, z) && v.tagAt(x, G + y, z) == null) v.set(x, G + y, z, "glass_pane"); }
+
+    private boolean step(int x, int y, int z) { var q = v.get(x, y, z); return q != null && q.getBlock() instanceof net.minecraft.world.level.block.StairBlock; }
+
+    /** Antepecho de cristal seguido en las dos galerías y en los puentes, abierto solo donde se pasa. */
+    private void rails() {
+        for (int y = 7; y <= 13; y += 6) {
+            for (int z = Z0; z <= Z1; z++) for (int s = 0; s < 2; s++) if (!v.solid(s == 0 ? X0 : X1, G + y - 1, z)) pane(s == 0 ? X0 - 1 : X1 + 1, y, z);
+            for (int x = X0 - 1; x <= X1 + 1; x++) for (int z : new int[]{Z0 - 1, Z1 + 1}) pane(x, y, z);
+        }
+        int[][] at = {{37, 41, 7}, {48, 52, 13}, {56, 60, 7}};
+        for (int[] b : at) for (int x = X0; x <= X1; x++) for (int k = 0; k < 2; k++) {
+            int z = b[k], o = z + (k == 0 ? -1 : 1);
+            if (!step(x, G + b[2], o) && !step(x, G + b[2] - 1, o)) pane(x, b[2], z);
         }
     }
 
     /** Barandillas, claraboya y lo que hay abajo. */
     private void atrium() {
-        String rail = "glass_pane";
-        for (int f = 1; f < 3; f++) {
-            int y = f * 6 + 1;
-            for (int z = Z0; z <= Z1; z++) for (int x : new int[]{X0 - 1, X1 + 1}) if (!v.solid(x < 40 ? X0 : X1, G + y - 1, z) && r.chance(.93)) v.set(x, G + y, z, rail);
-            for (int x = X0 - 1; x <= X1 + 1; x++) for (int z : new int[]{Z0 - 1, Z1 + 1}) if (r.chance(.95)) v.set(x, G + y, z, rail);
-        }
-        int[][] at = {{37, 41, 7}, {48, 52, 13}, {56, 60, 7}};
-        for (int[] b : at) for (int x = X0; x <= X1; x++) for (int z : new int[]{b[0], b[1]}) { // bordes de los puentes, sin tapar las escaleras
-            boolean step = false;
-            for (int dz = -1; dz <= 1; dz += 2) for (int dy = -1; dy <= 0; dy++) { var q = v.get(x, G + b[2] + dy, z + dz); step |= q != null && q.getBlock() instanceof net.minecraft.world.level.block.StairBlock; }
-            if (!step) v.set(x, G + b[2], z, rail);
-        }
+        rails();
         for (int z = Z0 - 1; z <= Z1 + 1; z++) for (int x = X0 - 1; x <= X1 + 1; x++) { // claraboya
             int y = 21 - (int) (Math.abs(x - 43.5) / 3.2);
             boolean rib = (z - Z0) % 6 == 0, end = z == Z0 - 1 || z == Z1 + 1;
@@ -235,19 +268,19 @@ public final class Mall {
             if (rib || x == 43 || x == 44) { v.set(x, G + y, z, STEEL); if (l < y) v.set(x, G + l, z, STEEL); }
             else if (Noise.fbm(seed ^ 8, x * .13, z * .13) < .5 && r.chance(.85)) v.set(x, G + y, z, "white_stained_glass");
         }
-        // fuente seca, jardineras desbordadas, quioscos y un árbol que ha crecido hacia la luz
-        for (int x = 38; x <= 49; x++) for (int z = 18; z <= 28; z++) { double d = Math.hypot(x - 43.5, z - 23); if (d < 5.2) v.set(x, G + 1, z, d > 4.2 ? "polished_andesite_slab[type=bottom]" : d < 1.2 ? "chiseled_stone_bricks" : "water"); if (d < 1.2) box(x, 2, z, x, 3, z, "andesite_wall"); }
+        // fuente con un árbol que ha crecido hacia la luz, jardinera desbordada y quioscos; la fuente deja cuatro bloques libres hasta las escaleras
+        for (int x = 38; x <= 49; x++) for (int z = 16; z <= 27; z++) { double d = Math.hypot(x - 43.5, z - 21.5); if (d < 5.2) v.set(x, G + 1, z, d > 4.2 ? "smooth_quartz" : d < 1.9 ? "grass_block" : "water"); }
         for (int x = 38; x <= 49; x++) for (int z = 44; z <= 53; z++) {
             boolean rim = x == 38 || x == 49 || z == 44 || z == 53;
             v.set(x, G + 1, z, rim ? "polished_andesite" : "grass_block");
             if (!rim && r.chance(.7)) v.set(x, G + 2, z, r.pick("short_grass", "fern", "azalea", "flowering_azalea", "oak_leaves[persistent=true]"));
         }
-        for (int[] q : new int[][]{{41, 47, 8}, {46, 50, 11}}) {
+        for (int[] q : new int[][]{{43, 21, 11}, {44, 51, 5}}) {
             box(q[0], 2, q[1], q[0], q[2], q[1], "oak_log");
             for (int x = -3; x <= 3; x++) for (int y = -3; y <= 2; y++) for (int z = -3; z <= 3; z++) if (x * x + y * y * 1.6 + z * z < 9.5 + r.i(4) && v.empty(q[0] + x, G + q[2] + y, q[1] + z) && r.chance(.9)) v.set(q[0] + x, G + q[2] + y, q[1] + z, "oak_leaves[persistent=true]");
         }
         for (int z = 20; z < 74; z += 18) for (int x : new int[]{32, 55}) { v.set(x, G + 1, z, "another_furniture:oak_bench|oak_stairs"); v.set(x, G + 1, z + 1, "composter"); if (r.chance(.6)) a.rooms.loot(x, G + 1, z + 2, "trash"); }
-        for (int x : new int[]{38, 47}) { box(x, 1, 70, x + 2, 1, 70, "smooth_quartz"); box(x, 1, 72, x + 2, 1, 72, "smooth_quartz"); box(x, 4, 70, x + 2, 4, 72, "yellow_wool"); box(x, 2, 70, x, 3, 70, "oak_fence"); box(x + 2, 2, 72, x + 2, 3, 72, "oak_fence"); box(x + 2, 2, 70, x + 2, 3, 70, "oak_fence"); box(x, 2, 72, x, 3, 72, "oak_fence"); a.rooms.loot(x + 1, G + 1, 72, "shop_mix"); }
+        for (int x : new int[]{38, 47}) { box(x, 1, 72, x + 2, 1, 72, "smooth_quartz"); box(x, 1, 74, x + 2, 1, 74, "smooth_quartz"); box(x, 4, 72, x + 2, 4, 74, "yellow_wool"); box(x, 2, 72, x, 3, 72, "oak_fence"); box(x + 2, 2, 74, x + 2, 3, 74, "oak_fence"); box(x + 2, 2, 72, x + 2, 3, 72, "oak_fence"); box(x, 2, 74, x, 3, 74, "oak_fence"); a.rooms.loot(x + 1, G + 1, 74, "shop_mix"); }
     }
 
     /** Aparcamiento subterráneo: plazas a los dos lados de tres calles. */
