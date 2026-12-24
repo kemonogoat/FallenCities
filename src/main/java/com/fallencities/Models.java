@@ -356,7 +356,7 @@ public final class Models {
     public static List<Part> train(Rand r, int max, boolean works) { return train(r, max, works, 1, MOST); }
 
     /**
-     * Un solo tren de least a most vagones (menos si no caben en max bloques), unidos por fuelles de un bloque y con el primer bogie en at = 0.
+     * Un solo tren de least a most vagones (menos si no caben en max bloques), unidos por fuelles y con el primer bogie en at = 0.
      * works = tiene que poder circular en los dos sentidos: lleva mandos en ambos extremos. Vacía si no hay modelos o ninguno cabe.
      * No prueba combinaciones: elige el modelo de los extremos y va llenando el sitio que queda.
      */
@@ -432,7 +432,8 @@ public final class Models {
 
     /**
      * El vagón tal como va dentro de un tren. fore y aft = sigue otro por delante (u decreciente) o por detrás. Las puntas enganchadas
-     * pierden puerta, mandos y tabique, y la de atrás se alarga un bloque con el fuelle, que llega justo hasta el vagón siguiente.
+     * pierden puerta, mandos, faros y topes; lo que sobresalían pasa a ser fuelle, y la de atrás se alarga además el bloque que las separa.
+     * Así el fuelle va de caja a caja, pero cada mitad es solo de su vagón: Create los monta aparte y cada uno gira con el suyo.
      * Las puntas libres llevan siempre mandos. No cambia dónde quedan los bogies.
      */
     public static Car link(Car c, boolean fore, boolean aft) {
@@ -448,9 +449,8 @@ public final class Models {
                 if (t != null) o.tag(x + sh, y, z, t);
             }
             int x0 = sh, x1 = sh + b.sx - 1;
-            if (lo) open(o, x0, 1, c.low); else cab(o, x0, 1, c.low);
-            if (hi) open(o, x1, -1, c.low); else cab(o, x1, -1, c.low);
-            if (aft) bellows(o, c.flipped ? 0 : o.sx - 1, c.low);
+            if (lo) { open(o, x0, 1, c.low); bellows(o, x0, 1, c.low, x0); } else cab(o, x0, 1, c.low);
+            if (hi) { open(o, x1, -1, c.low); bellows(o, x1, -1, c.low, o.sx - 1 - x1); } else cab(o, x1, -1, c.low);
             return o;
         });
         return new Car(c.name + "~" + (lo ? 1 : 0) + (hi ? 1 : 0) + add + sh, v, c.low, c.first, c.last, c.flipped ? !hi : !lo, c.flipped ? !lo : !hi, c.flipped);
@@ -468,7 +468,7 @@ public final class Models {
         for (int z = mid - 1; z <= mid + 1; z++) { // topes y enganches: el fuelle ocupa su sitio
             BlockState s = v.get(end, low, z);
             String id = s == null ? "" : BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
-            if (s == null || id.matches("shaft|knuckle|.*(headstock|buffer|coupler).*")) v.set(end, low, z, "create:industrial_iron_block");
+            if (s == null || id.matches("shaft|knuckle|.*(headstock|buffer|coupler).*")) v.set(end, low, z, SILL);
         }
     }
 
@@ -512,14 +512,54 @@ public final class Models {
         }
     }
 
-    /** Fuelle de un bloque con suelo, para pasar andando de un vagón a otro. */
-    private static void bellows(Vox v, int x, int low) {
+    /** Piso del paso entre vagones, a la altura del de dentro. */
+    private static final String SILL = "create:polished_cut_deepslate_slab[type=top]|polished_deepslate_slab[type=top]";
+    /** Chapa ondulada: hace de pliegues. */
+    private static final String FOLD = "createdeco:industrial_iron_sheet_metal";
+
+    /** Fuelle de una punta: more bloques hacia fuera y, hacia dentro, los que haya hasta donde empieza la caja del vagón. d = hacia dentro. */
+    private static void bellows(Vox v, int end, int d, int low, int more) {
+        int n = 0;
+        while (n < 3 && !sided(v, end + d * n, low + 1, low + 3)) n++;
+        if (n == 3) n = 0; // sin costados: se deja la punta como está
+        int in = end + d * n;
+        boolean square = sided(v, in, low + 3, low + 3) || sided(v, in + d, low + 3, low + 3); // los costados llegan hasta el techo; si no, es redondeado
+        for (int k = -more; k < n; k++) fold(v, end + d * k, low, square);
+    }
+
+    /** ¿Tiene ahí la caja algún costado, entre esas alturas? */
+    private static boolean sided(Vox v, int x, int y0, int y1) {
+        for (int y = y0; y <= y1; y++) for (int z = 0; z < v.sz; z += Math.max(1, v.sz - 1)) { BlockState s = v.get(x, y, z); if (s != null && !s.isAir()) return true; }
+        return false;
+    }
+
+    /** Un bloque de fuelle con la sección del vagón: piso, costados finos y techo, hueco por dentro. */
+    private static void fold(Vox v, int x, int low, boolean square) {
         int mid = v.sz / 2;
-        for (int z = mid - 1; z <= mid + 1; z++) {
-            v.set(x, low, z, "create:industrial_iron_block");
-            v.set(x, low + 3, z, "black_wool");
-            if (z != mid) for (int y = low + 1; y < low + 3; y++) v.set(x, y, z, "black_wool");
+        boolean wide = mid > 1; // en los de 5 de ancho, los costados van por fuera del hueco de 3, pegados a él
+        for (int z = 0; z < v.sz; z++) for (int y = low + 1; y < v.sy; y++) v.set(x, y, z, (BlockState) null);
+        for (int z = Math.max(0, mid - 1); z <= Math.min(v.sz - 1, mid + 1); z++) if (!bogey(v.get(x, low, z))) v.set(x, low, z, SILL);
+        if (mid == 0) return;
+        int a = wide ? mid - 2 : 0, b = wide ? mid + 2 : v.sz - 1;
+        for (int y = low + 1; y <= low + (wide && square ? 3 : 2); y++) {
+            panel(v, x, y, a, wide ? Direction.NORTH : Direction.SOUTH, "y");
+            panel(v, x, y, b, wide ? Direction.SOUTH : Direction.NORTH, "y");
         }
+        for (int z = mid - 1; z <= mid + 1; z++) {
+            if (!wide) panel(v, x, low + 3, z, Direction.UP, "z");
+            else if (square || z == mid) panel(v, x, low + 3, z, Direction.DOWN, "z");
+            else v.set(x, low + 3, z, "create:polished_cut_scorchia_stairs[facing=" + (z < mid ? "south" : "north") + ",half=bottom]|blackstone_stairs[facing=" + (z < mid ? "south" : "north") + ",half=bottom]");
+        }
+    }
+
+    /** Panel fino de Create con aspecto de fuelle, pegado a la cara contraria a la que mira. axis = hacia dónde van los pliegues. */
+    private static void panel(Vox v, int x, int y, int z, Direction face, String axis) {
+        CompoundTag t = new CompoundTag(), m = new CompoundTag(), q = new CompoundTag();
+        q.putString("axis", axis);
+        m.putString("Name", FOLD); m.put("Properties", q);
+        t.putString("id", "create:copycat"); t.put("Material", m); t.put("Item", new CompoundTag()); t.putBoolean("EnableCT", true);
+        v.set(x, y, z, "create:copycat_panel[facing=" + face.getName() + "]");
+        v.tag(x, y, z, t);
     }
 
     /** Engancha los vagones de una formación, que ya dejan un bloque entre ellos. */

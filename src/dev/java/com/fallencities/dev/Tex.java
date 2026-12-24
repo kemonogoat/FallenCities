@@ -168,10 +168,29 @@ final class Tex {
                 if (fc.has("uv")) { JsonArray u = fc.getAsJsonArray("uv"); b.uv[i] = new float[]{u.get(0).getAsFloat() / 16, u.get(1).getAsFloat() / 16, u.get(2).getAsFloat() / 16, u.get(3).getAsFloat() / 16}; }
                 if (fc.has("tintindex")) b.tint[i] = name.contains("birch") ? 0x80a755 : name.contains("spruce") ? 0x619961 : 0x79a844;
             }
-            for (int k = 0; k < rx / 90; k++) rotX(b);
-            for (int k = 0; k < ry / 90; k++) rotY(b);
-            out.add(b);
+            for (Box c : slant(b, q)) {
+                for (int k = 0; k < rx / 90; k++) rotX(c);
+                for (int k = 0; k < ry / 90; k++) rotY(c);
+                out.add(c);
+            }
         }
+    }
+
+    /** Un listón inclinado sobre el eje x (pasamanos de escalera) se dibuja como una fila de tacos. */
+    private static List<Box> slant(Box b, JsonObject q) {
+        JsonObject r = q.has("rotation") ? q.getAsJsonObject("rotation") : null;
+        if (r == null || !"x".equals(r.get("axis").getAsString()) || Math.abs(r.get("angle").getAsFloat()) != 45) return List.of(b);
+        JsonArray at = r.getAsJsonArray("origin");
+        double s = Math.sin(Math.toRadians(r.get("angle").getAsFloat())), c = Math.cos(Math.toRadians(45)), oy = at.get(1).getAsFloat() / 16, oz = at.get(2).getAsFloat() / 16, y = (b.a[1] + b.b[1]) / 2 - oy, h = (b.b[1] - b.a[1]) / 2 * 1.3;
+        List<Box> l = new ArrayList<>();
+        int n = Math.max(1, Math.round((b.b[2] - b.a[2]) * 14));
+        for (int k = 0; k < n; k++) {
+            double z = b.a[2] + (b.b[2] - b.a[2]) * (k + .5) / n - oz, cy = oy + y * c - z * s, cz = oz + y * s + z * c;
+            Box o = new Box(); o.t = b.t; o.uv = b.uv; o.rot = b.rot; o.tint = b.tint.clone();
+            o.a = new float[]{b.a[0], (float) (cy - h), (float) (cz - h)}; o.b = new float[]{b.b[0], (float) (cy + h), (float) (cz + h)};
+            l.add(o);
+        }
+        return l;
     }
 
     /** Giro de 90° en horario visto desde arriba. */

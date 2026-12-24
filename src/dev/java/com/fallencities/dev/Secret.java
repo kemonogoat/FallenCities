@@ -16,7 +16,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Órdenes para refugios y minas. */
 final class Secret {
     private static Bunkers.Bunker b;
-    private static Quarry q;
+    static Quarry q;
 
     static void run(MinecraftServer s, String[] a) throws Exception {
         ServerLevel l = s.overworld();

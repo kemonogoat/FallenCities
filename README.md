@@ -64,6 +64,7 @@ Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 - **Legendary Survival Overhaul**: vendas, botiquines, morfina, cantimploras y plantas medicinales en el loot.
 - **Undead Revamped** y **Fungal Infection: Spore**: zombies especiales en spawners y calles.
 - **TaCZ**: armas y munición en comisarías, armerías y puestos militares.
+- **TaCZ NPCs**: supervivientes armados. Fallen Cities lo adapta al TaCZ oficial; no uses la adaptación no oficial (1.1.8), que no arranca con Sodium 0.8.15.
 - **Farmer's Delight**, **Immersive Engineering**, **Sophisticated Backpacks**: comida, piezas y mochilas.
 - **EmbellishCraft**: decoración.
 
@@ -141,7 +142,7 @@ mobs = ["minecraft:drowned*3", "minecraft:zombie"]
 
 ### Supervivientes
 
-Campamentos aislados en el campo y, en algunas metrópolis, un grupo grande que ocupa un edificio entero. Se distinguen por el color de la ropa y del nombre: verde pasivos, amarillo neutrales, rojo hostiles. Con TaCZ NPCs llevan armas de fuego; sin él son aldeanos, comerciantes y saqueadores.
+Campamentos aislados en el campo y, en algunas metrópolis, un grupo grande que ocupa un edificio entero. Se distinguen por el color de la ropa y del nombre: verde pasivos, amarillo neutrales, rojo hostiles. Con TaCZ y TaCZ NPCs llevan armas de fuego; sin ellos son aldeanos, comerciantes y saqueadores.
 
 | Opción de `[supervivientes]` | Normal | Efecto |
 | --- | --- | --- |

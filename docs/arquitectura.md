@@ -115,6 +115,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
 | `LoadOrder` | Hace que Create Deco espere a Create al arrancar |
+| `compat/TaczNpcs`, `compat/TaczNpcsClient` | Adaptan TaCZ NPCs al TaCZ oficial, sin compilar contra ninguno de los dos |
 
 ### `plan`: qué hay y dónde
 
@@ -452,8 +453,11 @@ RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), p
 | `ChunkGeneratorMixin`, inicio de `tryGenerateStructure` | Impide estructuras ajenas en ciudades y carreteras | Sin aldeas dentro. Las excepciones están en `estructuras_permitidas` |
 | `StructurePlacementMixin`, final de `isStructureChunk` | Niega las estructuras que caerían en una ciudad | Los mods que predicen aldeas no cuentan las que nunca se generan |
 | `load/CreateMixin`, `load/CreateDecoMixin` | Create Deco espera a que Create termine de construirse | Create Deco 2.1.3 no declara ese orden y el arranque fallaba a ratos con `Found unused register callbacks` |
+| `tacz/AutoGunOperatorMixin` | Los NPC de TaCZ NPCs usan el reloj de TaCZ, empuñan cada arma nueva, la enfrían y admiten clases de arma desconocidas | TaCZ NPCs 2.1.0 se escribió para una adaptación no oficial. El oficial mide los disparos con `GunTime` y rechaza los que llegan con la hora del PC |
+| `tacz/StructureSpawnMixin` | Aplaza al hilo del servidor los NPC que sustituyen a mobs de estructuras | Usaba el azar del mundo mientras se generaba el terreno, y C2ME lo impide |
+| `tacz/client/ClientAnimationMixin` | Sin Player Animator, omite las animaciones de recarga y golpe | Fallaban por faltar sus clases |
 
-Los de `fallencities.mixins.json` son obligatorios. Los de carga están en `fallencities.load.mixins.json` como opcionales: si Create o Create Deco cambian esos métodos, no se aplican y el juego arranca igual, pero sin la protección.
+Los de `fallencities.mixins.json` son obligatorios. Los de carga están en `fallencities.load.mixins.json` como opcionales: si Create o Create Deco cambian esos métodos, no se aplican y el juego arranca igual, pero sin la protección. Los de `fallencities.tacz.mixins.json` también son opcionales: si TaCZ NPCs cambia, dejan de aplicarse sin avisar y hay que repetir `bandos tiro`.
 
 `accesstransformer.cfg` abre `DensityFunctions.Marker` y sus tipos, que `Terrain` necesita para sustituir las cachés.
 

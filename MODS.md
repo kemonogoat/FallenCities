@@ -57,7 +57,9 @@ Opcionales. Aportan zombies especiales y botín.
 | [The Undead Revamped](https://modrinth.com/mod/the-undead-revamped) | 1.8f | Zombies especiales |
 | [Fungal Infection: Spore](https://modrinth.com/mod/fungal-infectionspore) | 2.2.0j | Infectados |
 | [GeckoLib](https://modrinth.com/mod/geckolib) | 4.9.3 | Lo pide The Undead Revamped |
-| [TaCZ](https://modrinth.com/mod/timeless-and-classics-zero) | 1.2.0-hotfix2 | Armas y munición |
+| [TaCZ](https://modrinth.com/mod/timeless-and-classics-zero) | 1.2.0-hotfix2 | Armas y munición. El oficial, no la adaptación 1.1.8 |
+| [TaCZ NPCs](https://modrinth.com/mod/tacz-npcs) | 2.1.0 | Supervivientes con armas de fuego. Pide TaCZ; Fallen Cities lo adapta al oficial |
+| [Player Animator](https://modrinth.com/mod/playeranimator) | 2.0.4 | Posturas y recarga de jugadores y NPC con armas de TaCZ |
 
 ## 4. Complementos de los mismos autores
 

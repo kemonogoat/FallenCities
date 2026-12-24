@@ -14,6 +14,16 @@ final class Bando {
     private static final AABB ARENA = new AABB(-24, 190, -24, 24, 220, 24);
 
     private static Hold hold;
+    private static final List<Mob[]> LANES = new ArrayList<>();
+
+    private static net.minecraft.nbt.CompoundTag data(Mob m) { return m.getMainHandItem().getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag(); }
+
+    /** arma/MODO/balas */
+    private static void give(Mob m, String gun) {
+        String[] g = gun.split("/"); var t = new net.minecraft.nbt.CompoundTag(); t.putString("GunId", "tacz:" + g[0]); t.putString("GunFireMode", g[1]); t.putInt("GunCurrentAmmoCount", Integer.parseInt(g[2])); t.putBoolean("HasBulletInBarrel", true);
+        var s = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tacz:modern_kinetic_gun")));
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t)); m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, s);
+    }
 
     private static int spawners(com.fallencities.build.Vox v) { int n = 0; for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) if (v.get(x, y, z) != null && v.get(x, y, z).is(Blocks.SPAWNER)) n++; return n; }
 
@@ -24,6 +34,35 @@ final class Bando {
                 for (int x = -20; x < 20; x++) for (int z = -20; z < 20; z++) { l.setBlock(new BlockPos(x, 199, z), Blocks.STONE.defaultBlockState(), 2); boolean e = x == -20 || z == -20 || x == 19 || z == 19; for (int y = 200; y < 203; y++) l.setBlock(new BlockPos(x, y, z), (e ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2); }
                 l.setDayTime(1000); l.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, l.getServer());
                 for (Mob m : l.getEntitiesOfClass(Mob.class, ARENA)) m.discard();
+            }
+            case "tiro" -> { // bandos tiro arma... : un NPC de TaCZ NPCs por arma, cada uno con su blanco quieto a 9 bloques
+                for (Mob m : l.getEntitiesOfClass(Mob.class, ARENA)) m.discard();
+                LANES.clear();
+                for (int k = 2; k < a.length; k++) {
+                    double x = -17 + (k - 2) * 5; var t = new net.minecraft.nbt.CompoundTag(); t.putString("id", "tacznpcs:npc");
+                    var e = net.minecraft.world.entity.EntityType.loadEntityRecursive(t, l, q -> q);
+                    if (!(e instanceof Mob npc)) { System.out.println("DEV tiro: FALTA tacznpcs:npc"); return; }
+                    npc.moveTo(x, 200, -6, 0, 0); npc.setPersistenceRequired(); give(npc, a[k]); l.addFreshEntity(npc);
+                    var husk = net.minecraft.world.entity.EntityType.HUSK.create(l); husk.moveTo(x, 200, 3, 180, 0); husk.setNoAi(true); husk.setPersistenceRequired();
+                    husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); husk.setHealth(1000); l.addFreshEntity(husk);
+                    npc.setTarget(husk); LANES.add(new Mob[]{npc, husk});
+                }
+            }
+            case "cambia" -> { for (Mob[] m : LANES) { give(m[0], a[2]); m[1].setHealth(1000); m[0].setTarget(m[1]); } } // bandos cambia arma : todos pasan a llevar esa
+            case "balas" -> { // bandos balas : daño que ha hecho cada uno y en qué estado está su arma
+                for (Mob[] m : LANES) {
+                    Object goal = m[0].getClass().getField("fireAtNearestTargetGoal").get(m[0]); float hurt = 1000 - m[1].getHealth(); var t = data(m[0]);
+                    System.out.printf(Locale.ROOT, "DEV tiro %s: daño %.0f, balas %d, último %s, estado %s, calor %.1f%s, vivo %s%s%n", t.getString("GunId"), hurt, t.getInt("GunCurrentAmmoCount"), goal.getClass().getField("lastResult").get(goal), goal.getClass().getField("gunState").get(goal),
+                            t.getFloat("HeatAmount"), t.getBoolean("OverHeated") ? " BLOQUEADA" : "", m[0].isAlive(), hurt > 0 ? "" : " FALLO: no le ha dado");
+                    if (m[0].getTarget() == null) m[0].setTarget(m[1]);
+                }
+            }
+            case "hilo" -> { // bandos hilo : el aviso de aparición en una estructura, desde otro hilo como al generar el terreno
+                var m = net.minecraft.world.entity.EntityType.PILLAGER.create(l); m.moveTo(0, 200, 12, 0, 0); m.setNoAi(true); Throwable[] bad = {null};
+                var th = new Thread(() -> { try { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(m, l, 0, 200, 12, l.getCurrentDifficultyAt(m.blockPosition()), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null, null)); } catch (Throwable x) { bad[0] = x; } });
+                th.start(); th.join(5000);
+                boolean noted = m.getPersistentData().contains("fallencities_late_spawn"); l.addFreshEntity(m);
+                System.out.println("DEV hilo: " + (bad[0] == null && !th.isAlive() && noted && !m.getPersistentData().contains("fallencities_late_spawn") ? "bien, aplazado al hilo del servidor" : "FALLO " + bad[0] + " apuntado " + noted + " atascado " + th.isAlive()));
             }
             case "mira" -> { // bandos mira [metas]: estado de cada mob de la pista
                 for (Mob m : l.getEntitiesOfClass(Mob.class, ARENA)) {
@@ -152,7 +191,7 @@ final class Bando {
                 double[] t = take.get(Math.min(take.size() - 1, Integer.parseInt(a[3])));
                 World.shotAt(l, a[2], o.x0 + t[3] + .5, o.level - w.v.g + t[4] + 1.6, o.z0 + t[5] + .5, Math.toDegrees(Math.atan2(-t[1], t[2])), 14, 85, p);
             }
-            default -> System.out.println("DEV bandos: pista, pon, mira, cuenta, campos, bases, base, foto, dentro");
+            default -> System.out.println("DEV bandos: pista, tiro, cambia, balas, hilo, pon, mira, cuenta, campos, bases, base, foto, dentro");
         }
     }
 }

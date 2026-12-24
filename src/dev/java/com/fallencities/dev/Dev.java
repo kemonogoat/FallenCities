@@ -168,6 +168,7 @@ public class Dev {
             }
             case "arregla" -> { Access.only = a.length > 3 ? java.util.Set.of(a[3].split(",")) : null; Access.zip(a[1], a[2]); }
             case "secretos", "minas", "mina", "refugio", "crater" -> Secret.run(s, a);
+            case "pozo" -> Shaft.run(s.overworld(), a);
             case "red" -> Vias.run(s.overworld(), a);
             case "aero" -> Aero.run(s.overworld(), a);
             case "monta" -> { // monta prefijo : construye cada edificio importado de ese paquete; fallos y tiempos

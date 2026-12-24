@@ -50,6 +50,77 @@ final class Works {
         }
     }
 
+    /* ---------- escaleras y pasarelas metálicas ---------- */
+
+    /** Peldaño con pasamanos inclinado. Mira hacia abajo, al revés que las escaleras de Minecraft. */
+    static final String TREAD = "createdeco:industrial_iron_catwalk_stairs|polished_andesite_stairs";
+
+    private static boolean step(BlockState s) { return s != null && (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock || B.key(s).endsWith("catwalk_stairs")); }
+
+    /**
+     * Un tramo recto que sube rise bloques hacia d, con pasamanos a los dos lados. y = suelo del que sale; (x,z) = primer peldaño del lado izquierdo
+     * según se sube; de ahí se ensancha hacia la derecha. El último peldaño queda a ras del suelo de arriba.
+     */
+    static void flight(Vox v, int x, int z, int y, int rise, int wide, Direction d) {
+        Direction l = d.getClockWise();
+        BlockState s = B.s(TREAD);
+        s = B.set(s, "facing", (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock ? d : d.getOpposite()).getName());
+        for (int k = 0; k < rise; k++) for (int i = 0; i < wide; i++) {
+            int a = x + d.getStepX() * k + l.getStepX() * i, c = z + d.getStepZ() * k + l.getStepZ() * i;
+            for (int h = 1; h < 3; h++) v.set(a, y + 1 + k + h, c, B.AIR);
+            v.set(a, y + 1 + k, c, B.set(B.set(s, "railing_left", String.valueOf(i == 0)), "railing_right", String.valueOf(i == wide - 1)));
+        }
+    }
+
+    /** Largo de la planta de {@link #tower}. */
+    static int depth(int rise) { return rise / 2 + 4; }
+
+    /**
+     * Torre de escaleras de ida y vuelta: 5 de ancho y {@link #depth} de largo, con descansillo a media altura y otro en cada planta, siempre en el extremo por el que se entra.
+     * (x,z) = esquina de la entrada, a la izquierda según se sube; y = suelo de abajo; rise = altura por planta, par. Abre su hueco en los suelos que cruza.
+     * post = pilares de las esquinas del fondo, o null. Las barandillas de los descansillos las pone después {@link #edge}.
+     */
+    static void tower(Vox v, int x, int z, int y, int rise, int levels, Direction d, String floor, String post) {
+        Direction l = d.getClockWise();
+        int half = rise / 2, len = depth(rise);
+        for (int k = 0; k < levels; k++) {
+            int b = y + k * rise;
+            for (int i = 0; i < 5; i++) for (int j = 0; j < len; j++) {
+                int a = x + l.getStepX() * i + d.getStepX() * j, c = z + l.getStepZ() * i + d.getStepZ() * j;
+                for (int h = 1; h < rise; h++) v.set(a, b + h, c, B.AIR);
+                if (j < 2) v.set(a, b + rise, c, floor); else if (i > 1 && j < 2 + half) for (int h = 0; h < 3; h++) v.set(a, b + rise + h, c, B.AIR);
+                if (j >= 2 + half) v.set(a, b + half, c, floor);
+                if (post != null && j == len - 1 && i % 4 == 0) v.fill(a, b + (k == 0 ? 1 : 0), c, a, b + (k == levels - 1 ? half + 1 : rise), c, post);
+            }
+            flight(v, x + d.getStepX() * 2, z + d.getStepZ() * 2, b, half, 2, d);
+            flight(v, x + l.getStepX() * 4 + d.getStepX() * (1 + half), z + l.getStepZ() * 4 + d.getStepZ() * (1 + half), b + half, half, 2, d.getOpposite());
+        }
+    }
+
+    /** Pasarela de rejilla con dos largueros por debajo. Las barandillas las pone {@link #edge}. */
+    static void walkway(Vox v, int x0, int z0, int x1, int z1, int y, String beam) {
+        v.fill(x0, y, z0, x1, y, z1, GRATE);
+        boolean along = x1 - x0 > z1 - z0;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if ((along ? z == z0 || z == z1 : x == x0 || x == x1) && v.empty(x, y - 1, z)) v.set(x, y - 1, z, beam);
+    }
+
+    /**
+     * Barandilla continua en el borde de un suelo, con sus esquinas: un panel por cada lado que da a una caída de dos bloques o más.
+     * No se pone sobre un peldaño ni donde llega una escalera. y = primera capa de aire.
+     */
+    static void edge(Vox v, int x0, int z0, int x1, int z1, int y) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            if (v.empty(x, y - 1, z) || !v.empty(x, y, z) || step(v.get(x, y - 1, z))) continue;
+            BlockState s = B.s(RAIL);
+            boolean any = false;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int a = x + d.getStepX(), c = z + d.getStepZ();
+                if (v.empty(a, y - 1, c) && v.empty(a, y, c) && !step(v.get(a, y - 2, c)) && v.empty(a, y - 2, c)) { any = true; s = B.set(s, d.getName(), "true"); }
+            }
+            if (any) v.set(x, y, z, s);
+        }
+    }
+
     /** Contenedor de 4x4 y largo len. open = con una puerta abierta; dentro caben dos de ancho. */
     static void container(Vox v, Rooms m, int x, int y, int z, int len, boolean along, String color, boolean open, String table) {
         Rand r = m.r;
