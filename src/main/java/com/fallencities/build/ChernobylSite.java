@@ -175,7 +175,10 @@ final class ChernobylSite {
             if (Math.abs(k) > 1 && k % 3 == 0) v.set(x, top + 3, z, paint);
             if (k > 1 && k < reach - 2) { v.set(x, top + 5, z, paint); if (k % 3 == 0) v.set(x, top + 4, z, "iron_bars"); }
         }
-        for (int k = 2; k < 20; k += 1) { int y = top + 9 - k / 4; if (y > top + 5 && v.empty(cx + dx * k, y, cz + 1 + dz * k)) v.set(cx + dx * k, y, cz + 1 + dz * k, "chain[axis=" + (dx != 0 ? "x" : "z") + "]"); }
+        for (int k = 1; k < 13; k++) { // tirante de la pluma, con su bajada en cada escalón
+            int y = top + 9 - k / 4, x = cx + dx * k, z = cz + 1 + dz * k;
+            v.set(x, y, z, k % 4 == 0 ? "chain" : "chain[axis=" + (dx != 0 ? "x" : "z") + "]"); if (k % 4 == 0) v.set(x, y + 1, z, "chain");
+        }
         for (int k = 10; k <= 13; k++) for (int q = -1; q <= 1; q++) v.fill(cx - dx * k + (dz != 0 ? q : 0), top + 1, cz + 1 - dz * k + (dx != 0 ? q : 0), cx - dx * k + (dz != 0 ? q : 0), top + 3, cz + 1 - dz * k + (dx != 0 ? q : 0), "gray_concrete");
         int k = reach - r.i(5, 14), len = r.i(8, h - 30 > 8 ? h - 28 : 12);
         v.fill(cx + dx * k, top + 3 - len, cz + 1 + dz * k, cx + dx * k, top + 3, cz + 1 + dz * k, "chain"); v.set(cx + dx * k, top + 2 - len, cz + 1 + dz * k, "iron_block");

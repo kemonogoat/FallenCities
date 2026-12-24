@@ -34,11 +34,35 @@ final class PlantGen {
                 if (t < sea - 6 && y < sea) continue; // agua honda: se queda
                 MastGen.level(w, l, x, z, y, d < 3, sea);
             }
-            if (d > 1) lane(w, l, p, x, z, sea);
+            if (d > 1) { if (p.giant) road(w, l, p, x, z, sea); else lane(w, l, p, x, z, sea); }
         }
         if (in == 0) return;
         CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (in > 60 ? CityGen.NATURE : 0));
         for (Plants.Part q : p.parts) if (q.x0 < w.x0 + 16 && q.x1 >= w.x0 && q.z0 < w.z0 + 16 && q.z1 >= w.z0) blit(w, q.vox(), q.x0, p.g, q.z0);
+    }
+
+    /** La carretera de Prípiat a la central: asfalto roto con arcén, en desmonte o terraplén según el terreno. */
+    private static void road(W w, Outskirts.Land l, Plants.Plant p, int x, int z, int sea) {
+        double d = p.lane(x, z);
+        if (d > 16) return;
+        double h = p.road(x, z);
+        int t = l.top(x, z), y = t;
+        if (!soil(w.get(x, t, z))) return; // ya hay otra cosa: calle, vía o edificio
+        if (!Double.isNaN(h)) {
+            double s = Math.max(0, d - 5.4) * .8;
+            y = (int) Math.round(Math.max(h - s, Math.min(h + s, t)));
+        } else if (t < sea || !w.get(x, t + 1, z).getFluidState().isEmpty()) return;
+        if (y != t) MastGen.level(w, l, x, z, y, d <= 5.4, sea);
+        if (d > 5.4) return;
+        double k = Rand.at(p.seed ^ 3, x, z), n = Noise.n2(p.seed ^ 4, x / 6., z / 6.);
+        l.clear(x, z, y + 1);
+        if (d > 4.4 || n > .82) { w.set(x, y, z, B.mix("gravel*4,coarse_dirt*3,cobbled_deepslate").at(p.seed, x, 0, z)); return; }
+        w.set(x, y, z, d < .5 && Math.floorMod(x + z, 9) < 4 && k < .8 ? B.s("yellow_concrete") : B.mix("gray_concrete*10,gray_concrete_powder*3,cyan_terracotta*2,gravel").at(p.seed, x, 0, z));
+    }
+
+    private static boolean soil(BlockState s) {
+        return s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SNOW) || s.is(BlockTags.TERRACOTTA)
+            || s.is(net.minecraft.world.level.block.Blocks.GRAVEL) || s.is(net.minecraft.world.level.block.Blocks.CLAY) || s.is(net.minecraft.world.level.block.Blocks.SANDSTONE);
     }
 
     private static void lane(W w, Outskirts.Land l, Plants.Plant p, int x, int z, int sea) {
