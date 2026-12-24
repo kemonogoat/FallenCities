@@ -134,7 +134,7 @@ Cada tipo tiene su apartado `[estructuras.<clave>]`:
 | `separacion` | según el tipo | Bloques entre una y otra, de media. Solo en las marcadas con * |
 | `probabilidad` | según el tipo | Probabilidad en cada zona con sitio. Solo en las marcadas con * |
 
-Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
+Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
 
 ```toml
 [estructuras.dam]
@@ -183,6 +183,10 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
 | `/locate fallencities:launch` | Busca la estación de lanzamiento de cohetes más cercana |
 | `/locate fallencities:seabase` | Busca la base submarina más cercana. Se llega a la boya de la superficie |
+| `/locate fallencities:coliseum` | Busca el coliseo más cercano. Solo hay en desiertos, suele estar lejos y puede tardar medio minuto |
+| `/locate fallencities:observatory` | Busca el observatorio más cercano |
+| `/locate fallencities:antenna` | Busca el campo de antenas gigantes más cercano |
+| `/locate fallencities:solar` | Busca el campo de paneles solares más cercano |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |
 

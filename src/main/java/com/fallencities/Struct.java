@@ -29,7 +29,11 @@ public enum Struct {
     FARM("farm", "Casas de campo aisladas."),
     ABYSS("abyss", "Pozos sin fondo: un tubo vertical de 20 bloques de radio que atraviesa el mundo hasta el vacío.", 5200, .6, 34, 34, Place.LAND),
     LAUNCH("launch", "Estaciones de lanzamiento de cohetes, con dos plataformas.", 4800, .75, 120, 120, Place.LAND),
-    SEABASE("seabase", "Bases submarinas: una grande y varias pequeñas unidas por túneles de cristal.", 3600, .75, 80, 80, Place.SEA);
+    SEABASE("seabase", "Bases submarinas: una grande y varias pequeñas unidas por túneles de cristal.", 3600, .75, 80, 80, Place.SEA),
+    COLISEUM("coliseum", "Coliseos romanos en ruinas, solo en el desierto y muy raros.", 6400, .8, 92, 92, Place.LAND),
+    OBSERVATORY("observatory", "Observatorios astronómicos, en sitios altos.", 3600, .6, 42, 42, Place.LAND),
+    ANTENNA("antenna", "Campos de antenas gigantes: un radiotelescopio y sus parabólicas.", 4400, .6, 100, 84, Place.LAND),
+    SOLAR("solar", "Campos de paneles solares.", 3000, .6, 90, 72, Place.LAND);
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
     public enum Place { LAND, COAST, SEA }

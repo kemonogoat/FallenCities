@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.6.0] - sin publicar
+
+En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.
+
+### Añadido
+
+- Coliseo romano en ruinas, solo en el desierto y muy raro: tres pisos de arcos y un ático, graderío, galerías, foso con sus pasillos bajo la arena, arco de triunfo y un campamento de arqueólogos (`/locate fallencities:coliseum`).
+- Observatorio, en lo alto si puede: una gran cúpula con su telescopio, exposición, ala de los astrónomos, dos cúpulas pequeñas y mirador (`/locate fallencities:observatory`).
+- Campo de antenas gigantes: un radiotelescopio de 60 bloques de plato al que se sube por dentro, seis parabólicas sobre raíles, un mástil de cien bloques y su centro de control (`/locate fallencities:antenna`).
+- Campo de paneles solares: filas de paneles, unas enteras y otras rotas o quemadas, inversores, baterías, subestación y centro de control (`/locate fallencities:solar`).
+- Tablas de loot `coliseum`, `observatory` y `solar`.
+
 ## [2.5.0] - sin publicar
 
 En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.

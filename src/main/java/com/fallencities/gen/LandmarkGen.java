@@ -31,6 +31,10 @@ public final class LandmarkGen {
                 case ABYSS -> AbyssGen.run(w, s, l);
                 case LAUNCH -> LaunchGen.run(w, s, l, p);
                 case SEABASE -> SeaBaseGen.run(w, s, l, p);
+                case COLISEUM -> ColosseumGen.run(w, s, l, p);
+                case OBSERVATORY -> ObservatoryGen.run(w, s, l, p);
+                case ANTENNA -> AntennaGen.run(w, s, l, p);
+                case SOLAR -> SolarGen.run(w, s, l, p);
                 default -> { }
             }
             w.struct = old;

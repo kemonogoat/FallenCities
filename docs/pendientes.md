@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar, a partir de la 2.5.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.6.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -25,6 +25,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.5.0. Al cerrar un punto,
 | Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
+| Media | Coliseo, observatorio, antenas y campo solar en el juego | Subir al graderío, al plato y al mástil, ver los tirantes, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
+| Baja | Coliseo, observatorio, antenas y campo solar con ReTerraForged | Buscar uno de cada con `hito ir` y mirar el terreno |
 | Baja | Estación de lanzamiento y base submarina con ReTerraForged | Buscar una de cada con `hito ir` y mirar el terreno. Con Terralith y Tectonic juntos se generan bien |
 | Baja | Base submarina junto a un monumento oceánico | Vista una pegada a otro con Terralith y Tectonic: ver si se cortan entre sí |
 | Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |

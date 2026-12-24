@@ -20,16 +20,22 @@ final class Mar {
     /** Punto de partida de «pie»; null = desde el borde. */
     static int[] from;
 
-    /** Piezas de la estación de lanzamiento y de la base submarina: clase de build/ con make(semilla, clima), o SeaPods/TIPO/bocas («1010» = norte, este, sur, oeste). */
+    /**
+     * Piezas de las estructuras grandes: clase de build/ con make(semilla, clima); SeaPods/TIPO/bocas («1010» = norte, este, sur, oeste);
+     * Antennas/mast, /control o /0 a /2 (estado de la parabólica); SolarField/control, /battery o /inverter; Colosseum/arch.
+     */
     private static boolean loose(String[] a) throws Exception {
-        if (!a[2].startsWith("Launch") && !a[2].startsWith("Sea")) return false;
+        if (!Character.isLowerCase(a[2].charAt(1))) return false; // los tipos de Struct van en mayúsculas
         long seed = a.length > 3 ? Long.parseLong(a[3]) : 1, t0 = System.nanoTime(); Theme th = a.length > 4 ? Theme.valueOf(a[4]) : Theme.TEMPERATE;
         String[] p = a[2].split("/"); Vox q;
         if (p[0].equals("SeaPods")) { boolean[] b = new boolean[4]; for (int k = 0; k < 4; k++) b[k] = p[2].charAt(k) == '1'; q = SeaPods.make(SeaPods.Kind.valueOf(p[1]), b, seed, th); }
+        else if (p[0].equals("Antennas") && p.length > 1) q = switch (p[1]) { case "mast" -> Antennas.mast(seed); case "control" -> Antennas.control(seed, th); default -> Antennas.dish(seed, th, Integer.parseInt(p[1]), 20, 50); };
+        else if (p[0].equals("SolarField") && p.length > 1) q = p[1].equals("control") ? SolarField.control(seed, th) : SolarField.cabin(seed, p[1].equals("battery"));
+        else if (p[0].equals("Colosseum") && p.length > 1) q = Colosseum.arch(seed);
         else q = (Vox) Class.forName("com.fallencities.build." + p[0]).getMethod("make", long.class, Theme.class).invoke(null, seed, th);
         long ms = (System.nanoTime() - t0) / 1000000;
         v = new Vox(q.sx + 2 * M, q.sy + 4, q.sz + 2 * M, q.g);
-        if (p[0].startsWith("Launch")) for (int y = 0; y <= v.g; y++) v.fill(0, y, 0, v.sx - 1, y, v.sz - 1, y == v.g ? "grass_block" : "stone");
+        if (!p[0].startsWith("Sea")) for (int y = 0; y <= v.g; y++) v.fill(0, y, 0, v.sx - 1, y, v.sz - 1, y == v.g ? "grass_block" : "stone");
         v.paste(q, M, 0, M); ok = null; from = null;
         System.out.println("DEV mar " + a[2] + " semilla " + seed + ": " + q.sx + "x" + q.sy + "x" + q.sz + ", " + (long) q.sx * q.sy * q.sz * 2 / 1048576 + " MB, " + ms + " ms");
         return true;

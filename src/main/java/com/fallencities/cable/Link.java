@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -62,6 +63,17 @@ public record Link(int dx, int dy, int dz, int sag, int kind) {
             int[] a = l.getIntArray(i);
             if (a.length == 5 && a[4] >= 0 && a[4] <= 2 && (a[0] | a[1] | a[2]) != 0 && Math.abs(a[0]) <= 256 && Math.abs(a[1]) <= 256 && Math.abs(a[2]) <= 256) to.add(new Link(a[0], a[1], a[2], a[3], a[4]));
         }
+    }
+
+    /** Los mismos datos con sus cables girados; los de otros bloques se devuelven tal cual. */
+    public static CompoundTag turn(CompoundTag t, Rotation r) {
+        if (!t.contains("Links", 9)) return t;
+        List<Link> l = new java.util.ArrayList<>();
+        load(t, l);
+        l.replaceAll(k -> { BlockPos p = new BlockPos(k.dx, k.dy, k.dz).rotate(r); return new Link(p.getX(), p.getY(), p.getZ(), k.sag, k.kind); });
+        CompoundTag o = t.copy();
+        o.put("Links", save(l));
+        return o;
     }
 
     /** Datos de un conector recién generado. */

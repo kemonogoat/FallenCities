@@ -165,7 +165,7 @@ public final class Vox {
                 for (int x = 0; x < sx; x++, n++) {
                     int nx = rx(r, x, z), nz = rz(r, x, z);
                     o.a[o.i(nx, y, nz)] = map[a[n]];
-                    if (!tags.isEmpty()) { CompoundTag t = tags.get(n); if (t != null) o.tags.put(o.i(nx, y, nz), t); }
+                    if (!tags.isEmpty()) { CompoundTag t = tags.get(n); if (t != null) o.tags.put(o.i(nx, y, nz), com.fallencities.cable.Link.turn(t, r)); }
                 }
         for (Ent e : ents) {
             double ex = switch (r) { case CLOCKWISE_90 -> sz - e.z; case CLOCKWISE_180 -> sx - e.x; default -> e.z; };

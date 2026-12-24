@@ -141,19 +141,20 @@ public final class Landmarks {
     private Spot field(Struct s, int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Terrain t = w.t;
-        int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s.hw > 2 * s.hd ? 26 : s.hw > 60 ? 14 : 8, most = drop(s);
+        int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s == Struct.COLISEUM ? 40 : s.hw > 2 * s.hd ? 26 : s.hw > 60 ? 14 : 8, most = drop(s);
         double cell = (gap - 2. * edge) / n;
         List<int[]> quick = new ArrayList<>();
         for (int k = 0; k < n * n; k++) {
-            int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4), lo = 999, hi = -999, wet = 0;
+            int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4), lo = 999, hi = -999, wet = 0, sum = 0;
+            if (s == Struct.COLISEUM && !desert(x, z)) continue;
             boolean slim = s.hw > 2 * s.hd, turned = slim && (f & 1) != 0; // las muy alargadas se miran en su orientación, no en un cuadrado
             for (int q = 0; q < 9 && hi - lo <= most && wet < 4; q++) {
                 int a = q * 4 % 9 % 3 - 1, b = q * 4 % 9 / 3 - 1, i = slim ? s.hw * 17 / 20 * a : m * 3 / 5 * a, j = slim ? s.hd * 3 / 5 * b : m * 3 / 5 * b;
                 int y = t.near(x + (turned ? j : i), z + (turned ? i : j));
-                lo = Math.min(lo, y); hi = Math.max(hi, y);
+                lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
                 if (y < t.sea) wet++;
             }
-            if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2, x, z, f});
+            if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2 - (int) lift(s, sum / 9), x, z, f});
         }
         quick.sort(java.util.Comparator.comparingInt(q -> q[0]));
         List<double[]> good = new ArrayList<>();
@@ -162,7 +163,7 @@ public final class Landmarks {
             for (int k = 0; k < (s.hw > 2 * s.hd ? 1 : 2); k++) {
                 Direction f = Direction.from2DDataValue(q[3] + k & 3);
                 double[] v = land(s, q[1], q[2], f);
-                if (v != null && (best == null || v[0] < best[0])) best = new double[]{v[0], v[1], q[1], q[2], f.get2DDataValue()};
+                if (v != null && (best == null || v[0] < best[0])) best = new double[]{v[0] - lift(s, (int) v[1]), v[1], q[1], q[2], f.get2DDataValue()};
             }
             if (best == null || w.inCity(q[1], q[2], m + s.away()) || w.railBlocks(q[1], q[2], m + 50)) continue;
             good.add(best);
@@ -185,6 +186,19 @@ public final class Landmarks {
 
     /** Desnivel que se admite dentro del recinto. */
     private static int drop(Struct s) { return s.hw > 100 ? 46 : s.hw > 60 ? 38 : 12 + Math.max(s.hw, s.hd) / 8; }
+
+    /** Los observatorios prefieren lo alto: cada bloque sobre el mar compensa parte del desnivel. */
+    private double lift(Struct s, int y) { return s == Struct.OBSERVATORY ? Math.max(0, y - w.t.sea) * .6 : 0; }
+
+    /** ¿Desierto en el centro y, al menos, en tres de los cuatro lados? Hay tan poco que pedirlo entero lo dejaba casi sin sitios. */
+    private boolean desert(int x, int z) {
+        if (!sand(x, z)) return false;
+        int n = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (sand(x + d.getStepX() * 80, z + d.getStepZ() * 80)) n++;
+        return n >= 3;
+    }
+
+    private boolean sand(int x, int z) { return w.t.biome(x, w.t.sea + 8, z).is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT); }
 
     /** {nota, cota}: desnivel y rugosidad en una malla de 7x7 sobre el recinto, y que los taludes de alrededor lleguen al terreno sin cortarse. */
     private double[] land(Struct s, int x, int z, Direction f) {

@@ -169,7 +169,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
-| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen` y `SeaBaseGen` |
+| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen` y `SolarGen` |
+| `Grounds` | Suelo de un recinto en el campo, columna a columna: valla, calzadas, caminos y maleza |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
 | `BigGen` | Dibuja por piezas los recintos de `Big` |
 | `RailFell` | Retira torres, postes y pilares sobre los que otro mod ha puesto su vía. Los vuelve a dibujar con una goma que solo borra bloques iguales a los suyos |
@@ -200,6 +201,10 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |
 | `SeaBase` | Base submarina grande: exterior, salas, piscina de inmersión y sala inundada |
 | `SeaPods`, `SeaPodsTech`, `SeaPodsDock` | Módulos pequeños. `SeaPods` tiene el casco y las ayudas comunes, y además invernadero y laboratorio; las otras dos heredan de ella: reactor, almacén y camarotes, y hangar y mirador |
+| `Colosseum` | Coliseo y arco de triunfo |
+| `Observatory` | Observatorio entero, con su plaza y su mirador |
+| `Antennas` | Radiotelescopio, parabólicas, mástil y centro de control |
+| `SolarField` | Centro de control, subestación, inversores y baterías. Los paneles los pone `SolarGen` |
 | `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
@@ -384,6 +389,10 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`OilRigGen`**: las patas, los pilotes y el pozo bajan hasta el fondo real de cada columna.
 - **`LaunchGen`**: cuatro piezas en sitios fijos; el resto del recinto (caminos, césped y valla) se dibuja columna a columna. El camino de la oruga une el edificio de ensamblaje con la plataforma grande.
 - **`SeaBaseGen`**: la base grande en el centro y los módulos alrededor, según la semilla. Los túneles son de bloques enteros, porque el agua entraría por cualquier otro. Donde el fondo sube se draga y se deja agua. `Landmarks.deep` elige la cota según la media del fondo.
+- **`ColosseumGen`**: `Landmarks.desert` exige desierto en el centro del recinto y en tres de sus cuatro lados. Hay tan poco que la celda se mira en una malla de 40 × 40.
+- **`ObservatoryGen`**: al elegir sitio, `Landmarks.lift` compensa parte del desnivel con la altura.
+- **`AntennaGen`**: todas las parabólicas miran hacia el mismo lado, salvo la caída. Los tirantes del mástil son cables de `Link`, que giran con la pieza (`Vox.facing`).
+- **`SolarGen`**: los paneles son losas que suben medio bloque por fila. No se usan sensores de luz: cada uno es un bloque con entidad y cientos frenan el servidor.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
 
 `Finish.settle` borra lo que solo se toca en diagonal. Las vigas inclinadas y las escaleras de estas piezas se dibujan unidas por las caras.
