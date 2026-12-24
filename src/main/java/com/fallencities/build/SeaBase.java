@@ -291,6 +291,8 @@ public final class SeaBase {
         lamps();
         pool(); lobby(); clinic(); armory(); engines(); canteen(); labs(); command(); library(); garden(); homes(); turrets(); corridors();
         flooded();
+        // la sala redonda se queda vacía: por ella baja el tubo de la superficie
+        for (int x = 34; x <= 46; x++) for (int z = 26; z <= 38; z++) if (Math.hypot(x - 40, z - 32) < 5.7) v.fill(x, G + 1, z, x, G + 10, z, B.AIR);
     }
 
     /** Sala redonda de doble altura bajo el pozo de acceso, con galería acristalada alrededor en la planta de arriba. El centro queda libre para el tubo. */
@@ -350,7 +352,7 @@ public final class SeaBase {
 
     private void lobby() { // vestuario de buceo
         for (int z = 17; z < 24; z += 2) { v.fill(30, G + 1, z, 30, G + 2, z, Works.HULL); if (r.chance(.5)) put(30, G + 1, z + 1, "barrel"); }
-        for (int x = 31; x <= 36; x++) if (r.chance(.8)) put(x, G + 1, 29, "another_furniture:" + m.wood + "_bench[facing=north]|" + m.wood + "_stairs[facing=south]");
+        for (int x = 31; x <= 34; x++) if (r.chance(.8)) put(x, G + 1, 29, "another_furniture:" + m.wood + "_bench[facing=north]|" + m.wood + "_stairs[facing=south]");
         loot(31, 27, 0, "survivor");
     }
 
