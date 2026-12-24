@@ -1,22 +1,32 @@
 package com.fallencities.build;
 
+import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-/** Módulos pequeños de la base submarina y su acceso desde la superficie. La capa G es el suelo de los túneles; lo de fuera queda sin definir, que es agua. */
+/**
+ * Módulos pequeños de la base submarina y su acceso desde la superficie. La capa G es el suelo de los túneles; lo de fuera queda sin definir, que es agua.
+ * Cada módulo declara primero su casco macizo; el interior es lo que tiene casco por los seis lados, así que el aire nunca toca el mar. Las medidas de las ayudas
+ * (x, z) se cuentan desde el centro, y la altura desde el suelo.
+ */
 public class SeaPods {
     /** Lado, capas bajo el suelo y sobre él. Las bocas de los túneles van en el centro de cada lado. */
     public static final int S = 30, G = 10, H = 19;
     /** Pilares, {x, z, lado}: van en el volumen desde la capa 0 y siguen por debajo hasta el fondo. BELLY = capa más baja del casco respecto a G. */
     public static final int[][] LEGS = {{6, 6, 4}, {21, 6, 4}, {6, 21, 4}, {21, 21, 4}};
     public static final int BELLY = -4;
-    public static final String LEG_MIX = "smooth_stone*6,andesite*3,stone*2,light_gray_concrete,prismarine";
+    public static final String LEG_MIX = SeaBase.LEG_MIX;
     /** Lado del volumen del acceso: el tubo mide 5x5 y la boya, todo. */
     public static final int SHAFT = 13;
     static final int C = 15;
-    static final String WALL = "light_gray_concrete*9,smooth_stone*4,andesite", ROOF = "smooth_quartz*2,diorite,light_gray_concrete*4,calcite*2", TRIM = "gray_concrete", FLOOR = "smooth_stone*5,polished_andesite*2",
-            METAL = "createdeco:industrial_iron_hull|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass";
+    static final String WALL = "light_gray_concrete*24,andesite", ROOF = "smooth_stone*14,polished_diorite*2,light_gray_concrete", TRIM = "polished_andesite", FLOOR = "smooth_stone*9,polished_andesite",
+            METAL = "createdeco:industrial_iron_hull|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass", IRON = "create:industrial_iron_block|iron_block", FRAME = "polished_deepslate", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff";
+    private static final String[] TONE = {WALL, "light_gray_concrete*18,tuff*2", "light_gray_concrete*9,polished_andesite*6,andesite", "polished_andesite*16,light_gray_concrete*2,andesite", "light_gray_concrete*20,polished_andesite*2"};
 
     public enum Kind { GREENHOUSE, LAB, QUARTERS, DOCK, REACTOR, STORE, OBSERVATORY }
 
@@ -25,40 +35,46 @@ public class SeaPods {
     final long s;
     final Rooms m;
     final boolean[] ports;
-    /** Celdas del casco; las que tienen sus seis vecinas dentro son interior. */
-    final boolean[] hull = new boolean[S * S * (G + H)];
+    /** Celdas del casco, y las que las bocas de túnel han abierto en él. */
+    final boolean[] hull = new boolean[S * S * (G + H)], open = new boolean[S * S * (G + H)];
+    /** Piscina de inmersión, abierta al mar por abajo: {medio largo, medio ancho}, o null. */
+    int[] pool;
 
     /** ports: norte, este, sur y oeste; con boca de túnel o cerrado. */
     public static Vox make(Kind k, boolean[] ports, long seed, Theme th) {
-        return switch (k) {
-            case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k);
-            default -> new SeaPods(ports, seed).build(k);
-        };
+        return switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed).build(k); case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k); default -> new SeaPods(ports, seed).build(k); };
     }
 
-    SeaPods(boolean[] ports, long seed) { this.ports = ports; r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); }
-
-    /** Medio ancho del casco en cada capa (respecto a G), según una distancia al centro; negativo = nada. */
-    interface Shape { boolean in(double dx, int y, double dz); }
-
-    static double oct(double x, double z) { x = Math.abs(x); z = Math.abs(z); return Math.max(Math.max(x, z), (x + z) * .72); }
+    SeaPods(boolean[] ports, long seed) { this.ports = ports; r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .6; }
 
     Vox build(Kind k) {
-        for (int[] l : LEGS) {
-            v.fill(l[0], 0, l[1], l[0] + l[2] - 1, G + BELLY, l[1] + l[2] - 1, B.mix(LEG_MIX), s);
-            v.fill(l[0] - 1, G + BELLY - 1, l[1] - 1, l[0] + l[2], G + BELLY - 1, l[1] + l[2], B.mix(LEG_MIX), s);
+        switch (k) {
+            case GREENHOUSE -> greenhouse();
+            case LAB -> lab();
+            default -> plain();
         }
-        boolean round = k == Kind.GREENHOUSE || k == Kind.OBSERVATORY || k == Kind.REACTOR;
-        hull((x, y, z) -> {
-            double d = round ? Math.hypot(x, z) : oct(x, z), R = y < BELLY ? -1 : y < 0 ? 12.5 + y * .9 : y < 6 ? 12.5 : 12.5 - (y - 5) * 1.6;
-            return y <= 9 && d <= R;
-        });
-        shell(8);
-        doors();
+        return finish(k != Kind.DOCK);
+    }
+
+    /** Último paso de todos: pilares, repaso del casco y, si solo tiene una boca, quizá inundado. */
+    Vox finish(boolean sinks) {
+        legs();
+        seal();
+        int n = 0;
+        for (boolean b : ports) if (b) n++;
+        if (sinks && n == 1 && r.fork(9).chance(.3)) flood();
         return v;
     }
 
     /* ---------- casco ---------- */
+
+    /** Forma del casco: x, z desde el centro; y desde G. */
+    interface Shape { boolean in(double dx, int y, double dz); }
+
+    static double oct(double x, double z) { x = Math.abs(x); z = Math.abs(z); return Math.max(Math.max(x, z), (x + z) * .72); }
+
+    /** Rectángulo de medio largo a y medio ancho c con las esquinas en bisel de b: dentro si es <= 0. */
+    static double box(double x, double z, double a, double c, double b) { x = Math.abs(x) - a; z = Math.abs(z) - c; return Math.max(Math.max(x, z), x + z + b); }
 
     static int i(int x, int y, int z) { return (y * S + z) * S + x; }
 
@@ -69,31 +85,269 @@ public class SeaPods {
     /** ¿Interior del casco? Con sus seis vecinas dentro, así el aire nunca queda junto al agua. */
     boolean inner(int x, int y, int z) { return y > G && at(x, y, z) && at(x - 1, y, z) && at(x + 1, y, z) && at(x, y, z - 1) && at(x, y, z + 1) && at(x, y + 1, z) && at(x, y - 1, z); }
 
-    /** Pone el casco y vacía el interior; de roof (respecto a G) hacia arriba, con el tono claro de las cubiertas. */
+    /** Pone el casco y vacía el interior; de roof (respecto a G) hacia arriba, lo que mira al cielo lleva el tono claro de las cubiertas. */
     void shell(int roof) {
-        B.Mix wall = B.mix(WALL), top = B.mix(ROOF), floor = B.mix(FLOOR);
-        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (at(x, y, z)) v.set(x, y, z, inner(x, y, z) ? B.AIR : (y == G && at(x, y + 1, z) && inner(x, y + 1, z) ? floor : y >= G + roof || !at(x, y + 1, z) && y > G ? top : wall).at(s, x, y, z));
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (at(x, y, z))
+            v.set(x, y, z, inner(x, y, z) ? B.AIR : y == G && inner(x, y + 1, z) ? B.mix(FLOOR).at(s, x, y, z) : skin(x, y, z, y >= G + roof && !at(x, y + 1, z)));
     }
 
-    /** Bocas de túnel: vestíbulo de 5x5 hasta el borde de la caja, con marco. */
-    void doors() {
-        for (int k = 0; k < 4; k++) if (ports[k]) {
-            Direction d = Direction.from2DDataValue(k + 2 & 3), l = d.getClockWise();
-            int n = d == Direction.NORTH || d == Direction.WEST ? C : S - 1 - C; // del centro al borde
-            boolean open = false;
-            for (int t = n; t >= 0 && !open; t--) {
-                int x = C + d.getStepX() * t, z = C + d.getStepZ() * t;
-                open = inner(x, G + 1, z) && inner(x, G + 3, z) && inner(x + l.getStepX(), G + 3, z + l.getStepZ()) && inner(x - l.getStepX(), G + 3, z - l.getStepZ());
-                if (open) break;
-                int wide = t > n - 2 ? 3 : 2;
-                for (int i = -wide; i <= wide; i++) for (int h = -1; h <= wide + 2; h++) {
-                    int a = x + l.getStepX() * i, c = z + l.getStepZ() * i;
-                    boolean in = Math.abs(i) < 2 && h > 0 && h < 4;
-                    if (!in && (Math.abs(i) == wide && (h == wide + 2 || h == -1) || at(a, G + h, c))) continue; // sin esquinas, y sin pisar el casco
-                    v.set(a, G + h, c, in ? B.AIR : h == 0 && Math.abs(i) < 2 ? B.mix(FLOOR).at(s, a, h, c) : B.s(wide == 3 ? METAL : TRIM));
-                }
+    /** Hormigón por paños de encofrado con la junta marcada, y verdín por zonas hacia abajo, como en la principal. */
+    BlockState skin(int x, int y, int z, boolean roof) {
+        if (roof) return B.mix(ROOF).at(s, x, y, z);
+        int h = y - G + 40;
+        double wet = Noise.n3(s ^ 11, x * .16, y * .22, z * .16) - .03 * (y - G);
+        if (wet > .84 && Rand.at(s ^ 12, x, y, z) < .55) return B.mix(GREEN).at(s, x, y, z);
+        if (h % 4 == 0 && Rand.at(s ^ 13, x, y, z) < .8) return B.s(TRIM);
+        return B.mix(TONE[(int) (Rand.at(s ^ 14, h / 4, x / 6 + z / 6 * 37, 0) * TONE.length)]).at(s, x, y, z);
+    }
+
+    /** Bocas de túnel: vestíbulo de 5x5 del casco al borde de la caja, con marco. */
+    void doors() { for (int k = 0; k < 4; k++) if (ports[k]) mouth(k); }
+
+    static Direction side(int k) { return Direction.from2DDataValue(k + 2 & 3); }
+
+    /** Celdas del centro al borde por ese lado. */
+    static int reach(int k) { return k == 0 || k == 3 ? C : S - 1 - C; }
+
+    private void mouth(int k) {
+        Direction d = side(k), l = d.getClockWise();
+        for (int n = reach(k), t = n; t >= 0; t--) {
+            int x = C + d.getStepX() * t, z = C + d.getStepZ() * t;
+            boolean in = true;
+            for (int i = -1; i <= 1; i++) for (int h = 1; h < 4; h++) in &= inner(x + l.getStepX() * i, G + h, z + l.getStepZ() * i);
+            if (in) return;
+            int wide = t > n - 2 ? 3 : 2;
+            for (int i = -wide; i <= wide; i++) for (int h = -1; h <= wide + 2; h++) {
+                int a = x + l.getStepX() * i, c = z + l.getStepZ() * i;
+                if (Math.abs(i) < 2 && h > 0 && h < 4) { v.set(a, G + h, c, B.AIR); open[i(a, G + h, c)] = true; m.keepOpen(a, c); continue; }
+                if (Math.abs(i) == wide && (h == wide + 2 || h == -1) || inner(a, G + h, c)) continue; // sin esquinas, y sin tapar el interior
+                v.set(a, G + h, c, h == 0 && Math.abs(i) < 2 ? B.mix(FLOOR).at(s, a, h, c) : wide == 3 ? B.s(METAL) : i == 0 && h == 4 && (n - t) % 4 == 3 ? B.s("sea_lantern") : skin(a, G + h, c, false));
             }
         }
+    }
+
+    /** Pilares, con capitel y prolongados hasta topar con el casco. */
+    void legs() {
+        B.Mix q = B.mix(LEG_MIX);
+        for (int[] l : LEGS) for (int x = l[0] - 1; x <= l[0] + l[2]; x++) for (int z = l[1] - 1; z <= l[1] + l[2]; z++) {
+            boolean in = x >= l[0] && z >= l[1] && x < l[0] + l[2] && z < l[1] + l[2];
+            int up = 0; while (up < G && !at(x, up, z)) up++;
+            if (!in && !at(x, up, z)) continue;
+            for (int y = in ? 0 : Math.max(0, up - 2); y < up; y++) if (v.get(x, y, z) == null) v.set(x, y, z, Rand.at(s ^ 15, x, y, z) < .5 ? skin(x, y, z, false) : q.at(s, x, y, z));
+        }
+    }
+
+    static boolean full(BlockState b) { return b != null && !b.isAir() && b.getFluidState().isEmpty() && b.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
+
+    /** Repaso del casco: lo que una escalera o un mueble haya abierto en él vuelve a ser macizo. */
+    void seal() {
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++)
+            if (at(x, y, z) && !inner(x, y, z) && !open[i(x, y, z)] && !full(v.get(x, y, z)) && !(pool != null && y <= G && Math.abs(x - C) <= pool[0] && Math.abs(z - C) <= pool[1])) v.set(x, y, z, skin(x, y, z, false));
+    }
+
+    /** Inundado: el mar entró por un boquete y una compuerta cerrada, con ojo de buey, aísla la única boca. */
+    private void flood() {
+        BlockState water = Blocks.WATER.defaultBlockState();
+        for (int k = 0; k < 4; k++) if (ports[k]) {
+            Direction d = side(k), l = d.getClockWise();
+            for (int i = -1; i <= 1; i++) for (int h = 1; h < 4; h++) for (int t = reach(k) - 2, e = t; e >= 0; e--) {
+                int x = C + d.getStepX() * e + l.getStepX() * i, z = C + d.getStepZ() * e + l.getStepZ() * i;
+                if (e == t) v.set(x, G + h, z, i == 0 && h == 2 ? "light_blue_stained_glass" : h == 2 ? "yellow_concrete" : IRON);
+                else if (open[i(x, G + h, z)]) v.set(x, G + h, z, water);
+            }
+        }
+        for (int y = G + 1; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
+            BlockState b = v.get(x, y, z);
+            if (!inner(x, y, z) || b == null || full(b) || b.is(Blocks.SPAWNER) || !b.getFluidState().isEmpty()) continue;
+            v.set(x, y, z, b.hasProperty(BlockStateProperties.WATERLOGGED) ? b.setValue(BlockStateProperties.WATERLOGGED, true) : water);
+        }
+        double a = Math.toRadians(45 + 90 * r.fork(10).i(4)); // en una esquina, lejos de las bocas
+        for (int y = 1; y < 8; y++) for (int z = -C; z < C; z++) for (int x = -C; x < C; x++) if (at(C + x, G + y, C + z) && !inner(C + x, G + y, C + z)) {
+            double b = Math.atan2(z, x) - a, e = Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) * 11;
+            if (Math.hypot(e, y - 3) + Noise.n3(s ^ 31, x * .5, y * .5, z * .5) * 2 < 4.4) put(x, y, z, water);
+        }
+    }
+
+    /* ---------- ayudas para el interior: x, z desde el centro; y desde el suelo ---------- */
+
+    boolean room(int x, int y, int z) { return inner(C + x, G + y, C + z); }
+
+    void put(int x, int y, int z, String b) { v.set(C + x, G + y, C + z, b); }
+
+    void put(int x, int y, int z, BlockState b) { v.set(C + x, G + y, C + z, b); }
+
+    boolean empty(int x, int y, int z) { return v.empty(C + x, G + y, C + z); }
+
+    /** ¿Cae en el paso que va de una boca al centro? w = medio ancho. */
+    boolean lane(int x, int z, int w) { return Math.abs(x) <= w && (z < 0 ? ports[0] : ports[2]) || Math.abs(z) <= w && (x > 0 ? ports[1] : ports[3]); }
+
+    /** Qué va en una celda: 0 = nada, 1 = cristal o suelo, 2 = montante. */
+    interface Pane { int at(int x, int z); }
+
+    /** Ventanas en la pared exterior, de y0 a y1. */
+    void windows(int y0, int y1, Pane p) {
+        for (int z = 1; z < S - 1; z++) for (int x = 1; x < S - 1; x++) {
+            int k = p.at(x - C, z - C);
+            if (k == 0) continue;
+            boolean dead = Rand.at(s ^ 21, x / 5, y0, z / 5) < .1;
+            for (int y = G + y0; y <= G + y1; y++) {
+                if (!at(x, y, z) || inner(x, y, z) || open[i(x, y, z)]) continue;
+                boolean wall = false;
+                for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) wall |= inner(x + a, y, z + b);
+                if (wall) v.set(x, y, z, k == 2 ? B.s(FRAME) : dead ? B.s("gray_stained_glass") : B.mix(GLASS).at(s ^ 22, x, y, z));
+            }
+        }
+    }
+
+    /** Focos encastrados en el techo que haya sobre la capa y, cada step bloques; alguno, fundido. */
+    void lights(int y, int step, double lit) {
+        for (int z = 1 - C; z < C; z++) for (int x = 1 - C; x < C; x++) {
+            if (Math.floorMod(x + step / 2, step) != 0 || Math.floorMod(z + step / 2, step) != 0 || !room(x, y, z) || !empty(x, y, z)) continue;
+            int h = y; while (h < H - 1 && empty(x, h, z)) h++;
+            if (v.solid(C + x, G + h, C + z)) put(x, h, z, Rand.at(s ^ 23, x, h, z) < lit ? "sea_lantern" : "dark_prismarine");
+        }
+    }
+
+    /** Forjado de una planta alta donde p no da 0. */
+    void deck(int y, Pane p) { for (int z = -C; z < C; z++) for (int x = -C; x < C; x++) if (room(x, y, z) && p.at(x, z) != 0) put(x, y, z, B.mix(FLOOR).at(s, x, y, z)); }
+
+    /** Barandilla en los bordes de la planta que pisa la capa y. */
+    void rail(int y) { Works.edge(v, 1, 1, S - 2, S - 2, G + y + 1); }
+
+    /** Tabique de y0 a y1 entre dos puntos, solo en el interior; door = primera celda de un hueco de 2x3, o 99. */
+    void wall(int x0, int z0, int x1, int z1, int y0, int y1, String mix, int door) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) {
+            int k = x0 == x1 ? z : x;
+            if (!room(x, y, z)) continue;
+            if (k >= door && k < door + 2 && y < y0 + 3) { put(x, y, z, B.AIR); m.keepOpen(C + x, C + z); } else put(x, y, z, B.mix(mix).at(s, x, y, z));
+        }
+    }
+
+    void furnish(String t, int x0, int z0, int x1, int z1, int y, int h) { m.furnish(t, C + x0, C + z0, C + x1, C + z1, G + y, h); }
+
+    /** Primera celda libre y con suelo cerca de ese punto, fuera de los pasos; null si no hay. */
+    int[] spot(int x, int y, int z) {
+        for (int d = 0; d < 4; d++) for (int a = -d; a <= d; a++) for (int b = -d; b <= d; b++)
+            if (Math.max(Math.abs(a), Math.abs(b)) == d && room(x + a, y, z + b) && empty(x + a, y, z + b) && v.solid(C + x + a, G + y - 1, C + z + b) && !lane(x + a, z + b, 1)) return new int[]{x + a, z + b};
+        return null;
+    }
+
+    void loot(int x, int y, int z, String table) { int[] q = spot(x, y, z); if (q != null) m.loot(C + q[0], G + y, C + q[1], table); }
+
+    void mobs(int x, int y, int z, Mobs.Kind k) { int[] q = spot(x, y, z); if (q != null) m.spawner(C + q[0], G + y, C + q[1], k); }
+
+    void near(int x, int y, int z, String b) { int[] q = spot(x, y, z); if (q != null) put(q[0], y, q[1], b); }
+
+    /* ---------- módulos ---------- */
+
+    /** Invernadero: tambor bajo de hormigón con una cúpula entera de cristal sobre nervios. Bancales, huerto y un árbol que ya toca el techo. */
+    private void greenhouse() {
+        hull((x, y, z) -> {
+            double d = Math.hypot(x, z);
+            return y >= BELLY && (y < 0 ? d <= 13.4 + y * .7 : y < 3 ? d <= 13.4 : y <= 15 && d <= Math.sqrt(Math.max(0, 13.4 * 13.4 - (y - 2.) * (y - 2.) * 1.02)));
+        });
+        shell(99);
+        doors();
+        for (int y = 2; y <= 15; y++) for (int z = -C; z < C; z++) for (int x = -C; x < C; x++) {
+            if (!at(C + x, G + y, C + z) || room(x, y, z) || open[i(C + x, G + y, C + z)] || lane(x, z, 2) && y < 5 && Math.hypot(x, z) > 11) continue;
+            double d = Math.hypot(x, z), a = Math.toDegrees(Math.atan2(z, x)) + 367.5;
+            int n = y < 11 ? 30 : 60; // doce nervios que arriba se quedan en seis, un anillo y la clave
+            boolean rib = Math.min(a % n, n - a % n) * Math.PI / 180 * d < .62 || y == 8 && !at(C + x, G + 9, C + z) || y > 13 && d < 4;
+            put(x, y, z, y == 2 ? B.s(TRIM) : rib ? B.s("smooth_stone") : B.s(Rand.at(s ^ 22, (int) (a / 30), y / 8, 0) < .3 ? "glass" : "light_blue_stained_glass"));
+        }
+        Rand q = r.fork(41);
+        // bancales entre los pasillos en cruz: dos de cultivo, uno de huerto y uno que se ha asilvestrado
+        int turn = q.i(4);
+        for (int k = 0; k < 4; k++) {
+            int sx = k % 2 == 0 ? -1 : 1, sz = k < 2 ? -1 : 1, type = k + turn & 3;
+            String crop = type == 0 ? q.pick("wheat[age=7]*4,wheat[age=4]*2,air", "beetroots[age=3]*4,beetroots[age=1]*2,air") : q.pick("carrots[age=7]*4,carrots[age=3]*2,air", "potatoes[age=7]*4,potatoes[age=5]*2,air"), fruit = q.pick("pumpkin,pumpkin_stem[age=7]*3,air*2", "melon,melon_stem[age=7]*3,air*2");
+            for (int a = 3; a < 13; a++) for (int b = 3; b < 13; b++) {
+                int x = a * sx, z = b * sz;
+                if (!bed(a, b) || !room(x, 1, z)) continue;
+                if (!bed(a - 1, b) || !bed(a, b - 1) || !bed(a + 1, b) || !bed(a, b + 1)) { put(x, 1, z, "stripped_spruce_log[axis=y]"); continue; }
+                boolean field = type < 2;
+                if (field && a == 6 && b % 3 == 0) { put(x, 1, z, "water"); continue; } // riego
+                put(x, 1, z, field ? "farmland[moisture=7]" : type == 2 ? "grass_block" : q.chance(.5) ? "moss_block" : "podzol");
+                put(x, 2, z, field ? B.mix(a > 6 && type == 1 ? fruit : crop).get(q) : B.s(type == 2 ? q.pick("short_grass", "fern", "poppy", "dandelion", "sweet_berry_bush[age=3]", "air") : q.pick("fern", "azalea", "flowering_azalea", "moss_carpet", "short_grass", "air")));
+            }
+            if (type > 1) tree(q, 7 * sx, 2, 6 * sz, 3 + q.i(2), 2.4, type == 2 ? "oak" : "azalea");
+            // farola de cultivo: sin ella, a esta hondura no crecería nada
+            int px = (type > 1 ? 4 : 7) * sx, pz = (type > 1 ? 8 : 5) * sz;
+            for (int y = 1; y <= 5; y++) put(px, y, pz, y == 1 ? "stripped_spruce_log[axis=y]" : FRAME + "_wall");
+            put(px, 6, pz, IRON);
+            for (Direction d : Direction.Plane.HORIZONTAL) put(px + d.getStepX(), 6, pz + d.getStepZ(), "sea_lantern");
+        }
+        // el árbol del centro, en su alcorque
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) < 4) put(x, 1, z, Math.max(Math.abs(x), Math.abs(z)) == 2 ? "stripped_spruce_log[axis=y]" : "rooted_dirt");
+        tree(q, 0, 2, 0, 7, 4.3, "oak");
+        for (int k = 0; k < 40; k++) { int x = q.i(-11, 11), z = q.i(-11, 11); if (room(x, 1, z) && empty(x, 1, z)) put(x, 1, z, "moss_carpet"); }
+        loot(-8, 1, -8, "farm"); loot(8, 1, 8, "food"); loot(11, 1, -4, "seabase"); loot(-11, 1, 4, "food");
+        near(4, 1, -11, "composter[level=5]"); near(-4, 1, 11, "crafting_table"); near(-11, 1, -4, "water_cauldron[level=3]"); near(11, 1, 4, "composter[level=8]");
+        mobs(-4, 1, -11, Mobs.Kind.WALKERS);
+    }
+
+    /** Bancal del invernadero, en un cuadrante. */
+    private static boolean bed(int a, int b) { double d = Math.hypot(a, b); return a > 2 && b > 2 && d <= 10.4 && d >= 5; }
+
+    /** Árbol de h de tronco y copa de radio c, recortada por el casco. */
+    private void tree(Rand q, int x, int y, int z, int h, double c, String kind) {
+        boolean az = kind.equals("azalea");
+        for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) for (int e = -3; e <= 4; e++)
+            if (Math.sqrt(a * a + b * b + e * e * 1.9) < c - q.d() * .9 && room(x + a, y + h + e, z + b) && empty(x + a, y + h + e, z + b)) put(x + a, y + h + e, z + b, (az && q.chance(.3) ? "flowering_azalea" : kind) + "_leaves[persistent=true]");
+        put(x, y - 1, z, "rooted_dirt");
+        for (int k = 0; k <= h; k++) put(x, y + k, z, "oak_log[axis=y]");
+    }
+
+    /** Laboratorio: bloque ochavado con una torreta en tronco de pirámide, como las de la principal, que es el lucernario del patio central. */
+    private void lab() {
+        hull((x, y, z) -> y >= BELLY && y <= 16 && (y < 0 ? box(x, z, 13 + (y + 1) / 2, 13 + (y + 1) / 2, 6) <= 0 : y <= 5 ? box(x, z, 13, 13, 6) <= 0 : y == 6 ? box(x, z, 12, 12, 6) <= 0 : y == 7 ? box(x, z, 10, 10, 5) <= 0 : box(x, z, 8 - (y - 8) / 3, 8 - (y - 8) / 3, 1) <= 0));
+        shell(5);
+        doors();
+        windows(2, 4, (x, z) -> { int k = Math.abs(x) > Math.abs(z) ? z : x; return lane(x, z, 3) || Math.abs(k) > 9 ? 0 : Math.floorMod(k, 4) == 3 ? 2 : 1; });
+        windows(10, 11, (x, z) -> Math.min(Math.abs(x), Math.abs(z)) < 5 ? Math.floorMod(Math.min(Math.abs(x), Math.abs(z)), 3) == 2 ? 2 : 1 : 0);
+        // patio y cuatro salas en las esquinas, con mampara de cristal al patio
+        String quartz = "smooth_quartz*9,white_concrete*3";
+        for (int k = 0; k < 4; k++) {
+            int sx = k % 2 == 0 ? -1 : 1, sz = k < 2 ? -1 : 1;
+            int x0 = sx < 0 ? -12 : 4, x1 = sx < 0 ? -4 : 12, z0 = sz < 0 ? -12 : 4, z1 = sz < 0 ? -4 : 12, wx = 4 * sx, wz = 4 * sz;
+            wall(wx, z0, wx, z1, 1, 6, quartz, sz < 0 ? -8 : 7); wall(x0, wz, x1, wz, 1, 6, quartz, 99);
+            for (int e = 6; e <= 10; e++) for (int y = 2; y <= 3; y++) if (room(e * sx, y, wz)) put(e * sx, y, wz, e % 4 == 2 ? "smooth_quartz" : "light_gray_stained_glass");
+        }
+        String[] use = {"lab", "surgery", "server", "lab"};
+        int turn = r.fork(43).i(4);
+        for (int k = 0; k < 4; k++) {
+            int sx = k % 2 == 0 ? -1 : 1, sz = k < 2 ? -1 : 1, t = k + turn & 3;
+            furnish(use[t], sx < 0 ? -11 : 5, sz < 0 ? -11 : 5, sx < 0 ? -5 : 11, sz < 0 ? -5 : 11, 1, 5);
+            if (t == 3) { // sala de cuarentena: tanques de muestras rotos
+                for (int e = 0; e < 2; e++) tank((6 + e * 3) * sx, 9 * sz, e == 0 ? "lime" : "green", e == 0);
+                mobs(7 * sx, 1, 6 * sz, Mobs.Kind.INFECTED_LAB);
+            } else loot(9 * sx, 1, 6 * sz, t == 1 ? "medicine" : t == 2 ? "seabase" : "lab");
+        }
+        // gran acuario de muestras bajo el lucernario
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) < 4) for (int y = 1; y <= 9; y++) {
+            boolean in = Math.max(Math.abs(x), Math.abs(z)) < 2;
+            put(x, y, z, y == 1 || y == 9 ? in && y == 9 ? "sea_lantern" : FRAME : !in ? Math.abs(x) + Math.abs(z) == 3 && y % 4 == 1 ? METAL : "light_blue_stained_glass" : y == 2 ? "sand" : "water");
+        }
+        for (int[] c : new int[][]{{-1, -1, 4}, {1, 0, 5}, {0, 1, 3}}) for (int y = 3; y < 3 + c[2]; y++) put(c[0], y, c[1], y == 2 + c[2] ? "kelp" : "kelp_plant");
+        put(0, 3, 0, "brain_coral_block"); put(1, 3, -1, "sea_pickle[pickles=4,waterlogged=true]"); put(-1, 3, 1, "tube_coral_block");
+        lights(1, 4, .85);
+        loot(0, 1, -11, "lab"); loot(11, 1, 0, "seabase"); mobs(3, 1, 3, Mobs.Kind.WALKERS);
+    }
+
+    /** Tanque de muestras de un bloque de ancho, entero o reventado. */
+    private void tank(int x, int z, String color, boolean whole) {
+        if (!room(x, 1, z) || !room(x, 4, z)) return;
+        put(x, 1, z, IRON);
+        for (int y = 2; y <= 3; y++) put(x, y, z, whole || y == 2 ? color + "_stained_glass" : "air");
+        put(x, 4, z, whole ? IRON : "air");
+    }
+
+    /** Casco sin amueblar, para los tipos que aún no tienen el suyo. */
+    private void plain() {
+        hull((x, y, z) -> y >= BELLY && y <= 8 && oct(x, z) <= (y < 0 ? 12.5 + y * .5 : y < 6 ? 12.5 : 18 - y));
+        shell(5); doors();
+        windows(2, 4, (x, z) -> lane(x, z, 3) || Math.min(Math.abs(x), Math.abs(z)) > 4 ? 0 : 1);
+        lights(1, 5, .8);
     }
 
     /* ---------- acceso desde la superficie ---------- */
