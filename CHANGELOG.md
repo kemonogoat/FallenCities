@@ -4,8 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [2.4.0] - sin publicar
 
+**Hay que empezar un mundo nuevo.** Cambian el plano de las ciudades, las minas y varias estructuras.
+
+### Añadido
+
+- Doce vehículos nuevos de Create: blindados en las bases militares, aviones en los aeropuertos, coches y un camión en las calles, y un acorazado de 1888 en algunos puertos. Cada plaza tiene 5 de cada 100 posibilidades (`vehiculos_proporcion`).
+- Trampas de TNT en las minas a cielo abierto, muy difíciles de ver: bajo placas de Copycats+ con el aspecto del suelo o detrás de una veta. Solo explotan con un jugador cerca.
+- `vehicles.json` admite `categoria`, `exige` y `pasarela`.
+
+### Cambiado
+
+- Minas a cielo abierto: un 25 % menos de mineral y más del doble de generadores de mobs, en socavones y nidos. También aparecen infectados sueltos cerca del jugador, más cuanto más abajo (`vagabundos`).
+- Los vagones van unidos por un fuelle del tamaño del vagón, y el hueco del tren queda libre de plantas, telarañas y faroles.
+
 ### Corregido
 
+- Vías de otros mods que cruzaban las minas a cielo abierto sobre un muro macizo. Railways Untold las rodea y, si alguna cruza, queda sobre caballetes de hierro.
+- Fósiles, geodas, mazmorras y otras estructuras de Minecraft flotando en el hueco de las minas o cortando el metro.
+- Vehículos utilizables que no aparecían por falta de sitio: el plano les reserva el hueco y la generación lo despeja.
+- Barandillas metálicas con un panel atravesado en cada bloque.
 - TaCZ NPCs 2.1.0 con el TaCZ oficial (1.2.0-hotfix2): los NPC apuntaban sin llegar a disparar, dejaban de hacerlo al recoger otra arma o con el arma sobrecalentada, y podían cerrar el juego con un fusil de tirador. Sin Player Animator ya no dan errores al recargar. No hace falta la adaptación no oficial de TaCZ, que no arranca con Sodium 0.8.15.
 
 ## [2.3.0] - 2026-12-23

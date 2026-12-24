@@ -77,7 +77,7 @@ public final class FCConfig {
         LOOT = B.comment("Cantidad de barriles con loot. Por encima de 1 solo hay mas en los edificios importados.").defineInRange("loot", 1.0, 0, 3);
         SPAWNERS = B.comment("Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia.").defineInRange("spawners", 1.0, 0, 3);
         VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (vienen con el mod; se pueden anadir esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
-        VEHICLE_RATE = B.comment("Proporcion de coches de la calle que son vehiculos utilizables, enteros.").defineInRange("vehiculos_proporcion", .05, 0, 1);
+        VEHICLE_RATE = B.comment("Proporcion de coches de la calle, y de plazas de bases militares, aeropuertos y puertos, que son vehiculos utilizables, enteros.").defineInRange("vehiculos_proporcion", .05, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");

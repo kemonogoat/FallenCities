@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar, a partir de la 2.3.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.4.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -11,7 +11,9 @@ Lo que falta por probar y por mejorar, a partir de la 2.3.0. Al cerrar un punto,
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
-| Media | Conducir los cinco vehículos cuyo nombre no empieza por `ats_` | Subir, girar, marcha atrás y repostar. En las pruebas no responden a las órdenes, que solo sirven para Drive By Wire |
+| Media | Conducir los vehículos cuyo nombre no empieza por `ats_`, incluidos blindados y aviones | Subir, girar, marcha atrás y repostar. En las pruebas no responden a las órdenes, que solo sirven para Drive By Wire |
+| Media | Trampas de TNT de las minas en el juego | Ver si se distinguen, cuánto daño hacen y si la cantidad de mobs es la adecuada |
+| Media | Infinite Railways o Railways Untold junto a una mina | Mundo nuevo: la vía debe rodearla. Si la cruza, que las trampas cercanas desaparezcan sin explotar |
 | Media | NPC de TaCZ NPCs en el juego, con y sin Player Animator | Ver que apuntan, disparan, recargan y mueven las piernas |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
 | Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |

@@ -57,6 +57,7 @@ tools/run.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 El guion es un texto con una orden por línea. Se ejecuta una por tick y, al acabar, el servidor se cierra. Las líneas con `#` se ignoran y `wait n` deja pasar `n` ticks.
 
 - **La ruta del guion debe ser absoluta**, porque el script entra antes en la carpeta de ejecución. Las imágenes con ruta relativa se guardan en esa carpeta.
+- Para ver un edificio suelto sin arrancar un servidor: `tools/suelto.sh guion.txt`, con las órdenes `mar` y `grande`. `mar pie` dice si se llega andando a todo y si algo flota.
 - Sin carpeta se usa `run/`. La memoria normal es `1800m`.
 - El proceso se corta a los 170 segundos. Para pruebas largas: `T=600 tools/run.sh …`.
 - `JOPT` añade opciones de Java, por ejemplo `JOPT="-Dfc.w=1600 -Dfc.h=900"`.
@@ -91,6 +92,8 @@ No necesitan generar mundo.
 | `minas [n]` | Lo mismo, solo minas, con su tamaño y lo que tarda cada búsqueda |
 | `crater salida x z [radios] [jugador]` | Genera el cráter más cercano: tiempos, trozos sueltos y vistas. Con `jugador`, prueba la radiación |
 | `mina salida x z [0-2] [cuarto]` | Genera la mina más cercana, de ese tamaño si se indica, entera o solo un cuarto: tiempos por chunk, vetas a la vista, agua que entra y cinco vistas |
+| `pozo cuenta`, `pozo mobs`, `pozo jugador v` | En la mina elegida con `mina`: mineral, trampas, TNT encendida y restos de fuera; hostiles; pone al jugador tras `v` vueltas de rampa |
+| `pozo vista salida suelo\|veta k`, `pozo dispara suelo\|veta k [solo]`, `pozo mira suelo\|veta k` | Dibuja una trampa, la dispara con el jugador al lado o lejos, y dice cómo ha quedado |
 | `refugio salida x z` | Genera el refugio más cercano: por fuera, plantas, corte y salas. Después, `refugio gira 0/1 0/1` da un toque a la manivela (dentro, atrás), `refugio palanca` baja la de las torretas, `refugio jugador lz` pone al jugador en la explanada y `refugio estado` cuenta puerta y torretas. `refugio suelto north x` pone solo la puerta en un mundo plano |
 | `crono n tipo/ancho/fondo/plantas …` | Tiempo de procesador por edificio, tras calentar. Un nombre sin medidas es de los paquetes |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |
@@ -192,6 +195,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `zombis` | Hostiles cerca del jugador de mentira y duración media del tick |
 | `rotulo` | Texto del cartel de la estación de superficie, que el visor no dibuja |
 | `force x z radio` | Mantiene chunks cargados |
+| `red mina pon x z`, `red mina ver salida` | Cruza una mina con una vía ajena sobre un muro; después dice cuánto muro queda y saca vistas |
+| `vehiculo lista`, `vehiculo siempre [p]`, `vehiculo plazas [pon]`, `vehiculo calles n`, `vehiculo barco muelle\|fondeado n` | Vehículos por categoría; cambia la proporción; plazas de la estructura elegida con `hito ir`; los primeros de la ciudad; busca un puerto con barco |
+| `vehiculo pon NOMBRE x y z`, `vehiculo ver salida k`, `vehiculo monta` | Coloca uno sobre una losa, lo dibuja y ensambla todos. Lo que falle lleva `DEV FALLO` |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
@@ -384,7 +390,7 @@ Compruébalo con `mobs`. Los errantes salen de `caminantes` y, uno de cada diez,
 No requiere código si sus mods están instalados.
 
 1. Guarda el esquema `.nbt` **sin ensamblar** en `config/fallencities/vehicles/` de la carpeta de ejecución. No se gira: aparece con la orientación guardada, y su lado largo decide en qué calles cabe.
-2. Ajústalo si hace falta en `vehicles.json` (peso, sentido de la marcha, altura). `tools/pack/vehicles.json` es la copia de referencia.
+2. Ajústalo si hace falta en `vehicles.json` (peso, sentido de la marcha, altura, categoría y mods que exige). `tools/pack/vehicles.json` es la copia de referencia.
 3. Arranca y busca en el log `vehículos ensamblables`. Si pone `descartado: falta …`, instala ese mod o añade un sustituto en `SUB`, en `Vehicles.java`. Con `"-"` la pieza se quita. Solo para piezas decorativas.
 4. Pruébalo:
 
