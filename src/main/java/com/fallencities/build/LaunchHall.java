@@ -17,7 +17,8 @@ public final class LaunchHall {
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, O = Direction.WEST;
     private static final String IRON = "create:industrial_iron_block|iron_block", WHITE = "white_concrete*14,smooth_quartz*3,light_gray_concrete", LIGHT = "light_gray_concrete*5,polished_andesite", DARK = "gray_concrete*5,polished_deepslate",
             FLOOR = "smooth_stone*16,polished_andesite,stone", FOAM = "orange_concrete*2,orange_terracotta*4,acacia_planks", SHELL = "white_concrete*6,smooth_quartz*2,light_gray_concrete", RUST = "exposed_cut_copper,brown_terracotta*2,orange_terracotta*2",
-            YELLOW = "yellow_concrete*4,yellow_terracotta", GLASS = "light_gray_stained_glass_pane";
+            YELLOW = "yellow_concrete*4,yellow_terracotta", GLASS = "light_gray_stained_glass_pane",
+            PANEL = "white_concrete*60,smooth_quartz", STRIPE = "gray_concrete", JOINT = "light_gray_concrete";
     private final Vox v = new Vox(W, G + H, D, G);
     private final Rand r;
     private final long s;
@@ -45,7 +46,7 @@ public final class LaunchHall {
         ruin();
         Finish.settle(v, r, 0);
         rails();
-        Finish.weather(v, r, .27);
+        weather();
         climb();
         Finish.connect(v);
         return v;
@@ -124,7 +125,7 @@ public final class LaunchHall {
             if (k < 52) { skin(X0, y, Z0 + k, k, 52); skin(X1, y, Z0 + k, k, 52); }
         }
         air(X0 + 1, 1, Z0 + 1, X1 - 1, ROOF - 1, Z1 - 1);
-        box(X0 + 1, ROOF, Z0 + 1, X1 - 1, ROOF, Z1 - 1, "light_gray_concrete*5,andesite*2,stone");
+        box(X0 + 1, ROOF, Z0 + 1, X1 - 1, ROOF, Z1 - 1, "light_gray_concrete*14,andesite,stone");
         // columnas y vigas a los dos lados de la nave
         for (int z : new int[]{15, 25, 35, 45, 55, 64}) for (int x : new int[]{A, B2}) box(x, 1, z, x, ROOF - 1, z, IRON);
         for (int x : new int[]{A, B2}) for (int y = 7; y < ROOF; y += 8) box(x, y, 15, x, y, 64, "polished_deepslate*3," + IRON);
@@ -146,18 +147,18 @@ public final class LaunchHall {
     /** Paño exterior: blanco, con franjas verticales oscuras y juntas claras; ventanas altas en las franjas claras. */
     private void skin(int x, int y, int z, int k, int len) {
         int e = Math.min(k, len - 1 - k); boolean band = e < 2 || e >= 9 && e <= 13, soft = e >= 19 && e <= 21;
-        if (y > ROOF) { v.set(x, G + y, z, B.mix(DARK).at(s, x, y, z)); return; }
+        if (y > ROOF) { v.set(x, G + y, z, B.s(STRIPE)); return; }
         if (soft && y > 14 && y < 64 && y % 8 >= 3 && y % 8 <= 5 && e == 20) { set(x, y, z, GLASS); return; }
-        v.set(x, G + y, z, B.mix(band ? DARK : soft || y % 16 == 0 ? LIGHT : WHITE).at(s, x, y, z));
+        v.set(x, G + y, z, B.mix(band ? STRIPE : soft || y % 16 == 0 ? JOINT : PANEL).at(s, x, y, z));
     }
 
     /** Anexo norte: dos plantas con pasillo pegado a la nave, vestíbulo con escalera hasta su cubierta. */
     private void annex() {
         int x0 = 4, x1 = 71, z0 = 2;
-        v.walls(x0, G + 1, z0, x1, G + 13, Z0, B.mix(WHITE), s);
+        v.walls(x0, G + 1, z0, x1, G + 13, Z0, B.mix(PANEL), s);
         for (int k = 0; k < 60; k++) for (int y = 1; y < 14; y++) skin(X0 + k, y, Z0, k, 60);
         air(x0 + 1, 1, z0 + 1, x1 - 1, 11, Z0 - 1);
-        for (int y : new int[]{0, 6, 12}) box(x0 + 1, y, z0 + 1, x1 - 1, y, Z0 - 1, y == 12 ? LIGHT : FLOOR);
+        for (int y : new int[]{0, 6, 12}) box(x0 + 1, y, z0 + 1, x1 - 1, y, Z0 - 1, y == 12 ? "light_gray_concrete*9,stone" : FLOOR);
         for (int y : new int[]{6, 12, 13}) for (int x = x0; x <= x1; x++) set(x, y, z0, y == 6 ? "gray_concrete" : "polished_deepslate");
         int[][] rooms = {{5, 15}, {17, 30}, {45, 56}, {58, 70}};
         String[][] use = {{"workshop", "storage", "", "office"}, {"office", "meeting", "server", "lab"}};
@@ -375,41 +376,30 @@ public final class LaunchHall {
         loot(20, 68, 40, "industrial"); mob(40, 68, 50, Mobs.Kind.WALKERS);
     }
 
-    private static String[] glyph(char c) {
-        return switch (c) {
-            case 'N' -> new String[]{"#..#", "##.#", "#.##", "#..#", "#..#"};
-            case 'V' -> new String[]{"#..#", "#..#", "#..#", "#..#", ".##."};
-            default -> Yard.glyph(c);
-        };
-    }
-
-    /** Rótulo pintado y descolorido. (x,z) = esquina de arriba a la izquierda según se mira, y d hacia donde se escribe. */
-    private void paint(String t, int x, int y, int z, Direction d, int size, String mix) {
-        B.Mix q = B.mix(mix); int u = 0;
-        for (char ch : t.toCharArray()) {
-            String[] g = glyph(ch);
-            for (int a = 0; a < 5 * size; a++) for (int b = 0; b < g[0].length() * size; b++) if (g[a / size].charAt(b / size) == '#') dye(x + d.getStepX() * (u + b), y - a, z + d.getStepZ() * (u + b), q, .16);
-            u += (g[0].length() + 1) * size;
+    /** Rótulo pintado al doble de tamaño sobre un paño liso. (x,z) = esquina de abajo a la izquierda según lo lee quien mira la cara f. */
+    private void paint(String t, int x, int y, int z, Direction f, boolean back) {
+        int n = Glyphs.width(t); Vox q = new Vox(n, 5, 1, 0); Glyphs.put(q, r, 0, 0, 0, S, t, STRIPE, 0);
+        int dx = f == N ? -1 : f == S ? 1 : 0, dz = f == O ? 1 : f == E ? -1 : 0;
+        for (int u = back ? -2 : 0; u < 2 * n + (back ? 2 : 0); u++) for (int w = back ? -2 : 0; w < (back ? 12 : 10); w++) {
+            boolean ink = u >= 0 && w >= 0 && w < 10 && u < 2 * n && !q.empty(u / 2, w / 2, 0);
+            if (ink || back) set(x + dx * u, y + w, z + dz * u, ink ? STRIPE : "white_concrete");
         }
     }
 
-    private void dye(int x, int y, int z, B.Mix q, double lost) { if (v.solid(x, G + y, z) && Rand.at(s + 9, x, y, z) > lost * 2 * Noise.n3(s + 8, x * .2, y * .2, z * .2)) v.set(x, G + y, z, q.at(s, x, y, z)); }
-
     private void facade() {
-        paint("2", 12, 58, Z1, E, 3, "gray_concrete*3,cyan_terracotta");
-        paint("NAVE", 57, 27, Z0, O, 2, "gray_concrete*3,cyan_terracotta");
-        paint("NAVE", X0, 58, 21, S, 2, "gray_concrete*3,cyan_terracotta");
+        String n = r.pick("1", "2", "3", "4");
+        paint(n, 11, 50, Z1, S, false); paint("ZONA " + n, 61, 18, Z0, N, true); paint("ZONA " + n, X0, 49, 16, O, true);
         emblem(38, 47, Z0, O); emblem(X1, 46, 40, N);
     }
 
     /** Insignia propia: hexágono verde azulado con una estela que sube hasta una estrella de cuatro puntas. */
     private void emblem(int x, int y, int z, Direction d) {
-        B.Mix back = B.mix("cyan_terracotta*2,cyan_concrete*4"), rim = B.mix(DARK), trail = B.mix("orange_concrete*3,orange_terracotta"), star = B.mix("white_concrete");
+        int lu = r.pick(-1, 1) * r.i(8, 10), lw = -r.i(4, 7); // el trozo perdido
         for (int u = -14; u <= 14; u++) for (int w = -15; w <= 15; w++) {
             double e = Math.max(Math.abs(u), Math.abs(u) * .5 + Math.abs(w)), a = u - 5, b = w - 5, c = -8 + (u + 10) * (u + 10) * .055;
-            if (e > 14) continue;
-            B.Mix q = e > 12.6 ? rim : Math.sqrt(Math.abs(a)) + Math.sqrt(Math.abs(b)) < 2.3 ? star : u > -11 && u < 5 && Math.abs(w - c) < 2.4 - (u + 10) * .1 ? trail : u == -4 && w == 7 || u == 8 && w == -5 || u == -8 && w == 2 ? star : back;
-            dye(x + d.getStepX() * u, y + w, z + d.getStepZ() * u, q, .1);
+            if (e > 14 || Math.hypot(u - lu, w - lw) < 2 + 2 * Noise.n2(s + x, u * .6, w * .6)) continue;
+            String q = e > 12.6 ? STRIPE : Math.sqrt(Math.abs(a)) + Math.sqrt(Math.abs(b)) < 2.3 ? "white_concrete" : u > -11 && u < 5 && Math.abs(w - c) < 2.4 - (u + 10) * .1 ? "orange_concrete" : u == -4 && w == 7 || u == 8 && w == -5 || u == -8 && w == 2 ? "white_concrete" : "cyan_concrete";
+            set(x + d.getStepX() * u, y + w, z + d.getStepZ() * u, q);
         }
     }
 
@@ -418,11 +408,16 @@ public final class LaunchHall {
     private void ruin() {
         Rand q = r.fork(11);
         // chapas caídas entre piso y piso, con jirones de óxido debajo y la chapa al pie
-        for (int k = 0; k < 34; k++) {
-            int side = q.i(0, 3), wide = q.i(3, 7), y = 8 * q.i(side == 0 ? 2 : 1, 7) + 3, len = side < 2 ? 60 : 52, u = q.i(3, len - 4 - wide), tall = q.i(3, 4);
+        int zones = q.i(5, 6), zs = 0, zu = 0, zy = 0;
+        for (int k = 0; k < zones * 6; k++) {
+            if (k % 6 == 0) { // en zonas: una por fachada y las demás, donde toque
+                zs = k / 6 < 4 ? k / 6 : q.i(1, 3); zy = zs == 0 ? q.i(3, 6) : zs == 1 ? q.i(2, 7) : q.i(1, 4);
+                zu = zs == 0 ? q.pick(2, 49) : zs == 1 ? q.pick(4, 47) : q.i(6, 38); if (zs == 1 && zu == 4) zy = Math.min(zy, 4); // el número está encima
+            }
+            int side = zs, wide = q.i(3, 7), len = side < 2 ? 60 : 52, y = 8 * Math.max(side == 0 ? 2 : 1, Math.min(7, zy + q.i(-1, 1))) + 3, u = Math.max(2, Math.min(len - 3 - wide, zu + q.i(-5, 5))), tall = q.i(3, 4);
             for (int a = 0; a < wide; a++) {
                 int x = side < 2 ? X0 + u + a : side == 2 ? X0 : X1, z = side == 0 ? Z0 : side == 1 ? Z1 : Z0 + u + a;
-                if (side == 1 && x > 23 && x < 52 || side == 0 && x > 16 && x < 60 || side == 2 && y > 42 && z > 19 && z < 61 || side == 3 && y > 26 && y < 62 && z > 25 && z < 55) continue; // puerta, rótulos e insignias
+                if (side == 1 && x > 23 && x < 52 || side == 0 && x > 11 && x < 64 && (y < 32 || x > 22 && x < 54) || side == 2 && y > 42 || side == 3 && y > 26 && y < 62 && z > 25 && z < 55) continue; // puerta, rótulos e insignias
                 for (int h = 0; h < tall; h++) if (v.solid(x, G + y + h, z) && !(q.chance(.3) && (a == 0 || a == wide - 1))) { if (a % 4 == 3) set(x, y + h, z, "createdeco:industrial_iron_bars|iron_bars"); else air(x, y + h, z, x, y + h, z); }
                 int drip = q.chance(.5) ? q.i(1, 9) : q.i(0, 2); for (int h = 1; h <= drip; h++) if (v.solid(x, G + y - h, z) && q.chance(1 - h * .06)) v.set(x, G + y - h, z, B.mix(RUST).at(s, x, y - h, z));
             }
@@ -443,10 +438,25 @@ public final class LaunchHall {
         for (int k = 0; k < 4; k++) Finish.rubble(v, q, q.i(26, 49), q.i(17, 44), q.i(2, 3), 2, B.mix("andesite,gravel,light_gray_concrete,cobblestone"));
     }
 
+    /** Desgaste por dentro y en los suelos; las fachadas se quedan lisas, que lo suyo son las zonas de {@link #ruin}. */
+    private void weather() {
+        java.util.List<BlockState> keep = new java.util.ArrayList<>();
+        for (int k = 0; k < 2; k++) {
+            int n = 0;
+            for (int y = 1; y <= ROOF + 2; y++) for (int x = X0; x <= X1; x++) for (int z = Z0; z <= Z1 + 1; z++) {
+                if (x > X0 && x < X1 && z > Z0 && z < Z1) { z = Z1 - 1; continue; }
+                if (k == 0) keep.add(v.get(x, G + y, z)); else { BlockState q = keep.get(n++); if (q != null && v.solid(x, G + y, z)) v.set(x, G + y, z, q); }
+            }
+            if (k == 0) Finish.weather(v, r, .27);
+        }
+    }
+
     private void line(int x, int y, int z, int a, int c) { if (v.solid(x, G + y, z) && free(a, y, c) && B.key(v.get(x, G + y, z)).matches("cyan_.*|orange_.*")) v.set(a, G + y, c, B.mix(LIGHT).at(s, a, y, c)); }
 
     private void rails() {
-        for (int y = 4; y <= 60; y += 4) Works.edge(v, y == 60 ? 60 : 9, 15, X1 - 1, 64, G + y + 1);
+        for (int y = 8; y <= 56; y += 8) Works.edge(v, 9, 15, X1 - 1, 64, G + y + 1);
+        for (int y = 4; y < 56; y += 8) for (int x : new int[]{10, 61}) Works.edge(v, x, 46, x + 4, 53, G + y + 1); // descansillos
+        Works.edge(v, 43, 28, 47, 35, G + 24);
         for (int y : new int[]{59, CRANE, 65}) Works.edge(v, 9, 15, y == CRANE ? X1 - 1 : 15, 64, G + y + 1);
         Works.edge(v, 28, 45, 49, 68, G + 8); Works.edge(v, 24, 21, 51, 40, G + 9);
         Works.edge(v, 9, 54, 17, 64, G + ROOF + 1);
@@ -459,9 +469,9 @@ public final class LaunchHall {
             if (x > X0 && x < X1 && z > Z0 && z < Z1 || z > 2 && z < Z0 && x > 4 && x < 71 || x > X1 && x < 74 && z >= Z0 && z < 51 || z > 60 && x > 25 && x < 50) continue;
             if (free(x, 1, z) && B.key(v.get(x, G, z)).matches("grass_block|moss_block|coarse_dirt") && r.chance(.3)) set(x, 1, z, r.pick("short_grass", "short_grass", "fern", "dead_bush"));
             for (Direction d : Direction.Plane.HORIZONTAL) {
-                int a = x + d.getStepX(), c = z + d.getStepZ(), top = (int) (34 * (Noise.n2(s + d.ordinal(), (x + z) * .13, 3) - .35) + 5 * Rand.at(s, x, 0, z));
+                int a = x + d.getStepX(), c = z + d.getStepZ(), top = (int) (30 * (Noise.n2(s + d.ordinal(), (x + z) * .13, 3) - .48) + 7 * Rand.at(s, x, 0, z));
                 BlockState vine = B.s("vine[" + d.getName() + "=true]");
-                for (int y = 1; y <= top; y++) if (free(x, y, z) && v.solid(a, G + y, c)) { v.set(x, G + y, z, vine); if (y < 5 && r.chance(.1)) set(x, y, z, "oak_leaves[persistent=true]"); }
+                for (int y = 1; y <= top; y++) if (free(x, y, z) && v.solid(a, G + y, c) && Rand.at(s, x, y, z) < .9) { v.set(x, G + y, z, vine); if (y < 5 && r.chance(.1)) set(x, y, z, "oak_leaves[persistent=true]"); }
             }
         }
     }
