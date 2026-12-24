@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "railwaysuntold"
+    }
+  ],
+  "structures": [
+    {
+      "structure": "fallencities:pit",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "fallencities:plan",
+    "city": false,
+    "pit": true
+  }
+}
