@@ -1,10 +1,22 @@
 {
-  "ats_hmwv2_armed": {"peso": 8},
+  "ats_hmwv2_armed": {"peso": 8, "categoria": ["calle", "ejercito"]},
   "ats_lgt_survivalist1": {"peso": 10},
   "ats_villefortcortez_v6000_overlordncpd": {"peso": 8, "invertir": true},
   "hybrid_car_survival": {"peso": 10},
-  "coyote_ltv_4a": {"peso": 6},
+  "coyote_ltv_4a": {"peso": 6, "categoria": ["calle", "ejercito"]},
   "truck_1": {"peso": 9},
-  "crocodilus_apc_42": {"peso": 6},
-  "camelus_ewmtt905": {"peso": 2}
+  "crocodilus_apc_42": {"peso": 6, "categoria": ["calle", "ejercito"]},
+  "camelus_ewmtt905": {"peso": 2, "categoria": ["calle", "ejercito"]},
+  "sturmtiger_03_9_11": {"peso": 10, "categoria": "ejercito", "exige": ["tracks", "createbigcannons"]},
+  "sandlizard_t04": {"peso": 10, "categoria": "ejercito", "exige": ["tracks", "createbigcannons"]},
+  "sagittarius_td12": {"peso": 10, "categoria": "ejercito", "exige": ["createbigcannons"]},
+  "delictum_puma_07": {"peso": 10, "categoria": "ejercito", "exige": ["createbigcannons"]},
+  "pe_2": {"peso": 10, "categoria": "avion", "exige": ["aeronautics"]},
+  "kf5s": {"peso": 10, "categoria": "avion", "exige": ["aeronautics"]},
+  "1888_twelve_apostles": {"peso": 1, "categoria": "barco", "exige": ["tfmg", "create_submarine", "createbigcannons"]},
+  "kawasaki_1": {"peso": 10, "categoria": "calle"},
+  "60s_muscle": {"peso": 10, "categoria": "calle"},
+  "rusty_hot_rod": {"peso": 10, "categoria": "calle"},
+  "cargo_truck_mk2": {"peso": 8, "categoria": "calle"},
+  "racing_car_ring": {"peso": 5, "categoria": "calle"}
 }

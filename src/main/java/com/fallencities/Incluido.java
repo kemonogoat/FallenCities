@@ -40,6 +40,13 @@ public final class Incluido {
         return p != null && Files.isRegularFile(p.resolve(name)) ? p.resolve(name) : null;
     }
 
+    /** Todas las copias de un archivo de ajustes: primero la del jar y después la de config, que se lee encima. */
+    public static java.util.List<Path> layers(String dir, String name) {
+        java.util.List<Path> l = new java.util.ArrayList<>();
+        for (Path d : new Path[]{inside(dir), config(dir)}) if (d != null && Files.isRegularFile(d.resolve(name))) l.add(d.resolve(name));
+        return l;
+    }
+
     /** El mismo archivo en el disco, para lo que no sabe leer dentro de un jar (ZipFile): se copia una vez y se reutiliza. */
     public static Path real(Path p) throws IOException {
         if (p.getFileSystem() == FileSystems.getDefault()) return p;

@@ -112,6 +112,7 @@ public final class CityGen {
         props();
         rootless();
         if (city != null && city.viaduct != null) viaduct(city.viaduct);
+        Bays.clear(w, city, plan); // lo último: nada invade el hueco de un vehículo
     }
 
     /** Lo de fuera se une a lo planeado con taludes, nunca con muros verticales. */
