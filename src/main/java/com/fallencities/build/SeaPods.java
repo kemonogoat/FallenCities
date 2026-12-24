@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * Módulos pequeños de la base submarina y su acceso desde la superficie. La capa G es el suelo de los túneles; lo de fuera queda sin definir, que es agua.
  * Cada módulo declara primero su casco macizo; el interior es lo que tiene casco por los seis lados, así que el aire nunca toca el mar. Las medidas de las ayudas
- * (x, z) se cuentan desde el centro, y la altura desde el suelo. Reactor, almacén y camarotes están en {@link SeaPodsTech}.
+ * (x, z) se cuentan desde el centro, y la altura desde el suelo. Reactor, almacén y camarotes están en {@link SeaPodsTech}; hangar y mirador, en {@link SeaPodsDock}.
  */
 public class SeaPods {
     /** Lado, capas bajo el suelo y sobre él. Las bocas de los túneles van en el centro de cada lado. */
