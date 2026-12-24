@@ -30,11 +30,14 @@ import net.neoforged.fml.ModList;
  * al generar la ciudad solo se reserva el sitio y se montan una única vez, cuando alguien se acerca.
  */
 public final class Vehicles {
-    /** Esquema utilizable: w y d son su planta; up indica qué lado del inversor es la marcha adelante. */
-    public record Spec(String name, int w, int d, double weight, boolean flip, int lift, CompoundTag tag) {
+    /** Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; flip indica qué lado del inversor es la marcha adelante. */
+    public record Spec(String name, int w, int h, int d, double weight, boolean flip, int lift, Set<String> kinds, CompoundTag tag) {
         public boolean alongZ() { return d >= w; }
         public String type() { return PREFIX + name; }
     }
+
+    /** Categorías de vehicles.json: cada sitio pide la suya. El barco no se ensambla nunca: lo pone gen/Berth. */
+    public static final String STREET = "calle", ARMY = "ejercito", PLANE = "avion", SHIP = "barco";
 
     public static final String PREFIX = "aero:";
     private static volatile Map<String, Spec> all;
@@ -47,46 +50,69 @@ public final class Vehicles {
         return m;
     }
 
-    public static Spec pick(Rand r, boolean alongZ, int maxW, int maxD) {
+    /** Uno de esa categoría para una calle: se conserva la orientación del esquema, así que solo valen los que miran a lo largo de ella. */
+    public static Spec pick(Rand r, String kind, boolean alongZ, int maxW, int maxD) { return pick(r, s -> s.kinds.contains(kind) && s.alongZ() == alongZ && s.w <= maxW && s.d <= maxD); }
+
+    /** Uno de esa categoría que quepa en el hueco, mire hacia donde mire. */
+    public static Spec fit(Rand r, String kind, int maxW, int maxD, int maxH) { return pick(r, s -> s.kinds.contains(kind) && s.w <= maxW && s.d <= maxD && s.h + s.lift - 1 <= maxH); }
+
+    private static Spec pick(Rand r, java.util.function.Predicate<Spec> ok) {
+        List<Spec> l = all().values().stream().filter(ok).toList();
         double t = 0;
-        for (Spec s : all().values()) if (s.alongZ() == alongZ && s.w <= maxW && s.d <= maxD) t += s.weight;
+        for (Spec s : l) t += s.weight;
         if (t <= 0) return null;
         t *= r.d();
-        for (Spec s : all().values()) if (s.alongZ() == alongZ && s.w <= maxW && s.d <= maxD && (t -= s.weight) <= 0) return s;
+        for (Spec s : l) if ((t -= s.weight) <= 0) return s;
         return null;
     }
 
     private static Map<String, Spec> load() {
         Map<String, Spec> m = new TreeMap<>();
         if (!FCConfig.VEHICLES.get() || !ModList.get().isLoaded("sable") || !ModList.get().isLoaded("simulated")) return m;
-        Path conf = Incluido.file("vehicles", "vehicles.json");
         JsonObject cfg = new JsonObject();
-        try { if (conf != null) cfg = JsonParser.parseString(Files.readString(conf)).getAsJsonObject(); }
+        // el de config cambia campos sueltos: uno antiguo, sin categorías, no manda los tanques a la calle
+        try { for (Path f : Incluido.layers("vehicles", "vehicles.json")) for (var e : JsonParser.parseString(Files.readString(f)).getAsJsonObject().entrySet()) {
+            if (!cfg.has(e.getKey())) cfg.add(e.getKey(), new JsonObject());
+            for (var k : e.getValue().getAsJsonObject().entrySet()) cfg.getAsJsonObject(e.getKey()).add(k.getKey(), k.getValue());
+        } }
         catch (Exception e) { FallenCities.LOG.warn("[FallenCities] vehicles.json mal escrito: se usan los valores normales", e); }
         for (var f : Incluido.files("vehicles", ".nbt").entrySet()) {
             String n = f.getKey();
             try (InputStream in = Files.newInputStream(f.getValue())) {
-                CompoundTag t = NbtIo.readCompressed(in, NbtAccounter.create(64L << 20));
-                String bad = prepare(t);
+                JsonObject c = cfg.has(n) ? cfg.getAsJsonObject(n) : new JsonObject();
+                String bad = null;
+                for (String k : strings(c, "exige")) if (!ModList.get().isLoaded(k)) { bad = "el mod " + k; break; }
+                CompoundTag t = bad != null ? null : NbtIo.readCompressed(in, NbtAccounter.create(64L << 20));
+                if (bad == null) bad = prepare(t);
                 if (bad != null) { FallenCities.LOG.warn("[FallenCities] vehículo {} descartado: falta {}", n, bad); continue; }
                 ListTag s = t.getList("size", Tag.TAG_INT);
-                JsonObject c = cfg.has(n) ? cfg.getAsJsonObject(n) : new JsonObject();
+                List<String> kinds = strings(c, "categoria");
                 double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
-                m.put(n, new Spec(n, s.getInt(0), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, t));
+                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds), t));
             } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
         }
         if (!m.isEmpty()) FallenCities.LOG.info("[FallenCities] vehículos ensamblables: {}", m.keySet());
         return m;
     }
 
-    /** Sustitutos de piezas decorativas de mods que no están. "-" = se quita. Lo que no esté aquí y falte descarta el vehículo. */
+    private static List<String> strings(JsonObject c, String key) {
+        if (!c.has(key)) return List.of();
+        List<String> l = new ArrayList<>();
+        if (c.get(key).isJsonArray()) c.getAsJsonArray(key).forEach(e -> l.add(e.getAsString())); else l.add(c.get(key).getAsString());
+        return l;
+    }
+
+    /** Sustitutos de piezas decorativas de mods que no están. "-" = se quita. Vale el primero que empiece igual. Lo que no esté aquí y falte descarta el vehículo. */
     private static final String[][] SUB = {
             {"s_a_b:graysteelblock", "create:industrial_iron_block"}, {"s_a_b:greensteelblock", "minecraft:green_concrete"}, {"s_a_b:whitelightsteelblock", "minecraft:sea_lantern"},
             {"s_a_b:whitesteelblock", "minecraft:white_concrete"}, {"s_a_b:steelblockcoloredparade", "minecraft:yellow_concrete"}, {"s_a_b:", "minecraft:light_gray_concrete"},
-            {"dndecor:brass_frontlight", "-"}, {"dndecor:copper_cross_bolt", "-"}, {"dndecor:", "minecraft:green_concrete"}, {"chipped:", "minecraft:white_concrete"},
+            {"dndecor:brass_frontlight", "-"}, {"dndecor:copper_cross_bolt", "-"}, {"dndecor:", "minecraft:green_concrete"},
+            {"chipped:small_gray_stained_glass", "minecraft:gray_stained_glass"}, {"chipped:woven_gray_stained_glass", "minecraft:gray_stained_glass"}, {"chipped:woven_white_stained_glass", "minecraft:white_stained_glass"}, {"chipped:", "minecraft:white_concrete"},
+            {"interiors:red_floor_chair", "create:red_seat"}, {"interiors:", "-"}, {"bits_n_bobs:light_blue_chair", "create:light_blue_seat"}, {"bits_n_bobs:", "-"}, {"railways:black_", "minecraft:black_concrete"}, {"railways:", "create:industrial_iron_block"},
+            {"createcasing:andesite_encased_fluid_pipe", "create:encased_fluid_pipe"}, {"createcasing:", "create:andesite_casing"}, {"createdieselgenerators:huge_diesel_engine", "create:industrial_iron_block"}, {"createdieselgenerators:powered_engine_shaft", "create:shaft"},
             {"createframed:", "minecraft:black_stained_glass"}, {"aeronautics_utility_objects:", "create:shaft"}, {"create_dragons_plus:", "-"}, {"tfmg:cast_iron_mechanical_pump", "create:mechanical_pump"},
             {"tfmg:", "create:fluid_pipe"}, {"drivebywiretypewriter:", "simulated:linked_typewriter"}, {"framedblocks:", "-"}, {"create_lnl:", "-"}, {"createbigcannons:", "-"},
-            {"createdeco:", "minecraft:iron_block"}, {"drivebywire:", "-"}, {"createdieselgenerators:canister", "-"}, {"createdieselgenerators:pumpjack_head", "-"}, {"create_connected:dashboard", "-"}};
+            {"createdeco:brown_placard", "create:placard"}, {"createdeco:decal_", "-"}, {"createdeco:", "minecraft:iron_block"}, {"drivebywire:", "-"}, {"createdieselgenerators:canister", "-"}, {"createdieselgenerators:pumpjack_head", "-"}, {"create_connected:dashboard", "-"}};
 
     private static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
 
@@ -96,16 +122,23 @@ public final class Vehicles {
         return null;
     }
 
-    /** Limpia el esquema una sola vez: sustituye lo que falta y borra datos del mundo de origen. Devuelve el bloque imprescindible ausente, o null. */
+    /** Munición de Create Big Cannons puesta como bloque: nunca se coloca. */
+    private static final java.util.regex.Pattern AMMO = java.util.regex.Pattern.compile("minecraft:tnt|createbigcannons:.*(shell|cartridge|charge|_shot|grapeshot|mortar_stone|projectile|gunpowder|nitro|guncotton).*");
+
+    /** Limpia el esquema una sola vez: sustituye lo que falta, vacía los cañones y borra datos del mundo de origen. Devuelve el bloque imprescindible ausente, o null. */
     private static String prepare(CompoundTag t) {
+        thaw(t);
         ListTag pal = t.getList("palette", Tag.TAG_COMPOUND), blocks = t.getList("blocks", Tag.TAG_COMPOUND);
-        Set<Integer> gone = new HashSet<>();
+        Set<Integer> gone = new HashSet<>(), guns = new HashSet<>();
         for (int i = 0; i < pal.size(); i++) {
             CompoundTag p = pal.getCompound(i);
             String n = p.getString("Name"), q = swap(n);
+            if (n.startsWith("createbigcannons:")) guns.add(i);
+            if (AMMO.matcher(n).matches()) { gone.add(i); continue; }
             if (q == null) return n;
             if (q.equals("-") || n.equals("minecraft:air")) gone.add(i); else p.putString("Name", q);
             if (n.equals("minecraft:chest")) { p.putString("Name", "minecraft:barrel"); p.remove("Properties"); }
+            for (String k : new String[]{"fire_powered", "assembly_powered"}) if (p.getCompound("Properties").contains(k)) p.getCompound("Properties").putString(k, "false");
         }
         ListTag keep = new ListTag();
         for (Tag b : blocks) {
@@ -115,6 +148,9 @@ public final class Vehicles {
                 CompoundTag n = c.getCompound("nbt");
                 for (String k : new String[]{"Source", "Network", "Owner", "LastKnownPos", "neoforge:attachments", "Controller"}) n.remove(k);
                 if (n.contains("Speed")) n.putFloat("Speed", 0);
+                if (n.contains("Running")) n.putBoolean("Running", false); // su contraption ya se ha deshecho en bloques
+                // proyectil cargado en el tubo (State, Data, Pos) y peines de los cañones automáticos
+                if (guns.contains(c.getInt("state"))) for (String k : new String[]{"State", "Data", "Pos", "Input", "Output", "ContainedStack", "Ammo", "Tracers"}) n.remove(k);
                 if (n.getString("id").equals("minecraft:chest")) n.putString("id", "minecraft:barrel");
                 materials(n, id -> { String q = swap(id); return q == null || q.equals("-") ? "create:industrial_iron_block" : q; });
             }
@@ -122,6 +158,40 @@ public final class Vehicles {
         }
         t.put("blocks", keep);
         return null;
+    }
+
+    /** Deja del esquema solo el pegamento y convierte en bloques sueltos las piezas que se guardaron en marcha: cañones apuntando, hélices y timones. */
+    private static void thaw(CompoundTag t) {
+        ListTag ents = t.getList("entities", Tag.TAG_COMPOUND), glue = new ListTag(), pal = t.getList("palette", Tag.TAG_COMPOUND), blocks = t.getList("blocks", Tag.TAG_COMPOUND), size = t.getList("size", Tag.TAG_INT);
+        Map<Integer, CompoundTag> at = null;
+        int W = size.getInt(0), H = size.getInt(1), D = size.getInt(2);
+        for (Tag e : ents) {
+            CompoundTag c = (CompoundTag) e, n = c.getCompound("nbt"), b = n.getCompound("Contraption").getCompound("Blocks");
+            if (n.getString("id").endsWith("_glue")) { glue.add(c); continue; }
+            if (!b.contains("BlockList")) continue;
+            if (at == null) { at = new HashMap<>(); for (Tag q : blocks) { ListTag p = ((CompoundTag) q).getList("pos", Tag.TAG_INT); at.put((p.getInt(1) * D + p.getInt(2)) * W + p.getInt(0), (CompoundTag) q); } }
+            ListTag o = c.getList("pos", Tag.TAG_DOUBLE);
+            int base = pal.size();
+            for (Tag p : b.getList("Palette", Tag.TAG_COMPOUND)) pal.add(p.copy());
+            for (Tag q : b.getList("BlockList", Tag.TAG_COMPOUND)) {
+                CompoundTag s = (CompoundTag) q;
+                BlockPos l = BlockPos.of(s.getLong("Pos"));
+                int x = (int) Math.floor(o.getDouble(0)) + l.getX(), y = (int) Math.floor(o.getDouble(1)) + l.getY(), z = (int) Math.floor(o.getDouble(2)) + l.getZ();
+                if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) continue;
+                CompoundTag old = at.get((y * D + z) * W + x);
+                if (old != null && !pal.getCompound(old.getInt("state")).getString("Name").equals("minecraft:air")) continue;
+                CompoundTag k = new CompoundTag();
+                ListTag pos = new ListTag();
+                for (int v : new int[]{x, y, z}) pos.add(IntTag.valueOf(v));
+                k.put("pos", pos);
+                k.putInt("state", base + s.getInt("State"));
+                if (s.contains("Data") && !s.getCompound("Data").isEmpty()) k.put("nbt", s.getCompound("Data").copy());
+                if (old != null) blocks.remove(old);
+                blocks.add(k);
+                at.put((y * D + z) * W + x, k);
+            }
+        }
+        t.put("entities", glue);
     }
 
     /** Recorre los materiales de los copycats y cambia los ids. */
@@ -221,6 +291,17 @@ public final class Vehicles {
         return t;
     }
 
+    /** Quita del plano los objetos que asoman al hueco de un vehículo: una farola a medias no serviría. */
+    public static void reserve(List<Prop> l) {
+        List<Prop> own = l.stream().filter(p -> p.type().startsWith(PREFIX)).toList();
+        if (!own.isEmpty()) l.removeIf(p -> {
+            if (p.type().startsWith(PREFIX)) return false;
+            int m = switch (p.type()) { case "lamp" -> 4; case "tree" -> 3; case "debris" -> 2; default -> p.w() * p.d() > 1 ? 0 : 1; };
+            for (Prop q : own) if (p.x() < q.x() + q.w() + m && p.x() + p.w() + m > q.x() && p.z() < q.z() + q.d() + m && p.z() + p.d() + m > q.z()) return true;
+            return false;
+        });
+    }
+
     static void tick(ServerLevel l) {
         if (l.players().isEmpty() || all().isEmpty()) return;
         Map<Entity, Double> near = new HashMap<>();
@@ -242,13 +323,13 @@ public final class Vehicles {
             if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
         }
         Spec s = all().get(name);
-        if (s == null) return false; // falta su mod o su archivo: se queda esperando
+        if (s == null || s.kinds.contains(SHIP)) return false; // falta su mod o su archivo: se queda esperando
         BlockPos at = e.blockPosition().above(s.lift - 1);
         for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return false;
         if (!e.getTags().contains(PLACED)) {
             boolean ok = false;
-            try { ok = place(l, s, at, seed); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] no se pudo colocar {} en {}", name, at.toShortString(), x); }
-            if (ok) e.addTag(PLACED); else { e.discard(); FallenCities.LOG.info("[FallenCities] vehículo {} en {}: sin sitio", name, at.toShortString()); }
+            try { why = "error"; ok = place(l, s, at, seed); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] no se pudo colocar {} en {}", name, at.toShortString(), x); }
+            if (ok) e.addTag(PLACED); else { e.discard(); FallenCities.LOG.info("[FallenCities] vehículo {} en {}: sin sitio ({})", name, at.toShortString(), why); }
             PLACED_AT.put(e.getUUID(), l.getGameTime());
             return true;
         }
@@ -259,29 +340,37 @@ public final class Vehicles {
         return true;
     }
 
-    /** Coloca el esquema si el hueco está libre de construcciones. */
+    /** Por qué no se pudo colocar el último, para el registro. */
+    public static String why = "";
+
+    /** Coloca el esquema si el hueco está libre de construcciones. El plano ya lo reserva: esto solo barre lo que se haya colado y protege lo de los jugadores. */
     public static boolean place(ServerLevel l, Spec s, BlockPos at, long seed) {
         Rand r = new Rand(seed);
         CompoundTag t = paint(s.tag, r);
         StructureTemplate tp = new StructureTemplate();
         tp.load(BuiltInRegistries.BLOCK.asLookup(), t);
-        var size = tp.getSize();
         List<BlockPos> soft = new ArrayList<>();
-        int hard = 0; // una farola o un letrero que asoman se quitan; un edificio no
-        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
+        // una farola, un letrero o un montón de escombros que asoman se quitan; un edificio, un baúl con cosas o una fábrica no
+        int hard = 0, machines = 0, most = Math.max(14 + Math.max(s.w, s.d), s.w * s.h * s.d / 5);
+        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(s.w - 1, s.h - 1, s.d - 1))) {
             BlockState b = l.getBlockState(p);
             if (b.isAir()) continue;
-            if (!b.canBeReplaced() && !b.getCollisionShape(l, p).isEmpty() && !b.is(net.minecraft.tags.BlockTags.LEAVES) || l.getBlockEntity(p) != null) if (++hard > 14 + Math.max(s.w, s.d) || l.getBlockEntity(p) != null && !(l.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity)) return false;
+            BlockEntity be = l.getBlockEntity(p);
+            boolean own = be instanceof net.minecraft.world.Container c && !(be instanceof net.minecraft.world.RandomizableContainer q && q.getLootTable() != null) && !c.isEmpty();
+            if (be != null && !(be instanceof net.minecraft.world.level.block.entity.SignBlockEntity)) machines++;
+            if (!b.canBeReplaced() && !b.getCollisionShape(l, p).isEmpty() && !b.is(net.minecraft.tags.BlockTags.LEAVES)) hard++;
+            if (own || machines > 8 || hard > most) { why = (own ? "un contenedor con objetos" : machines > 8 ? "demasiadas máquinas" : hard + " bloques") + ", el último " + id(l, p) + " en " + p.toShortString(); return false; }
             soft.add(p.immutable());
         }
-        for (BlockPos p : soft) l.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos p : soft) { l.removeBlockEntity(p); l.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); } // sin su bloque-entidad no suelta el botín
+        why = "";
         return tp.placeInWorld(l, at, at, new StructurePlaceSettings().setKnownShape(true), l.random, 2);
     }
 
     /** Ensambla lo colocado en at. Devuelve el desplazamiento hasta su parcela de física, o null si falla. */
     public static BlockPos assemble(ServerLevel l, Spec s, BlockPos at) {
         try {
-            AABB box = new AABB(at.getX(), at.getY(), at.getZ(), at.getX() + s.w, at.getY() + s.tag.getList("size", Tag.TAG_INT).getInt(1), at.getZ() + s.d);
+            AABB box = new AABB(at.getX(), at.getY(), at.getZ(), at.getX() + s.w, at.getY() + s.h, at.getZ() + s.d);
             // un único pegamento para todo el vehículo: así no se deja piezas sueltas
             EntityType<?> glue = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("simulated:honey_glue"));
             for (Entity e : l.getEntitiesOfClass(Entity.class, box.inflate(1), e -> e.getType() == glue)) e.discard();
@@ -315,8 +404,7 @@ public final class Vehicles {
         if (be != null) { CompoundTag n = be.saveWithoutMetadata(l.registryAccess()); n.putLong("DriveByWireHub", hub.asLong()); be.loadWithComponents(n, l.registryAccess()); be.setChanged(); l.sendBlockUpdated(desk, be.getBlockState(), be.getBlockState(), 2); }
         Method c = Class.forName("edn.stratodonut.drivebywire.wire.WireNetworkManager").getMethod("createConnection", net.minecraft.world.level.Level.class, BlockPos.class, BlockPos.class, Direction.class, String.class);
         Direction seat = l.getBlockState(desk).getValue(net.minecraft.world.level.block.LecternBlock.FACING); // el conductor mira al revés que el atril
-        int sy = s.tag.getList("size", Tag.TAG_INT).getInt(1);
-        for (BlockPos q : BlockPos.betweenClosed(at, at.offset(s.w - 1, sy - 1, s.d - 1))) {
+        for (BlockPos q : BlockPos.betweenClosed(at, at.offset(s.w - 1, s.h - 1, s.d - 1))) {
             BlockPos p = q.immutable();
             String id = id(l, p);
             BlockState b = l.getBlockState(p);

@@ -1,5 +1,6 @@
 package com.fallencities.gen;
 
+import com.fallencities.Vehicles;
 import com.fallencities.build.B;
 import com.fallencities.build.Buildings;
 import com.fallencities.build.Port;
@@ -43,7 +44,13 @@ final class HarborGen {
         q.add(178, 58, 3, 2, 0, Direction.SOUTH, Port::plank);
         int[][] at = {{108, 146}, {113, 172}, {160, 186}, {104, 88}};
         for (int[] t : at) { long z = r.next(); com.fallencities.build.Vox v = Wrecks.truck(new Rand(z), (int) (z & 1)); q.add(t[0], t[1], v.sx, v.sz, 1, N, () -> Wrecks.truck(new Rand(z), (int) (z & 1))); }
+        // en la calle de acceso y detrás de la oficina
+        Bays.add(q.bays, s, Vehicles.STREET, 107, 144, 119, 163, 10);
+        Bays.add(q.bays, s, Vehicles.STREET, 107, 168, 119, 186, 10);
+        Bays.add(q.bays, s, Vehicles.STREET, 155, 186, 174, 195, 10);
     }
+
+    static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return Pieces.of(s, q -> plan(q, s)).bays; }
 
     /** ¿Hay muelle sobre pilotes en (u,v)? */
     private static boolean deck(int u, int v) {

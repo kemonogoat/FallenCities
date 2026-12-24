@@ -19,6 +19,9 @@ config="fallencities.mixins.json"
 [[mixins]]
 config="fallencities.load.mixins.json"
 
+[[mixins]]
+config="fallencities.tacz.mixins.json"
+
 [[dependencies.fallencities]]
 modId="neoforge"
 type="required"

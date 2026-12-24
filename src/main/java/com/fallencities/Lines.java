@@ -2,9 +2,11 @@ package com.fallencities;
 
 import com.fallencities.gen.RailCross;
 import com.fallencities.gen.RailFell;
+import com.fallencities.gen.RailPit;
 import com.fallencities.plan.City;
 import com.fallencities.plan.Cols;
 import com.fallencities.plan.Convoy;
+import com.fallencities.plan.Quarry;
 import com.fallencities.plan.Rail;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Memo;
@@ -40,8 +42,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Lo que hacemos con la vía que ponen otros mods: pasos para nuestras carreteras, trenes muertos en apartaderos y trenes que
- * circulan. Solo mira bloques. Cada chunk se trabaja una vez, recién generado, así que nunca toca lo que construya un jugador.
+ * Lo que hacemos con la vía que ponen otros mods: pasos para nuestras carreteras, caballetes donde cruza una mina, trenes muertos
+ * en apartaderos y trenes que circulan. Solo mira bloques. Cada chunk se trabaja una vez, recién generado, así que nunca toca lo que construya un jugador.
  */
 @EventBusSubscriber(modid = FallenCities.ID)
 final class Lines extends SavedData {
@@ -51,6 +53,8 @@ final class Lines extends SavedData {
     private static final int TRAINS = 6, CELL = 10;
     /** Chunks a la redonda que hacen falta para saber qué vía hay cerca. */
     private static final int WIDE = 2;
+    /** Bloques de relleno que se quitan por tick de una mina. */
+    private static final int DIG = 2500;
 
     /** Chunks por trabajar; los que tienen vía ajena; casillas que ya dieron tren; torres retiradas. */
     private final LongOpenHashSet todo = new LongOpenHashSet(), rails = new LongOpenHashSet(), used = new LongOpenHashSet(), fell = new LongOpenHashSet();
@@ -158,7 +162,8 @@ final class Lines extends SavedData {
             if (c == null) continue;
             List<int[]> own = tracks(c, plan);
             if (!own.isEmpty()) note(c, own);
-            if (!own.isEmpty() || RailCross.any(plan.cols(p.x, p.z))) { todo.add(p.toLong()); setDirty(); }
+            List<Quarry> pits = pits(plan, p);
+            if (!own.isEmpty() || RailCross.any(plan.cols(p.x, p.z)) || pits == null || !pits.isEmpty()) { todo.add(p.toLong()); setDirty(); }
             ready(p);
         }
         for (int n = 0; n < 60 && !READY.isEmpty(); n++) {
@@ -173,6 +178,9 @@ final class Lines extends SavedData {
                 else if (rails.contains(c.getPos().toLong())) near.addAll(tracks(c, plan));
             }
             if (!all) continue;
+            List<Quarry> pits = near.isEmpty() ? List.of() : pits(plan, p);
+            if (pits == null) { FRESH.put(k, tick + SETTLE); continue; } // tras reiniciar, la mina aún se está planeando
+            if (dig(l, plan, p, pits, near) < 0) { READY.enqueue(k); break; } // el resto, en el tick siguiente
             todo.remove(k);
             setDirty();
             LevelChunk c = l.getChunk(p.x, p.z);
@@ -185,6 +193,24 @@ final class Lines extends SavedData {
             if (rails.contains(k) && !stranded(l, plan, c, near)) siding(l, plan, c, near);
             break; // uno por tick
         }
+    }
+
+    /** Minas cuyo cráter puede tocar ese chunk; null si aún no se sabe. */
+    private static List<Quarry> pits(WorldPlan plan, ChunkPos p) {
+        List<Quarry> l = plan.quarries.known(p.getMiddleBlockX(), p.getMiddleBlockZ(), 8);
+        return l == null || l.isEmpty() ? l : l.stream().filter(q -> RailPit.touches(q, p.x, p.z)).toList();
+    }
+
+    /** Deja sobre caballetes la vía que cruza una mina. Negativo si queda relleno por quitar. */
+    private static int dig(ServerLevel l, WorldPlan plan, ChunkPos p, List<Quarry> pits, List<int[]> near) {
+        int n = 0;
+        for (Quarry q : pits) {
+            int m = RailPit.run(l, l.getChunk(p.x, p.z), q, near, DIG);
+            if (m < 0) return -1;
+            n += m;
+        }
+        if (n > 0 && LOG.size() < 200) LOG.add("mina " + p.getMiddleBlockX() + " " + near.get(0)[1] + " " + p.getMiddleBlockZ() + " (" + n + ")");
+        return n;
     }
 
     /** Retira las torres, postes y pilares que han quedado sobre la vía de este chunk. Lo que caiga en chunks sin cargar se quita cuando lleguen. */

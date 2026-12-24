@@ -13,7 +13,7 @@ final class Aero {
     static final int Y = 200;
 
     static void run(ServerLevel l, String[] a) throws Exception {
-        List<Vehicles.Spec> all = List.copyOf(Vehicles.all().values());
+        List<Vehicles.Spec> all = Vehicles.all().values().stream().filter(s -> !s.kinds().contains(Vehicles.SHIP)).toList(); // el barco no se ensambla
         switch (a[1]) {
             case "pista" -> {
                 for (int x = -2; x < 14; x++) for (int z = -5; z < 6; z++) l.setChunkForced(x, z, true);

@@ -205,6 +205,20 @@ public final class WorldPlan {
         });
     }
 
+    /** Desde el hilo del servidor: ¿se sabe ya si esa celda tiene ciudad? Si no, lo encarga. */
+    boolean sited(int gx, int gz) {
+        if (sites.ready(Memo.key(gx, gz))) return true;
+        later(Memo.key(gx, gz), false);
+        return false;
+    }
+
+    /** ¿Toca una mina el cuadrado de medio lado half centrado ahí? En el hilo del servidor contesta con lo ya planeado y encarga lo demás. */
+    public boolean pitKnown(int x, int z, int half) {
+        List<Quarry> l = serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
+        if (l != null) for (Quarry q : l) if (Math.hypot(Math.max(0, Math.abs(x - q.x) - half), Math.max(0, Math.abs(z - q.z) - half)) <= q.reach() + 16) return true;
+        return false;
+    }
+
     /** ¿Está el punto dentro del contorno? Barato: no planea la ciudad. */
     public boolean inCity(int x, int z, int m) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
@@ -214,6 +228,9 @@ public final class WorldPlan {
         }
         return false;
     }
+
+    /** ¿Reserva ese punto una mina? En el hilo del servidor, solo con las que ya estén situadas. */
+    public boolean mineKnown(int x, int z) { return serverThread() ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
 
     /** Como inCity, pero en el hilo del servidor no calcula nada: contesta con lo que ya se sepa y encarga lo demás. */
     public boolean inCityKnown(int x, int z, int m) {
@@ -325,11 +342,14 @@ public final class WorldPlan {
         return l;
     }
 
-    /** Sitúa en segundo plano las ciudades y estaciones a r celdas del punto, para poder contestar luego sin esperar. */
+    /** Sitúa en segundo plano las ciudades y estaciones a r celdas del punto, y las minas más cercanas, para poder contestar luego sin esperar. */
     public void warm(int x, int z, int r) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         // una sola tarea: si no, ocuparía todos los hilos que generan el mundo
-        net.minecraft.Util.backgroundExecutor().execute(() -> { for (int q = 0; q <= r; q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) terminalAt(gx + i, gz + j); });
+        net.minecraft.Util.backgroundExecutor().execute(() -> {
+            for (int q = 0; q <= r; q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) terminalAt(gx + i, gz + j);
+            for (int q = 0; q <= Math.min(r, 2); q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) quarries.at(gx + i, gz + j);
+        });
     }
 
     private final java.util.Set<Long> askedTerminals = java.util.concurrent.ConcurrentHashMap.newKeySet();

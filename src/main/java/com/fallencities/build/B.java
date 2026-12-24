@@ -29,7 +29,9 @@ public final class B {
     private static BlockState parse(String spec) {
         for (String one : spec.split("\\|")) {
             try {
-                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), new StringReader(one.indexOf(':') < 0 ? "minecraft:" + one : one), false).blockState();
+                BlockState st = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), new StringReader(one.indexOf(':') < 0 ? "minecraft:" + one : one), false).blockState();
+                // la barandilla de Create Deco trae de serie el lado norte puesto: sin esto sale un panel atravesado en cada bloque
+                return one.contains("catwalk_railing") && !one.contains("north=") ? set(st, "north", "false") : st;
             } catch (Exception e) {
                 if (one.indexOf(':') < 0) LogUtils.getLogger().error("[FallenCities] bloque inválido: {}", one, e);
             }
@@ -54,6 +56,9 @@ public final class B {
             }
         return st;
     }
+
+    /** Nombre del bloque, sin el del mod. */
+    static String key(BlockState s) { return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(); }
 
     public static boolean exists(String id) {
         return BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.parse(id));

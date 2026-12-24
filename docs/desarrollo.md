@@ -198,6 +198,16 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
 
+### NPC de TaCZ
+
+| Orden | Qué hace |
+| --- | --- |
+| `bandos pista` | Losa vacía en 0 200 0. Va antes que las demás |
+| `bandos tiro arma/MODO/balas…` | Un NPC por arma, cada uno frente a un blanco quieto. Ejemplo: `ak47/AUTO/30` |
+| `bandos cambia arma/MODO/balas` | Todos pasan a llevar esa arma |
+| `bandos balas` | Daño hecho, balas, último resultado y calor. Sin daño escribe `FALLO` |
+| `bandos hilo` | Aparición en una estructura desde otro hilo, como al generar el terreno |
+
 ### Paquetes y mapas
 
 | Orden | Qué hace |
@@ -433,6 +443,7 @@ Los bloques de otros mods se escriben con alternativas (`mod:bloque|minecraft:bl
 **Otros mods**
 
 - Sable 2.0.7 exige Sodium 0.8.14-beta.3 o posterior. Con Sodium 0.8.15 hacen falta TaCZ 1.2.0-hotfix2 y Flerovium 1.2.1.
+- Con Sodium 0.8.15 no arranca la adaptación no oficial de TaCZ (1.1.8): lleva dentro una biblioteca que Sodium rechaza.
 - El error `Found unused register callbacks` al arrancar viene de Create Deco. Si reaparece, sus clases han cambiado y `mixin/load` ya no se aplica.
 
 **Repositorio**

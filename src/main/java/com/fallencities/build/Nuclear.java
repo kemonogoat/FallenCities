@@ -22,7 +22,7 @@ public final class Nuclear {
     static final String CONC = "light_gray_concrete*7,smooth_stone*2,andesite,light_gray_concrete_powder", PALE = "white_concrete*7,light_gray_concrete*2,calcite,diorite",
             RUBBLE = "light_gray_concrete*3,gravel*3,cobblestone*2,andesite*2,smooth_stone,iron_bars", GRAPHITE = "polished_basalt*3,coal_block,smooth_basalt*2,blackstone*2,cobbled_deepslate*2,gravel",
             STEEL = "createdeco:industrial_iron_sheet_metal|light_gray_concrete", HULL = "createdeco:industrial_iron_hull|iron_block", CATWALK = "createdeco:industrial_iron_catwalk[bottom=true]|iron_trapdoor",
-            PIPE = "waxed_weathered_cut_copper*4,waxed_exposed_cut_copper*2,waxed_oxidized_cut_copper", GIRDER = "create:metal_girder[x=%b,z=%b]|iron_block";
+            PIPE = "waxed_weathered_cut_copper*4,waxed_exposed_cut_copper*2,waxed_oxidized_cut_copper", GIRDER = "create:metal_girder[x=%b,z=%b]|iron_block", POLE = "create:metal_girder[x=false,z=false]|iron_block";
 
     public enum Kind { YARD, TOWER, REACTOR, TURBINES, CONTROL, POOL, STACK, DRUMS, TANKS, SUBSTATION, OFFICES, GATE, WORKS }
 
@@ -105,6 +105,9 @@ public final class Nuclear {
     static At mix(String m, long seed) { B.Mix k = B.mix(m); return (x, y, z) -> k.at(seed, x, y, z); }
 
     static BlockState girder(boolean x) { return B.s(String.format(GIRDER, x, !x)); }
+
+    /** Poste de viga metálica sobre un dado de hormigón. {@link #girder} es solo para vigas tumbadas: apiladas parecen una pila de yunques. */
+    static void post(Vox v, int x, int y0, int z, int y1) { v.fill(x, y0, z, x, y1, z, POLE); v.set(x, y0, z, "polished_andesite"); }
 
     /** Cartel de Create Deco pegado a una cara; f = hacia dónde mira. */
     static void decal(Vox v, int x, int y, int z, String kind, Direction f) {
@@ -236,7 +239,7 @@ public final class Nuclear {
         }
         // salida del vapor hacia la sala de turbinas, a través del muro
         int ox0 = west ? 0 : c + 8, ox1 = west ? c - 8 : 46;
-        for (int z : new int[]{c - 9, c + 7}) { v.fill(ox0, g + 14, z, ox1, g + 14, z + 1, B.mix(PIPE), s); int e = west ? 1 : 45; v.fill(e, g + 1, z, e, g + 13, z, girder(false)); }
+        for (int z : new int[]{c - 9, c + 7}) { v.fill(ox0, g + 14, z, ox1, g + 14, z + 1, B.mix(PIPE), s); int e = west ? 1 : 45; post(v, e, g + 1, z, g + 13); }
         pipe(v, west ? 0 : 45, g + 14, c - 9, west ? 1 : 46, g + 14, c + 8, s); // los dos tubos se juntan fuera
         // pasarela perimetral, escalera y barandilla interior
         int cy = g + 9;
@@ -354,7 +357,7 @@ public final class Nuclear {
         // altillo al sur con escalera y puente grúa
         int my = g + 7;
         for (int x = x0 + 1; x < x1; x++) for (int z = z1 - 5; z < z1; z++) { v.set(x, my, z, CATWALK); if (z == z1 - 5 && !(x % 62 == 40 || x % 62 == 41)) rail(v, x, my + 1, z, N); }
-        for (int x = x0 + 5; x < x1; x += 6) v.fill(x, g + 1, z1 - 5, x, my - 1, z1 - 5, girder(false));
+        for (int x = x0 + 5; x < x1; x += 6) post(v, x, g + 1, z1 - 5, my - 1);
         for (int q = 40; q < w; q += 62) for (int k = 0; k < 7; k++) for (int x = q; x <= q + 1; x++) { v.set(x, g + 1 + k, z1 - 12 + k, B.f("polished_andesite_stairs", S_)); if (k > 0) v.set(x, g + k, z1 - 12 + k, "polished_andesite"); v.fill(x, g + 2 + k, z1 - 12 + k, x, g + 4 + k, z1 - 12 + k, B.AIR); }
         for (int x = x0 + 4; x < x1 - 3; x += 9) { m.loot(x, my + 1, z1 - 1, r.pick("electronics", "workshop", "nuclear")); v.fill(x + 2, my + 1, z1 - 1, x + 4, my + 2, z1 - 1, r.pick(HULL, "create:railway_casing|iron_block", "create:brass_casing|iron_block")); decal(v, x + 3, my + 1, z1 - 2, "electrical", N); }
         for (int x = x0 + 12; x < w; x += 62) m.spawner(x, my + 1, z1 - 2, Mobs.Kind.SPECIAL);
@@ -500,7 +503,7 @@ public final class Nuclear {
         long s = r.next();
         Rooms m = new Rooms(v, r);
         v.fill(0, g, 0, w - 1, g, d - 1, B.mix(CONC), s);
-        for (int x = 1; x < w; x += 5) { for (int z : new int[]{2, d - 2}) v.fill(x, g + 1, z, x, g + h, z, girder(false)); v.fill(x, g + h, 2, x, g + h, d - 2, girder(false)); }
+        for (int x = 1; x < w; x += 5) { for (int z : new int[]{2, d - 2}) post(v, x, g + 1, z, g + h - 1); v.fill(x, g + h, 2, x, g + h, d - 2, girder(false)); }
         v.fill(1, g + 1, d - 1, w - 2, g + h - 1, d - 1, B.mix(STEEL + "*5,waxed_weathered_copper"), s);
         for (int x = 0; x < w; x++) for (int z = 1; z < d; z++) if (Noise.n2(s, x * .2, z * .2) < .72) v.set(x, g + h + 1, z, B.mix(STEEL + "*4,waxed_exposed_copper,waxed_weathered_copper*2").at(s, x, 0, z));
         for (int x = 3; x < w - 3; x += 4) for (int z = 4; z < d - 2; z++) for (int q = 0; q < 2; q++) for (int k = 0; k < 2; k++) { // bidones en filas de dos
@@ -538,7 +541,7 @@ public final class Nuclear {
         v.fill(0, g, 0, w - 1, g, d - 1, B.mix("gravel*6,andesite*2,coarse_dirt,light_gray_concrete_powder"), s);
         int c = OUT_X - 104, half = OUT_W / 2, top = g + OUT_Y;
         for (int z : new int[]{OUT_Z - 5, 17}) for (int k : z == 17 ? new int[]{c - 25, c - half, c + half, c + 25} : new int[]{c - half, c, c + half}) { // pórticos de celosía
-            for (int x = k; x <= k + 1; x++) for (int y = g + 1; y <= top + 1; y++) v.set(x, y, z, y < g + 3 ? B.mix(CONC).at(s, x, y, z) : (x + y & 1) == 0 ? B.s("create:industrial_iron_block|iron_block") : girder(false));
+            for (int x = k; x <= k + 1; x++) for (int y = g + 1; y <= top + 1; y++) v.set(x, y, z, y < g + 3 ? B.mix(CONC).at(s, x, y, z) : (y - g) % 4 == 3 ? B.s("create:industrial_iron_block|iron_block") : B.s(POLE));
             v.set(k, top + 2, z, "lightning_rod");
         }
         v.fill(c - half, top, OUT_Z - 5, c + half + 1, top, OUT_Z - 5, girder(true)); v.fill(c - 25, top, 17, c + 26, top, 17, girder(true));

@@ -1,5 +1,6 @@
 package com.fallencities.gen;
 
+import com.fallencities.Vehicles;
 import com.fallencities.build.B;
 import com.fallencities.build.Military;
 import com.fallencities.plan.Landmarks;
@@ -24,12 +25,37 @@ final class MilitaryGen {
         if (k[hurt] == Military.Sector.COMMAND) hurt = (hurt + 1) % k.length;
         for (int i = 0; i < k.length; i++) {
             var type = k[i]; boolean h = i == hurt; long seed = r.next();
-            q.add(COL[i % 2], ROW[i / 2], Military.SW, Military.SD, 0, r.chance(.5) ? Direction.NORTH : Direction.SOUTH, () -> Military.sector(type, h, seed, s.theme));
+            Direction turn = r.chance(.5) ? Direction.NORTH : Direction.SOUTH;
+            q.add(COL[i % 2], ROW[i / 2], Military.SW, Military.SD, 0, turn, () -> Military.sector(type, h, seed, s.theme));
+            if (!h) for (int[] b : bays(type)) { // en el bombardeado no queda nada entero
+                int u = COL[i % 2], v = ROW[i / 2];
+                String kind = type == Military.Sector.HELI ? Vehicles.PLANE : Vehicles.ARMY;
+                if (turn == Direction.NORTH) Bays.add(q.bays, s, kind, u + b[0], v + b[1], u + b[2], v + b[3], b[4]);
+                else Bays.add(q.bays, s, kind, u + Military.SW - 1 - b[2], v + Military.SD - 1 - b[3], u + Military.SW - 1 - b[0], v + Military.SD - 1 - b[1], b[4]);
+            }
         }
+        // en las calles interiores, camino de la puerta
+        for (int v : new int[]{22, 132}) Bays.add(q.bays, s, Vehicles.ARMY, MAIN, v, MAIN + 9, v + 20, 12);
+        Bays.add(q.bays, s, Vehicles.ARMY, 25, CROSS[0], 45, CROSS[0] + 7, 12);
+        Bays.add(q.bays, s, Vehicles.ARMY, 130, CROSS[1], 150, CROSS[1] + 7, 12);
         long g = r.next();
         q.add(GATE, 1, Military.GATE_W, Military.GATE_D, 0, Direction.NORTH, () -> Military.gate(g, s.theme));
         for (int[] t : TOWERS) { long seed = r.next(); q.add(t[0], t[1], Military.TOWER, Military.TOWER, 0, Direction.NORTH, () -> Military.tower(seed, s.theme)); }
     }
+
+    /** Plazas de un sector mirando al norte: esquinas x, z y alto libre. Naves del taller, helipuertos y explanadas. */
+    private static int[][] bays(Military.Sector k) {
+        return switch (k) {
+            case MOTOR -> new int[][]{{5, 8, 20, 25, 10}, {21, 8, 36, 25, 10}, {43, 0, 51, 24, 12}};
+            case HELI -> new int[][]{{1, 9, 24, 34, 12}, {26, 13, 48, 35, 12}};
+            case COMMAND -> new int[][]{{25, 20, 44, 37, 12}};
+            case ARMORY -> new int[][]{{30, 20, 47, 37, 12}};
+            case RANGE -> new int[][]{{10, 9, 27, 26, 12}};
+            default -> new int[0][];
+        };
+    }
+
+    static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return Pieces.of(s, q -> plan(q, s)).bays; }
 
     private static boolean wall(Landmarks.Spot s, int u, int v) {
         int e = Math.min(Math.min(u, v), Math.min(s.W - 1 - u, s.D - 1 - v));

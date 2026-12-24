@@ -17,6 +17,9 @@ public final class Airport {
 
     private Airport() {}
 
+    /** Cuál de los tres puestos de embarque está vacío: el primer sorteo de pieces. */
+    public static int vacant(long seed) { return new Rand(seed).i(3); }
+
     static List<Yard.Piece> pieces(Rand r) {
         List<Yard.Piece> l = new ArrayList<>();
         int empty = r.i(3);

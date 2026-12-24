@@ -167,9 +167,9 @@ public final class Military {
         v.walls(x0, G + 1, z0, x1, G + H, z1, skin, s); v.walls(x0, G + 1, z0, x1, G + 2, z1, paint, s);
         for (int x = x0; x <= x1; x++) { int up = (int) Math.round(3.5 * Math.sin(Math.PI * (x - x0) / (x1 - x0))); for (int h = 0; h <= up; h++) for (int z : new int[]{z0, z1}) v.set(x, G + H + h, z, skin.at(s, x, h, z)); v.fill(x, G + H + up + 1, z0, x, G + H + up + 1, z1, B.mix(ROOF), s); if (up > 0 && x > x0 && x < x1) v.fill(x, G + H + up, z0 + 1, x, G + H + up, z1 - 1, B.mix(ROOF), s); }
         for (int z = z0 + 5; z < z1; z += 6) { v.fill(x0 + 1, G + 1, z, x0 + 1, G + H, z, IRON); v.fill(x1 - 1, G + 1, z, x1 - 1, G + H, z, IRON); for (int x = x0 + 1; x < x1; x++) if (v.empty(x, G + H, z)) v.set(x, G + H, z, IRON); if (z % 12 == 0) for (int x : new int[]{12, 31}) v.set(x, G + H - 1, z, "createdeco:yellow_industrial_iron_lamp[facing=down,lit=" + r.chance(.5) + "]|lantern[hanging=true]"); }
-        v.fill(8, G + 1, z0, 19, G + 7, z0, B.AIR); v.fill(24, G + 1, z0, 35, G + 7, z0, B.AIR); // portones: uno abierto y otro a medio bajar
-        v.fill(24, G + 4, z0, 35, G + 7, z0, "createdeco:industrial_iron_bars|iron_bars");
-        for (int x = 7; x <= 36; x++) if (x < 8 || x > 35 || x > 19 && x < 24) v.fill(x, G + 1, z0, x, G + 7, z0, (x & 1) == 0 ? "yellow_concrete" : "black_concrete");
+        v.fill(8, G + 1, z0, 19, G + 10, z0, B.AIR); v.fill(24, G + 1, z0, 35, G + 10, z0, B.AIR); // portones: uno abierto y otro a medio bajar
+        v.fill(24, G + 4, z0, 35, G + 10, z0, "createdeco:industrial_iron_bars|iron_bars");
+        for (int x = 7; x <= 36; x++) if (x < 8 || x > 35 || x > 19 && x < 24) v.fill(x, G + 1, z0, x, G + 10, z0, (x & 1) == 0 ? "yellow_concrete" : "black_concrete");
         gate(x1, G + 1, 20, E);
         Wrecks.parkAt(v, r, Wrecks.tank(r), 5, G, 12, N); Wrecks.parkAt(v, r, Wrecks.tank(r), 13, G, 14, N); Wrecks.parkAt(v, r, Wrecks.tank(r), 21, G, 12, r.pick(N, SO)); Wrecks.parkAt(v, r, Wrecks.truck(r, 2), 29, G, 13, N);
         v.fill(32, G + 1, 27, 32, G + 4, z1 - 1, B.mix(WALL), s); v.fill(33, G + 1, 27, x1 - 1, G + 4, 27, B.mix(WALL), s); v.fill(32, G + 5, 27, x1 - 1, G + 5, z1 - 1, B.mix(ROOF), s); gate(36, G + 1, 27, N);

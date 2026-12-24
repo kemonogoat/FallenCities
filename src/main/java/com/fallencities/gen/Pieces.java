@@ -26,6 +26,8 @@ public final class Pieces {
     }
 
     public final List<Piece> all = new ArrayList<>();
+    /** Plazas para vehículos utilizables. */
+    final List<Bays.Bay> bays = new ArrayList<>();
     private final Landmarks.Spot s;
 
     private Pieces(Landmarks.Spot s) { this.s = s; }
@@ -45,5 +47,6 @@ public final class Pieces {
 
     void draw(W w) {
         for (Piece p : all) if (p.x0 < w.x0 + 16 && p.x1 >= w.x0 && p.z0 < w.z0 + 16 && p.z1 >= w.z0) LandmarkGen.blit(w, p.vox(), p.x0, p.y, p.z0);
+        Bays.draw(w, s, bays);
     }
 }

@@ -32,13 +32,13 @@ public final class QuarryGen {
         double dx = Math.max(0, Math.max(w.x0 - q.x, q.x - w.x0 - 15)), dz = Math.max(0, Math.max(w.z0 - q.z, q.z - w.z0 - 15));
         if (Math.hypot(dx, dz) * .9 > q.R + Quarry.APRON) return;
         long t = System.nanoTime();
-        new QuarryGen(w, q).all();
+        new QuarryGen(w, q).all(dx, dz);
         NANOS.add(System.nanoTime() - t); CHUNKS.increment();
     }
 
     private static int i(int x, int z) { return (z + M) * N + x + M; }
 
-    private void all() {
+    private void all(double dx, double dz) {
         int in = 0;
         for (int z = -M; z < 16 + M; z++) for (int x = -M; x < 16 + M; x++) {
             int k = i(x, z), X = w.x0 + x, Z = w.z0 + z;
@@ -47,27 +47,21 @@ public final class QuarryGen {
             if (r >= q.R) continue;
             double n = down[k] = q.down(r, q.turn(X, Z));
             if (n < 0) continue;
-            f2[k] = q.floor2(n);
-            if (n < q.turns) { // pie de talud: la pared no cae a plomo hasta la rampa
-                double u = into(r, n), wide = talus(X, Z);
-                if (u < 1) f2[k] += q.bench + (int) (Rand.at(seed ^ 1, X, Z) * 3); else if (u < wide) f2[k] += Math.max(2, (int) (q.bench * .9 * (wide - u) / wide) + (int) (Rand.at(seed ^ 1, X, Z) * 2)); else if (u < wide + .8 && Rand.at(seed ^ 1, X, Z) < .4) f2[k] += 2;
-                f2[k] = Math.min(f2[k], 2 * q.g);
-            } else if (q.size > 0 && r < q.R - q.turns * q.lane - 4) { // montones de estéril en el fondo
-                double v = q.bed(X, Z);
-                if (v < .33) f2[k] += (int) ((.33 - v) * 44 * Math.min(1, (q.R - q.turns * q.lane - 4 - r) / 6));
-            }
+            f2[k] = q.ground2(X, Z, r, n);
             if (x >= 0 && z >= 0 && x < 16 && z < 16) in++;
         }
         int near = 0;
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { edge(x, z); if (rim[i(x, z)] < q.yard(w.x0 + x, w.z0 + z) + 4) near++; }
-        if (near > 0) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (near > 50 ? CityGen.NATURE : 0) | (in > 0 ? CityGen.UNDER : 0));
+        // tampoco en los chunks de al lado: un fósil o una geoda ocupa también los vecinos y quedaría flotando sobre el hueco
+        if (Math.hypot(dx, dz) < q.reach() + 24) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | CityGen.UNDER | BunkerGen.DEEP);
+        if (near > 0) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (near > 50 ? CityGen.NATURE : 0));
         if (in > 0) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) if (down[i(x, z)] >= 0) dig(x, z);
         if (near > 0) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { walls(x, z); top(x, z); }
         for (Pit.Item o : q.items()) if (o.x0() < w.x0 + 16 && o.x0() + o.v().sx > w.x0 && o.z0() < w.z0 + 16 && o.z0() + o.v().sz > w.z0) w.blit(o.v(), o.x0(), o.y0(), o.z0(), false);
+        TrapGen.run(w, q, this);
     }
 
-    /** Ancho del derrubio al pie de cada pared; en las rampas estrechas, el mínimo. */
-    private double talus(int x, int z) { return q.lane < 11 ? 1 : 1 + 2.4 * Math.max(0, Noise.n2(seed ^ 14, x / 8.0, z / 8.0) * 1.6 - .6); }
+    private double talus(int x, int z) { return q.talus(x, z); }
 
     /** Bloques desde la pared de fuera de la rampa. */
     private double into(double rim, double down) { return q.R - rim - down * q.lane; }
@@ -137,24 +131,29 @@ public final class QuarryGen {
             {"diamond_ore", "gold_ore", "gold_ore", "redstone_ore", "lapis_ore", "emerald_ore", "iron_ore", ZINC, ZINC},
             {"diamond_ore", "diamond_ore", "emerald_ore", "redstone_ore", "redstone_ore", "gold_ore", "lapis_ore", ZINC, ZINC}};
 
-    /** Mineral de esa posición, o null: vetas grandes y pintas sueltas, más juntas cuanto más abajo. */
+    /**
+     * Mineral de esa posición, o null: vetas grandes y pintas sueltas, más juntas cuanto más abajo. Los umbrales se midieron contando
+     * bloques en minas de los tres tamaños: dan el 17,7 % de la roca a la vista, un 25 % menos que en la 2.3 a cualquier hondura.
+     */
     private BlockState ore(int x, int y, int z, double deep, boolean dark) {
         if (deep < .03) return null;
         double big = Noise.n3(seed ^ 5, x / 5.4, y / 3.3, z / 5.4), small = big > .5 ? 0 : Noise.n3(seed ^ 15, x / 2.6, y / 2.1, z / 2.6);
-        if (big < .7 - .055 * deep && small < .77 - .03 * deep) return null;
+        if (big < .7335 - .048 * deep && small < .7905 - .025 * deep) return null;
         int far = 13; // cada mineral ocupa su zona, con el borde ondulado
         double wx = x + Noise.n2(seed ^ 16, z / 6.0, y / 6.0) * 7, wz = z + Noise.n2(seed ^ 17, x / 6.0, y / 6.0) * 7;
         int cx = (int) Math.floor(wx / far), cy = Math.floorDiv(y, 8), cz = (int) Math.floor(wz / far);
         String[] o = ORES[Math.max(0, Math.min(4, (int) (deep * 5 + (Rand.at(seed ^ 6, cx, cy, cz) - .5) * .9)))];
         String id = o[(int) (Rand.at(seed ^ 7, cx, cy, cz) * o.length)];
-        if (big > .9 && (id.equals("iron_ore") || id.equals("copper_ore") || id.equals("gold_ore"))) return B.s("raw_" + id.replace("_ore", "_block"));
+        if (big > .9106 && (id.equals("iron_ore") || id.equals("copper_ore") || id.equals("gold_ore"))) return B.s("raw_" + id.replace("_ore", "_block"));
         return B.s(!dark ? id : id == ZINC ? "create:deepslate_zinc_ore|deepslate_iron_ore" : "deepslate_" + id);
     }
 
     private double deep(int y) { return (q.g - y) / (double) q.depth(); }
 
+    boolean dark(int x, int y, int z) { return dark(x, y, z, deep(y)); }
+
     /** ¿Roca oscura? Al fondo, o por debajo de donde empieza la pizarra del mundo. */
-    private boolean dark(int x, int y, int z, double deep) { double n = Noise.n3(seed ^ 4, x / 5.0, y / 3.0, z / 5.0) - .5; return deep + n * .14 > .7 || y + n * 12 < 2; }
+    boolean dark(int x, int y, int z, double deep) { double n = Noise.n3(seed ^ 4, x / 5.0, y / 3.0, z / 5.0) - .5; return deep + n * .14 > .7 || y + n * 12 < 2; }
 
     /** Estratos ondulados, más oscuros al fondo, con vetas mejores cuanto más abajo. */
     private BlockState rock(int x, int y, int z) {

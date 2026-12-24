@@ -63,6 +63,8 @@ final class Vias {
                 com.fallencities.DevHook.player(l, x0 + n / 2, y + 2, z + 40);
                 System.out.println("DEV via falsa de " + x0 + " a " + (x0 + n) + " en z " + z + " " + (System.nanoTime() - t0) / 1000000 + " ms");
             }
+            // red mina … : vía ajena con su muro macizo a través de una mina
+            case "mina" -> ViaMina.run(l, a);
             // red varados p : probabilidad por chunk de que haya un tren abandonado sobre la vía ajena que se genere desde ahora
             case "varados" -> com.fallencities.DevHook.stray(Double.parseDouble(a[2]));
             // red hecho : cruces, apartaderos y trenes puestos en la vía ajena, con los peores tiempos
