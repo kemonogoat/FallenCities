@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * Módulos pequeños de la base submarina y su acceso desde la superficie. La capa G es el suelo de los túneles; lo de fuera queda sin definir, que es agua.
  * Cada módulo declara primero su casco macizo; el interior es lo que tiene casco por los seis lados, así que el aire nunca toca el mar. Las medidas de las ayudas
- * (x, z) se cuentan desde el centro, y la altura desde el suelo.
+ * (x, z) se cuentan desde el centro, y la altura desde el suelo. Reactor, almacén y camarotes están en {@link SeaPodsTech}; hangar y mirador, en {@link SeaPodsDock}.
  */
 public class SeaPods {
     /** Lado, capas bajo el suelo y sobre él. Las bocas de los túneles van en el centro de cada lado. */
@@ -20,12 +20,12 @@ public class SeaPods {
     /** Pilares, {x, z, lado}: van en el volumen desde la capa 0 y siguen por debajo hasta el fondo. BELLY = capa más baja del casco respecto a G. */
     public static final int[][] LEGS = {{6, 6, 4}, {21, 6, 4}, {6, 21, 4}, {21, 21, 4}};
     public static final int BELLY = -4;
-    public static final String LEG_MIX = SeaBase.LEG_MIX;
+    public static final String LEG_MIX = "smooth_stone*14,andesite";
     /** Lado del volumen del acceso: el tubo mide 5x5 y la boya, todo. */
     public static final int SHAFT = 13;
     static final int C = 15;
-    static final String WALL = "light_gray_concrete*24,andesite", ROOF = "smooth_stone*14,polished_diorite*2,light_gray_concrete", TRIM = "polished_andesite", FLOOR = "smooth_stone*9,polished_andesite",
-            METAL = "createdeco:industrial_iron_hull|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass", IRON = "create:industrial_iron_block|iron_block", FRAME = "polished_deepslate", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff";
+    static final String WALL = "light_gray_concrete*24,andesite", ROOF = "smooth_stone*14,polished_diorite*2,light_gray_concrete", TRIM = "gray_concrete", FLOOR = "smooth_stone*9,polished_andesite",
+            METAL = "createdeco:industrial_iron_hull|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass", IRON = "create:industrial_iron_block|iron_block", FRAME = "polished_deepslate", JOINT = "polished_andesite", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff";
     private static final String[] TONE = {WALL, "light_gray_concrete*18,tuff*2", "light_gray_concrete*9,polished_andesite*6,andesite", "polished_andesite*16,light_gray_concrete*2,andesite", "light_gray_concrete*20,polished_andesite*2"};
 
     public enum Kind { GREENHOUSE, LAB, QUARTERS, DOCK, REACTOR, STORE, OBSERVATORY }
@@ -56,13 +56,18 @@ public class SeaPods {
         return finish(k != Kind.DOCK);
     }
 
-    /** Último paso de todos: pilares, repaso del casco y, si solo tiene una boca, quizá inundado. */
+    /** Último paso de todos: pilares, repaso del casco y, si puede hundirse, quizá inundado. */
     Vox finish(boolean sinks) {
         legs();
         seal();
+        return sinks ? sink() : v;
+    }
+
+    /** Algunos de los que tienen una sola boca están inundados: por ellos no pasa ningún camino. */
+    Vox sink() {
         int n = 0;
         for (boolean b : ports) if (b) n++;
-        if (sinks && n == 1 && r.fork(9).chance(.3)) flood();
+        if (n == 1 && r.fork(9).chance(.3)) flood();
         return v;
     }
 
@@ -97,7 +102,7 @@ public class SeaPods {
         int h = y - G + 40;
         double wet = Noise.n3(s ^ 11, x * .16, y * .22, z * .16) - .03 * (y - G);
         if (wet > .84 && Rand.at(s ^ 12, x, y, z) < .55) return B.mix(GREEN).at(s, x, y, z);
-        if (h % 4 == 0 && Rand.at(s ^ 13, x, y, z) < .8) return B.s(TRIM);
+        if (h % 4 == 0 && Rand.at(s ^ 13, x, y, z) < .8) return B.s(JOINT);
         return B.mix(TONE[(int) (Rand.at(s ^ 14, h / 4, x / 6 + z / 6 * 37, 0) * TONE.length)]).at(s, x, y, z);
     }
 
@@ -126,14 +131,12 @@ public class SeaPods {
         }
     }
 
-    /** Pilares, con capitel y prolongados hasta topar con el casco. */
+    /** Pilares lisos y rectos, prolongados hasta topar con el casco, con capitel en las tres últimas capas. */
     void legs() {
-        B.Mix q = B.mix(LEG_MIX);
         for (int[] l : LEGS) for (int x = l[0] - 1; x <= l[0] + l[2]; x++) for (int z = l[1] - 1; z <= l[1] + l[2]; z++) {
             boolean in = x >= l[0] && z >= l[1] && x < l[0] + l[2] && z < l[1] + l[2];
             int up = 0; while (up < G && !at(x, up, z)) up++;
-            if (!in && !at(x, up, z)) continue;
-            for (int y = in ? 0 : Math.max(0, up - 2); y < up; y++) if (v.get(x, y, z) == null) v.set(x, y, z, Rand.at(s ^ 15, x, y, z) < .5 ? skin(x, y, z, false) : q.at(s, x, y, z));
+            for (int y = in ? 0 : G + BELLY - 1; y < up; y++) if (v.get(x, y, z) == null) v.set(x, y, z, B.mix(LEG_MIX).at(s, x, y, z));
         }
     }
 
@@ -156,9 +159,9 @@ public class SeaPods {
                 else if (open[i(x, G + h, z)]) v.set(x, G + h, z, water);
             }
         }
-        for (int y = G + 1; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
             BlockState b = v.get(x, y, z);
-            if (!inner(x, y, z) || b == null || full(b) || b.is(Blocks.SPAWNER) || !b.getFluidState().isEmpty()) continue;
+            if (!at(x, y, z) || open[i(x, y, z)] || b == null || full(b) || b.is(Blocks.SPAWNER) || !b.getFluidState().isEmpty()) continue;
             v.set(x, y, z, b.hasProperty(BlockStateProperties.WATERLOGGED) ? b.setValue(BlockStateProperties.WATERLOGGED, true) : water);
         }
         double a = Math.toRadians(45 + 90 * r.fork(10).i(4)); // en una esquina, lejos de las bocas
@@ -253,7 +256,7 @@ public class SeaPods {
             double d = Math.hypot(x, z), a = Math.toDegrees(Math.atan2(z, x)) + 367.5;
             int n = y < 11 ? 30 : 60; // doce nervios que arriba se quedan en seis, un anillo y la clave
             boolean rib = Math.min(a % n, n - a % n) * Math.PI / 180 * d < .62 || y == 8 && !at(C + x, G + 9, C + z) || y > 13 && d < 4;
-            put(x, y, z, y == 2 ? B.s(TRIM) : rib ? B.s("smooth_stone") : B.s(Rand.at(s ^ 22, (int) (a / 30), y / 8, 0) < .3 ? "glass" : "light_blue_stained_glass"));
+            put(x, y, z, y == 2 ? B.s(JOINT) : rib ? B.s("smooth_stone") : B.s(Rand.at(s ^ 22, (int) (a / 30), y / 8, 0) < .3 ? "glass" : "light_blue_stained_glass"));
         }
         Rand q = r.fork(41);
         // bancales entre los pasillos en cruz: dos de cultivo, uno de huerto y uno que se ha asilvestrado

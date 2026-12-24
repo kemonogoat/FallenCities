@@ -1,5 +1,6 @@
 package com.fallencities.build;
 
+import com.fallencities.util.Noise;
 import net.minecraft.core.Direction;
 
 /** Dos módulos de la base submarina: el hangar con piscina de inmersión y la cúpula mirador. */
@@ -11,19 +12,16 @@ class SeaPodsDock extends SeaPods {
     SeaPodsDock(boolean[] ports, long seed) { super(ports, seed); }
 
     @Override Vox build(Kind k) {
-        if (k == Kind.DOCK) dock(); else observatory();
-        finish(k != Kind.DOCK);
-        // si se ha inundado, las lámparas que estaban en la pared del boquete se fueron con ella
-        for (int z = 1; z < S - 1; z++) for (int x = 1; x < S - 1; x++) for (int y = G + 3; y <= G + 4; y++) {
-            if (!inner(x, y, z) || !B.key(v.get(x, y, z)).endsWith("sea_lantern")) continue;
-            boolean held = false;
-            for (Direction d : Direction.values()) { int a = x + d.getStepX(), b = y + d.getStepY(), c = z + d.getStepZ(); held |= full(v.get(a, b, c)) && !B.key(v.get(a, b, c)).endsWith("sea_lantern"); }
-            if (!held) v.set(x, y, z, "water");
+        for (int[] l : LEGS) {
+            v.fill(l[0], 0, l[1], l[0] + l[2] - 1, G + BELLY, l[1] + l[2] - 1, B.mix(LEG_MIX), s);
+            v.fill(l[0] - 1, G + BELLY - 1, l[1] - 1, l[0] + l[2], G + BELLY - 1, l[1] + l[2], B.mix(LEG_MIX), s);
         }
+        if (k == Kind.DOCK) dock(); else observatory();
         return v;
     }
 
     /* ---------- piezas ---------- */
+
 
     /** Interior de verdad: sin las celdas que rellenan los escalones del techo, para que cada capa del casco toque a la siguiente por una cara. */
     private boolean open(int x, int y, int z) {
@@ -34,11 +32,12 @@ class SeaPodsDock extends SeaPods {
 
     private boolean free(int dx, int y, int dz) { return open(C + dx, G + y, C + dz) && v.empty(C + dx, G + y, C + dz); }
 
-    /** Acabado común del casco, también en los escalones que open() deja macizos. */
+    /** Hormigón liso con manchas por zonas; musgo solo en los bajos. */
     private void paint(int roof) {
         for (int y = G + BELLY; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
             if (!at(x, y, z) || open(x, y, z) || y == G && at(x, y + 1, z) && inner(x, y + 1, z)) continue;
-            v.set(x, y, z, skin(x, y, z, y >= G + roof && !at(x, y + 1, z)));
+            double n = Noise.n3(s ^ 41, x * .13, y * .16, z * .13), low = Noise.n3(s ^ 42, x * .2, y * .2, z * .2);
+            v.set(x, y, z, y < G - 1 && low > .56 ? low > .66 ? "mossy_cobblestone" : "prismarine" : y >= G + roof ? n > .68 ? "light_gray_concrete" : "calcite" : n > .72 ? "andesite" : "light_gray_concrete");
         }
     }
 
@@ -59,7 +58,7 @@ class SeaPodsDock extends SeaPods {
     /** Mandos: mueble gris con pantalla o palanca encima. */
     private void console(int dx, int dz, boolean screen) { if (!free(dx, 1, dz)) return; put(dx, 1, dz, "gray_concrete"); if (free(dx, 2, dz)) put(dx, 2, dz, screen ? "black_concrete" : "lever[face=floor]"); }
 
-    @Override void loot(int dx, int y, int dz, String t) { if (free(dx, y, dz)) m.loot(C + dx, G + y, C + dz, t); }
+    private void stash(int dx, int y, int dz, String t) { if (free(dx, y, dz)) m.loot(C + dx, G + y, C + dz, t); }
 
     private void mob(int dx, int y, int dz, Mobs.Kind k) { if (free(dx, y, dz)) m.spawner(C + dx, G + y, C + dz, k); }
 
@@ -81,7 +80,6 @@ class SeaPodsDock extends SeaPods {
         paint(9);
         windows(3, 4);
         doors();
-        pool = new int[]{PX, PZ};
         // piscina: agua a ras del suelo y el casco abierto por debajo
         v.fill(C - PX, G + BELLY, C - PZ, C + PX, G, C + PZ, "water");
         for (int a = -PX - 1; a <= PX + 1; a++) for (int b = -PZ - 1; b <= PZ + 1; b++) if (Math.abs(a) == PX + 1 || Math.abs(b) == PZ + 1) {
@@ -99,13 +97,13 @@ class SeaPodsDock extends SeaPods {
             if (Math.floorMod(b, 2) != 0) { for (int y = 1; y < 4; y++) if (free(-9, y, b)) put(-9, y, b, "light_gray_concrete"); continue; }
             put(-9, 1, b, "orange_terracotta"); put(-9, 2, b, "orange_concrete"); if (free(-9, 3, b)) put(-9, 3, b, "light_blue_stained_glass");
         }
-        for (int b = 4; b <= 7; b++) if (b % 2 == 0) loot(-9, 1, b, "seabase"); else if (free(-9, 1, b)) { put(-9, 1, b, "light_gray_concrete"); put(-9, 2, b, "light_gray_concrete"); }
+        for (int b = 4; b <= 7; b++) if (b % 2 == 0) stash(-9, 1, b, "seabase"); else if (free(-9, 1, b)) { put(-9, 1, b, "light_gray_concrete"); put(-9, 2, b, "light_gray_concrete"); }
         // taller, al este por el norte, y mandos por el sur
         m.furnish("workshop", C + 7, C - 10, C + 9, C - 3, G + 1, 3);
         for (int a = 5; a <= 10; a++) for (int b = -11; b <= -2; b++) if (inner(C + a, G + 3, C + b) && B.key(v.get(C + a, G + 3, C + b)).endsWith("lamp")) put(a, 3, b, "air"); // colgaría en el aire: el techo está más alto
         for (int b = 3; b <= 8; b++) console(9, b, b % 3 != 0);
         for (int b : new int[]{4, 7}) if (free(8, 1, b)) m.chair(C + 8, G + 1, C + b, E);
-        loot(6, 1, 10, "industrial"); loot(-6, 1, -10, "industrial"); loot(-5, 1, 11, "seabase");
+        stash(6, 1, 10, "industrial"); stash(-6, 1, -10, "industrial"); stash(-5, 1, 11, "seabase");
         for (int[] q : new int[][]{{5, -11}, {6, -10}, {-6, 10}}) if (free(q[0], 1, q[1])) put(q[0], 1, q[1], r.pick("barrel", "yellow_concrete", "create:cardboard_block|composter"));
         lights(new int[][]{{-8, -10}, {8, -10}, {-8, 10}, {8, 10}, {0, -11}, {0, 11}});
         mob(-7, 1, 0, Mobs.Kind.SEWER); mob(6, 1, 9, Mobs.Kind.WALKERS);
@@ -164,7 +162,7 @@ class SeaPodsDock extends SeaPods {
         put(5, 2, 5, "white_carpet"); put(7, 2, 6, "lantern");
         for (int a = 4; a <= 11; a++) for (int b = -11; b <= -4; b++) { double d = Math.hypot(a, b); if (d > 10 && d < 11.2) console(a, b, (a + b & 1) == 0); }
         put(6, 1, -5, "gray_concrete"); put(6, 2, -5, "lime_stained_glass"); // pantalla del sonar
-        loot(-8, 1, 7, "seabase"); loot(-7, 1, 8, "lab"); loot(8, 1, 7, "lab"); loot(9, 7, 0, "seabase"); loot(0, 7, 9, "lab");
+        stash(-8, 1, 7, "seabase"); stash(-7, 1, 8, "lab"); stash(8, 1, 7, "lab"); stash(9, 7, 0, "seabase"); stash(0, 7, 9, "lab");
         mob(-8, 1, -5, Mobs.Kind.WALKERS); mob(3, 1, 8, Mobs.Kind.SEWER);
     }
 
