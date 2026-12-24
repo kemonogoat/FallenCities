@@ -5,7 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Módulos pequeños de la base submarina y su acceso desde la superficie. La capa G es el suelo de los túneles; lo de fuera queda sin definir, que es agua. */
-public final class SeaPods {
+public class SeaPods {
     /** Lado, capas bajo el suelo y sobre él. Las bocas de los túneles van en el centro de cada lado. */
     public static final int S = 30, G = 10, H = 19;
     /** Pilares, {x, z, lado}: van en el volumen desde la capa 0 y siguen por debajo hasta el fondo. BELLY = capa más baja del casco respecto a G. */
@@ -14,31 +14,36 @@ public final class SeaPods {
     public static final String LEG_MIX = "smooth_stone*6,andesite*3,stone*2,light_gray_concrete,prismarine";
     /** Lado del volumen del acceso: el tubo mide 5x5 y la boya, todo. */
     public static final int SHAFT = 13;
-    private static final int C = 15;
-    private static final String WALL = "light_gray_concrete*9,smooth_stone*4,andesite", ROOF = "smooth_quartz*2,diorite,light_gray_concrete*4,calcite*2", TRIM = "gray_concrete", FLOOR = "smooth_stone*5,polished_andesite*2",
+    static final int C = 15;
+    static final String WALL = "light_gray_concrete*9,smooth_stone*4,andesite", ROOF = "smooth_quartz*2,diorite,light_gray_concrete*4,calcite*2", TRIM = "gray_concrete", FLOOR = "smooth_stone*5,polished_andesite*2",
             METAL = "createdeco:industrial_iron_hull|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass";
 
     public enum Kind { GREENHOUSE, LAB, QUARTERS, DOCK, REACTOR, STORE, OBSERVATORY }
 
-    private final Vox v = new Vox(S, G + H, S, G);
-    private final Rand r;
-    private final long s;
-    private final Rooms m;
-    private final boolean[] ports;
+    final Vox v = new Vox(S, G + H, S, G);
+    final Rand r;
+    final long s;
+    final Rooms m;
+    final boolean[] ports;
     /** Celdas del casco; las que tienen sus seis vecinas dentro son interior. */
-    private final boolean[] hull = new boolean[S * S * (G + H)];
+    final boolean[] hull = new boolean[S * S * (G + H)];
 
     /** ports: norte, este, sur y oeste; con boca de túnel o cerrado. */
-    public static Vox make(Kind k, boolean[] ports, long seed, Theme th) { return new SeaPods(ports, seed).build(k); }
+    public static Vox make(Kind k, boolean[] ports, long seed, Theme th) {
+        return switch (k) {
+            case DOCK -> new SeaPodsDock(ports, seed).build(k);
+            default -> new SeaPods(ports, seed).build(k);
+        };
+    }
 
-    private SeaPods(boolean[] ports, long seed) { this.ports = ports; r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); }
+    SeaPods(boolean[] ports, long seed) { this.ports = ports; r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); }
 
     /** Medio ancho del casco en cada capa (respecto a G), según una distancia al centro; negativo = nada. */
-    private interface Shape { boolean in(double dx, int y, double dz); }
+    interface Shape { boolean in(double dx, int y, double dz); }
 
-    private static double oct(double x, double z) { x = Math.abs(x); z = Math.abs(z); return Math.max(Math.max(x, z), (x + z) * .72); }
+    static double oct(double x, double z) { x = Math.abs(x); z = Math.abs(z); return Math.max(Math.max(x, z), (x + z) * .72); }
 
-    private Vox build(Kind k) {
+    Vox build(Kind k) {
         for (int[] l : LEGS) {
             v.fill(l[0], 0, l[1], l[0] + l[2] - 1, G + BELLY, l[1] + l[2] - 1, B.mix(LEG_MIX), s);
             v.fill(l[0] - 1, G + BELLY - 1, l[1] - 1, l[0] + l[2], G + BELLY - 1, l[1] + l[2], B.mix(LEG_MIX), s);
@@ -55,23 +60,23 @@ public final class SeaPods {
 
     /* ---------- casco ---------- */
 
-    private static int i(int x, int y, int z) { return (y * S + z) * S + x; }
+    static int i(int x, int y, int z) { return (y * S + z) * S + x; }
 
-    private boolean at(int x, int y, int z) { return v.in(x, y, z) && hull[i(x, y, z)]; }
+    boolean at(int x, int y, int z) { return v.in(x, y, z) && hull[i(x, y, z)]; }
 
-    private void hull(Shape f) { for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (f.in(x - C, y - G, z - C)) hull[i(x, y, z)] = true; }
+    void hull(Shape f) { for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (f.in(x - C, y - G, z - C)) hull[i(x, y, z)] = true; }
 
     /** ¿Interior del casco? Con sus seis vecinas dentro, así el aire nunca queda junto al agua. */
-    private boolean inner(int x, int y, int z) { return y > G && at(x, y, z) && at(x - 1, y, z) && at(x + 1, y, z) && at(x, y, z - 1) && at(x, y, z + 1) && at(x, y + 1, z) && at(x, y - 1, z); }
+    boolean inner(int x, int y, int z) { return y > G && at(x, y, z) && at(x - 1, y, z) && at(x + 1, y, z) && at(x, y, z - 1) && at(x, y, z + 1) && at(x, y + 1, z) && at(x, y - 1, z); }
 
     /** Pone el casco y vacía el interior; de roof (respecto a G) hacia arriba, con el tono claro de las cubiertas. */
-    private void shell(int roof) {
+    void shell(int roof) {
         B.Mix wall = B.mix(WALL), top = B.mix(ROOF), floor = B.mix(FLOOR);
         for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (at(x, y, z)) v.set(x, y, z, inner(x, y, z) ? B.AIR : (y == G && at(x, y + 1, z) && inner(x, y + 1, z) ? floor : y >= G + roof || !at(x, y + 1, z) && y > G ? top : wall).at(s, x, y, z));
     }
 
     /** Bocas de túnel: vestíbulo de 5x5 hasta el borde de la caja, con marco. */
-    private void doors() {
+    void doors() {
         for (int k = 0; k < 4; k++) if (ports[k]) {
             Direction d = Direction.from2DDataValue(k + 2 & 3), l = d.getClockWise();
             int n = d == Direction.NORTH || d == Direction.WEST ? C : S - 1 - C; // del centro al borde
