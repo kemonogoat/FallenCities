@@ -281,8 +281,8 @@ public final class SeaBase {
         wall(32, 12, 32, 30, 6); wall(12, 30, 32, 30, 6); wall(16, 34, 33, 34, 6); wall(33, 35, 33, 50, 6); wall(50, 12, 50, 29, 6); wall(51, 29, 62, 29, 6);
         wall(52, 35, 62, 35, 6); wall(52, 35, 52, 60, 6); wall(62, 36, 62, 43, 6); wall(53, 44, 76, 44, 6); wall(60, 51, 60, 60, 6); wall(53, 51, 60, 51, 6);
         wall(34, 40, 42, 40, 6); wall(42, 40, 42, 50, 6); wall(38, 41, 38, 50, 6);
-        shaft();
         floors();
+        shaft();
         stairs(33, 22, -6, 2, N); stairs(47, 40, 0, 1, SO); stairs(63, 19, 6, 1, N); stairs(66, 52, 6, 1, N); stairs(22, 24, 6, 1, N);
         gap(38, 25, 0, E, 2); gap(29, 25, 0, E, 2); door(24, 30, 0, N); gap(42, 23, 0, E, 2); gap(55, 18, 0, E, 2); door(57, 30, 0, N);
         gap(38, 38, 0, E, 2); door(26, 34, 0, N); gap(42, 37, 0, E, 2); door(48, 37, 0, E); door(54, 34, 0, N); door(59, 45, 0, E);
@@ -300,11 +300,11 @@ public final class SeaBase {
             if (d >= 6.7) continue;
             boolean way = Math.abs(x - 40) < 2 || Math.abs(z - 32) < 2;
             for (int h = 1; h <= 10; h++) {
-                if (d < 5.6 || way && h < 4) v.set(x, G + h, z, B.AIR);
+                if (d < 5.7 || way && h < 4) v.set(x, G + h, z, B.AIR);
                 else if (h == 4 && way) v.set(x, G + h, z, "yellow_concrete");
                 else v.set(x, G + h, z, h > 7 && h < 10 && (x + z) % 5 != 0 ? B.s("light_blue_stained_glass") : h == 6 ? B.s(Works.HULL) : lining(s, x, G + h, z));
             }
-            if (d < 5.6) v.set(x, G, z, d > 4.4 ? "gray_concrete" : d > 3.4 ? "yellow_concrete" : (x + z) % 2 == 0 ? "smooth_stone" : "polished_andesite");
+            if (d < 5.7) v.set(x, G, z, d > 4.4 ? "gray_concrete" : d > 3.4 ? "yellow_concrete" : (x + z) % 2 == 0 ? "smooth_stone" : "polished_andesite");
         }
         for (int[] q : new int[][]{{36, 27}, {44, 27}, {36, 37}, {44, 37}}) for (int h : new int[]{4, 10}) if (v.solid(q[0], G + h, q[1])) v.set(q[0], G + h, q[1], r.chance(.65) ? "sea_lantern" : "redstone_lamp");
     }
@@ -498,7 +498,7 @@ public final class SeaBase {
     private void decay() {
         long q = s ^ 31;
         for (int y = G - 6; y < G + H - 1; y++) for (int x = 1; x < W - 1; x++) for (int z = 1; z < D - 1; z++) {
-            if (!v.solid(x, y, z) || (v.trait(x, y, z) & Vox.KEEP) != 0 || wet(x, y, z)) continue;
+            if (!v.solid(x, y, z) || (v.trait(x, y, z) & Vox.KEEP) != 0 || wet(x, y, z) || y >= G && Math.abs(x - 40) < 5 && Math.abs(z - 32) < 5) continue;
             String k = B.key(v.get(x, y, z));
             if (k.contains("glass") || k.contains("lamp") || k.contains("lantern") || k.contains("spawner")) continue;
             double n = Noise.n3(q, x * .13, y * .2, z * .13), c = Rand.at(q, x, y, z);
