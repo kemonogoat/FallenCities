@@ -169,7 +169,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
-| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen` y `AbyssGen` |
+| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen` y `SeaBaseGen` |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
 | `BigGen` | Dibuja por piezas los recintos de `Big` |
 | `RailFell` | Retira torres, postes y pilares sobre los que otro mod ha puesto su vía. Los vuelve a dibujar con una goma que solo borra bloques iguales a los suyos |
@@ -197,6 +197,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Stadium`, `Mall`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos |
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
+| `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |
+| `SeaBase`, `SeaPods` | Base submarina grande y sus módulos |
 | `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
@@ -379,6 +381,8 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`AbyssGen`**: vacía el tubo hasta el fondo del mundo, lecho incluido (`W.pierce`), tapa agua, lava y cuevas alrededor y coloca `Abyss`, cuya capa 0 es el fondo del mundo. Cerca no entra ninguna estructura de fuera.
 - **`MilitaryGen`**: seis sectores de 62 × 38 repartidos por la semilla. Uno sale bombardeado, nunca el de mando.
 - **`OilRigGen`**: las patas, los pilotes y el pozo bajan hasta el fondo real de cada columna.
+- **`LaunchGen`**: cuatro piezas en sitios fijos; el resto del recinto (caminos, césped y valla) se dibuja columna a columna. El camino de la oruga une el edificio de ensamblaje con la plataforma grande.
+- **`SeaBaseGen`**: la base grande en el centro y los módulos alrededor, según la semilla. Los túneles son de bloques enteros, porque el agua entraría por cualquier otro. Donde el fondo sube se draga y se deja agua. `Landmarks.deep` elige la cota según la media del fondo.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
 
 `Finish.settle` borra lo que solo se toca en diagonal. Las vigas inclinadas y las escaleras de estas piezas se dibujan unidas por las caras.
