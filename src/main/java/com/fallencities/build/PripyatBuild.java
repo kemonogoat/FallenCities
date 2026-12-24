@@ -11,10 +11,26 @@ final class PripyatBuild {
         Rand r = new Rand(seed);
         Vox v = switch (type) {
             case "pri_16" -> PripyatHomes.tower(r, w, d, Math.max(3, height));
+            case "pri_school" -> PripyatHalls.school(r, w, d);
+            case "pri_hospital" -> PripyatHalls.hospital(r, w, d, Math.max(3, height));
+            case "pri_garden" -> PripyatHalls.nursery(r, w, d);
+            case "pri_police" -> PripyatHalls.police(r, w, d);
+            case "pri_pool" -> PripyatPublic.pool(r, w, d);
+            case "pri_cinema" -> PripyatPublic.cinema(r, w, d);
+            case "pri_sign" -> PripyatPublic.sign(r, w, d);
             default -> PripyatHomes.slab(r, w, d, Math.max(2, height));
         };
-        Mobs.fill(v, r, Mobs.Kind.WALKERS);
+        if (!type.equals("pri_sign")) Mobs.fill(v, r, Mobs.Kind.WALKERS);
         finish(v, r, decay, th);
+        int top = v.g + height * PripyatHomes.H;
+        switch (type) { // rótulos y escudos, a salvo de la hiedra
+            case "pri_16" -> PripyatHomes.crest(v, w, d, v.g + Math.max(3, height) * PripyatHomes.H);
+            case "pri_hospital" -> PripyatHalls.letters(v, r, w / 2, top, 6, "126", "red_concrete");
+            case "pri_cinema" -> PripyatHalls.letters(v, r, w / 2, v.g + 11, 6, "ПРОМЕТЕЙ", "red_terracotta");
+            case "pri_sign" -> PripyatPublic.signText(v, r);
+            case "pri_9" -> { if (w >= 64 && Rand.at(seed, 7, 7) < .3) PripyatHalls.letters(v, r, w / 2, top, 6, "МИРНИЙ АТОМ", "red_terracotta"); }
+            default -> {}
+        }
         return v;
     }
 

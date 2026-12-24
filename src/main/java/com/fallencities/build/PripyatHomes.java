@@ -17,7 +17,7 @@ final class PripyatHomes {
     static final Look[] LOOKS = {
             new Look("white_concrete*5,calcite", "light_gray_concrete", "red_terracotta", "mangrove_trapdoor", "smooth_quartz"),
             new Look("white_concrete*5,calcite", "light_gray_concrete", "green_terracotta", "warped_trapdoor", "smooth_quartz"),
-            new Look("light_gray_concrete*4,andesite", "gray_concrete", "red_terracotta", "mangrove_trapdoor", "white_concrete"),
+            new Look("light_gray_concrete*4,andesite", "stone", "red_terracotta", "mangrove_trapdoor", "white_concrete"),
             new Look("light_gray_concrete*4,andesite", "stone", null, "iron_trapdoor", "quartz_pillar"),
             new Look("smooth_sandstone*4,sandstone", "light_gray_concrete", "green_terracotta", "birch_trapdoor", "white_concrete"),
             new Look("smooth_sandstone*4,sandstone", "stone", null, "crimson_trapdoor", "smooth_sandstone"),
@@ -238,9 +238,16 @@ final class PripyatHomes {
         v.door(cx, top + 1, cz, "iron_door", N, true, false);
         a.parapet(x0, z0, x1, z1, top + 1);
         for (int q = 0; q < 6; q++) sapling(v, r, r.i(x0 + 2, x1 - 2), top + 1, r.pick(z0 + 3, z1 - 3));
-        emblem(v, cx + 2, top + 6, cz + 3);
         porch(a, k, cx, z0, g, 3);
         return v;
+    }
+
+    /** Escudo de la azotea; se pone tras el desgaste. */
+    static void crest(Vox v, int w, int d, int top) {
+        int cx = w / 2 - 1, z = d / 2 - 1;
+        v.fill(cx - 6, top + 6, z - 1, cx + 6, v.sy - 1, z + 1, B.AIR);
+        emblem(v, cx, top + 6, z);
+        Finish.connect(v);
     }
 
     /** Una planta de la torre: rellano al norte del núcleo y un piso de cuatro salas a cada lado, más una detrás. */

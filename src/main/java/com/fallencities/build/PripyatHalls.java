@@ -83,7 +83,8 @@ final class PripyatHalls {
     /** Hojas de cuaderno y máscaras de gas por el suelo. */
     static void papers(Arch a, int x0, int z0, int x1, int z1, int y, double p, double masks) {
         for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) if (a.v.empty(x, y, z) && a.v.solid(x, y - 1, z)) {
-            if (a.r.chance(masks)) a.v.set(x, y, z, "wither_skeleton_skull[rotation=" + a.r.i(16) + "]");
+            boolean way = Math.abs(x - (x0 + x1) / 2) < 2 && (z == z0 || z == z1); // delante de la puerta no se pone nada que estorbe
+            if (!way && a.r.chance(masks)) a.v.set(x, y, z, "wither_skeleton_skull[rotation=" + a.r.i(16) + "]");
             else if (a.r.chance(p)) a.v.set(x, y, z, a.r.pick("white_carpet", "light_gray_carpet", "white_carpet", "birch_pressure_plate"));
         }
     }
@@ -108,7 +109,7 @@ final class PripyatHalls {
         Vox v = new Vox(w, top + 10, d, g);
         Arch a = PripyatHomes.arch(v, r, k);
         build(a, k, x0, z0, x1, z1, zc, g, floors, new int[]{x0 + 12, x1 - 13}, door, 6, (f, street, xa, za, xb, zb, y) ->
-                a.rooms.furnish(f > 0 ? "bedroom" : street ? r.pick("diner", "office", "living") : r.pick("storage", "kitchen", "office", "bath"), xa, za, xb, zb, y, H - 1));
+                a.rooms.furnish(f > 0 ? "bedroom" : street ? r.pick("meeting", "office", "living") : r.pick("storage", "diner", "office", "bath"), xa, za, xb, zb, y, H - 1));
         for (int x = x0; x <= x1; x += 4) for (int z : new int[]{z0 - 1, z1 + 1}) v.fill(x, z == z0 - 1 && x > door - 4 && x < door + 5 ? g + 5 : g + 1, z, x, top + 1, z, "smooth_quartz");
         return v;
     }
@@ -138,11 +139,11 @@ final class PripyatHalls {
         int[] n = {0};
         build(a, k, x0, z0, x1, z1, zc, g, floors, new int[]{x0 + 13, x1 - 14}, w / 2 - 1, 10, (f, street, xa, za, xb, zb, y) -> {
             String t = street ? "class" : r.pick("class", "office", "library", "lab", "workshop");
-            if (f == 0 && !street && xa > w / 2 - 8 && xa < w / 2 + 6) t = "diner";
+            if (f == 0 && !street && xa > w / 2 - 8 && xa < w / 2 + 6) t = "meeting";
             a.rooms.furnish(t, xa, za, xb, zb, y, H - 1);
             papers(a, xa, za, xb, zb, y, .22, n[0]++ % gas == 0 ? .3 : .01); // en algunas salas, un montón de máscaras
         });
-        for (int f = 0; f < floors; f++) papers(a, x0 + 1, zc, x1 - 1, zc + 2, g + f * H + 1, .1, .01);
+        for (int f = 0; f < floors; f++) papers(a, x0 + 1, zc, x1 - 1, zc + 2, g + f * H + 1, .1, 0);
         mosaic(v, z0 + 1, g + 2, x0, zc - z0 - 2, 9, false);
         yard(a, 2, z1 + 2, w - 3, d - 2, g);
         return v;
@@ -200,15 +201,15 @@ final class PripyatHalls {
     static Vox nursery(Rand r, int w, int d) {
         int g = 1, x0 = 2, x1 = w - 3, z0 = 4, z1 = z0 + 15, zc = z0 + 6;
         String band = r.pick("light_blue_terracotta", "yellow_terracotta", "orange_terracotta");
-        var k = new PripyatHomes.Look("white_concrete*5,calcite", band, null, "birch_trapdoor", "smooth_quartz");
+        var k = new PripyatHomes.Look("white_concrete*5,calcite", "light_gray_concrete", band, "birch_trapdoor", "smooth_quartz");
         Vox v = new Vox(w, g + 2 * H + 9, d, g);
         Arch a = PripyatHomes.arch(v, r, k);
         build(a, k, x0, z0, x1, z1, zc, g, 2, new int[]{x0 + 8}, w / 2 - 1, 8, (f, street, xa, za, xb, zb, y) -> {
             if (f == 1 && street) { // dormitorio: filas de camitas
                 for (int x = xa + 1; x < xb; x += 2) if (r.chance(.85)) { String c = r.pick("light_blue", "white", "yellow", "lime", "white"); v.set(x, y, za, c + "_bed[facing=north,part=head]"); v.set(x, y, za + 1, c + "_bed[facing=north,part=foot]"); }
                 a.rooms.loot(xb, y, za + 1, "home", W);
-            } else a.rooms.furnish(r.pick("class", "diner", "living"), xa, za, xb, zb, y, H - 1);
-            for (int q = 0; q < 4; q++) { int x = r.i(xa, xb), z = r.i(za, zb); if (v.empty(x, y, z)) v.set(x, y, z, r.pick("yellow_carpet", "red_carpet", "light_blue_candle", "player_head[rotation=" + r.i(16) + "]", "red_candle", "oak_pressure_plate")); }
+            } else a.rooms.furnish(street ? r.pick("class", "living") : r.pick("class", "kitchen", "living"), xa, za, xb, zb, y, H - 1);
+            for (int q = 0; q < 4; q++) { int x = r.i(xa, xb), z = r.i(za + 1, zb - 1); if (v.empty(x, y, z)) v.set(x, y, z, r.pick("yellow_carpet", "red_carpet", "light_blue_candle", "player_head[rotation=" + r.i(16) + "]", "red_candle", "oak_pressure_plate")); }
         });
         yard(a, 1, z1 + 2, w - 2, d - 2, g);
         return v;
@@ -217,7 +218,7 @@ final class PripyatHalls {
     /** Comisaría: despachos, armería y calabozos. */
     static Vox police(Rand r, int w, int d) {
         int g = 1, x0 = 1, x1 = w - 2, z0 = 4, z1 = z0 + 16, zc = z0 + 7;
-        var k = new PripyatHomes.Look("yellow_terracotta*3,smooth_sandstone", "light_gray_concrete", null, "iron_trapdoor", "smooth_quartz");
+        var k = new PripyatHomes.Look("smooth_sandstone*4,yellow_terracotta", "light_gray_concrete", null, "iron_trapdoor", "smooth_quartz");
         Vox v = new Vox(w, g + 3 * H + 9, d, g);
         Arch a = PripyatHomes.arch(v, r, k);
         build(a, k, x0, z0, x1, z1, zc, g, 3, new int[]{x0 + 7}, w / 2, 7, (f, street, xa, za, xb, zb, y) -> {
