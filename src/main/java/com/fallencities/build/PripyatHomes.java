@@ -153,6 +153,26 @@ final class PripyatHomes {
         a.rooms.furnish(r.pick(ROOM), m + 1, wall + 1, m + 5, z1 - 1, y + 1, H - 1);
         a.rooms.furnish("living", m + 10, z0 + 1, e, wall - 1, y + 1, H - 1);
         a.rooms.furnish("bedroom", m + 10, wall + 1, e, z1 - 1, y + 1, H - 1);
+        clear(a, m + 6, y + 1, z0 + 2, true); clear(a, m + 9, y + 1, z0 + 2, true); clear(a, m + 9, y + 1, z0 + 10, true);
+        clear(a, m + 4, y + 1, wall, false); clear(a, m + 11, y + 1, wall, false);
+        if (f > 0) { side(a, m + 11, y + 1, z0 + 1); side(a, m + 2, y + 1, z1 - 1); }
+    }
+
+    /** Despeja los dos lados de una puerta: camas y sofás ocupan dos bloques y a veces el segundo la tapa. */
+    private static void clear(Arch a, int x, int y, int z, boolean alongX) {
+        for (int k = -1; k <= 1; k += 2) side(a, alongX ? x + k : x, y, alongX ? z : z + k);
+    }
+
+    private static void side(Arch a, int cx, int y, int cz) {
+        for (int h = 0; h < 2; h++) {
+            var b = a.v.get(cx, y + h, cz);
+            if (b == null || a.v.empty(cx, y + h, cz)) continue;
+            if (b.getBlock() instanceof net.minecraft.world.level.block.BedBlock) {
+                Direction o = net.minecraft.world.level.block.BedBlock.getConnectedDirection(b);
+                a.v.set(cx + o.getStepX(), y + h, cz + o.getStepZ(), B.AIR);
+            }
+            a.v.set(cx, y + h, cz, B.AIR);
+        }
     }
 
     /** Puerta de un piso: muchas quedaron abiertas y alguna falta. */
@@ -281,7 +301,12 @@ final class PripyatHomes {
             a.rooms.furnish("kitchen", a0, m + 1, a1, m + 4, y + 1, H - 1);
             a.rooms.furnish(r.pick(ROOM), a0, m + 6, a1, z1 - 1, y + 1, H - 1);
             a.rooms.furnish("bedroom", west ? l + 1 : cx + 3, cz + 7, west ? cx + 1 : q - 1, z1 - 1, y + 1, H - 1);
+            clear(a, wx, y + 1, z0 + 3, true); clear(a, wx, y + 1, z1 - 2, true);
+            clear(a, west ? a1 - 1 : a0 + 1, y + 1, z0 + 6, false);
+            clear(a, west ? a0 + 1 : a1 - 1, y + 1, m, false);
+            clear(a, west ? a1 - 1 : a0 + 1, y + 1, m + 5, false);
         }
+        if (f > 0) for (int x : new int[]{x0 + 3, x1 - 3}) { side(a, x, y + 1, z0 + 1); side(a, x, y + 1, z1 - 1); }
     }
 
     private static final String[] EMBLEM = {
