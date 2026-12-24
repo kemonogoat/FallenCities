@@ -382,6 +382,7 @@ public final class City {
         for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) if (ci + a >= 0 && cj + b >= 0 && ci + a < nx && cj + b < nz) { ok[ci + a][cj + b] = true; q.add(new int[]{ci + a, cj + b}); }
         if (pripyat) for (int[] c : Microrayon.core(ci, cj)) if (c[0] >= 0 && c[1] >= 0 && c[0] < nx && c[1] < nz) { ok[c[0]][c[1]] = true; q.add(c); }
         reach(ok, avg, q);
+        if (pripyat) Microrayon.trim(this, ok, avg, ci, cj);
         while (!q.isEmpty()) {
             int[] c = q.poll();
             int i = c[0], j = c[1];

@@ -50,7 +50,7 @@ final class Microrayon {
 
     /** Deja llano el sitio de la plaza y del parque; el relieve de alrededor se acerca poco a poco a esa altura. */
     static void level(City c) {
-        double x0 = c.cx - 16, x1 = c.cx + 176, z0 = c.cz - 272, z1 = c.cz + 16, y = 0;
+        double x0 = c.cx - 64, x1 = c.cx + 208, z0 = c.cz - 288, z1 = c.cz + 64, y = 0;
         int n = 0;
         for (double z = z0; z <= z1; z += 16) for (double x = x0; x <= x1; x += 16) { y += c.surf(x, z); n++; }
         y = Math.round(y / n / 3) * 3;
@@ -60,11 +60,26 @@ final class Microrayon {
         }
     }
 
-    /** Manzanas que se construyen siempre, sea como sea el terreno. */
+    /** Manzanas que se construyen siempre, sea como sea el terreno: la plaza, el parque y las que los rodean. */
     static List<int[]> core(int ci, int cj) {
         List<int[]> l = new ArrayList<>();
-        for (int a = 0; a < 2; a++) for (int b = 1; b <= 3; b++) l.add(new int[]{ci + a, cj - b});
+        for (int a = -1; a <= 2; a++) for (int b = -4; b <= 1; b++) l.add(new int[]{ci + a, cj + b});
         return l;
+    }
+
+    /** Contorno compacto: rellena los huecos entre barrios y quita las manzanas que cuelgan de una sola calle. */
+    static void trim(City c, boolean[][] ok, double[][] avg, int ci, int cj) {
+        int nx = ok.length, nz = ok[0].length;
+        for (int pass = 0; pass < 6; pass++) {
+            boolean fill = pass < 3;
+            boolean[][] was = new boolean[nx][];
+            for (int i = 0; i < nx; i++) was[i] = ok[i].clone();
+            for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+                int n = (i > 0 && was[i - 1][j] ? 1 : 0) + (i + 1 < nx && was[i + 1][j] ? 1 : 0) + (j > 0 && was[i][j - 1] ? 1 : 0) + (j + 1 < nz && was[i][j + 1] ? 1 : 0);
+                if (fill && n >= 3 && avg[i][j] != 0 && Math.abs(avg[i][j]) < 24) ok[i][j] = true;
+                if (!fill && n < 2 && (i < ci - 1 || i > ci + 2 || j < cj - 4 || j > cj + 1)) ok[i][j] = false;
+            }
+        }
     }
 
     /* ---------- plaza y parque ---------- */

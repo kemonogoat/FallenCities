@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 /** Dibuja los objetos sueltos. La capa 0 es la del suelo; lo demás se apoya encima. */
 final class PropArt {
     /** Cuánto sobresale el dibujo de su base. */
-    static int pad(String t) { return switch (t) { case "tree" -> 5; case "lamp" -> 3; case "busstop", "kiosk" -> 1; default -> 0; }; }
+    static int pad(String t) { return switch (t) { case "tree" -> 5; case "pri_tree" -> 2; case "lamp" -> 3; case "busstop", "kiosk" -> 1; default -> 0; }; }
 
     static Vox make(Prop p, Theme th) {
         Rand r = new Rand(p.seed());
@@ -28,7 +28,7 @@ final class PropArt {
             case "kiosk" -> kiosk(r);
             case "roadsign" -> roadsign(r);
             case "statue" -> Buildings.ALL.contains("statue") ? Buildings.make("statue", p.w(), p.d(), 1, p.seed(), 0, th) : new Vox(p.w(), 1, p.d(), 0);
-            default -> small(r, p.type());
+            default -> p.type().startsWith("pri_") ? PripyatProps.make(r, p.type()) : small(r, p.type());
         };
         boolean car = v.sx == 3 && v.sz >= 6;
         if (car && th.green > .3 && r.chance(.35)) for (int k = 0; k < 5; k++) { int x = r.i(3), z = r.i(v.sz); for (int y = 4; y > 0; y--) if (v.empty(x, y, z) && v.solid(x, y - 1, z)) { v.set(x, y, z, r.pick("moss_carpet", "moss_carpet", "short_grass")); break; } }
