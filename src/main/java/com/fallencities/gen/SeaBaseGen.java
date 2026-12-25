@@ -2,9 +2,13 @@ package com.fallencities.gen;
 
 import com.fallencities.build.B;
 import com.fallencities.build.SeaBase;
+import com.fallencities.FCConfig;
+import com.fallencities.Vehicles;
 import com.fallencities.build.SeaPods;
+import com.fallencities.build.SeaPodsBerth;
 import com.fallencities.build.SeaPodsPit;
 import com.fallencities.plan.Landmarks;
+import com.fallencities.plan.Prop;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
@@ -40,6 +44,14 @@ final class SeaBaseGen {
         int len() { return Math.abs(p[1][0] - p[0][0]) + Math.abs(p[1][1] - p[0][1]) + 1; }
     }
 
+    /** Dársena: esquina, si mira al este en vez de al oeste, y fila de su boca. */
+    record Quay(int u, int v, boolean east, int door) {
+        /** Esquina del hueco para el submarino. */
+        int bayU() { return east ? u + SeaPodsBerth.W - SeaPodsBerth.BAY - SeaPodsBerth.ROOM : u + SeaPodsBerth.BAY; }
+
+        int bayV() { return v + SeaPodsBerth.BAY; }
+    }
+
     record Gear(SeaPodsPit.Kind kind, int u, int v, int y, long seed) {}
 
     static final short NONE = 999;
@@ -63,6 +75,8 @@ final class SeaBaseGen {
         final byte[] cell = new byte[SIZE * SIZE];
         /** Foso de la excavación: cota del fondo respecto a g en cada celda; NONE = fuera de él. */
         final short[] pit = new short[SIZE * SIZE];
+        /** En una esquina siempre queda sitio para ella. En los túneles cuenta como un módulo más, el último. */
+        final Quay quay;
         /** Restos de la obra, posados en el foso. */
         final List<Gear> gear = new ArrayList<>();
 
@@ -106,6 +120,14 @@ final class SeaBaseGen {
                     else way(-1, id[k], m, q == 0 ? new int[]{m[0], e[1]} : new int[]{e[0], m[1]}, e);
                 }
             }
+            List<Integer> spare = new ArrayList<>();
+            for (int k = 4; k < 8; k++) if (!on[k]) spare.add(k);
+            Rand t0 = new Rand(seed).fork(27);
+            int q0 = t0.pick(spare), ro = row(q0); boolean east = col(q0) == 1;
+            int dv = 15 + (on[ro] ? v[ro] : ro == 0 ? t0.i(0, 7) : far - t0.i(0, 7));
+            quay = new Quay(east ? SIZE - SeaPodsBerth.W : 0, ro == 0 ? 0 : SIZE - SeaPodsBerth.D, east, dv);
+            int[] qe = {east ? quay.u - 1 : SeaPodsBerth.W, dv};
+            if (on[ro]) { port[ro][east ? 1 : 3] = true; way(id[ro], many, door(u[ro], v[ro], east ? 1 : 3), qe); } else way(-1, many, mouth[ro], new int[]{80, dv}, qe);
             SeaPods.Kind[] all = SeaPods.Kind.values(); // sin repetir; el invernadero y el hangar, siempre
             for (int i = all.length - 1; i > 0; i--) { int j = r.i(i + 1); var t = all[i]; all[i] = all[j]; all[j] = t; }
             int n = many;
@@ -120,6 +142,7 @@ final class SeaBaseGen {
             excavate(seed);
             dig.add(new int[]{MAIN[0], MAIN[1], MAIN[0] + SeaBase.W - 1, MAIN[1] + SeaBase.D - 1, -9});
             dig.add(new int[]{MAIN[0] + 24, MAIN[1] + 10, MAIN[0] + 50, MAIN[1] + 32, -11}); // bajo el módulo colgado, para salir buceando por su piscina
+            dig.add(new int[]{quay.u, quay.v, quay.u + SeaPodsBerth.W - 1, quay.v + SeaPodsBerth.D - 1, -11});
             for (Pod p : pods) dig.add(new int[]{p.u, p.v, p.u + S - 1, p.v + S - 1, SeaPods.BELLY - 6});
         }
 
@@ -127,9 +150,12 @@ final class SeaBaseGen {
         private void excavate(long seed) {
             long q = new Rand(seed).fork(26).next();
             for (int v = 0; v < SIZE; v++) for (int u = 0; u < SIZE; u++) {
-                double d = 53 + (Noise.fbm(q, u / 21., v / 21.) - .5) * 34 + (Noise.n2(q + 1, u / 4., v / 4.) - .5) * 5 - Math.hypot(u - 80, v - 80);
+                double far = Math.sqrt((u - 80) * (u - 80) + (v - 80) * (v - 80));
+                if (far > 73) { pit[v * SIZE + u] = NONE; continue; }
+                double d = 53 + (Noise.fbm(q, u / 21., v / 21.) - .5) * 34 + (Noise.n2(q + 1, u / 4., v / 4.) - .5) * 5 - far;
+                if (d <= 0) { pit[v * SIZE + u] = NONE; continue; }
                 int deep = 13 + (int) (Noise.n2(q + 2, u / 17., v / 17.) * 7), step = 3 + (int) (Noise.n2(q + 3, u / 11., v / 11.) * 3);
-                pit[v * SIZE + u] = (short) (d <= 0 ? NONE : -9 - Math.min(deep, step * (1 + (int) (d / 3.6))) + (Noise.n2(q + 4, u / 2.6, v / 2.6) > .72 ? 1 : 0));
+                pit[v * SIZE + u] = (short) (-9 - Math.min(deep, step * (1 + (int) (d / 3.6))) + (Noise.n2(q + 4, u / 2.6, v / 2.6) > .72 ? 1 : 0));
             }
             for (int[] a : SeaBase.LEGS) level(MAIN[0] + a[0], MAIN[1] + a[1], a[2], a[2], 1);
             for (Pod p : pods) for (int[] a : SeaPods.LEGS) level(p.u + a[0], p.v + a[1], a[2], a[2], 2);
@@ -168,8 +194,9 @@ final class SeaBaseGen {
 
         private static int shift(Rand r) { int n = r.i(9, 17); return r.pick(0, 0, n, -n); }
 
-        /** Toda boca de la principal necesita un módulo delante o en una de sus esquinas. */
+        /** Una esquina se queda libre para la dársena, y toda boca de la principal necesita un módulo delante o en una de sus esquinas. */
         private static boolean fits(int m) {
+            if (m >> 4 == 15) return false;
             int[][] near = {{4, 5}, {5, 6}, {6, 7}, {7, 4}};
             for (int k = 0; k < 4; k++) if ((m >> k & 1) == 0 && (m >> near[k][0] & 1) == 0 && (m >> near[k][1] & 1) == 0) return false;
             return true;
@@ -182,7 +209,7 @@ final class SeaBaseGen {
 
         /** ¿Se llega a todos los módulos sin pasar por ese túnel? */
         boolean linked(Way cut) {
-            boolean[] ok = new boolean[pods.size() + 1];
+            boolean[] ok = new boolean[pods.size() + 2];
             ok[0] = true;
             for (int k = 0; k <= ok.length; k++) for (Way w : ways) if (w != cut && ok[w.a + 1] != ok[w.b + 1]) ok[w.a + 1] = ok[w.b + 1] = true;
             for (boolean b : ok) if (!b) return false;
@@ -280,6 +307,8 @@ final class SeaBaseGen {
     private static void pieces(Pieces q, Landmarks.Spot s, Plan p) {
         q.add(MAIN[0], MAIN[1], SeaBase.W, SeaBase.D, 0, Direction.NORTH, () -> SeaBase.make(s.seed, s.theme));
         for (Pod o : p.pods) q.add(o.u, o.v, SeaPods.S, SeaPods.S, 0, Direction.NORTH, () -> SeaPods.make(o.kind, o.ports, o.seed, s.theme, p.state == WHOLE ? 0 : p.wreck[p.pods.indexOf(o)] ? p.state : -1));
+        Quay k = p.quay;
+        q.add(k.u, k.v, SeaPodsBerth.W, SeaPodsBerth.D, 0, k.east ? Direction.SOUTH : Direction.NORTH, () -> SeaPodsBerth.make(k.east ? SeaPodsBerth.D - 1 - (k.door - k.v) : k.door - k.v, p.state, s.seed));
         for (Gear o : p.gear) q.add(o.u, o.v, o.kind.w, o.kind.d, o.y, Direction.NORTH, () -> SeaPodsPit.make(o.kind, o.seed));
         int n = SeaPods.SHAFT;
         q.add(80 - n / 2, 80 - n / 2, n, n, 0, Direction.NORTH, () -> SeaPods.shaft(s.sea - s.g, s.seed)); // la última: atraviesa la principal
@@ -296,10 +325,26 @@ final class SeaBaseGen {
         int[] bed = dredge(w, s, l, q);
         for (int[] o : SeaBase.LEGS) pillar(w, s, bed, MAIN[0] + o[0] + 2, MAIN[1] + o[1] + 2, o[2] - 4, 2, 4, s.g - SeaBase.G - 1, SeaBase.LEG_MIX);
         for (Pod o : q.pods) for (int[] a : SeaPods.LEGS) pillar(w, s, bed, o.u + a[0], o.v + a[1], a[2], 1, 3, s.g + SeaPods.BELLY - 1, SeaPods.LEG_MIX);
+        Quay k = q.quay;
+        for (int a : new int[]{0, 32}) for (int b = 0; b < 33; b += 16) pillar(w, s, bed, k.u + (k.east ? SeaPodsBerth.W - 3 - a : a), k.v + b, 3, 1, 2, s.g - SeaPodsBerth.G - 1, SeaPods.LEG_MIX);
+        for (int b = -4; b < 5; b += 7) pillar(w, s, bed, k.u + (k.east ? 1 : SeaPodsBerth.W - 3), k.door + (k.east ? -b - 1 : b), 2, 1, 2, s.g - 3, SeaPods.LEG_MIX);
         for (int[] o : q.props) { pillar(w, s, bed, o[0] - 1, o[1] - 1, 3, 1, 2, s.g - 2, SeaPods.LEG_MIX); slab(w, s, o[0] - 2, o[1] - 2, 5, s.g - 2, SeaPods.LEG_MIX); }
         tunnels(w, s, q);
         if (q.state != WHOLE) debris(w, s, bed, q);
         Pieces.of(s, a -> pieces(a, s, q)).draw(w);
+        Prop car = car(s, q);
+        if (car != null) w.entity(car.x() + .5, s.g + SeaPodsBerth.LOW, car.z() + .5, Vehicles.marker(car));
+    }
+
+    /** El submarino de la dársena, o null si no hay ninguno que quepa: entonces se queda vacía. */
+    static Prop car(Landmarks.Spot s, Plan p) {
+        if (p.state == RUIN) return null;
+        Rand r = new Rand(s.seed).fork(28);
+        int n = SeaPodsBerth.ROOM - 1;
+        Vehicles.Spec c = r.chance(FCConfig.VEHICLE_RATE.get()) ? Vehicles.fit(r, Vehicles.SEA, n + 1, n + 1, SeaPodsBerth.TALL) : null;
+        if (c == null) return null;
+        int[] a = s.world(p.quay.bayU(), p.quay.bayV()), b = s.world(p.quay.bayU() + n, p.quay.bayV() + n);
+        return new Prop(c.type(), Math.min(a[0], b[0]) + (n + 1 - c.w()) / 2, Math.min(a[1], b[1]) + (n + 1 - c.d()) / 2, c.w(), c.d(), Direction.NORTH, s.g + SeaPodsBerth.LOW - 1, r.next());
     }
 
     /** Fondo del mar de esa columna, sin contar el hielo ni los icebergs. */

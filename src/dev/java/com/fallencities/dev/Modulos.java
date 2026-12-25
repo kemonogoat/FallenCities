@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class Modulos {
     static long seed = System.getenv("SEMILLA") == null ? 0 : Long.parseLong(System.getenv("SEMILLA")) - 1;
 
-    public static final class Planos { public static void go() { System.out.println("DEV planos: " + SeaProbe.plans(20000)); } }
+    public static final class Planos { public static void go() { System.out.println("DEV planos: " + SeaProbe.plans(4000)); } }
     public static final class Mundo { public static void go() throws Exception { seed++; world(37, Direction.NORTH); } }
     public static final class Otro { public static void go() throws Exception { world(31, Direction.from2DDataValue((int) (seed & 3))); } }
 

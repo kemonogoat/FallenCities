@@ -25,6 +25,7 @@ public class SeaProbe {
             var p = new SeaBaseGen.Plan(s * 7919 + 13);
             var box = new ArrayList<int[]>(); box.add(new int[]{40, 48, 119, 111});
             for (var o : p.pods) { box.add(new int[]{o.u(), o.v(), o.u() + 29, o.v() + 29}); kinds.merge(o.kind().name(), 1, Integer::sum); }
+            var k0 = p.quay; box.add(new int[]{k0.u(), k0.v(), k0.u() + 41, k0.v() + 34});
             String e = "";
             for (int i = 0; i < box.size(); i++) { int[] a = box.get(i); if (a[0] < 0 || a[1] < 0 || a[2] >= 160 || a[3] >= 160) e += " fuera " + i; for (int j = 0; j < i; j++) { int[] b = box.get(j); if (a[0] - 5 <= b[2] && b[0] - 5 <= a[2] && a[1] - 5 <= b[3] && b[1] - 5 <= a[3]) e += " choque " + i + "-" + j; } }
             for (int v = 0; v < 160; v++) for (int u = 0; u < 160; u++) if (p.cell[v * 160 + u] != 0) for (int i = 0; i < box.size(); i++) { int[] a = box.get(i); if (u >= a[0] && u <= a[2] && v >= a[1] && v <= a[3]) { e += " tunel dentro de " + i + " en " + u + "," + v; v = 999; break; } }
@@ -35,6 +36,7 @@ public class SeaProbe {
                 int[] c = q.poll(); if (c[0] < 0 || c[1] < 0 || c[0] > 159 || c[1] > 159) continue;
                 int i = c[1] * 160 + c[0];
                 for (int b = 1; b < box.size(); b++) { int[] a = box.get(b); if (c[0] < a[0] || c[0] > a[2] || c[1] < a[1] || c[1] > a[3] || got[b]) continue;
+                    if (b > p.pods.size()) { got[b] = c[1] == k0.door(); continue; }
                     var o = p.pods.get(b - 1); int[][] at = {{a[0] + 15, a[1]}, {a[2], a[1] + 15}, {a[0] + 15, a[3]}, {a[0], a[1] + 15}}; int[] to = {0, -1, 1, 0, 0, 1, -1, 0}; boolean in = false;
                     for (int k = 0; k < 4; k++) in |= o.ports()[k] && at[k][0] == c[0] && at[k][1] == c[1];
                     if (!in) continue; got[b] = true;
@@ -45,7 +47,7 @@ public class SeaProbe {
                 if (box0 || seen[i] || (m & SeaBaseGen.IN) == 0 || (m & SeaBaseGen.GATE) != 0) continue;
                 seen[i] = true; for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) q.add(new int[]{c[0] + d[0], c[1] + d[1]});
             }
-            for (int i = 0; i < got.length; i++) if (!got[i] && (i == 0 || !p.wreck[i - 1])) e += " sin llegar a " + i;
+            for (int i = 0; i < got.length; i++) if (!got[i] && (i == 0 || i > p.pods.size() || !p.wreck[i - 1])) e += " sin llegar a " + i;
             // cada boca abierta da a un túnel
             for (var o : p.pods) for (int k = 0; k < 4; k++) if (o.ports()[k]) { int u = o.u() + new int[]{15, 30, 15, -1}[k], v = o.v() + new int[]{-1, 15, 30, 15}[k]; if (u < 0 || v < 0 || u > 159 || v > 159 || (p.cell[v * 160 + u] & SeaBaseGen.IN) == 0) e += " boca al agua " + o.kind(); }
             state[p.state]++; int dry = 0; for (boolean b : p.wreck) if (!b) dry++; few = Math.min(few, dry);
@@ -86,7 +88,10 @@ public class SeaProbe {
                 BlockState b = c.getBlockState(p.set(x, lo + y, z)); if (!b.isAir() || lo + y < SEA) v.set(x, y, z, b);
             }
         }
-        var q = SeaBaseGen.plan(s); var b = new StringBuilder();
+        var y0 = SeaBaseGen.plan(s).quay; int busy = 0;
+        for (int du = 0; du < SeaPodsBerth.ROOM; du++) for (int dv = 0; dv < SeaPodsBerth.ROOM; dv++) for (int dy = 0; dy < SeaPodsBerth.TALL; dy++) { int[] c = s.world(y0.bayU() + du, y0.bayV() + dv); var b0 = v.get(c[0], v.g + SeaPodsBerth.LOW + dy, c[1]); if (b0 == null || !b0.is(Blocks.WATER)) busy++; }
+        System.out.println("DEV darsena: hueco de " + SeaPodsBerth.ROOM + "x" + SeaPodsBerth.ROOM + "x" + SeaPodsBerth.TALL + ", ocupadas " + busy);
+        var q = SeaBaseGen.plan(s); var b = new StringBuilder().append(" DARSENA@").append(q.quay.u()).append(',').append(q.quay.v()).append(" boca ").append(q.quay.door());
         for (var o : q.pods) b.append(q.wreck[q.pods.indexOf(o)] ? " ROTO:" : " ").append(o.kind()).append('@').append(o.u()).append(',').append(o.v()).append(o.ports()[0] ? "N" : "").append(o.ports()[1] ? "E" : "").append(o.ports()[2] ? "S" : "").append(o.ports()[3] ? "O" : "");
         for (var o : q.ways) { b.append(o == q.broken || q.cuts.contains(o) ? " ROTO" : " tunel"); for (int[] a : o.p()) b.append(' ').append(a[0]).append(',').append(a[1]); }
         System.out.println("DEV modulos semilla " + seed + " g " + g + " estado " + q.state + " frente " + front + ": " + chunks + " chunks, " + nanos / 1000000 + " ms, peor " + worst / 1000000 + ";" + b);
