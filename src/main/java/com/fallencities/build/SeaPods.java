@@ -40,9 +40,16 @@ public class SeaPods {
     /** Piscina de inmersión, abierta al mar por abajo: {medio largo, medio ancho}, o null. */
     int[] pool;
 
+    /** Estado: 0 = como salga, -1 = seco seguro, 1 = roto e inundado, 2 = reventado. */
+    int bust;
+
     /** ports: norte, este, sur y oeste; con boca de túnel o cerrado. */
-    public static Vox make(Kind k, boolean[] ports, long seed, Theme th) {
-        Vox v = switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed).build(k); case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k); default -> new SeaPods(ports, seed).build(k); };
+    public static Vox make(Kind k, boolean[] ports, long seed, Theme th) { return make(k, ports, seed, th, 0); }
+
+    public static Vox make(Kind k, boolean[] ports, long seed, Theme th, int bust) {
+        SeaPods p = switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed); case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed); default -> new SeaPods(ports, seed); };
+        p.bust = bust;
+        Vox v = p.build(k);
         flat(v);
         return v;
     }
@@ -54,7 +61,7 @@ public class SeaPods {
             case GREENHOUSE -> greenhouse();
             default -> lab();
         }
-        return finish(k != Kind.DOCK);
+        return finish(k != Kind.DOCK || bust > 0);
     }
 
     /** Cambia por bloques planos los que se salen de su cubo: pegados entre sí, sus texturas se pelean por estar delante. Son el casco de tren de Create Deco y los engranajes que tocan un bloque entero. */
@@ -80,7 +87,7 @@ public class SeaPods {
     Vox sink() {
         int n = 0;
         for (boolean b : ports) if (b) n++;
-        if (n == 1 && r.fork(9).chance(.3)) flood();
+        if (bust > 0 || bust == 0 && n == 1 && r.fork(9).chance(.3)) flood();
         return v;
     }
 
@@ -174,7 +181,7 @@ public class SeaPods {
             if (at(x, y, z) && !inner(x, y, z) && !open[i(x, y, z)] && !full(v.get(x, y, z)) && !(pool != null && y <= G && Math.abs(x - C) <= pool[0] && Math.abs(z - C) <= pool[1])) v.set(x, y, z, skin(x, y, z, false));
     }
 
-    /** Inundado: el mar entró por un boquete y una compuerta cerrada, con ojo de buey, aísla la única boca. */
+    /** Inundado: el mar entró por uno o varios boquetes y una compuerta cerrada, con ojo de buey, aísla cada boca. */
     private void flood() {
         BlockState water = Blocks.WATER.defaultBlockState();
         for (int k = 0; k < 4; k++) if (ports[k]) {
@@ -191,25 +198,58 @@ public class SeaPods {
             if (b.hasProperty(BlockStateProperties.WATERLOGGED)) v.set(x, y, z, b.setValue(BlockStateProperties.WATERLOGGED, true));
             else if (!full(b) && !b.is(Blocks.SPAWNER) && b.getFluidState().isEmpty()) v.set(x, y, z, water);
         }
-        double a = Math.toRadians(45 + 90 * r.fork(10).i(4)); // en una esquina, lejos de las bocas
-        for (int y = 1; y < 8; y++) for (int z = -C; z < C; z++) for (int x = -C; x < C; x++) if (at(C + x, G + y, C + z) && !inner(C + x, G + y, C + z)) {
-            double b = Math.atan2(z, x) - a, e = Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) * 11;
-            if (Math.hypot(e, y - 3) + Noise.n3(s ^ 31, x * .5, y * .5, z * .5) * 2 < 4.4) put(x, y, z, water);
-        }
-        // lo que el boquete dejó sin tocar el resto: se cuenta desde un pilar
-        boolean[] ok = new boolean[hull.length];
-        java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
-        todo.add(new int[]{LEGS[0][0], 0, LEGS[0][1]});
-        while (!todo.isEmpty()) {
-            int[] q = todo.poll();
-            if (!v.in(q[0], q[1], q[2]) || ok[i(q[0], q[1], q[2])]) continue;
-            BlockState b = v.get(q[0], q[1], q[2]);
-            if (b == null || b.isAir() || b.is(Blocks.WATER)) continue;
-            ok[i(q[0], q[1], q[2])] = true;
-            for (Direction d : Direction.values()) todo.add(new int[]{q[0] + d.getStepX(), q[1] + d.getStepY(), q[2] + d.getStepZ()});
-        }
-        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (v.get(x, y, z) != null && !v.empty(x, y, z) && !ok[i(x, y, z)]) v.set(x, y, z, water);
+        int side = r.fork(10).i(4);
+        for (int k = 0; k < (bust < 2 ? Math.max(1, bust * 2) : 3); k++) breach(Math.toRadians(45 + 90 * (side + k * (bust == 1 ? 2 : 1))), bust > 0 ? 7 : 4.4);
+        if (bust > 0) crown();
+        loose(v, LEGS[0][0], LEGS[0][1], null);
     }
+
+    /** Boquete en una esquina, lejos de las bocas. */
+    private void breach(double a, double size) {
+        BlockState water = Blocks.WATER.defaultBlockState();
+        for (int y = 1; y < (bust > 0 ? 11 : 8); y++) for (int z = -C; z < C; z++) for (int x = -C; x < C; x++) if (at(C + x, G + y, C + z) && !inner(C + x, G + y, C + z)) {
+            double b = Math.atan2(z, x) - a, e = Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) * 11;
+            if (Math.hypot(e, y - 3) + Noise.n3(s ^ 31, x * .5, y * .5, z * .5) * 2 < size) put(x, y, z, water);
+        }
+    }
+
+    /** La cubierta, desfondada: en los reventados, casi entera. Las luces de dentro se apagan. */
+    private void crown() {
+        BlockState water = Blocks.WATER.defaultBlockState();
+        Rand q = r.fork(12);
+        double cx = q.d(-4, 4), cz = q.d(-4, 4), size = bust > 1 ? 11 : 6;
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || !at(x, y, z)) continue;
+            if (y > G + 6 && !inner(x, y, z) && Math.hypot(x - C - cx, z - C - cz) + Noise.n3(s ^ 33, x * .4, y * .4, z * .4) * 5 < size) v.set(x, y, z, water);
+            else if (b.is(Blocks.SEA_LANTERN) && Rand.at(s ^ 34, x, y, z) < .8) v.set(x, y, z, "dark_prismarine");
+        }
+    }
+
+    /** Dice si en esa celda hay que dejar las cosas como están. */
+    interface Keep { boolean at(int x, int y, int z); }
+
+    /** Quita lo que ha quedado sin tocar el resto; se cuenta desde el pilar que pasa por (x0, z0) en la capa 0. */
+    static void loose(Vox v, int x0, int z0, Keep keep) {
+        int w = v.sx, layer = v.sx * v.sz, all = layer * v.sy, n = 0;
+        boolean[] ok = new boolean[all];
+        int[] todo = new int[all];
+        todo[n++] = z0 * w + x0; ok[todo[0]] = true;
+        while (n > 0) {
+            int q = todo[--n], y = q / layer, z = q % layer / w, x = q % w;
+            for (Direction d : Direction.values()) {
+                int a = x + d.getStepX(), b = y + d.getStepY(), c = z + d.getStepZ(), k = b * layer + c * w + a;
+                if (!v.in(a, b, c) || ok[k] || !thing(v.get(a, b, c))) continue;
+                ok[k] = true; todo[n++] = k;
+            }
+        }
+        for (int k = 0; k < all; k++) {
+            int y = k / layer, z = k % layer / w, x = k % w;
+            if (!ok[k] && thing(v.get(x, y, z)) && (keep == null || !keep.at(x, y, z))) v.set(x, y, z, Blocks.WATER.defaultBlockState());
+        }
+    }
+
+    private static boolean thing(BlockState b) { return b != null && !b.isAir() && !b.is(Blocks.WATER); }
 
     /* ---------- ayudas para el interior: x, z desde el centro; y desde el suelo ---------- */
 
