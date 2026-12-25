@@ -18,9 +18,10 @@ public final class LandmarkGen {
             Struct old = w.struct;
             w.struct = s.type;
             Outskirts.Land l = new Outskirts.Land(w);
-            if (s.type.place == Struct.Place.LAND) level(w, l, s, p.t.sea);
+            boolean wild = s.type == Struct.MOUNTAIN_MILL || s.type == Struct.WINDFARM; // siguen el terreno: ni se allanan ni pierden la vegetación
+            if (s.type.place == Struct.Place.LAND && !wild) level(w, l, s, p.t.sea);
             boolean in = s.x0 < w.x0 + 16 && s.x0 + s.sizeX() > w.x0 && s.z0 < w.z0 + 16 && s.z0 + s.sizeZ() > w.z0;
-            if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | CityGen.NATURE);
+            if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (wild ? 0 : CityGen.NATURE));
             switch (s.type) {
                 case AIRPORT -> AirportGen.run(w, s, l, p);
                 case MILITARY -> MilitaryGen.run(w, s, l, p);
