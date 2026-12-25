@@ -127,7 +127,7 @@ final class SeaPodsTech extends SeaPods {
         for (int a : new int[]{-6, 6}) for (int b : new int[]{-6, 6}) if (a > 0 || b > 0) for (int y = 1; y < 5; y++) put(a, y, b, METAL);
         // maquinaria bajo el anillo: turbina, bombas y depósitos
         for (int o = 0; o < 2; o++) { int a = 6 + o * 2; for (int y = 1; y <= 3; y++) put(a, y, -7, "create:fluid_tank|iron_block"); }
-        for (int a = -9; a <= -6; a++) { put(a, 1, 6, METAL); put(a, 2, 6, a == -9 ? METAL : "create:shaft[axis=x]|iron_bars"); }
+        for (int a = -9; a <= -6; a++) { if (a != -7) put(a, 1, 6, METAL); put(a, 2, 6, a == -9 ? METAL : "create:shaft[axis=x]|iron_bars"); }
         put(-7, 2, 6, "create:flywheel[axis=x]|iron_block"); put(-5, 1, 6, "create:andesite_casing|iron_block"); put(-5, 2, 6, "create:brass_casing|iron_block");
         put(-6, 1, 8, "create:mechanical_pump[facing=east]|iron_block"); put(-5, 1, 8, "create:fluid_tank|iron_block"); put(-5, 2, 8, "create:fluid_tank|iron_block"); put(-7, 1, 8, "create:fluid_tank|iron_block");
         for (int b = -6; b <= -4; b++) { put(8, 1, b, "create:andesite_casing|iron_block"); put(8, 2, b, b == -5 ? "redstone_lamp" : "create:industrial_iron_block|iron_block"); }

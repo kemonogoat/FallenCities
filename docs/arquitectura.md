@@ -58,11 +58,12 @@ De mayor a menor prioridad:
 2. `Plants` (centrales nucleares)
 3. `Dams` (represas)
 4. `Landmarks` (aeropuertos, bases, puertos, isla, plataformas, campamentos y pozos, en el orden de `Struct`)
-5. `Quarry` (minas)
-6. `Bunkers` (refugios)
-7. `Mast` (torres) y `Convoy` (trenes abandonados)
-8. `Farms` (casas de campo)
-9. `Grid` (líneas de alta tensión)
+5. `Access` (carreteras de acceso a las estructuras grandes)
+6. `Quarry` (minas)
+7. `Bunkers` (refugios)
+8. `Mast` (torres) y `Convoy` (trenes abandonados)
+9. `Farms` (casas de campo)
+10. `Grid` (líneas de alta tensión)
 
 Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
 
