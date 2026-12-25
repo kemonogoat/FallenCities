@@ -94,11 +94,11 @@ public final class Landmarks {
         /** Hacia dónde se sale por {@link #gate}. */
         public Direction out() { return type.place == Struct.Place.COAST ? front.getOpposite() : front; }
 
-        /** De dónde sale su línea eléctrica, en el mundo: una esquina de atrás, fuera del recinto. Se aleja hacia el lado contrario a la entrada. */
-        public int[] tap() { return world(W - 12, D + 5); }
+        /** De dónde sale su línea eléctrica, en el mundo: una esquina de atrás, fuera del recinto. Se aleja hacia el lado contrario a la entrada. En el molino, una de delante, que detrás está la montaña. */
+        public int[] tap() { return type == Struct.MOUNTAIN_MILL ? world(14, -6) : world(W - 12, D + 5); }
 
         /** Hacia dónde se aleja la línea: en los puertos, tierra adentro. */
-        public Direction away() { return front.getOpposite(); }
+        public Direction away() { return type == Struct.MOUNTAIN_MILL ? front : front.getOpposite(); }
 
         public int yaw() { return (int) (type.place == Struct.Place.COAST ? front : front.getOpposite()).toYRot(); }
     }

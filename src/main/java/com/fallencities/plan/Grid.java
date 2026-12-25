@@ -65,7 +65,8 @@ public final class Grid {
             if (!s.type.wired()) continue;
             l.add(taps.computeIfAbsent(s, k -> {
                 int[] a = s.tap();
-                Out o = Out.of(new BlockPos(a[0], s.g + 8, a[1]), s.away(), 12, Rand.hash(s.seed, 0x6D, 3), () -> w.landmarks.at(s.type, s.gx, s.gz) == s);
+                boolean wild = s.type == com.fallencities.Struct.MOUNTAIN_MILL || s.type == com.fallencities.Struct.WINDFARM; // su terreno no se allana
+                Out o = Out.of(new BlockPos(a[0], (wild ? (int) Math.max(w.t.sea, w.t.at(a[0], a[1])) : s.g) + 8, a[1]), s.away(), 12, Rand.hash(s.seed, 0x6D, 3), () -> w.landmarks.at(s.type, s.gx, s.gz) == s);
                 return new Out(o.x, o.z, o.dir, o.seed, o.stages, o.real, s);
             }));
         }
