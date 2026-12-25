@@ -19,11 +19,11 @@ final class Flota {
     static void run(ServerLevel l, String[] a) throws Exception {
         WorldPlan p = WorldPlan.of(l);
         switch (a[1]) {
-            case "lista" -> { for (var s : Vehicles.all().values()) System.out.println("DEV vehiculo " + s.name() + " " + s.w() + "x" + s.h() + "x" + s.d() + " " + new TreeSet<>(s.kinds()) + " altura " + s.lift() + ", " + s.tag().getList("blocks", 10).size() + " bloques"); }
+            case "lista" -> { for (var s : Vehicles.all().values()) System.out.println("DEV vehiculo " + s.name() + " " + s.w() + "x" + s.h() + "x" + s.d() + " " + new TreeSet<>(s.kinds()) + (s.fixed() ? " fijo" : "") + (s.nose() == null ? "" : " morro " + s.nose()) + " altura " + s.lift() + ", " + s.tag().getList("blocks", 10).size() + " bloques"); }
             // antes de elegir ciudad o estructura: lo planeado ya no cambia. Solo en memoria
             case "siempre" -> { FCConfig.VEHICLE_RATE.set(a.length > 2 ? Double.parseDouble(a[2]) : 1); System.out.println("DEV vehiculo proporción " + FCConfig.VEHICLE_RATE.get()); }
             case "pon" -> { // vehiculo pon NOMBRE x y z : sobre una losa a esa altura
-                Vehicles.Spec s = Vehicles.all().get(a[2].toLowerCase(Locale.ROOT));
+                Vehicles.Spec s = Vehicles.get(a[2].toLowerCase(Locale.ROOT));
                 if (s == null) { System.out.println("DEV FALLO vehiculo " + a[2] + ": no está; falta su mod o su archivo"); return; }
                 if (s.kinds().contains(Vehicles.SHIP)) { System.out.println("DEV vehiculo " + s.name() + ": los barcos no se ensamblan, ver «vehiculo barco»"); return; }
                 BlockPos o = new BlockPos(Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]));
@@ -39,22 +39,27 @@ final class Flota {
             }
             case "monta" -> { // unos 45 ticks después de colocar, como en el juego
                 for (Wait w : WAIT) {
+                    if (w.s.fixed()) continue; // decorado
+                    long t0 = System.nanoTime();
                     BlockPos off = Vehicles.assemble(l, w.s, w.at);
+                    long ms = (System.nanoTime() - t0) / 1000000;
                     int left = 0;
                     Map<String, Integer> what = new TreeMap<>();
                     for (BlockPos q : BlockPos.betweenClosed(w.at, w.at.offset(w.s.w() - 1, w.s.h() - 1, w.s.d() - 1))) if (!l.getBlockState(q).isAir()) { left++; what.merge(q.getY() - w.at.getY() + ":" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(q).getBlock()), 1, Integer::sum); }
-                    System.out.println((off == null || left > 0 ? "DEV FALLO vehiculo " : "DEV vehiculo ") + w.s.name() + " en " + w.at.toShortString() + ": " + (off == null ? "sin ensamblar" : "ensamblado") + ", " + left + " bloques sueltos" + (left > 0 ? " " + what : ""));
+                    System.out.println((off == null || left > 0 ? "DEV FALLO vehiculo " : "DEV vehiculo ") + w.s.name() + " en " + w.at.toShortString() + ": " + (off == null ? "sin ensamblar" : "ensamblado") + ", " + ms + " ms, " + left + " bloques sueltos" + (left > 0 ? " " + what : ""));
                 }
                 WAIT.clear();
             }
             case "reparto" -> { // vehiculo reparto TIPO n : qué toca en las plazas de todas las de ese tipo en n celdas
                 int n = Integer.parseInt(a[3]), at = 0;
                 Map<String, Map<String, Integer>> m = new TreeMap<>();
+                Map<String, String> first = new TreeMap<>(); // para ir a verla con «hito ir TIPO x z»
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
                     var s = p.landmarks.at(com.fallencities.Struct.valueOf(a[2]), i, j);
                     if (s == null) continue;
                     at++;
-                    for (var b : Bays.of(s)) m.computeIfAbsent(b.kind() + " " + b.w() + "x" + b.d() + "x" + b.h(), k -> new TreeMap<>()).merge(b.car() == null ? "vacía" : b.car().type(), 1, Integer::sum);
+                    var spot = s;
+                    for (var b : Bays.of(s)) m.computeIfAbsent(b.kind() + " " + b.w() + "x" + b.d() + "x" + b.h() + " (la primera en " + first.computeIfAbsent(b.kind(), k -> spot.x + " " + spot.z) + ")", k -> new TreeMap<>()).merge(b.car() == null ? "vacía" : b.car().type(), 1, Integer::sum);
                 }
                 System.out.println("DEV reparto " + a[2] + ": " + at + " sitios");
                 m.forEach((k, v) -> System.out.println("DEV   " + k + " " + v));
@@ -87,14 +92,16 @@ final class Flota {
     }
 
     private static boolean put(ServerLevel l, Prop p) {
-        Vehicles.Spec s = Vehicles.all().get(p.type().substring(Vehicles.PREFIX.length()));
-        return s != null && put(l, s, new BlockPos(p.x(), p.y() + s.lift(), p.z()), p.seed());
+        Vehicles.Spec s = Vehicles.get(p.type().substring(Vehicles.PREFIX.length()));
+        return s != null && !s.fixed() && put(l, s, new BlockPos(p.x(), p.y() + s.lift(), p.z()), p.seed());
     }
 
     private static boolean put(ServerLevel l, Vehicles.Spec s, BlockPos at, long seed) {
         for (int x = at.getX() - 8 >> 4; x <= at.getX() + s.w() + 8 >> 4; x++) for (int z = at.getZ() - 8 >> 4; z <= at.getZ() + s.d() + 8 >> 4; z++) { l.setChunkForced(x, z, true); World.C.put(com.fallencities.util.Memo.key(x, z), l.getChunk(x, z)); } // World.C: lo que sale en las imágenes
+        long t0 = System.nanoTime();
         boolean ok = Vehicles.place(l, s, at, seed);
-        System.out.println((ok ? "DEV vehiculo " : "DEV FALLO vehiculo ") + s.name() + " en " + at.toShortString() + ": " + (ok ? "colocado" : "sin sitio (" + Vehicles.why + ")"));
+        long ms = (System.nanoTime() - t0) / 1000000;
+        System.out.println((ok ? "DEV vehiculo " : "DEV FALLO vehiculo ") + s.name() + " en " + at.toShortString() + ": " + (ok ? "colocado en " + ms + " ms" : "sin sitio (" + Vehicles.why + ")"));
         if (ok) WAIT.add(new Wait(s, at));
         return ok;
     }
