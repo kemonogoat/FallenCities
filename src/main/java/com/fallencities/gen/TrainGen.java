@@ -39,7 +39,7 @@ final class TrainGen {
             if (ruin == 0) for (double[] g : Models.glue(c)) {
                 double sx = alongX ? g[3] : g[5], sz = alongX ? g[5] : g[3];
                 w.entity(x0 + (alongX ? g[0] : g[2]), y0 + g[1], z0 + (alongX ? g[2] : g[0]), Models.glue(sx, g[4], sz));
-            } else inside(w, v, x0, y0 + c.low(), z0, own, loot);
+            } else inside(w, v, x0, y0, z0, c.low(), own, ruin, loot, false);
         }
     }
 
@@ -90,21 +90,134 @@ final class TrainGen {
         return Rand.at(seed, x, door ? 0 : y, z) < (soft ? .3 : .07) * ruin;
     }
 
-    /** Algún barril, telarañas y, a veces, un spawner, sobre el suelo del vagón. */
-    static void inside(W w, Vox v, int x0, int y0, int z0, long seed, String loot) {
+    /** Algún barril y, a veces, un spawner, arrimados a las paredes, y telarañas en lo alto. El pasillo queda libre de punta a punta. */
+    static void inside(W w, Vox v, int x0, int y0, int z0, int low, long seed, double ruin, String loot, boolean sure) {
         boolean ax = v.sx > v.sz;
-        int len = Math.max(v.sx, v.sz), mid = Math.min(v.sx, v.sz) / 2, y = y0 + 2;
+        int len = Math.max(v.sx, v.sz), mid = Math.min(v.sx, v.sz) / 2, y = y0 + low + 2;
         Rand r = new Rand(seed);
-        boolean nest = r.chance(.5 * FCConfig.SPAWNERS.get());
-        int at = r.i(3, len - 4);
-        for (int k = 2; k < len - 2; k++) {
-            double q = r.d();
-            int x = x0 + (ax ? k : mid), z = z0 + (ax ? mid : k);
-            if (!w.in(x, z) || !w.get(x, y, z).isAir()) continue;
-            if (k == at && nest) w.set(x, y, z, B.s("spawner"), Mobs.spawner(Mobs.Kind.WALKERS, new Rand(Rand.hash(seed, x, z))));
-            else if (q < .09) SewerGen.barrel(w, x, y, z, loot, seed);
-            else if (q < .22 && w.get(x, y + 1, z).isAir()) w.set(x, y + 1, z, "cobweb");
+        List<int[]> l = nooks(v, true, r.fork(3), (x, h, z) -> lost(v.get(x, h, z), seed, x0 + x, h, z0 + z, ruin));
+        int k = 0;
+        if (r.chance(.5 * FCConfig.SPAWNERS.get()) && k < l.size() && !(sure && l.size() == 1)) {
+            int[] q = l.get(k++);
+            int x = x0 + q[0], z = z0 + q[2];
+            if (room(w.get(x, y0 + q[1], z))) w.set(x, y0 + q[1], z, B.s("spawner"), Mobs.spawner(Mobs.Kind.WALKERS, new Rand(Rand.hash(seed, x, z))));
         }
+        for (int n = Math.max(sure ? 1 : 0, r.i(0, 1 + len / 14)); n > 0 && k < l.size(); n--) { int[] q = l.get(k++); if (room(w.get(x0 + q[0], y0 + q[1], z0 + q[2]))) SewerGen.barrel(w, x0 + q[0], y0 + q[1], z0 + q[2], loot, seed); }
+        for (int u = 2; u < len - 2; u++) for (int s = -1; s <= 1; s += 2) {
+            int x = x0 + (ax ? u : mid + s), z = z0 + (ax ? mid + s : u);
+            if (r.d() < .07 && w.in(x, z) && w.get(x, y + 1, z).isAir() && !w.get(x, y + 2, z).isAir()) w.set(x, y + 1, z, "cobweb");
+        }
+    }
+
+    private static boolean room(BlockState s) { return free(s) || seat(s); }
+
+    interface Hole { boolean at(int x, int y, int z); }
+
+    /**
+     * Rincones de un vagón donde cabe un bulto, en orden al azar: suelo firme, pegados a una pared, lejos de puertas y mandos, y sin
+     * cortar el paso aunque se llenen todos; donde todo son asientos, el sitio de uno. aisle = nunca en la fila central. gone = lo que le falta a ese vagón.
+     */
+    static List<int[]> nooks(Vox v, boolean aisle, Rand r, Hole gone) {
+        boolean ax = v.sx > v.sz;
+        int mid = Math.min(v.sx, v.sz) / 2;
+        boolean[] go = new boolean[v.sx * v.sy * v.sz];
+        int all = 0;
+        for (int x = 0; x < v.sx; x++) for (int z = 0; z < v.sz; z++) {
+            int top = v.sy - 1;
+            while (top > 0 && pass(v.get(x, top, z))) top--; // solo bajo techo
+            for (int y = 1; y + 1 < top; y++) if (pass(v.get(x, y, z)) && pass(v.get(x, y + 1, z)) && !pass(v.get(x, y - 1, z))) go[at(v, x, y, z)] = true;
+        }
+        // lo que se recorre andando: el mayor trozo unido
+        boolean[] main = null;
+        boolean[] seen = new boolean[go.length];
+        for (int k = 0; k < go.length; k++) if (go[k] && !seen[k]) {
+            boolean[] f = new boolean[go.length];
+            int n = flood(v, go, k, f);
+            for (int i = 0; i < f.length; i++) seen[i] |= f[i];
+            if (n > all) { all = n; main = f; }
+        }
+        List<int[]> o = new java.util.ArrayList<>();
+        if (main == null) return o;
+        List<int[]> l = new java.util.ArrayList<>();
+        for (int x = 0; x < v.sx; x++) for (int y = 1; y < v.sy - 1; y++) for (int z = 0; z < v.sz; z++) {
+            int q = (ax ? z : x) - mid;
+            boolean seat = seat(v.get(x, y, z));
+            if (seat ? !beside(v, main, x, y, z) : !main[at(v, x, y, z)] || !air(v.get(x, y, z))) continue;
+            if (aisle && q == 0 || gone.at(x, y - 1, z)) continue;
+            int walls = 0;
+            boolean bad = !full(v.get(x, y - 1, z)), side = false;
+            for (int d = 0; d < 4 && !bad; d++) {
+                int a = x + (d == 0 ? 1 : d == 1 ? -1 : 0), b = z + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                if (a < 0 || b < 0 || a >= v.sx || b >= v.sz) { bad = true; break; }
+                BlockState s = v.get(a, y, b);
+                for (int h = 0; h < 2; h++) bad |= door(v.get(a, y + h, b)) || v.get(a, y + h, b) != null && v.get(a, y + h, b).is(com.simibubi.create.AllBlocks.TRAIN_CONTROLS.get());
+                if (pass(s) || seat(s)) continue;
+                walls++;
+                side |= !aisle || (ax ? b - z : a - x) == Integer.signum(q);
+            }
+            if (!bad && side) l.add(new int[]{x, y, z, walls});
+        }
+        java.util.Map<int[], Double> note = new java.util.IdentityHashMap<>();
+        for (int[] q : l) note.put(q, r.d() - q[3]); // mejor cuanto más arrinconado
+        l.sort(java.util.Comparator.comparingDouble(note::get));
+        for (int[] q : l) {
+            int k = at(v, q[0], q[1] + (seat(v.get(q[0], q[1], q[2])) ? 1 : 0), q[2]);
+            if (!main[k]) { if (seat(v.get(q[0], q[1], q[2]))) o.add(q); if (o.size() > 7) break; continue; } // un asiento no era paso
+            main[k] = false;
+            int from = 0;
+            while (from < main.length && !main[from]) from++;
+            if (from < main.length && flood(v, main, from, new boolean[main.length]) == all - 1) { all--; o.add(q); } else main[k] = true;
+            if (o.size() > 7) break;
+        }
+        return o;
+    }
+
+    /** ¿Se llega a ese asiento desde el pasillo? */
+    private static boolean beside(Vox v, boolean[] main, int x, int y, int z) {
+        for (int d = 0; d < 4; d++) for (int h = 0; h < 2; h++) {
+            int a = x + (d == 0 ? 1 : d == 1 ? -1 : 0), b = z + (d == 2 ? 1 : d == 3 ? -1 : 0);
+            if (a >= 0 && b >= 0 && a < v.sx && b < v.sz && main[at(v, a, y + h, b)]) return true;
+        }
+        return false;
+    }
+
+    private static int at(Vox v, int x, int y, int z) { return (x * v.sy + y) * v.sz + z; }
+
+    /** Marca en out lo que se alcanza a pie desde k, con escalones de un bloque. Devuelve cuánto es. */
+    private static int flood(Vox v, boolean[] go, int k, boolean[] out) {
+        java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
+        q.add(k);
+        out[k] = true;
+        int n = 0;
+        while (!q.isEmpty()) {
+            int c = q.poll(), z = c % v.sz, y = c / v.sz % v.sy, x = c / v.sz / v.sy;
+            n++;
+            for (int d = 0; d < 4; d++) for (int h = -1; h <= 1; h++) {
+                int a = x + (d == 0 ? 1 : d == 1 ? -1 : 0), b = z + (d == 2 ? 1 : d == 3 ? -1 : 0), e = y + h;
+                if (a < 0 || b < 0 || e < 0 || a >= v.sx || b >= v.sz || e >= v.sy) continue;
+                int i = at(v, a, e, b);
+                if (go[i] && !out[i]) { out[i] = true; q.add(i); }
+            }
+        }
+        return n;
+    }
+
+    private static boolean air(BlockState s) { return s == null || s.isAir(); }
+
+    private static boolean seat(BlockState s) { return s != null && s.getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock; }
+
+    private static boolean door(BlockState s) { return s != null && (s.getBlock() instanceof DoorBlock || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().contains("door")); }
+
+    /** ¿Se atraviesa andando? Las puertas cuentan como abiertas. */
+    private static boolean pass(BlockState s) {
+        if (air(s) || door(s) || s.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock) return true;
+        try { return s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty(); } catch (RuntimeException e) { return false; } // copycats sin datos
+    }
+
+    /** ¿Sostiene un barril sin que se vea flotando? */
+    private static boolean full(BlockState s) {
+        if (pass(s)) return false;
+        try { return s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).max(net.minecraft.core.Direction.Axis.Y) > .99; } catch (RuntimeException e) { return true; }
     }
 
     private TrainGen() {}
