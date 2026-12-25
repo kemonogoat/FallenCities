@@ -406,41 +406,7 @@ final class World {
                     shotAt(l, a[1].replace(".png", "_" + k + ".png"), ex, c.g + y, ez, Math.toDegrees(Math.atan2(-(tx - ex), tz - ez)), k == 0 ? 24 : 8, 78, p);
                 }
             }
-            case "cruce" -> { // cruce salida k alto(-20..30) [terraplen|puente] : pone una vía ajena atravesada sobre una carretera, a tantos bloques, la arregla y la mira
-                int k = Integer.parseInt(a[2]), dy = Integer.parseInt(a[3]);
-                boolean bank = a.length < 5 || a[4].equals("terraplen");
-                Road r = null; int at = 0;
-                for (int gx = -2; gx <= 2 && r == null; gx++) for (int gz = -2; gz <= 2 && r == null; gz++) for (Road o : p.roadsNear((int) (gx * p.spacing + p.spacing / 2), (int) (gz * p.spacing + p.spacing / 2), 300)) {
-                    for (int i = 90; i < o.n - 90 && r == null; i += 60) {
-                        boolean flat = true;
-                        for (int j = i - 40; j <= i + 40; j++) flat &= o.mode[j] != com.fallencities.plan.City.BRIDGE && o.mode[j] != com.fallencities.plan.City.TUNNEL && Math.abs(o.h2[j] - o.h2[i]) < 12;
-                        double w = Math.min(Math.abs(o.x[i + 20] - o.x[i - 20]), Math.abs(o.z[i + 20] - o.z[i - 20]));
-                        if (flat && w < 12 && k-- == 0) { r = o; at = i; }
-                    }
-                    if (r != null) break;
-                }
-                if (r == null) { System.out.println("DEV sin carretera"); return; }
-                int bx = Math.round(r.x[at]), bz = Math.round(r.z[at]), g = Math.floorDiv(r.h2[at], 2), t = g + 1 + dy;
-                boolean ax = Math.abs(r.z[at + 20] - r.z[at - 20]) > Math.abs(r.x[at + 20] - r.x[at - 20]);
-                run(s, new String[]{"gen", "" + bx, "" + bz, "4"});
-                BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
-                List<int[]> rails = new ArrayList<>();
-                for (int u = -44; u <= 44; u++) for (int v = -16; v <= 16; v++) {
-                    int x = bx + (ax ? u : v), z = bz + (ax ? v : u), d = Math.abs(v), top = bank ? t - 1 - Math.max(0, d - 2) : d <= 2 ? t - 1 : -99;
-                    for (int y = bank ? Math.min(t - 1, g - 12) : t - 2; y <= top; y++) if (!l.getBlockState(q.set(x, y, z)).isSolid()) l.setBlock(q, (y == t - 1 && d <= 2 ? net.minecraft.world.level.block.Blocks.GRAVEL : bank ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.STONE_BRICKS).defaultBlockState(), 18);
-                    if (d <= 3) for (int y = t; y <= t + 5; y++) l.setBlock(q.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18);
-                    if (d == 0) { l.setBlock(q.set(x, t, z), com.simibubi.create.AllBlocks.TRACK.getDefaultState().setValue(com.simibubi.create.content.trains.track.TrackBlock.SHAPE, ax ? com.simibubi.create.content.trains.track.TrackShape.XO : com.simibubi.create.content.trains.track.TrackShape.ZO), 18); rails.add(new int[]{x, t, z}); }
-                }
-                long t0 = System.nanoTime(); int n = 0, cs = 0;
-                for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { int cx = (bx >> 4) + i, cz = (bz >> 4) + j; Cols c = p.cols(cx, cz); if (com.fallencities.gen.RailCross.any(c)) { cs++; n += com.fallencities.gen.RailCross.run(l, l.getChunk(cx, cz), p, c, rails); } }
-                System.out.println("DEV cruce " + bx + " " + t + " " + bz + " calzada " + g + " vía por x=" + ax + ": " + n + " columnas en " + cs + " chunks, " + (System.nanoTime() - t0) / 1000000 + " ms; vía entera " + rails.stream().allMatch(o -> l.getBlockState(new BlockPos(o[0], o[1], o[2])).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock && !l.getBlockState(new BlockPos(o[0], o[1] - 1, o[2])).isAir()));
-                for (int i = 0; i < 2; i++) {
-                    int o = i == 0 ? 26 : 20, y = i == 0 ? 5 : Math.max(dy, 0) + 16, side = i == 0 ? 0 : 24;
-                    double ex = bx + (ax ? side : o) + .5, ez = bz + (ax ? o : side) + .5;
-                    if (i == 0) { ex = r.x[at + 26] + .5; ez = r.z[at + 26] + .5; }
-                    shotAt(l, a[1].replace(".png", "_" + i + ".png"), ex, g + y, ez, Math.toDegrees(Math.atan2(-(bx + .5 - ex), bz + .5 - ez)), i == 0 ? 6 : 30, 78, p);
-                }
-            }
+            case "cruce" -> Vias.cross(l, p, a);
             case "rotulo" -> { for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(rail.stop()).inflate(60))) { var t = e.saveWithoutId(new net.minecraft.nbt.CompoundTag()); System.out.println("DEV rótulo " + t.getString("text") + " en " + e.position() + " giro " + e.getYRot() + " " + t.getCompound("transformation").get("scale")); } }
             case "cofre" -> com.fallencities.DevHook.chest(l, rail);
             case "antes" -> com.fallencities.DevHook.old(l, rail);

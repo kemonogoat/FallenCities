@@ -190,8 +190,12 @@ public class DevHook {
     /** Como si otro mod acabara de poner vía en esos chunks. */
     public static void sweep(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> c) { Lines.allow(l, c); }
 
-    /** Más o menos trenes varados en la vía ajena que se genere desde ahora. */
-    public static void stray(double p) { Lines.stray = p; }
+    /** Chunks con vía ajena, y si un bloque de vía de ese chunk es de fuera. */
+    public static java.util.Collection<Long> railed(net.minecraft.server.level.ServerLevel l) { return Lines.railed(l); }
+    public static java.util.function.Predicate<net.minecraft.core.BlockPos> foreign(com.fallencities.plan.WorldPlan p, net.minecraft.world.level.chunk.LevelChunk c) { return Lines.foreign(p, c.getPos()); }
+
+    /** Arregla ya el cruce de la vía recién puesta en esos chunks. */
+    public static void cross(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> c) { Lines.force(l, c); }
 
     public static java.util.List<String> done() { return Lines.LOG; }
 
