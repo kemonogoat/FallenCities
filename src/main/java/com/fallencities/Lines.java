@@ -179,7 +179,9 @@ final class Lines extends SavedData {
             FRESH.remove(f.getKey());
             ChunkPos p = new ChunkPos(f.getKey());
             LevelChunk c = l.getChunkSource().getChunkNow(p.x, p.z);
+            int was = trimmed;
             if (c != null) arrive(l, plan, c);
+            if (trimmed != was) break; // talar cuesta: un chunk por tick
         }
         if (Rail.LIVE) for (int n = 0; n < 60 && !READY.isEmpty(); n++) if (visit(l, plan, READY.dequeueLong())) break; // uno por tick
     }
