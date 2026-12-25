@@ -92,10 +92,13 @@ final class Conexion {
                 System.out.println("DEV ganchos " + Hito.s.type + ": " + hooks + ", sin conector o sin su cable " + lost + ", extremos de cable entero " + whole + " (sin pareja " + odd + "), caidos al suelo " + loose + ", cortados a plomo " + plumb);
                 net.minecraft.core.BlockPos g0 = net.minecraft.core.BlockPos.containing(o.out.stages()[0][1][0], o.out.stages()[0][1][1], o.out.stages()[0][1][2]);
                 System.out.println("DEV linea: conector del pórtico " + l.getBlockState(g0).getBlock());
+                int full = 0, cut = 0;
+                for (double[] q : o.out.stages()[o.out.stages().length - 1]) for (var h : b.power().hooksAt((int) Math.round(q[0]) >> 4, (int) Math.round(q[2]) >> 4)) if (h.x() == Math.round(q[0]) && h.y() == Math.round(q[1]) && h.z() == Math.round(q[2])) for (var k : h.links()) if (k.kind() == 0) full++; else cut++;
+                System.out.println("DEV linea: del pórtico salen " + full + " cables enteros y " + cut + " cortados");
                 LINE = b.power();
                 System.out.println("DEV linea: " + u.size() + " torres, " + b.end() + ", " + c.size() + " chunks");
                 var d = Hito.s.away(); int gy = Hito.s.g; double sx = d.getClockWise().getStepX(), sz = d.getClockWise().getStepZ();
-                aim(l, p, a[2] + "_portico.png", g[0] + d.getStepX() * 22 + sx * 14, gy + 9, g[1] + d.getStepZ() * 22 + sz * 14, g[0], gy + 6, g[1]);
+                aim(l, p, a[2] + "_portico.png", g[0] + d.getStepX() * 22 + sx * 14, Math.max(gy + 9, p.t.at(g[0] + d.getStepX() * 22 + sx * 14, g[1] + d.getStepZ() * 22 + sz * 14) + 7), g[1] + d.getStepZ() * 22 + sz * 14, g[0], gy + 6, g[1]);
                 double[] f = pt.size() > 1 ? pt.get(1) : pt.get(0), e = pt.get(pt.size() - 1), m0 = pt.get(pt.size() / 2);
                 aim(l, p, a[2] + "_salida.png", g[0] + sx * 34 - d.getStepX() * 26, gy + 16, g[1] + sz * 34 - d.getStepZ() * 26, (g[0] + f[0]) / 2, gy + 18, (g[1] + f[1]) / 2);
                 double ex = e[0] - g[0], ez = e[1] - g[1], n = Math.max(1, Math.hypot(ex, ez)); ex /= n; ez /= n;
@@ -103,17 +106,21 @@ final class Conexion {
                 for (var q : u) if (!q.stands() && Math.hypot(q.x() - g[0], q.z() - g[1]) < L) { aim(l, p, a[2] + "_caida.png", q.x() + q.fx() * 14 - q.fz() * 24, q.g() + 52, q.z() + q.fz() * 14 + q.fx() * 24, q.x() + q.fx() * 14, q.g() + 2, q.z() + q.fz() * 14); break; }
             }
             case "calzada" -> { // conexion calzada : ¿hay algún escalón de más de medio bloque entre columnas vecinas de la calzada ya generada, o algo encima?
-                Road r = p.access.of(Hito.s).road(); int bad = 0, on = 0, n = 0, green = 0; var b = new StringBuilder();
+                Road r = p.access.of(Hito.s).road(); int bad = 0, on = 0, n = 0, green = 0, worn = 0; var b = new StringBuilder();
                 for (int i = 0; i < r.n; i++) {
                     if (r.mode[i] != City.ROAD || !World.C.containsKey(com.fallencities.util.Memo.key((int) Math.round(r.x[i]) >> 4, (int) Math.round(r.z[i]) >> 4))) continue;
                     int x = Math.round(r.x[i]), z = Math.round(r.z[i]), y = r.h2[i] >> 1; n++;
                     boolean solid = l.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).blocksMotion(), half = !l.getBlockState(new net.minecraft.core.BlockPos(x, y + 1, z)).isAir() && l.getBlockState(new net.minecraft.core.BlockPos(x, y + 1, z)).blocksMotion(), top = l.getBlockState(new net.minecraft.core.BlockPos(x, y + 2, z)).blocksMotion();
                     String c = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).getBlock()).getPath();
-                    if (c.equals("grass_block") || c.equals("dirt") || c.equals("sand")) { green++; if (green < 6) b.append(" sin asfalto ").append(i); }
+                    if (c.equals("grass_block") || c.equals("dirt") || c.equals("sand")) {
+                        // los rotos del firme gastado son a propósito: grava y tierra según el tipo de firme, y manchas con esta misma cuenta de CityGen
+                        if (r.quality[i] >= 2 || r.quality[i] == 1 && com.fallencities.util.Noise.fbm(p.seed ^ 0xA5, x * .06, z * .06) > .56 && com.fallencities.util.Rand.at(p.seed ^ 0xB6, x, z) < .5) worn++;
+                        else { green++; if (green < 6) b.append(" sin asfalto ").append(i).append('/').append(x).append(',').append(y).append(',').append(z); }
+                    }
                     if (!solid || top) { bad++; if (bad < 8) b.append(' ').append(i).append('/').append(x).append(',').append(y).append(',').append(z).append(solid ? " tapada " + l.getBlockState(new net.minecraft.core.BlockPos(x, y + 2, z)).getBlock() : " hueca"); }
                     if (half != ((r.h2[i] & 1) != 0)) on++;
                 }
-                System.out.println("DEV calzada: " + n + " puntos, " + bad + " mal, " + on + " con algo encima o sin losa, " + green + " cubiertos de tierra" + b);
+                System.out.println("DEV calzada: " + n + " puntos, " + bad + " mal, " + on + " con algo encima o sin losa, " + worn + " rotos a proposito, " + green + " cubiertos de tierra" + b);
             }
             default -> System.out.println("DEV conexion: lista, plan, todas, mapa, gen, vistas, calzada");
         }

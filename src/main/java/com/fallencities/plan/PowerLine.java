@@ -134,14 +134,25 @@ public final class PowerLine {
         if (!s.stands()) return;
         int[][] q = slots(s.model, s.h);
         for (int k = 0; k < Math.min(p.length, q.length / 2); k++) {
-            double[] a = p[k], b = s.at(q[2 * k]), c = s.at(q[2 * k + 1]);
-            if (Math.hypot(a[0] - c[0], a[2] - c[2]) < Math.hypot(a[0] - b[0], a[2] - b[2])) b = c;
-            double len = Math.hypot(a[0] - b[0], a[2] - b[2]);
-            if (len > 150) continue;
-            Wire w = new Wire(a[0], a[1], a[2], b[0], b[1], b[2], len * .05, 0);
-            boolean ok = true;
-            for (int i = 2; i < 10 && ok; i++) { double f = i / 10.0; ok = t.at(a[0] + (b[0] - a[0]) * f, a[2] + (b[2] - a[2]) * f) + 1 < w.y(f); }
-            if (ok) wires.add(w);
+            double[] a = p[k], b = null;
+            boolean ok = false;
+            // cuesta arriba, el cable va más tenso o a un brazo más alto, para no rozar la ladera
+            for (int j = k; j < q.length / 2 && !ok; j++) {
+                double[] c = s.at(q[2 * j]), d = s.at(q[2 * j + 1]);
+                if (Math.hypot(a[0] - d[0], a[2] - d[2]) < Math.hypot(a[0] - c[0], a[2] - c[2])) c = d;
+                if (b == null) b = c;
+                double len = Math.hypot(a[0] - c[0], a[2] - c[2]);
+                for (double sag = .05; len <= 150 && sag > .005 && !ok; sag /= 2.2) {
+                    Wire w = new Wire(a[0], a[1], a[2], c[0], c[1], c[2], len * sag, 0);
+                    ok = true;
+                    for (int i = 2; i < 10 && ok; i++) { double f = i / 10.0; ok = t.at(a[0] + (c[0] - a[0]) * f, a[2] + (c[2] - a[2]) * f) + 1 < w.y(f); }
+                    if (ok) wires.add(w);
+                }
+            }
+            if (ok) continue;
+            // con el monte en medio, cortado: de cada extremo cuelga su trozo
+            wires.add(new Wire(a[0], a[1], a[2], a[0], a[1] - 3 - k * 2, a[2], 0, 0));
+            wires.add(new Wire(b[0], b[1], b[2], b[0], b[1] - 5 - k * 3, b[2], 0, 0));
         }
     }
 
