@@ -185,7 +185,7 @@ final class SeaBaseGen {
 
     /* ---------- dibujo ---------- */
 
-    private static final String FLOOR = "smooth_stone*5,light_gray_concrete*3,andesite", METAL = "createdeco:industrial_iron_hull|iron_block";
+    private static final String FLOOR = "smooth_stone*5,light_gray_concrete*3,andesite", METAL = "create:industrial_iron_block|iron_block";
     private static final String GLASS = "light_blue_stained_glass*3,cyan_stained_glass,glass*2";
 
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
