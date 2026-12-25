@@ -16,9 +16,9 @@ public final class Dish {
     /** Alto por planta, radio del plato, distancia focal y separación entre el eje y el vértice. */
     private static final int G = 1, R = 6, RAD = 34, F = 25, T0 = 12;
     private static final int DECK = G + 3 * R, AXIS = DECK + 3 * R;
-    private static final String WALL = "light_gray_concrete*12,smooth_stone*3,andesite", FLOOR = "smooth_stone*4,polished_andesite", STEEL = "light_gray_concrete", PALE = "white_concrete", DARK = "gray_concrete";
-    /** Chapas del plato: remiendos claros, grises y tostados. */
-    private static final String[] SKIN = {"light_gray_concrete", "light_gray_concrete", "smooth_stone", "polished_andesite", "smooth_sandstone", "smooth_stone", "light_gray_concrete", "smooth_sandstone", "light_gray_terracotta", "mushroom_stem"};
+    private static final String WALL = "light_gray_concrete", FLOOR = "smooth_stone*4,polished_andesite", STEEL = "light_gray_concrete", PALE = "white_concrete", DARK = "gray_concrete";
+    /** Chapas caídas. */
+    private static final String[] SKIN = {"white_concrete", "white_concrete", "smooth_quartz", "light_gray_concrete"};
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST;
 
     private final Vox v;
@@ -31,7 +31,7 @@ public final class Dish {
     private Dish(long seed, int w, int h, int d) { v = new Vox(w, G + h, d, G); r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .5; }
 
     /** 0 entera, 1 con chapas caídas, 2 vencida. */
-    public static int state(long seed) { double k = Rand.at(seed, 7, 70); return k < .4 ? 0 : k < .75 ? 1 : 2; }
+    public static int state(long seed) { double k = Rand.at(seed, 7, 70); return k < .6 ? 0 : k < .82 ? 1 : 2; }
 
     public static Vox make(long seed, Theme th) { return make(seed, th, state(seed)); }
 
@@ -63,8 +63,9 @@ public final class Dish {
     private Vox build(Theme th, int state) {
         double e = Math.toRadians(state == 2 ? 3 : r.d(13, 24));
         sin = Math.sin(e); cos = Math.cos(e);
+        breach(state);
         truss();
-        plate(state);
+        plate();
         wheels();
         fork();
         pedestal();
@@ -74,21 +75,38 @@ public final class Dish {
         shaft();
         Finish.settle(v, r, 0);
         if (state > 0) debris(state);
-        Finish.last(v, r, 0, th, false, .05, .02 * FCConfig.GREEN.get());
+        Finish.connect(v);
         return v;
     }
 
     /* ---------- plato ---------- */
 
-    /** ¿Falta la chapa? Se van por piezas enteras, sobre todo juntas. */
-    private boolean gone(double a, double w, double p, int state) {
-        int ring = (int) (p / 3.4), n = Math.max(8, (int) (ring * 3.4 * 1.25)), k = (int) ((Math.atan2(w, a) + Math.PI) / (2 * Math.PI) * n);
-        double q = Rand.at(s ^ 31, ring, k), near = Noise.n2(s ^ 32, a / 11, w / 11);
-        if (state == 2 && w < -20 && Noise.n2(s ^ 33, a / 5, w / 5) > (w + 34) / 16) return true;
-        return ring > 1 && q < (state == 0 ? near > .74 ? .3 : .01 : near > .64 ? .8 : .03);
+    /** Huecos de las dañadas: pocos y grandes, {lateral, alto, radio}. */
+    private double[][] holes = {};
+
+    private void breach(int state) {
+        if (state == 0) return;
+        holes = new double[state == 2 ? 4 : 3][];
+        for (int k = 0; k < holes.length; k++) { double g = r.d(0, 2 * Math.PI), l = r.d(15, 28); holes[k] = new double[]{Math.cos(g) * l, Math.sin(g) * l, r.d(3.5, 6.5)}; }
+        if (state == 2) holes[0] = new double[]{r.d(-12, 12), -31, 11}; // el borde que ha dado en el suelo
     }
 
-    private void plate(int state) {
+    /** ¿Falta la chapa? Cada hueco se recorta por las juntas: se cae la pieza entera. */
+    private boolean gone(double a, double w, double p) {
+        if (holes.length == 0) return false;
+        int ring = (int) (p / BAND), n = seams(ring);
+        double l = (ring + .5) * BAND, g = ((int) ((Math.atan2(w, a) + Math.PI) / (2 * Math.PI) * n) + .5) / n * 2 * Math.PI - Math.PI, x = Math.cos(g) * l, y = Math.sin(g) * l;
+        for (double[] h : holes) if (Math.hypot(x - h[0], y - h[1]) < h[2]) return true;
+        return false;
+    }
+
+    /** Ancho de cada corona de chapas. */
+    private static final double BAND = 8.6;
+
+    /** Juntas radiales de cada corona: se doblan hacia fuera para que las chapas midan parecido. */
+    private static int seams(int ring) { return ring < 1 ? 8 : ring < 2 ? 12 : 24; }
+
+    private void plate() {
         solid(RAD + 1, -RAD - 1, RAD + 1, T0 - 3, surf(RAD) + 2, (a, w, t, p) -> {
             if (p > RAD + .3) return null;
             double o = (t - surf(p)) / Math.sqrt(1 + p * p / (4. * F * F));
@@ -96,11 +114,12 @@ public final class Dish {
             double g = Math.atan2(w, a) + Math.PI, sector = g / (Math.PI / 12) % 1, arc = Math.min(sector, 1 - sector) * Math.PI / 12 * p;
             if (o >= -.72) {
                 if (p > RAD - .9) return PALE;
-                if (gone(a, w, p, state)) return null;
-                int ring = (int) (p / 3.4), n = Math.max(8, (int) (ring * 3.4 * 1.25)), k = (int) (g / (2 * Math.PI) * n);
-                if (Rand.at(s ^ 34, ring, 0) < .5 && p % 3.4 < .8) return "smooth_stone";
-                double tan = Noise.n2(s ^ 35, a / 14, w / 14) * .7 + Rand.at(s ^ 36, ring, k) * .5;
-                return SKIN[(int) Math.min(SKIN.length - 1, (tan < .52 ? 0 : 4) + Rand.at(s ^ 37, ring, k) * (tan < .52 ? 4 : 6))];
+                if (gone(a, w, p)) return null;
+                int ring = (int) (p / BAND), n = seams(ring); double q = g / (2 * Math.PI) * n % 1, joint = Math.min(q, 1 - q) * 2 * Math.PI * p / n;
+                // óxido: regueros estrechos que bajan desde algunas juntas y desde el borde alto
+                double run = Noise.n2(s ^ 35, a * .8, w / 26);
+                if (run > .86 && Noise.n2(s ^ 36, a / 6, w / 12) > .55) return w < -10 && p > RAD - 7 ? "light_gray_terracotta" : "smooth_sandstone";
+                return ring > 0 && p % BAND < .8 || joint < .45 && p > 5 ? "light_gray_concrete" : PALE;
             }
             return arc < .55 || Math.abs(p - 9) < .6 || Math.abs(p - 18) < .6 || Math.abs(p - 26) < .6 || p > RAD - 1.4 ? STEEL : null; // armazón, a la vista por los huecos
         });
@@ -273,7 +292,7 @@ public final class Dish {
             for (int y = G; y <= top + 2; y++) {
                 if (y > top ? l > 4.4 : l > 3.5) continue;
                 boolean floor = y == G || y == DECK || y == AXIS || y >= top;
-                v.set(x + a, y, z + b, l > 2.5 || floor ? y > top ? DARK : (y - G) % 9 == 0 ? STEEL : PALE : "air");
+                v.set(x + a, y, z + b, l > 2.5 || floor ? y > top ? DARK : (y - G) % 18 == 0 ? STEEL : PALE : "air");
             }
         }
         v.fill(x - 3, G + 1, z, x - 3, AXIS + 2, z, STEEL);
