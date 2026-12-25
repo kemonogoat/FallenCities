@@ -25,7 +25,7 @@ public class SeaPods {
     public static final int SHAFT = 13;
     static final int C = 15;
     static final String WALL = "light_gray_concrete*24,andesite", ROOF = "smooth_stone*14,polished_diorite*2,light_gray_concrete", TRIM = "gray_concrete", FLOOR = "smooth_stone*9,polished_andesite",
-            METAL = "createdeco:industrial_iron_hull|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass", IRON = "create:industrial_iron_block|iron_block", FRAME = "polished_deepslate", JOINT = "polished_andesite", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff";
+            METAL = "create:industrial_iron_block|iron_block", GLASS = "light_blue_stained_glass*4,cyan_stained_glass", IRON = "iron_block", FRAME = "polished_deepslate", JOINT = "polished_andesite", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff";
     private static final String[] TONE = {WALL, "light_gray_concrete*18,tuff*2", "light_gray_concrete*9,polished_andesite*6,andesite", "polished_andesite*16,light_gray_concrete*2,andesite", "light_gray_concrete*20,polished_andesite*2"};
 
     public enum Kind { GREENHOUSE, LAB, QUARTERS, DOCK, REACTOR, STORE, OBSERVATORY }
@@ -42,7 +42,9 @@ public class SeaPods {
 
     /** ports: norte, este, sur y oeste; con boca de túnel o cerrado. */
     public static Vox make(Kind k, boolean[] ports, long seed, Theme th) {
-        return switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed).build(k); case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k); default -> new SeaPods(ports, seed).build(k); };
+        Vox v = switch (k) { case REACTOR, STORE, QUARTERS -> new SeaPodsTech(ports, seed).build(k); case DOCK, OBSERVATORY -> new SeaPodsDock(ports, seed).build(k); default -> new SeaPods(ports, seed).build(k); };
+        flat(v);
+        return v;
     }
 
     SeaPods(boolean[] ports, long seed) { this.ports = ports; r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .6; }
@@ -53,6 +55,18 @@ public class SeaPods {
             default -> lab();
         }
         return finish(k != Kind.DOCK);
+    }
+
+    /** Cambia por bloques planos los que se salen de su cubo: pegados entre sí, sus texturas se pelean por estar delante. Son el casco de tren de Create Deco y los engranajes que tocan un bloque entero. */
+    static void flat(Vox v) {
+        for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || b.isAir()) continue;
+            String k = B.key(b);
+            boolean wheel = false;
+            if (k.endsWith("cogwheel")) for (Direction d : Direction.values()) wheel |= full(v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()));
+            if (wheel || k.endsWith("_hull")) v.set(x, y, z, wheel ? "create:andesite_casing|smooth_stone" : METAL);
+        }
     }
 
     /** Último paso de todos: pilares, repaso del casco y, si puede hundirse, quizá inundado. */
