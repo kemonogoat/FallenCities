@@ -10,13 +10,13 @@ public final class Buildings {
 
     /** Tipos disponibles, para el catálogo y los comandos. */
     public static final List<String> ALL = List.of("office", "skyscraper", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "toppled", "slumped", "snapped", "garden", "plaza", "statue", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
-            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "telecom", "crater", "ruin", "mill", "cinema", "plane", "heli");
+            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "telecom", "crater", "ruin", "mill", "cinema", "plane", "heli", "bus_station", "courthouse", "greenhouse", "market");
 
     /** Sin techos que sostener, o con su propia estructura. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "church", "house", "cabin");
+    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "church", "house", "cabin", "greenhouse");
 
     /** Ya son ruina, o no tienen fachada que romper. */
-    private static final java.util.Set<String> WHOLE = java.util.Set.of("fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli");
+    private static final java.util.Set<String> WHOLE = java.util.Set.of("fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "greenhouse");
 
     /** height: plantas deseadas. El frente queda al norte (z=0). */
     public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
@@ -69,6 +69,10 @@ public final class Buildings {
             case "crater" -> Civic.crater(r, w, d);
             case "mill" -> Civic.mill(r, w, d, decay);
             case "cinema" -> Civic.cinema(r, w, d, decay);
+            case "bus_station" -> Halls.busStation(r, w, d, decay);
+            case "courthouse" -> Halls.courthouse(r, w, d, decay);
+            case "greenhouse" -> Halls.greenhouse(r, w, d, decay, th);
+            case "market" -> Halls.market(r, w, d, decay);
             case "plane" -> Wrecks.plane(r, w, d);
             case "heli" -> Wrecks.heli(r, w, d);
             default -> Civic.ruin(r, w, d, th);
@@ -100,6 +104,9 @@ public final class Buildings {
             case "garden", "plaza" -> new int[]{28, 28};
             case "statue" -> new int[]{9, 9};
             case "motel" -> new int[]{25, 24};
+            case "bus_station" -> new int[]{48, 48};
+            case "courthouse", "greenhouse" -> new int[]{48, 32};
+            case "market" -> new int[]{32, 48};
             case "plane" -> new int[]{28, 40};
             case "heli" -> new int[]{20, 20};
             case "cinema" -> new int[]{20, 28};
