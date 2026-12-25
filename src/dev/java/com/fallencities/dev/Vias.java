@@ -41,6 +41,7 @@ final class Vias {
         Map<Long, LevelChunk> all = new LinkedHashMap<>();
         Set<Long> todo = new HashSet<>(com.fallencities.DevHook.railed(l));
         for (var e : SEEN.keySet()) todo.add(e);
+        for (long k : l.getForcedChunks()) { l.getChunk(ChunkPos.getX(k), ChunkPos.getZ(k)); todo.add(k); }
         for (var t : l.players()) for (int i = -12; i <= 12; i++) for (int j = -12; j <= 12; j++) todo.add(ChunkPos.asLong(t.chunkPosition().x + i, t.chunkPosition().z + j));
         for (long k : todo) { var c = l.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)); if (c != null) all.put(k, c); }
         for (int own = 0; own < 2; own++) {

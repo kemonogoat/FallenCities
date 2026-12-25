@@ -537,7 +537,10 @@ public final class CityGen {
     }
 
     private void props(List<Prop> l) {
+        if (l.isEmpty()) return;
+        List<Rail> rails = plan.railsNear(x0 + 8, z0 + 8, 40);
         for (Prop p : l) {
+            if (rails.stream().anyMatch(r -> r.on(p.x(), p.z(), p.w(), p.d()))) continue; // nada parado en un paso a nivel
             if (p.type().startsWith(com.fallencities.Vehicles.PREFIX)) { w.entity(p.x() + .5, p.y() + 1, p.z() + .5, com.fallencities.Vehicles.marker(p)); continue; }
             int pad = PropArt.pad(p.type());
             if (p.x() - pad > x0 + 15 || p.x() + p.w() + pad <= x0 || p.z() - pad > z0 + 15 || p.z() + p.d() + pad <= z0) continue;

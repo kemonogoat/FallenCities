@@ -227,6 +227,13 @@ public final class Rail {
         }
     }
 
+    /** ¿Pisa alguna vía, con el hueco del tren, lo que ocupa ese rectángulo? */
+    public boolean on(int x, int z, int w, int d) {
+        int[] b = bucket.get(Memo.key(x + w / 2 >> 4, z + d / 2 >> 4));
+        if (b != null) for (int i : b) if (px[i] > x - 3.5 && px[i] < x + w + 2.5 && pz[i] > z - 3.5 && pz[i] < z + d + 2.5) return true;
+        return false;
+    }
+
     private void index() {
         for (int[] s : straight) for (int f = Math.max(s[0], Terminal.DEPTH); f <= s[1]; f++) point(h.x(f, s[2]), s[3], h.z(f, s[2]));
         for (BezierConnection b : curves) { int m = (int) (b.getLength() * 1.5); for (int i = 0; i <= m; i++) { Vec3 v = b.getPosition(i / (double) m); point(v.x - .5, v.y, v.z - .5); } }
