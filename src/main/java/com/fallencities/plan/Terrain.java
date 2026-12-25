@@ -3,12 +3,9 @@ package com.fallencities.plan;
 import com.fallencities.FallenCities;
 import com.fallencities.build.Theme;
 import com.fallencities.util.Memo;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -16,7 +13,6 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -57,7 +53,7 @@ public final class Terrain {
         Throwable why = null;
         for (boolean direct : new boolean[]{false, true}) try {
             Shape q = new Shape(s, rs, direct);
-            for (int k = -2; k <= 2; k++) q.height(k * 4096, k * 1024);
+            for (int k = -2; k <= 2; k++) { q.height(k * 4096, k * 1024); q.check(k * 4096, k * 1024); }
             if (direct) FallenCities.LOG.warn("[FallenCities] Otro mod cambia el cálculo del terreno; se usa la vía directa, algo más lenta", why);
             return q;
         } catch (RuntimeException | LinkageError e) { why = e; }
@@ -70,28 +66,20 @@ public final class Terrain {
      * columna, guardando lo que no depende de y.
      */
     private static final class Shape {
-        private final ThreadLocal<DensityFunction> fn;
+        private final ThreadLocal<Density> fn;
         private final int min, max, cell;
 
         Shape(NoiseGeneratorSettings s, RandomState rs, boolean direct) {
             NoiseSettings n = s.noiseSettings();
             min = n.minY(); max = n.minY() + n.height(); cell = n.getCellHeight();
-            NoiseRouter router = plain(rs.router());
-            if (direct) { DensityFunction f = rs.router().finalDensity(); fn = ThreadLocal.withInitial(() -> f); return; }
-            fn = ThreadLocal.withInitial(() -> router.finalDensity().mapAll(new Bare()));
+            NoiseRouter router = direct ? rs.router() : plain(rs.router());
+            fn = ThreadLocal.withInitial(() -> new Density(router.finalDensity(), direct));
         }
 
-        /** Quita las cachés por chunk, que aquí no sirven, y la erosión de ReTerraForged. Uno por hilo. */
-        private static final class Bare implements DensityFunction.Visitor {
-            private final Map<DensityFunction, DensityFunction> seen = new HashMap<>();
-            private final RawCells cells = new RawCells();
-            @Override public DensityFunction apply(DensityFunction f) {
-                if (!(f instanceof DensityFunctions.MarkerOrMarked m)) return cells.wrap(f);
-                return switch (m.type()) {
-                    case FlatCache, Cache2D -> seen.computeIfAbsent(f, k -> new Column(m.wrapped()));
-                    default -> m.wrapped();
-                };
-            }
+        /** Falla si otro mod ha cambiado los ruidos y las cotas ya no valen. */
+        void check(int x, int z) {
+            Density f = fn.get();
+            for (int y = min; y < max; y += cell) if (f.sign(x, y, z) > 0 != f.at(x, y, z) > 0) throw new IllegalStateException("cotas del terreno en " + x + " " + y + " " + z);
         }
 
         /** C2ME compila las fórmulas del terreno y ya no dejan cambiar sus cachés por otras; guarda aparte las originales. */
@@ -103,51 +91,32 @@ public final class Terrain {
             }
         }
 
-        private static double at(DensityFunction f, int x, int y, int z) { return f.compute(new DensityFunction.SinglePointContext(x, y, z)); }
-
         private static final int[] ABOVE = {2, 3, 5, 7, 10, 14};
 
         /** Empieza siempre a la misma altura: el resultado no puede depender de qué chunk se generó antes. */
         int height(int x, int z) {
-            DensityFunction f = fn.get();
-            int y = Math.floorDiv(80, cell) * cell + cell;
-            double d = at(f, x, y, z), up = d;
+            Density f = fn.get();
+            // y, macizo; air, la celda vacía de encima; d y up, su densidad o al menos su signo
+            int y = Math.floorDiv(80, cell) * cell + cell, air = y;
+            double d = f.sign(x, y, z), up = d;
             // baja hasta encontrar suelo si se empezó en el aire
-            if (d <= 0) while (d <= 0 && y > min + cell) { up = d; y -= cell; d = at(f, x, y, z); }
-            else { do { y += cell; up = d; d = at(f, x, y, z); } while (d > 0 && y < max - cell); double t = d; d = up; up = t; y -= cell; }
+            if (d <= 0) while (d <= 0 && y > min + cell) { up = d; air = y; y -= cell; d = f.sign(x, y, z); }
+            else { do { air += cell; up = d; d = f.sign(x, air, z); } while (d > 0 && air < max - cell); double t = d; d = up; up = t; y = air - cell; }
             // si por encima vuelve a haber roca, lo encontrado era una cueva: se sigue subiendo
             for (int k = 0; k < ABOVE.length; k++) {
                 int q = y + ABOVE[k] * cell;
                 if (q >= max - cell) break;
-                double e = at(f, x, q, z);
+                double e = f.sign(x, q, z);
                 if (e <= 0) continue;
-                do { d = e; q += cell; e = at(f, x, q, z); } while (e > 0 && q < max - cell);
-                y = q - cell; up = e; k = -1;
+                do { d = e; q += cell; e = f.sign(x, q, z); } while (e > 0 && q < max - cell);
+                y = q - cell; air = q; up = e; k = -1;
             }
             if (d <= 0) return y;
-            // y macizo, y + celda vacío: el cruce por cero es la superficie
+            // el cruce por cero es la superficie, y ahí sí hace falta el valor exacto
+            if (d == Density.SURE) d = f.at(x, y, z);
+            if (Math.abs(up) == Density.SURE) up = f.at(x, air, z);
             return y + (int) Math.floor(cell * d / (d - up));
         }
-    }
-
-    /** Recuerda el último valor de la columna (x,z). Un ejemplar por hilo. */
-    private static final class Column implements DensityFunction.SimpleFunction {
-        private final DensityFunction f;
-        private int x = Integer.MIN_VALUE, z;
-        private double v;
-
-        Column(DensityFunction f) { this.f = f; }
-
-        @Override public double compute(FunctionContext c) {
-            if (c.blockX() != x || c.blockZ() != z) { v = f.compute(new SinglePointContext(c.blockX(), 0, c.blockZ())); x = c.blockX(); z = c.blockZ(); }
-            return v;
-        }
-
-        @Override public double minValue() { return f.minValue(); }
-
-        @Override public double maxValue() { return f.maxValue(); }
-
-        @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { throw new UnsupportedOperationException(); }
     }
 
     /** Primer bloque sólido (sin contar agua) en el nodo de rejilla. */
@@ -219,7 +188,7 @@ public final class Terrain {
             source = s;
             NoiseRouter r = Shape.plain(rs.router());
             fn = ThreadLocal.withInitial(() -> {
-                Shape.Bare b = new Shape.Bare();
+                Density.Bare b = new Density.Bare();
                 DensityFunction[] f = {r.temperature(), r.vegetation(), r.continents(), r.erosion(), r.depth(), r.ridges()};
                 for (int i = 0; i < f.length; i++) f[i] = f[i].mapAll(b);
                 return f;
@@ -238,7 +207,8 @@ public final class Terrain {
         Holder<Biome> at(int x, int y, int z) {
             DensityFunction[] f = fn.get();
             float[] v = new float[f.length];
-            for (int i = 0; i < v.length; i++) v[i] = (float) Shape.at(f[i], x & ~3, y & ~3, z & ~3);
+            DensityFunction.FunctionContext p = new DensityFunction.SinglePointContext(x & ~3, y & ~3, z & ~3);
+            for (int i = 0; i < v.length; i++) v[i] = (float) f[i].compute(p);
             return source.getNoiseBiome(Climate.target(v[0], v[1], v[2], v[3], v[4], v[5]));
         }
     }
