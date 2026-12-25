@@ -397,7 +397,7 @@ final class World {
                 int[] n = new int[7]; for (Convoy c : q) n[c.cars.size()]++;
                 System.out.println("DEV perdidos " + q.size() + " sin sitio " + none + " por vagones " + Arrays.toString(n) + " en " + (System.nanoTime() - t0) / 1000000 + " ms");
                 int least = a.length > 3 ? Integer.parseInt(a[3]) : 1;
-                q.removeIf(c -> c.cars.size() < least);
+                q.removeIf(c -> c.cars.size() < least || a.length > 4 && !c.cars.get(0).car().name().startsWith(a[4])); // y del modelo pedido
                 Convoy c = q.get(Integer.parseInt(a[2]) % q.size());
                 System.out.println("DEV perdido " + c.x + " " + c.g + " " + c.z + " x=" + c.alongX + " " + c.from + ".." + c.to + " " + c.cars.stream().map(o -> o.car().name() + ":" + o.pose() + o.side()).toList());
                 for (int u = c.from; u <= c.to; u += 48) run(s, new String[]{"gen", "" + c.bx(u, 0), "" + c.bz(u, 0), "3"});

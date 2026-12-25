@@ -29,15 +29,19 @@ final class MilitaryGen {
             q.add(COL[i % 2], ROW[i / 2], Military.SW, Military.SD, 0, turn, () -> Military.sector(type, h, seed, s.theme));
             if (!h) for (int[] b : bays(type)) { // en el bombardeado no queda nada entero
                 int u = COL[i % 2], v = ROW[i / 2];
-                String kind = type == Military.Sector.HELI ? Vehicles.PLANE : Vehicles.ARMY;
-                if (turn == Direction.NORTH) Bays.add(q.bays, s, kind, u + b[0], v + b[1], u + b[2], v + b[3], b[4]);
-                else Bays.add(q.bays, s, kind, u + Military.SW - 1 - b[2], v + Military.SD - 1 - b[3], u + Military.SW - 1 - b[0], v + Military.SD - 1 - b[1], b[4]);
+                // en un helipuerto, helicópteros; en el otro, cualquier aeronave
+                boolean heli = type == Military.Sector.HELI;
+                String kind = !heli ? Vehicles.ARMY : b[0] == 1 ? Vehicles.HELI : Vehicles.PLANE;
+                double often = !heli ? 1 : b[0] == 1 ? 8 : 4;
+                if (turn == Direction.NORTH) Bays.add(q.bays, s, kind, u + b[0], v + b[1], u + b[2], v + b[3], b[4], turn, often);
+                else Bays.add(q.bays, s, kind, u + Military.SW - 1 - b[2], v + Military.SD - 1 - b[3], u + Military.SW - 1 - b[0], v + Military.SD - 1 - b[1], b[4], turn, often);
             }
         }
         // en las calles interiores, camino de la puerta
         for (int v : new int[]{22, 132}) Bays.add(q.bays, s, Vehicles.ARMY, MAIN, v, MAIN + 9, v + 20, 12);
         Bays.add(q.bays, s, Vehicles.ARMY, 25, CROSS[0], 45, CROSS[0] + 7, 12);
         Bays.add(q.bays, s, Vehicles.ARMY, 130, CROSS[1], 150, CROSS[1] + 7, 12);
+        Bays.add(q.bays, s, Vehicles.CRANE, 32, CROSS[1], 54, CROSS[1] + 7, 24, Direction.EAST, 8);
         long g = r.next();
         q.add(GATE, 1, Military.GATE_W, Military.GATE_D, 0, Direction.NORTH, () -> Military.gate(g, s.theme));
         for (int[] t : TOWERS) { long seed = r.next(); q.add(t[0], t[1], Military.TOWER, Military.TOWER, 0, Direction.NORTH, () -> Military.tower(seed, s.theme)); }
