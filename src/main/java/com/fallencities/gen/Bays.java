@@ -39,7 +39,7 @@ public final class Bays {
     }
 
     /** Una dirección del plano, en el mundo. */
-    private static Direction toward(Landmarks.Spot s, Direction d) { return switch (d) { case EAST -> s.front.getClockWise(); case SOUTH -> s.front.getOpposite(); case WEST -> s.front.getCounterClockWise(); default -> s.front; }; }
+    static Direction toward(Landmarks.Spot s, Direction d) { return switch (d) { case EAST -> s.front.getClockWise(); case SOUTH -> s.front.getOpposite(); case WEST -> s.front.getCounterClockWise(); default -> s.front; }; }
 
     private static final java.util.Map<String, java.lang.ref.SoftReference<Vox>> FIXED = new java.util.concurrent.ConcurrentHashMap<>();
 
