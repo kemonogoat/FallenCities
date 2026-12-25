@@ -39,7 +39,8 @@ final class Shaft {
                 double px = t.x() + .5 + (t.vein() ? sx * 3 : sz * 1.6), pz = t.z() + .5 + (t.vein() ? sz * 3 : sx * 1.6);
                 com.fallencities.DevHook.player(l, alone ? px + 30 : px, alone ? t.y() + 30 : t.y() + (t.vein() ? -.5 : 1.1), pz);
                 ServerPlayer p = l.players().get(0); p.setGameMode(alone ? GameType.CREATIVE : GameType.SURVIVAL); p.setHealth(20); p.getAbilities().flying = true;
-                if (t.vein()) l.destroyBlock(new BlockPos(t.x(), t.y(), t.z()), false);
+                if (t.kind() == Traps.Kind.BARREL) { BlockPos at = new BlockPos(t.x(), t.y() + 1, t.z()); p.gameMode.useItemOn(p, l, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.getCenter(), Direction.UP, at, false)); }
+                else if (t.vein()) l.destroyBlock(new BlockPos(t.x(), t.y(), t.z()), false);
                 else EntityType.ZOMBIE.spawn(l, new BlockPos(t.x(), t.y() + 1, t.z()), net.minecraft.world.entity.MobSpawnType.COMMAND);
                 System.out.println("DEV pozo dispara " + t + (alone ? " sin jugador" : " con jugador"));
             }
@@ -71,32 +72,34 @@ final class Shaft {
 
     private static int tnt(ServerLevel l, Traps.Trap t) {
         int n = 0;
-        for (BlockPos o : BlockPos.betweenClosed(t.x() - 2, t.y() - 2, t.z() - 2, t.x() + 2, t.y(), t.z() + 2)) if (t.holds(o) && l.getBlockState(o).is(Blocks.TNT)) n++;
+        for (BlockPos o : BlockPos.betweenClosed(t.x() - 3, t.y() - 2, t.z() - 3, t.x() + 3, t.y(), t.z() + 3)) if (t.holds(o) && l.getBlockState(o).is(Blocks.TNT)) n++;
         return n;
     }
 
     /** La k-ésima de ese tipo que se haya llegado a poner en lo generado. */
     private static Traps.Trap trap(ServerLevel l, Quarry q, String kind, int k) {
-        for (Traps.Trap t : q.traps()) if (t.vein() == kind.equals("veta") && World.C.containsKey(Memo.key(t.x() >> 4, t.z() >> 4)) && (SET.contains(t) || tnt(l, t) > 0)) { SET.add(t); if (k-- == 0) return t; }
+        for (Traps.Trap t : q.traps()) if (name(t).equals(kind) && World.C.containsKey(Memo.key(t.x() >> 4, t.z() >> 4)) && (SET.contains(t) || tnt(l, t) > 0)) { SET.add(t); if (k-- == 0) return t; }
         System.out.println("DEV pozo: no hay tantas trampas de " + kind); return null;
     }
+
+    private static String name(Traps.Trap t) { return switch (t.kind()) { case VEIN -> "veta"; case WIRE -> "cable"; case BARREL -> "barril"; default -> "suelo"; }; }
 
     private static final Set<Traps.Trap> SET = new LinkedHashSet<>();
 
     private static void count(ServerLevel l, Quarry q) {
-        int[] all = new int[2], put = new int[2], load = new int[2]; int plates = 0, bad = 0; StringBuilder sb = new StringBuilder();
+        int[] all = new int[4], put = new int[4], load = new int[4]; int plates = 0, bad = 0; StringBuilder sb = new StringBuilder();
         for (Traps.Trap t : q.traps()) {
             if (!World.C.containsKey(Memo.key(t.x() >> 4, t.z() >> 4))) continue;
-            int k = t.vein() ? 1 : 0, n = tnt(l, t); all[k]++; load[k] += n; if (n > 0) { put[k]++; SET.add(t); }
-            sb.append("\nDEV   ").append(t.vein() ? "veta " : "suelo ").append(t.x()).append(' ').append(t.y()).append(' ').append(t.z()).append(" cargas ").append(n).append(' ').append(l.getBlockState(new BlockPos(t.x(), t.y(), t.z())));
-            if (!t.vein()) for (int o = -1; o <= 1; o++) {
+            int k = t.kind().ordinal(), n = tnt(l, t); all[k]++; load[k] += n; if (n > 0) { put[k]++; SET.add(t); }
+            sb.append("\nDEV   ").append(name(t)).append(' ').append(t.x()).append(' ').append(t.y()).append(' ').append(t.z()).append(" cargas ").append(n).append(' ').append(l.getBlockState(new BlockPos(t.x(), t.y(), t.z())));
+            if (t.kind() == Traps.Kind.FLOOR) for (int o = -1; o <= 1; o++) {
                 BlockPos at = new BlockPos(t.x() + o * t.d().getStepX(), t.y() + 1, t.z() + o * t.d().getStepZ()); BlockState s = l.getBlockState(at);
                 if (!BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace().equals("copycats")) continue;
                 plates++; var e = l.getBlockEntity(at); String m = e == null ? "sin datos" : e.saveWithFullMetadata(l.registryAccess()).getCompound("Material").getString("Name"), want = BuiltInRegistries.BLOCK.getKey(l.getBlockState(at.below()).getBlock()).toString();
                 if (!m.equals(want)) { bad++; sb.append(" MATERIAL ").append(m).append(" en vez de ").append(want); }
             }
         }
-        System.out.println("DEV pozo trampas: suelo " + put[0] + " de " + all[0] + " (" + load[0] + " cargas), veta " + put[1] + " de " + all[1] + " (" + load[1] + " cargas); placas " + plates + ", mal vestidas " + bad + "; TNT encendida " + primed(l, q) + sb);
+        System.out.println("DEV pozo trampas: suelo " + put[0] + " de " + all[0] + " (" + load[0] + " cargas), veta " + put[1] + " de " + all[1] + " (" + load[1] + " cargas), cable " + put[2] + " de " + all[2] + ", barril " + put[3] + " de " + all[3] + "; placas " + plates + ", mal vestidas " + bad + "; TNT encendida " + primed(l, q) + sb);
         // restos de fuera: lo que no ha puesto una pieza de la mina
         Map<String, Integer> odd = new TreeMap<>(); String where = ""; int spawn = 0, low = q.g - q.depth() - 8;
         for (LevelChunk c : World.C.values()) for (int x = c.getPos().getMinBlockX(); x <= c.getPos().getMaxBlockX(); x++) for (int z = c.getPos().getMinBlockZ(); z <= c.getPos().getMaxBlockZ(); z++) {

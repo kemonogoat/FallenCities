@@ -2,6 +2,31 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.8.0] - sin publicar
+
+**Hay que empezar un mundo nuevo.** Cambian las ciudades, los puertos y el subsuelo.
+
+### Añadido
+
+- Ciudades costeras: el puerto forma ahora parte de una ciudad junto al mar (`/locate fallencities:harbor`).
+- Islas griegas: varias islas con montañas, casas blancas, puentes y puerto (`/locate fallencities:greek_isles`).
+- Puentes colgantes rojos como el Golden Gate, enteros y envejecidos o rotos (`/locate fallencities:golden_gate`).
+- Parque de diversiones abandonado (`/locate fallencities:theme_park`).
+- Bajo tierra: mina de sal, cueva de cristales gigantes, cisterna de columnas y ciudad excavada en la roca (`/locate fallencities:salt_mine`, `crystal_cave`, `cistern` y `derinkuyu`).
+- Grandes ciudades subterráneas casi desde la roca madre, con edificios caídos y variantes de sculk y de lava; algunas tienen una ciudad antigua en medio (`/locate fallencities:undercity`).
+- Grietas gigantes que cruzan algunas ciudades, con vacío o con lava (`/locate fallencities:rift`).
+- La ciudad desconocida, con edificios flotantes encadenados (`/locate fallencities:unknown_city`).
+- Arena acumulada en las ciudades del desierto, y montículos, picos y estacas en las de la nieve.
+- En las minas a cielo abierto: cables trampa de lado a lado de la rampa, barriles que estallan al abrirlos y barrenos a la vista. La opción `minas_trampas` regula la cantidad.
+
+### Cambiado
+
+- Los aerogeneradores y molinos en pie giran, con piezas de Create.
+- La mayoría de los vehículos aparece sin daños.
+- Depuradora más grande.
+- Paneles solares rehechos.
+- El doble de trampas en las minas.
+
 ## [2.7.0] - 2026-12-25
 
 **Hay que empezar un mundo nuevo.** Hay edificios nuevos en las ciudades y carreteras nuevas en el campo.

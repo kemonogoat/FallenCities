@@ -93,7 +93,7 @@ No necesitan generar mundo.
 | `crater salida x z [radios] [jugador]` | Genera el cráter más cercano: tiempos, trozos sueltos y vistas. Con `jugador`, prueba la radiación |
 | `mina salida x z [0-2] [cuarto]` | Genera la mina más cercana, de ese tamaño si se indica, entera o solo un cuarto: tiempos por chunk, vetas a la vista, agua que entra y cinco vistas |
 | `pozo cuenta`, `pozo mobs`, `pozo jugador v` | En la mina elegida con `mina`: mineral, trampas, TNT encendida y restos de fuera; hostiles; pone al jugador tras `v` vueltas de rampa |
-| `pozo vista salida suelo\|veta k`, `pozo dispara suelo\|veta k [solo]`, `pozo mira suelo\|veta k` | Dibuja una trampa, la dispara con el jugador al lado o lejos, y dice cómo ha quedado |
+| `pozo vista salida suelo\|veta\|cable\|barril k`, `pozo dispara suelo\|veta\|cable\|barril k [solo]`, `pozo mira suelo\|veta\|cable\|barril k` | Dibuja una trampa, la dispara con el jugador al lado o lejos, y dice cómo ha quedado |
 | `refugio salida x z` | Genera el refugio más cercano: por fuera, plantas, corte y salas. Después, `refugio gira 0/1 0/1` da un toque a la manivela (dentro, atrás), `refugio palanca` baja la de las torretas, `refugio jugador lz` pone al jugador en la explanada y `refugio estado` cuenta puerta y torretas. `refugio suelto north x` pone solo la puerta en un mundo plano |
 | `crono n tipo/ancho/fondo/plantas …` | Tiempo de procesador por edificio, tras calentar. Un nombre sin medidas es de los paquetes |
 | `packs salida.txt` | Lista los edificios de los paquetes instalados |

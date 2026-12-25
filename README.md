@@ -18,14 +18,20 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
-- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT e infectados o gente armada, según la mina.
+- **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT (placas, cables, barriles y vetas) e infectados o gente armada, según la mina.
 - **Pozos sin fondo:** un tubo de 20 bloques de radio con una rampa en espiral que atraviesa la roca madre hasta el vacío.
 - **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
+- **Grietas gigantes** que cruzan algunas ciudades casi de lado a lado: unas dan al vacío y otras a un río de lava.
+- **Ciudades según el clima:** en el desierto, con arena acumulada en calles, casas y azoteas; en la nieve, con montículos, picos de hielo y estacas.
+- **La ciudad desconocida:** edificios grandes y pequeños que flotan, sujetos con cadenas enormes al suelo o a otros edificios.
+- **Ciudades subterráneas** en cavernas que empiezan casi en la roca madre, con edificios en pie, inclinados y caídos. Unas están cubiertas de sculk, a veces con una ciudad antigua en medio, y otras llenas de lava.
+- **Otros lugares bajo tierra:** mina de sal con su capilla, cueva de cristales gigantes, cisterna de columnas y una ciudad excavada en la roca.
 - **Refugios secretos** en laderas apartadas.
-- **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; puertos, plataformas petrolíferas y la Estatua de la Libertad.
-- **Recintos grandes en el campo:** aeropuertos, bases militares, estación de lanzamiento de cohetes, refinería, depuradora, desguace, áreas de servicio, observatorio y coliseo.
-- **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico y un molino gigante dentro de una montaña.
+- **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; plataformas petrolíferas y la Estatua de la Libertad.
+- **Costa e islas:** ciudades costeras con su puerto; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos, unos enteros y envejecidos y otros rotos.
+- **Recintos grandes en el campo:** parque de diversiones, aeropuertos, bases militares, estación de lanzamiento de cohetes, refinería, depuradora, desguace, áreas de servicio, observatorio y coliseo.
+- **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
@@ -108,6 +114,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `trenes_perdidos_probabilidad` | 0.7 | 0 – 1 | Probabilidad de tren abandonado en cada zona con terreno apto |
 | `represas_probabilidad` | 1.0 | 0 – 1 | Probabilidad de represa en cada zona con un río donde quepa |
 | `minas_probabilidad` | 0.8 | 0 – 1 | Parte de los pueblos que buscan sitio para una mina |
+| `minas_trampas` | 1.0 | 0 – 3 | Cantidad de trampas de TNT en las minas. 0 = ninguna |
 | `refugios_separacion` | 3600 | 1000 – 20000 | Bloques entre refugios secretos, de media |
 | `refugios_probabilidad` | 0.7 | 0 – 1 | Probabilidad de refugio en cada zona con una ladera apta |
 | **`[aspecto]`** | | | |
@@ -181,7 +188,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:stadium`, `mall` o `eiffel` | Busca el estadio, el centro comercial o la Torre Eiffel más cercanos |
 | `/locate fallencities:airport` | Busca el aeropuerto más cercano |
 | `/locate fallencities:military` | Busca la base militar más cercana |
-| `/locate fallencities:harbor` | Busca el puerto más cercano |
+| `/locate fallencities:harbor` | Busca la ciudad costera con puerto más cercana |
 | `/locate fallencities:liberty` | Busca la Estatua de la Libertad más cercana. Puede tardar medio minuto |
 | `/locate fallencities:abyss` | Busca el pozo sin fondo más cercano |
 | `/locate fallencities:oil_rig` | Busca la plataforma petrolífera más cercana |
@@ -199,6 +206,13 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:truckstop` | Busca el área de servicio más cercana |
 | `/locate fallencities:junkyard` | Busca el desguace más cercano |
 | `/locate fallencities:waterworks` | Busca la depuradora más cercana |
+| `/locate fallencities:greek_isles` | Busca las islas griegas más cercanas |
+| `/locate fallencities:golden_gate` | Busca el puente colgante rojo más cercano |
+| `/locate fallencities:theme_park` | Busca el parque de diversiones más cercano |
+| `/locate fallencities:salt_mine`, `crystal_cave`, `cistern` o `derinkuyu` | Busca la mina de sal, la cueva de cristales, la cisterna o la ciudad excavada más cercanas. Se llega a la entrada |
+| `/locate fallencities:undercity` | Busca la ciudad subterránea más cercana. Se llega a la entrada |
+| `/locate fallencities:rift` | Busca la ciudad con una grieta gigante más cercana |
+| `/locate fallencities:unknown_city` | Busca la ciudad desconocida más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |
 
