@@ -59,8 +59,12 @@ Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto,
 - **Tirón al talar junto a nuestras vías** la primera vez que se carga la zona: hasta 53 ms en un tick en bosque denso. Se podría repartir más.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 
+- **Planear por primera vez una zona** cuesta entre el doble y el triple que sin carreteras de acceso ni líneas: `Access` busca estructuras a unos 3 km. Se nota solo al llegar a terreno nuevo. Acortar `Access.REACH` lo bajaría, a costa de dejar sitios sin carretera.
+
 ### Baja
 
+- **Las estructuras en islas** pueden quedar sin carretera ni luz, y las represas no tienen carretera de acceso.
+- **A veces crece un árbol** en los parches rotos de una carretera.
 - **Con ReTerraForged y un solo continente puede no haber ningún coliseo en todo el mundo.** Hay poco desierto y con desnivel, y las carreteras tienen prioridad. De 7 semillas probadas, solo 2 (1004 y 1006) tenían uno al alcance de `/locate`.
 - **Estación de lanzamiento:** uno o dos barriles de la torre quedan tapados dentro de los contenedores en 7 de cada 10 semillas, y en el cohete pesado puede faltar un tramo de barandilla.
 - **La estación de lanzamiento apenas cambia con el clima:** solo la vegetación.

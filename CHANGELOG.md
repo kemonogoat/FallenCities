@@ -15,7 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - En las afueras: área de servicio con surtidores, tienda, restaurante, habitaciones y taller; desguace con prensa y grúa; y depuradora con decantadores, digestores y laboratorio (`/locate fallencities:truckstop`, `junkyard` y `waterworks`).
 - En las ciudades: estación de autobuses, juzgado, invernadero, mercado cubierto y un edificio industrial antiguo.
 - Campo solar: acceso con portón, transformador de salida y paneles sobre seguidores inclinados.
-- Líneas de alta tensión hasta las estructuras grandes, con torres caídas y cables sueltos.
+- Líneas de alta tensión desde las ciudades hasta las estructuras grandes, con torres rotas o caídas y cables sueltos. La estación de lanzamiento tiene al menos cuatro torres propias.
 - Nueve vehículos: coche policial, todoterreno, camión grúa, grúa torre, helicóptero, dos aeronaves, avión de pasajeros e hidroavión. El avión de pasajeros y la grúa torre son decorado fijo.
 - Sitios para ellos: helipuertos en aeropuertos y bases militares, grúas en los puertos y una dársena en las bases submarinas.
 - Tren de vapor abandonado en las vías perdidas del campo.

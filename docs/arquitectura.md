@@ -80,6 +80,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | --- | --- | --- |
 | `highways` | Carreteras entre ciudades | Refugios y líneas de alta tensión |
 | `mainRoads` | Lo anterior y las calles de las estaciones | Centrales, represas y minas |
+| `wayRoads` | Carreteras grandes y accesos | Minas, refugios y `Grid` |
 | `roadsNear` | Lo anterior y los caminos de las minas | Las estructuras de menor prioridad y la construcción de chunks |
 
 ## Hilos
@@ -156,7 +157,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Bunkers` | Refugios secretos en laderas |
 | `Farms` | Casas de campo aisladas, por piezas |
-| `Grid` | Líneas de alta tensión desde cada central hasta la ciudad más cercana |
+| `Grid` | Líneas de alta tensión desde cada central y cada estructura con corriente hasta la ciudad, o hasta un tendido que ya llegue a una. Mínimo, 4 torres en la estación de lanzamiento y 2 en las demás |
 | `Cols` | Ventana de 52 × 52 columnas alrededor de un chunk (16 y un margen de 18 por lado) |
 | `Names` | Nombres de ciudades y estaciones |
 
@@ -379,7 +380,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 
 `Dams`, `Dam` y `DamGen` usan coordenadas propias: `u` a lo largo de la coronación, `v` aguas abajo y (0, 0) en el centro del cauce.
 
-`Grid` une cada central, nuclear o hidroeléctrica, con la ciudad más cercana. Si por el camino hay una carretera con tendido, la línea se une a él y acaba ahí.
+`Grid` une cada central y cada estructura con corriente con la ciudad más cercana. Si por el camino hay una carretera con tendido, la línea se une a él y acaba ahí. Una línea solo se une a otra que ya llega a una ciudad, así que no hay bucles. Si el terreno roza los cables del pórtico, van más tensos o a un brazo más alto; si aun así no caben, cuelgan cortados.
 
 ### Minas, refugios y casas de campo
 
