@@ -200,8 +200,11 @@ public final class Grid {
         public float[] zs() { return route().z; }
     }
 
-    /** end = cómo acaba, para las pruebas. */
-    public record Built(PowerLine power, Station station, String end) {}
+    /** end = cómo acaba, para las pruebas. fed = llega a una ciudad, por sí misma o por el tendido al que se une; into = la línea a la que se une, si no es el tendido de una carretera. */
+    public record Built(PowerLine power, Station station, String end, boolean fed, Line into) {}
+
+    /** Torres propias que debe tener como mínimo la línea de una estructura. Si un tendido vecino pasa demasiado cerca, sigue hasta un apoyo más lejano. */
+    static int least(Landmarks.Spot s) { return s.type == com.fallencities.Struct.LAUNCH ? 4 : 2; }
 
     private record Route(float[] x, float[] z, Set<Long> cells) {}
 
@@ -247,12 +250,16 @@ public final class Grid {
         // la de una estructura puede acabar en el tendido de cualquier carretera de las que mira su acceso
         java.util.BitSet ends = null;
         if (o.spot != null) {
-            ends = new java.util.BitSet();
-            for (Road r : roads(l)) for (PowerLine.Support s : r.power.supports) if (s.stands() && w.access.around(o.spot, s.x(), s.z())) {
-                int i = Math.round((s.x() - ox) / (float) G), j = Math.round((s.z() - oz) / (float) G);
-                if (i >= 0 && j >= 0 && i < n && j < m) ends.set(j * n + i);
+            Set<Road> roads = roads(l);
+            for (int far = 130 + 50 * least(o.spot); ends == null && far >= 0; far = far > 0 ? 0 : -1) { // los de al lado, solo si no hay otra cosa
+                if (far == 0 && l.to != null) break;
+                ends = new java.util.BitSet();
+                for (Road r : roads) for (PowerLine.Support s : r.power.supports) if (s.stands() && Math.hypot(s.x() - o.x, s.z() - o.z) >= far && w.access.around(o.spot, s.x(), s.z())) {
+                    int i = Math.round((s.x() - ox) / (float) G), j = Math.round((s.z() - oz) / (float) G);
+                    if (i >= 0 && j >= 0 && i < n && j < m) ends.set(j * n + i);
+                }
+                if (ends.isEmpty()) ends = null;
             }
-            if (ends.isEmpty()) ends = null;
         }
         boolean guide = o.spot == null; // sin saber cuál de los finales será, no se puede apuntar a ninguno
         double stop = l.to == null ? 60 : l.to.R() * 1.3;
@@ -310,7 +317,7 @@ public final class Grid {
     }
 
     private boolean blocked(Line l, int x, int z) {
-        for (Landmarks.Spot s : l.spots()) if (s.dist(x, z) < (s == l.out.spot ? 20 : 40) && w.landmarks.at(s.type, s.gx, s.gz) == s) return true;
+        for (Landmarks.Spot s : l.spots()) if (s.dist(x, z) < (s == l.out.spot ? s.apron() + 26 : 40) && w.landmarks.at(s.type, s.gx, s.gz) == s) return true;
         if (w.railBlocks(x, z, 40) || w.plants.near(x, z, 20)) return true;
         if (Math.hypot(x - l.out.x, z - l.out.z) > 130 && w.dams.near(x, z, 30) != null) return true;
         return w.inCity(x, z, 40) && (l.to == null || Math.hypot(x - l.to.cx(), z - l.to.cz()) > l.to.R() * 1.12 + 40);
@@ -331,7 +338,7 @@ public final class Grid {
     /* ---------- torres ---------- */
 
     private Built build(Line l, Route r) {
-        if (!l.out.real.getAsBoolean()) return new Built(null, null, "la central no existe");
+        if (!l.out.real.getAsBoolean()) return new Built(null, null, "la central no existe", false, null);
         Terrain t = w.t;
         City city = l.to == null ? null : w.cityAt(l.to);
         Set<Road> roads = new LinkedHashSet<>();
@@ -341,7 +348,7 @@ public final class Grid {
         Set<Line> others = new LinkedHashSet<>();
         if (l.out.spot != null) for (int i = 60; i < n; i += 48) for (Line q : near((int) r.x[i], (int) r.z[i])) if (q != l && q.before(l)) others.add(q);
         List<PowerLine> lines = new ArrayList<>();
-        for (Line q : others) if (q.built().power != null) lines.add(q.built().power);
+        for (Line q : others) if (q.built().power != null) lines.add(q.built().power); // también las que no llegan, para no pisarlas
         PowerLine.Place place = new PowerLine.Place() {
             @Override public boolean wreck() { return l.out.spot != null; }
 
@@ -370,14 +377,39 @@ public final class Grid {
                 return true;
             }
         };
-        // ¿pasa cerca del tendido de una carretera? Entonces acaba en su primer apoyo en pie
-        PowerLine.Support join = null;
-        int cut = n;
-        for (Road q : roads) if (q.power != null) lines.add(q.power);
-        for (PowerLine q : lines) for (PowerLine.Support s : q.supports) {
-            if (!s.stands()) continue;
-            for (int i = l.out.spot == null ? 60 : 0; i < cut; i += 8) if (Math.hypot(r.x[i] - s.x(), r.z[i] - s.z()) < 80) { cut = i; join = s; break; }
+        // ¿pasa cerca de un tendido que llega a una ciudad? Entonces acaba en su primer apoyo en pie que deje sitio a las torres que le tocan
+        List<PowerLine> goals = new ArrayList<>();
+        for (Line q : others) if (q.built().fed) goals.add(q.built().power);
+        for (Road q : roads) if (q.power != null) { lines.add(q.power); goals.add(q.power); }
+        Built best = null;
+        int score = -1;
+        for (int from = l.out.spot == null ? 60 : 0, k = 0; k < 9; k++) {
+            PowerLine.Support join = null;
+            PowerLine into = null;
+            int cut = n;
+            for (PowerLine q : goals) for (PowerLine.Support s : q.supports) {
+                if (!s.stands()) continue;
+                for (int i = from; i < cut; i += 8) if (Math.hypot(r.x[i] - s.x(), r.z[i] - s.z()) < 80) { cut = i; join = s; into = q; break; }
+            }
+            Built b = finish(l, r, place, city, join, cut);
+            if (join != null) for (Line q : others) if (q.built().power == into) b = new Built(b.power, b.station, b.end, true, q);
+            if (l.out.spot == null) return b;
+            // manda llegar; luego, las torres que tocan y alguna en el suelo
+            int need = least(l.out.spot), have = b.power.supports.size();
+            boolean down = false;
+            for (PowerLine.Support s : b.power.supports) down |= !s.stands();
+            int v = (b.fed ? 100 : 0) + 2 * Math.min(have, need) + (down ? 1 : 0);
+            if (v > score) { score = v; best = b; }
+            if (join == null || have >= need && (down || need < 4)) break;
+            from = cut + 32;
         }
+        return best;
+    }
+
+    /** La línea ya decidida: hasta el apoyo join, por el punto cut del recorrido, o hasta su subestación si es null. */
+    private Built finish(Line l, Route r, PowerLine.Place place, City city, PowerLine.Support join, int cut) {
+        Terrain t = w.t;
+        int n = r.x.length;
         Station st = null;
         double[][] to = null;
         String end = l.to == null ? "sin ciudad" : "sin sitio para la subestación";
@@ -399,12 +431,13 @@ public final class Grid {
             st = new Station(x, z, g, f, Rand.hash(l.out.seed, 5, 5), Terrain.theme(t.biome(x, g, z)));
             to = st.ends(); cut = i - 24; end = "subestación en " + x + " " + z;
         }
+        boolean fed = join != null || st != null || city != null && city.dist((int) r.x[n - 1], (int) r.z[n - 1]) < 1.4;
         Station s = st;
         PowerLine.Place p = s == null ? place : new PowerLine.Place() {
             @Override public boolean wreck() { return place.wreck(); }
             @Override public double ground(double x, double z, int i) { return place.ground(x, z, i); }
             @Override public boolean free(int x, int z, int m, int i) { return (x < s.x0 - m - 4 || x > s.x1 + m + 4 || z < s.z0 - m - 4 || z > s.z1 + m + 4) && place.free(x, z, m, i); }
         };
-        return new Built(PowerLine.solo(t, Arrays.copyOf(r.x, cut), Arrays.copyOf(r.z, cut), p, l.out.seed, l.out.stages, to), st, end);
+        return new Built(PowerLine.solo(t, Arrays.copyOf(r.x, cut), Arrays.copyOf(r.z, cut), p, l.out.seed, l.out.stages, to), st, end, fed, null);
     }
 }

@@ -43,15 +43,25 @@ final class Conexion {
                     if (o.out.spot() == null || Math.max(Math.abs(o.out.x()), Math.abs(o.out.z())) > R || p.landmarks.at(o.out.spot().type, o.out.spot().gx, o.out.spot().gz) != o.out.spot()) continue;
                     long u = System.nanoTime(); var b = o.built(); u = (System.nanoTime() - u) / 1000000; n++;
                     int[] q = new int[4]; double x = o.out.x(), z = o.out.z(), first = 0, gap = 0; if (b.power() != null) for (var s : b.power().supports) { q[s.state().ordinal()]++; double d = Math.hypot(s.x() - x, s.z() - z); if (first == 0) first = d; gap = Math.max(gap, d); x = s.x(); z = s.z(); }
-                    if (b.end().startsWith("uni") || b.end().startsWith("sub")) ok++;
+                    if (b.fed()) ok++;
+                    // tramos entre torres en pie seguidas, y torres en pie junto a una caída
+                    int whole = 0, cut = 0, none = 0, hang = 0, bare = 0; var sp = b.power().supports;
+                    for (int k = 1; k < sp.size(); k++) { var c = sp.get(k - 1); var d = sp.get(k); boolean w = false, h = false;
+                        for (var e : b.power().wires) { boolean i0 = at(c, e.x0(), e.z0()), i1 = at(d, e.x0(), e.z0()); if (i0 && at(d, e.x1(), e.z1())) w = true; else if ((i0 || i1) && !at(c, e.x1(), e.z1()) | e.x0() == e.x1()) h = true; }
+                        if (c.stands() && d.stands()) { if (w) whole++; else if (h) cut++; else none++; } else if (c.stands() || d.stands()) { if (h) hang++; else bare++; } }
+                    SPANS[0] += whole; SPANS[1] += cut; SPANS[2] += none; SPANS[3] += hang; SPANS[4] += bare;
+                    StringBuilder ch = new StringBuilder(); Grid.Line at = o; Set<Grid.Line> seen = new HashSet<>();
+                    while (at != null) { if (!seen.add(at)) { ch.append(" BUCLE"); break; } var bb = at.built(); ch.append(" > ").append(bb.into() != null ? "línea de " + (bb.into().out.spot() == null ? "central" : bb.into().out.spot().type) : bb.station() != null ? "subestación" : bb.end().startsWith("uni") ? "tendido de carretera entre ciudades" : bb.fed() ? "borde de ciudad" : "NADA"); at = bb.into(); }
+                    System.out.println("DEV   cadena" + ch + "; tramos en pie con cable " + whole + ", solo cortados " + cut + ", sin nada " + none + "; junto a caída con cables colgando " + hang + ", sin nada " + bare + "; pórtico " + b.power().wires.stream().filter(e -> Math.abs(e.x0() - o.out.x()) < 9 && Math.abs(e.z0() - o.out.z()) < 9).count() + " cables");
                     System.out.println("DEV   linea " + o.out.spot().type + " " + o.out.x() + " " + o.out.z() + ": " + o.xs().length + " bloques, torres (bien, torcidas, rotas, caidas) " + Arrays.toString(q) + ", cables " + (b.power() == null ? 0 : b.power().wires.size()) + ", primera a " + (int) first + ", hueco mayor " + (int) gap + ", " + b.end() + ", " + u + " ms");
                 }
-                System.out.println("DEV lineas " + ok + " de " + n + " llegan, " + (System.nanoTime() - t) / 1000000 + " ms");
+                System.out.println("DEV tramos en pie con cable, solo cortados, sin nada; junto a caída colgando, sin nada: " + Arrays.toString(SPANS)); System.out.println("DEV lineas " + ok + " de " + n + " llegan, " + (System.nanoTime() - t) / 1000000 + " ms");
             }
             case "mapa" -> { var s = Hito.s; map(p, a[2], s.x, s.z, Integer.parseInt(a[3]), Integer.parseInt(a[4])); } // conexion mapa salida lado paso
-            case "gen" -> { // conexion gen : los chunks de alrededor del acceso de la estructura de «hito ir»
+            case "gen" -> { // conexion gen [extremo] : los chunks de alrededor del acceso de la estructura de «hito ir»; con extremo, solo los de la entrada, el enlace y el medio
                 Road r = p.access.of(Hito.s).road(); Set<Long> c = new LinkedHashSet<>(); long t = System.nanoTime();
-                for (int i = 0; i < r.n; i += 12) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) c.add(com.fallencities.util.Memo.key(((int) r.x[i] >> 4) + x, ((int) r.z[i] >> 4) + z));
+                int E = a.length > 2 ? Integer.parseInt(a[2]) : 9999;
+                for (int i = 0; i < r.n; i += 12) if (i < E || i > r.n - E || Math.abs(i - r.n / 2) < 50) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) c.add(com.fallencities.util.Memo.key(((int) r.x[i] >> 4) + x, ((int) r.z[i] >> 4) + z));
                 for (long k : c) { int x = com.fallencities.util.Memo.a(k), z = com.fallencities.util.Memo.b(k); World.C.put(k, l.getChunk(x, z)); }
                 System.out.println("DEV acceso " + p.access.of(Hito.s).end + ": " + c.size() + " chunks en " + (System.nanoTime() - t) / 1000000 + " ms");
             }
@@ -63,16 +73,47 @@ final class Conexion {
                 eye(l, p, r, q, e, a[2] + "_enlace.png", 3, 1); eye(l, p, r, q, e, a[2] + "_enlace_alto.png", 24, 0);
                 eye(l, p, r, back ? Math.max(0, n - 60) : Math.min(n, 60), back ? n : 0, a[2] + "_puerta_alto.png", 34, 0);
             }
+            case "linea" -> { // conexion linea prefijo largo : genera el principio de la línea de la estructura de «hito ir», con el pórtico y las torres, y la mira
+                int[] g = Hito.s.tap(); Grid.Line o = p.grid.around(g[0], g[1], 3000).stream().filter(q -> q.out.spot() == Hito.s).findFirst().orElse(null);
+                if (o == null) { System.out.println("DEV linea ninguna"); return; }
+                var b = o.built(); var u = b.power().supports; int L = Integer.parseInt(a[3]); Set<Long> c = new LinkedHashSet<>();
+                List<double[]> pt = new ArrayList<>(); pt.add(new double[]{g[0], g[1]});
+                for (var q : u) if (Math.hypot(q.x() - g[0], q.z() - g[1]) < L) pt.add(new double[]{q.x(), q.z()});
+                for (double[] q : pt) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) c.add(com.fallencities.util.Memo.key(((int) q[0] >> 4) + x, ((int) q[1] >> 4) + z));
+                for (long k : c) { int x = com.fallencities.util.Memo.a(k), z = com.fallencities.util.Memo.b(k); World.C.put(k, l.getChunk(x, z)); }
+                // cada gancho de la línea en lo generado: su conector en el mundo, su cable guardado y, si es entero, el cable de vuelta en el otro extremo
+                int hooks = 0, lost = 0, whole = 0, odd = 0, loose = 0, plumb = 0;
+                for (long k : c) for (PowerLine.Hook h : b.power().hooksAt(com.fallencities.util.Memo.a(k), com.fallencities.util.Memo.b(k))) {
+                    hooks++; var at = new net.minecraft.core.BlockPos(h.x(), h.y(), h.z());
+                    if (!(l.getBlockEntity(at) instanceof com.fallencities.cable.ConnectorEntity e)) { lost++; continue; }
+                    for (var q : h.links()) { if (e.find(q) == null) { lost++; continue; }
+                        if (q.kind() == 1) loose++; else if (q.kind() == 2) plumb++; else { whole++; var z = q.end(at); if (c.contains(com.fallencities.util.Memo.key(z.getX() >> 4, z.getZ() >> 4)) && !(l.getBlockEntity(z) instanceof com.fallencities.cable.ConnectorEntity o2 && o2.find(q.back()) != null)) odd++; } }
+                }
+                System.out.println("DEV ganchos " + Hito.s.type + ": " + hooks + ", sin conector o sin su cable " + lost + ", extremos de cable entero " + whole + " (sin pareja " + odd + "), caidos al suelo " + loose + ", cortados a plomo " + plumb);
+                net.minecraft.core.BlockPos g0 = net.minecraft.core.BlockPos.containing(o.out.stages()[0][1][0], o.out.stages()[0][1][1], o.out.stages()[0][1][2]);
+                System.out.println("DEV linea: conector del pórtico " + l.getBlockState(g0).getBlock());
+                LINE = b.power();
+                System.out.println("DEV linea: " + u.size() + " torres, " + b.end() + ", " + c.size() + " chunks");
+                var d = Hito.s.away(); int gy = Hito.s.g; double sx = d.getClockWise().getStepX(), sz = d.getClockWise().getStepZ();
+                aim(l, p, a[2] + "_portico.png", g[0] + d.getStepX() * 22 + sx * 14, gy + 9, g[1] + d.getStepZ() * 22 + sz * 14, g[0], gy + 6, g[1]);
+                double[] f = pt.size() > 1 ? pt.get(1) : pt.get(0), e = pt.get(pt.size() - 1), m0 = pt.get(pt.size() / 2);
+                aim(l, p, a[2] + "_salida.png", g[0] + sx * 34 - d.getStepX() * 26, gy + 16, g[1] + sz * 34 - d.getStepZ() * 26, (g[0] + f[0]) / 2, gy + 18, (g[1] + f[1]) / 2);
+                double ex = e[0] - g[0], ez = e[1] - g[1], n = Math.max(1, Math.hypot(ex, ez)); ex /= n; ez /= n;
+                aim(l, p, a[2] + "_linea.png", m0[0] - ez * 70 - ex * 60, p.t.at(m0[0], m0[1]) + 60, m0[1] + ex * 70 - ez * 60, m0[0], p.t.at(m0[0], m0[1]) + 12, m0[1]);
+                for (var q : u) if (!q.stands() && Math.hypot(q.x() - g[0], q.z() - g[1]) < L) { aim(l, p, a[2] + "_caida.png", q.x() + q.fx() * 14 - q.fz() * 24, q.g() + 52, q.z() + q.fz() * 14 + q.fx() * 24, q.x() + q.fx() * 14, q.g() + 2, q.z() + q.fz() * 14); break; }
+            }
             case "calzada" -> { // conexion calzada : ¿hay algún escalón de más de medio bloque entre columnas vecinas de la calzada ya generada, o algo encima?
-                Road r = p.access.of(Hito.s).road(); int bad = 0, on = 0, n = 0; var b = new StringBuilder();
+                Road r = p.access.of(Hito.s).road(); int bad = 0, on = 0, n = 0, green = 0; var b = new StringBuilder();
                 for (int i = 0; i < r.n; i++) {
-                    if (r.mode[i] != City.ROAD) continue;
+                    if (r.mode[i] != City.ROAD || !World.C.containsKey(com.fallencities.util.Memo.key((int) Math.round(r.x[i]) >> 4, (int) Math.round(r.z[i]) >> 4))) continue;
                     int x = Math.round(r.x[i]), z = Math.round(r.z[i]), y = r.h2[i] >> 1; n++;
                     boolean solid = l.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).blocksMotion(), half = !l.getBlockState(new net.minecraft.core.BlockPos(x, y + 1, z)).isAir() && l.getBlockState(new net.minecraft.core.BlockPos(x, y + 1, z)).blocksMotion(), top = l.getBlockState(new net.minecraft.core.BlockPos(x, y + 2, z)).blocksMotion();
+                    String c = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).getBlock()).getPath();
+                    if (c.equals("grass_block") || c.equals("dirt") || c.equals("sand")) { green++; if (green < 6) b.append(" sin asfalto ").append(i); }
                     if (!solid || top) { bad++; if (bad < 8) b.append(' ').append(i).append('/').append(x).append(',').append(y).append(',').append(z).append(solid ? " tapada " + l.getBlockState(new net.minecraft.core.BlockPos(x, y + 2, z)).getBlock() : " hueca"); }
                     if (half != ((r.h2[i] & 1) != 0)) on++;
                 }
-                System.out.println("DEV calzada: " + n + " puntos, " + bad + " mal, " + on + " con algo encima o sin losa" + b);
+                System.out.println("DEV calzada: " + n + " puntos, " + bad + " mal, " + on + " con algo encima o sin losa, " + green + " cubiertos de tierra" + b);
             }
             default -> System.out.println("DEV conexion: lista, plan, todas, mapa, gen, vistas, calzada");
         }
@@ -82,6 +123,35 @@ final class Conexion {
     private static void eye(ServerLevel l, WorldPlan p, Road r, int i, int j, String out, double up, double more) throws Exception {
         double x = r.x[i] + .5, y = r.h2[i] / 2. + 1 + up, z = r.z[i] + .5, dx = r.x[j] + .5 - x, dy = r.h2[j] / 2. + 1 + more - y, dz = r.z[j] + .5 - z;
         World.shotAt(l, out, x, y, z, Math.toDegrees(Math.atan2(-dx, dz)), -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))), 80, p);
+    }
+
+    private static final int[] SPANS = new int[5];
+
+    /** ¿Cuelga de esa torre? */
+    private static boolean at(PowerLine.Support s, double x, double z) { return Math.abs(s.x() - x) < 16 && Math.abs(s.z() - z) < 16; }
+
+    private static PowerLine LINE;
+
+    /** ¿Está generado el conector del que cuelga? */
+    private static boolean hung(ServerLevel l, PowerLine.Wire q) {
+        int x = (int) Math.round(q.x0()), y = (int) Math.round(q.y0()), z = (int) Math.round(q.z0());
+        return World.C.containsKey(com.fallencities.util.Memo.key(x >> 4, z >> 4)) && l.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).getBlock() instanceof com.fallencities.cable.ConnectorBlock;
+    }
+
+    private static void aim(ServerLevel l, WorldPlan p, String out, double x, double y, double z, double tx, double ty, double tz) throws Exception {
+        double yaw = Math.atan2(x - tx, tz - z), pitch = Math.atan2(y - ty, Math.hypot(tx - x, tz - z));
+        World.shotAt(l, out, x, y, z, Math.toDegrees(yaw), Math.toDegrees(pitch), 80, p);
+        // el visor no dibuja cables: se añaden encima, sin tener en cuenta lo que los tape
+        java.io.File f = new java.io.File(out); var im = javax.imageio.ImageIO.read(f); var g = im.createGraphics(); g.setColor(java.awt.Color.RED);
+        double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), t = Math.tan(Math.toRadians(40)); int W = im.getWidth(), H = im.getHeight();
+        for (PowerLine.Wire q : LINE.wires) if (hung(l, q)) { int[] old = null; for (int k = 0; k <= 16; k++) {
+            double e = k / 16., a = q.x0() + (q.x1() - q.x0()) * e + .5 - x, b = q.y(e) + .5 - y, c = q.z0() + (q.z1() - q.z0()) * e + .5 - z;
+            double d = -sy * cp * a - sp * b + cy * cp * c, h = -cy * a - sy * c, v = -sy * sp * a + cp * b + cy * sp * c;
+            int[] n = d < 1 || d > 420 ? null : new int[]{(int) ((h / d / t * H / W + 1) * W / 2), (int) ((1 - v / d / t) * H / 2)};
+            if (n != null && old != null) g.drawLine(old[0], old[1], n[0], n[1]);
+            old = n;
+        } }
+        javax.imageio.ImageIO.write(im, "png", f);
     }
 
     /** Relieve, calzadas, recintos, torres y cables, vistos desde arriba. */

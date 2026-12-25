@@ -139,7 +139,7 @@ public final class Gauge {
     }
 
     /** Un árbol sin medio tronco no se tiene: se va entero, copa incluida. Una cabaña, sin hojas, se queda. */
-    private static void fell(ServerLevel l, BlockPos from) {
+    static void fell(ServerLevel l, BlockPos from) {
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         ArrayDeque<BlockPos> q = new ArrayDeque<>();
         q.add(from); seen.add(from);

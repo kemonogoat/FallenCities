@@ -421,6 +421,9 @@ public final class Road {
         return d;
     }
 
+    /** ¿Cae la columna en la calzada o el arcén? */
+    public boolean covers(int px, int pz) { return closest(px, pz) <= hw + 1.5; }
+
     public boolean near(int cx, int cz, int m) {
         for (int a = -m; a <= m; a += 2) for (int b = -m; b <= m; b += 2) if (bucket.containsKey(Memo.key(cx + a, cz + b))) return true;
         return false;

@@ -8,23 +8,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
-- Antena gigante orientable, con su edificio y su subestación (`/locate fallencities:dish`).
-- Radar ruso Duga: un muro de antenas con los edificios de su guarnición (`/locate fallencities:duga`).
-- Parque eólico (`/locate fallencities:windfarm`) y molino dentro de una montaña (`/locate fallencities:mountain_mill`).
+- Antena gigante orientable, a la que se sube por dentro, con su edificio y su subestación (`/locate fallencities:dish`).
+- Radar ruso Duga: un muro de antenas de hasta 90 bloques de alto y 240 de largo, con los edificios de su guarnición (`/locate fallencities:duga`).
+- Parque eólico con aerogeneradores en pie, rotos y caídos y un molino antiguo (`/locate fallencities:windfarm`), y molino gigante dentro de una montaña (`/locate fallencities:mountain_mill`).
 - Refinería (`/locate fallencities:refinery`).
-- Área de servicio, desguace y depuradora en las afueras (`/locate fallencities:truckstop`, `junkyard` y `waterworks`).
-- En las ciudades: estación de autobuses, juzgado, invernadero y mercado cubierto.
+- En las afueras: área de servicio con surtidores, tienda, restaurante, habitaciones y taller; desguace con prensa y grúa; y depuradora con decantadores, digestores y laboratorio (`/locate fallencities:truckstop`, `junkyard` y `waterworks`).
+- En las ciudades: estación de autobuses, juzgado, invernadero, mercado cubierto y un edificio industrial antiguo.
+- Campo solar: acceso con portón, transformador de salida y paneles sobre seguidores inclinados.
+- Líneas de alta tensión hasta las estructuras grandes, con torres caídas y cables sueltos.
+- Nueve vehículos: coche policial, todoterreno, camión grúa, grúa torre, helicóptero, dos aeronaves, avión de pasajeros e hidroavión. El avión de pasajeros y la grúa torre son decorado fijo.
+- Sitios para ellos: helipuertos en aeropuertos y bases militares, grúas en los puertos y una dársena en las bases submarinas.
+- Tren de vapor abandonado en las vías perdidas del campo.
 - Carreteras de acceso desde las estructuras grandes hasta la carretera o ciudad más cercana.
 - Bases submarinas enteras, dañadas o en ruinas, con una excavación de lava y magma debajo de la principal.
 
 ### Cambiado
 
 - Las aldeas y demás estructuras de superficie de otros mods se apartan enteras de lo que genera Fallen Cities, no solo por su centro. Vale también para Luki's Grand Capitals.
+- Las carreteras cruzan las vías a su misma altura, con rampas, barreras y señales. Con mucho desnivel, pasan por debajo o por encima.
+- Los ríos de Dynamic Waters pasan bajo puentes al cruzar calles, carreteras y vías.
 
 ### Corregido
 
 - Bases submarinas: bloques de Create Deco superpuestos cuyas texturas parpadeaban.
 - Los barriles y generadores de los vagones ya no cortan el pasillo.
+- Los arcos de túnel atravesados en una curva o en diagonal invadían la vía. Se retira todo lo que estorbe al tren: árboles, muros y postes.
 
 ## [2.6.0] - sin publicar
 

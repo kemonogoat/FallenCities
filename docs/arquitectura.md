@@ -107,6 +107,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Events` | Cartel al entrar en una ciudad, errantes, avisos a `Trains` y `Vehicles`, y órdenes |
 | `Trains` | Monta una sola vez el tren de la primera estación de cada línea de metro y el de cada estación de superficie |
 | `Incluido` | Busca los modelos y paquetes en `config/fallencities/` y dentro del jar (`/incluido/`). Si el nombre coincide, manda `config` |
+| `Blueprints` | Esquemas `.nbt` grandes de otros autores (carpeta `structures`), guardados por columnas comprimidas. Solo se conserva el aspecto; si falta uno, su estructura no se genera |
 | `Fallout` | Radiación de las centrales y zombies de su recinto |
 | `Models` | Lee los trenes y la estación de otros autores, sustituye lo que falta, los gira y compone los convoyes |
 | `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para las carreteras del mod, trenes muertos en apartaderos y trenes que circulan |
@@ -146,6 +147,9 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
 | `Dams` | Represas: tramo de río, forma y foso de la central |
 | `Landmarks` | Estructuras grandes sueltas: busca llano, orilla o mar abierto según `Struct.place`. `Spot` da el sitio y convierte coordenadas |
+| `Access` | Carretera de acceso de cada estructura grande hasta la carretera o ciudad más cercana, en dos vueltas para que nadie se espere entre sí |
+| `Outsiders` | Decide si una aldea u otra estructura ajena de superficie cabe entera fuera de lo planeado |
+| `Crossing` | Cruce de una carretera con una vía: calzada a ras del carril, rampas, barreras y señales. Se mide a lo largo de la carretera, así que sirve en recta, diagonal y curva |
 | `Hold` | Qué edificio de una metrópolis ocupan los supervivientes. `gen/HoldGen` lo fortifica encima |
 | `Crater` | Cráter nuclear de una de cada doce metrópolis. Fórmulas sobre la semilla y el suelo: no guarda nada |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
@@ -167,10 +171,13 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Outskirts`, `PowerGen`, `MastGen` | Lo de fuera de las ciudades: tendidos eléctricos y torres remotas |
 | `ConvoyGen`, `Rust` | Tren abandonado en el campo: plataforma, vía perdida, óxido y maleza |
 | `RailCross` | Paso a nivel, arco o puente donde una carretera se topa con la vía de otro mod |
+| `Gauge` | Hueco que necesita un tren, 5 de ancho y 6 de alto a lo largo de la vía. Quita lo que caiga dentro, salvo balasto, señales y andenes de estación |
+| `River` | Hace sitio a los ríos que Dynamic Waters excava al generar cada chunk: puentes en calles y vías, canal en solares |
+| `Prints` | Dibuja en un chunk su parte de un modelo de `Blueprints` |
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
-| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen` y `SolarGen` |
+| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen`, `SolarGen`, `DishGen`, `DugaGen`, `WindfarmGen`, `RefineryGen`, `TruckstopGen`, `JunkyardGen` y `WaterworksGen`. `MillGen` va aparte: no allana la montaña |
 | `Grounds` | Suelo de un recinto en el campo, columna a columna: valla, calzadas, caminos y maleza |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
 | `BigGen` | Dibuja por piezas los recintos de `Big` |
@@ -190,6 +197,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |
 | `Skyline` | Rascacielos del centro, de 30 a 45 plantas |
 | `Parks`, `Statues` | Jardines cuidados, plazas y biblioteca; monumentos y fuentes |
+| `Halls` | Estación de autobuses, juzgado, invernadero y mercado cubierto |
 | `Toppled` | Edificios volcados, desplomados o partidos |
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
@@ -202,10 +210,14 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |
 | `SeaBase` | Base submarina grande: exterior, salas, piscina de inmersión y sala inundada |
 | `SeaPods`, `SeaPodsTech`, `SeaPodsDock` | Módulos pequeños. `SeaPods` tiene el casco y las ayudas comunes, y además invernadero y laboratorio; las otras dos heredan de ella: reactor, almacén y camarotes, y hangar y mirador |
+| `SeaPodsBerth`, `SeaPodsPit` | Dársena cubierta para una nave que flote (`Vehicles.SEA`), y restos de la obra en el foso |
 | `Colosseum` | Coliseo y arco de triunfo |
 | `Observatory` | Observatorio entero, con su plaza y su mirador |
 | `Antennas` | Radiotelescopio, parabólicas, mástil y centro de control |
 | `SolarField` | Centro de control, subestación, inversores y baterías. Los paneles los pone `SolarGen` |
+| `Dish`, `Duga` | Antena gigante orientable y radar Duga con su guarnición |
+| `Turbine` | Aerogenerador de tres palas |
+| `Truckstop`, `Junkyard`, `Waterworks` | Área de servicio, desguace y depuradora, cada una en una sola pieza |
 | `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
@@ -394,6 +406,8 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`ObservatoryGen`**: al elegir sitio, `Landmarks.lift` compensa parte del desnivel con la altura.
 - **`AntennaGen`**: todas las parabólicas miran hacia el mismo lado, salvo la caída. Los tirantes del mástil son cables de `Link`, que giran con la pieza (`Vox.facing`).
 - **`SolarGen`**: los paneles son losas que suben medio bloque por fila. No se usan sensores de luz: cada uno es un bloque con entidad y cientos frenan el servidor.
+- **`MillGen`**: del modelo solo se dibuja la montaña que al terreno le falta para cubrir el túnel. De la del mundo se vacían los huecos del modelo y nada más.
+- **`RefineryGen`** y **`WindfarmGen`**: usan modelos de `Blueprints`. El parque se apoya en el terreno tal como es, sin allanarlo.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
 
 `Finish.settle` borra lo que solo se toca en diagonal. Las vigas inclinadas y las escaleras de estas piezas se dibujan unidas por las caras.
@@ -471,7 +485,7 @@ RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), p
 
 ### Carreteras y vía ajena
 
-`RailCross` trabaja con los chunks que rodean al de la carretera ya cargados. Según lo que separe el asfalto del balasto hace un **paso a nivel** (3 bloques o menos), un **arco** (la vía va más alta: calzada 7 bloques por debajo, bóveda, dovelas y estribos) o un **puente** (va más baja). La carretera sube o baja con rampas de 1:4 hasta 24 bloques antes. Bajo la vía queda siempre el tablero.
+`RailCross` trabaja con los chunks que rodean al de la carretera ya cargados. Según lo que separe el asfalto del balasto hace un **paso a nivel** (10 bloques o menos: la calzada queda a ras del carril, con barreras y señales), un **arco** (la vía va más alta: calzada 7 bloques por debajo, bóveda, dovelas y estribos) o un **puente** (va más baja). La carretera sube o baja con rampas de 1:8 a 1:4 según el desnivel y el sitio (`plan/Crossing`). Bajo la vía queda siempre el tablero.
 
 ### Trenes abandonados en el campo
 

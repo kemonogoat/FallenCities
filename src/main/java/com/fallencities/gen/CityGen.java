@@ -389,7 +389,7 @@ public final class CityGen {
     }
 
     /** Firme de tierra; sin tierra vegetal en el centro, para que no crezcan árboles en mitad del camino. */
-    private static final String[] DIRT = {"gravel*5,packed_mud*2,gray_concrete_powder,cobbled_deepslate*2,tuff*2,cobblestone", "dirt_path*6,packed_mud*3,gravel*3"};
+    static final String[] DIRT = {"gravel*5,packed_mud*2,gray_concrete_powder,cobbled_deepslate*2,tuff*2,cobblestone", "dirt_path*6,packed_mud*3,gravel*3"};
 
     private void bridge(int x, int z, int y, boolean half, int off, int hw, int aux, int along, double wear, double fine) {
         int o = Math.abs(off), u = along < 0 ? 0 : c.ref[i(x, z)] instanceof Road ? along : along >> 1, t = top[(z - z0) * 16 + x - x0];
@@ -545,7 +545,10 @@ public final class CityGen {
     }
 
     private void props(List<Prop> l) {
+        if (l.isEmpty()) return;
+        List<Rail> rails = plan.railsNear(x0 + 8, z0 + 8, 40);
         for (Prop p : l) {
+            if (rails.stream().anyMatch(r -> r.on(p.x(), p.z(), p.w(), p.d()))) continue; // nada parado en un paso a nivel
             if (p.type().startsWith(com.fallencities.Vehicles.PREFIX)) { w.entity(p.x() + .5, p.y() + 1, p.z() + .5, com.fallencities.Vehicles.marker(p)); continue; }
             if (!river.dry(p.x(), p.z())) continue;
             int pad = PropArt.pad(p.type());
