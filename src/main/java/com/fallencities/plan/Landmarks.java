@@ -159,21 +159,23 @@ public final class Landmarks {
         Terrain t = w.t;
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), n = s == Struct.COLISEUM ? 40 : s.hw > 2 * s.hd ? 26 : s.hw > 60 ? 14 : 8, most = drop(s);
         double cell = (gap - 2. * edge) / n;
-        List<int[]> quick = new ArrayList<>(), dunes = new ArrayList<>();
+        List<int[]> dunes = new ArrayList<>();
+        java.util.PriorityQueue<Look> quick = new java.util.PriorityQueue<>();
         for (int k = 0; k < n * n; k++) {
             int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4);
             if (s == Struct.COLISEUM) { if (!desert(x, z)) continue; dunes.add(new int[]{x, z}); }
-            if (s == Struct.MOUNTAIN_MILL) peak(x, z, f, quick); else glance(s, x, z, f, most, quick);
+            if (s == Struct.MOUNTAIN_MILL) peak(x, z, f, quick); else quick.add(new Look(s, x, z, f, quick.size()));
         }
         // con poco desierto en la celda, el único llano cabe entre dos puntos de la malla: se mira también alrededor de cada uno
         if (dunes.size() <= 200) for (int[] q : dunes) for (int k = 0; k < 25; k++) {
             int x = q[0] + (int) ((k % 5 - 2) * cell / 5), z = q[1] + (int) ((k / 5 - 2) * cell / 5);
-            if (k != 12 && Math.floorDiv(x - edge, gap) == gx && Math.floorDiv(x + edge, gap) == gx && Math.floorDiv(z - edge, gap) == gz && Math.floorDiv(z + edge, gap) == gz && desert(x, z)) glance(s, x, z, k & 3, most, quick);
+            if (k != 12 && Math.floorDiv(x - edge, gap) == gx && Math.floorDiv(x + edge, gap) == gx && Math.floorDiv(z - edge, gap) == gz && Math.floorDiv(z + edge, gap) == gz && desert(x, z)) quick.add(new Look(s, x, z, k & 3, quick.size()));
         }
-        quick.sort(java.util.Comparator.comparingInt(q -> q[0]));
         List<double[]> good = new ArrayList<>();
         next:
-        for (int[] q : quick) {
+        for (Look p; (p = quick.poll()) != null; ) {
+            if (p.seen < 9) { if (p.more(most)) quick.add(p); continue; }
+            int[] q = {p.note, p.x, p.z, p.f};
             // el repaso fino da muchos puntos del mismo llano: uno de cada, para que queden suplentes en otros
             if (s == Struct.COLISEUM) for (double[] o : good) if (Math.hypot(o[2] - q[1], o[3] - q[2]) < m * 2) continue next;
             double[] best = null;
@@ -201,25 +203,44 @@ public final class Landmarks {
         return first;
     }
 
-    /** Mirada rápida: nueve alturas. Si el sitio promete, lo apunta con su nota, su centro y su orientación. */
-    private void glance(Struct s, int x, int z, int f, int most, List<int[]> quick) {
-        Terrain t = w.t;
-        boolean slim = s.hw > 2 * s.hd, turned = slim && (f & 1) != 0; // las muy alargadas se miran en su orientación, no en un cuadrado
-        int m = Math.max(s.hw, s.hd), lo = 999, hi = -999, wet = 0, sum = 0;
-        for (int q = 0; q < 9 && hi - lo <= most && wet < 4; q++) {
-            int a = q * 4 % 9 % 3 - 1, b = q * 4 % 9 / 3 - 1, i = slim ? s.hw * 17 / 20 * a : m * 3 / 5 * a, j = slim ? s.hd * 3 / 5 * b : m * 3 / 5 * b;
-            int y = t.near(x + (turned ? j : i), z + (turned ? i : j));
-            lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
-            if (y < t.sea) wet++;
+    /**
+     * Mirada rápida: nueve alturas. Se van pidiendo de una en una, siempre al candidato que de momento va mejor: la nota solo puede empeorar, así que salen
+     * en el mismo orden que si se mirasen todos enteros, y la mayoría se queda a medias.
+     */
+    private final class Look implements Comparable<Look> {
+        final Struct s;
+        final int x, z, f, order;
+        int note, seen, lo = 999, hi = -999, wet, sum;
+
+        Look(Struct s, int x, int z, int f, int order) {
+            this.s = s; this.x = x; this.z = z; this.f = f; this.order = order;
+            if (s == Struct.OBSERVATORY) note = Integer.MIN_VALUE; // su nota puede mejorar con la altura: esos se miran enteros antes de elegir
         }
-        if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2 - (int) lift(s, sum / 9), x, z, f});
+
+        /** Falso si el sitio ya no vale. */
+        boolean more(int most) {
+            Terrain t = w.t;
+            boolean slim = s.hw > 2 * s.hd, turned = slim && (f & 1) != 0; // las muy alargadas se miran en su orientación, no en un cuadrado
+            int m = Math.max(s.hw, s.hd);
+            do {
+                int q = seen++, a = q * 4 % 9 % 3 - 1, b = q * 4 % 9 / 3 - 1, i = slim ? s.hw * 17 / 20 * a : m * 3 / 5 * a, j = slim ? s.hd * 3 / 5 * b : m * 3 / 5 * b;
+                int y = t.near(x + (turned ? j : i), z + (turned ? i : j));
+                lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y;
+                if (y < t.sea) wet++;
+                if (hi - lo > most || wet >= 4) return false;
+            } while (seen < 9 && s == Struct.OBSERVATORY);
+            note = hi - lo + wet * 2 - (seen < 9 ? 0 : (int) lift(s, sum / 9));
+            return true;
+        }
+
+        @Override public int compareTo(Look o) { return note != o.note ? Integer.compare(note, o.note) : Integer.compare(order, o.order); }
     }
 
     /** Mirada rápida del molino, al revés que las demás: cuanto más se levante el monte sobre algo de su alrededor, mejor. */
-    private void peak(int x, int z, int f, List<int[]> quick) {
+    private void peak(int x, int z, int f, java.util.Collection<Look> quick) {
         int y = w.t.near(x, z), lo = 999, wet = 0;
         for (int k = 0; k < 8; k++) { int h = w.t.near(x + (int) (Math.cos(k * Math.PI / 4) * 76), z + (int) (Math.sin(k * Math.PI / 4) * 76)); lo = Math.min(lo, h); if (h < w.t.sea) wet++; }
-        if (y - lo >= 22 && wet < 4) quick.add(new int[]{lo - y + wet * 4, x, z, f});
+        if (y - lo >= 22 && wet < 4) { Look p = new Look(Struct.MOUNTAIN_MILL, x, z, f, quick.size()); p.note = lo - y + wet * 4; p.seen = 9; quick.add(p); }
     }
 
     /** Montaña que necesita encima el túnel del molino, sobre su entrada: filas de delante atrás cada 21 bloques y columnas cada 20. */
