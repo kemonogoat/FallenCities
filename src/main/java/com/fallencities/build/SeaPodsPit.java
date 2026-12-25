@@ -79,13 +79,13 @@ public final class SeaPodsPit {
             for (int y = 0; y < top; y++) if (x % 3 == 1 || y % 3 == 2) v.set(x, y, z, x % 3 == 1 ? z == 3 ? null : B.s("scaffolding[distance=0,bottom=false]") : B.s("smooth_stone_slab[type=top]"));
             if (x % 3 == 1) v.set(x, top - 1, 3, "smooth_stone_slab[type=top]");
         }
-        new Rooms(v, r.fork(1)).loot(8, 4, 3, "tools");
+        new Rooms(v, r.fork(1)).loot(7, 4, 3, "tools");
         lamp(10, 5, 0, Direction.WEST);
         set(0, 0, 5, IRON); set(0, 0, 6, IRON); set(1, 0, 6, IRON);
     }
 
     private void beams() {
-        for (int k = 0; k < 11; k++) { set(k, k < 6 ? 0 : 1, 2 + k / 4, IRON); if (k > 1) set(k, 0, 7 - k / 5, IRON); }
+        for (int k = 0; k < 11; k++) { int z = 2 + k / 4; set(k, k < 6 ? 0 : 1, z, IRON); if (k == 6) set(k, 0, z, IRON); if (k > 0 && k % 4 == 0) set(k, k < 6 ? 0 : 1, z - 1, IRON); if (k > 1) set(k, 0, 7 - k / 5, IRON); if (k % 5 == 0 && k > 1) set(k, 0, 8 - k / 5, IRON); }
         for (int z = 1; z < 8; z++) set(7, 2, z, IRON);
         for (int x = 9; x < 12; x++) for (int z = 1; z < 4; z++) for (int y = 0; y < (x + z) % 3 + 1; y++) v.set(x, y, z, y == 0 ? "smooth_stone" : "orange_concrete");
         lamp(2, 3, 7, Direction.NORTH);
