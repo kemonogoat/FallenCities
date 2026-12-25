@@ -34,7 +34,13 @@ final class Coste {
     /** Tiempo de procesador de todos los hilos: el del reloj depende de lo que haga el resto del equipo. */
     private static long cpu() { return ((com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime(); }
 
-    private static int nodes(WorldPlan p) { try { var f = Terrain.class.getDeclaredField("cache"); f.setAccessible(true); Object m = f.get(p.t); return (int) m.getClass().getMethod("size").invoke(m); } catch (ReflectiveOperationException e) { return -1; } }
+    private static int nodes(WorldPlan p) {
+        try {
+            var f = Terrain.class.getDeclaredField("cache"); f.setAccessible(true); int n = 0;
+            for (Object t : ((Map<?, ?>) f.get(p.t)).values()) if (t instanceof short[] a) { for (short v : a) if (v != Short.MIN_VALUE) n++; } else n++;
+            return n;
+        } catch (ReflectiveOperationException e) { return -1; }
+    }
 
     private static void city(ServerLevel l, String n, Site s) {
         if (s == null) return;
