@@ -321,6 +321,7 @@ final class SeaBaseGen {
 
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
         if (s.dist(w.x0 + 8, w.z0 + 8) > REACH + 12) return;
+        if (s.dist(w.x0 + 8, w.z0 + 8) < 28) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | CityGen.UNDER | BunkerGen.DEEP); // las vetas de grava, granito y menas cambiarían la piedra del casco y de los pilares; tampoco geodas ni magma sueltos
         Plan q = plan(s);
         int[] bed = dredge(w, s, l, q);
         for (int[] o : SeaBase.LEGS) pillar(w, s, bed, MAIN[0] + o[0] + 2, MAIN[1] + o[1] + 2, o[2] - 4, 2, 4, s.g - SeaBase.G - 1, SeaBase.LEG_MIX);
@@ -378,6 +379,10 @@ final class SeaBaseGen {
             if (cut) {
                 top[k] = y;
                 for (int i = y; i >= Math.min(y, s.g + Math.min(pit, low)) - 4; i--) w.set(x, i, z, i == y && pit == NONE ? stone.at(s.seed, x, i, z) : rock(s.seed, x, i, z, i == y));
+            }
+            if (cut || y < t || e <= 2) for (int i = y, end = Math.max(w.min + 1, s.g - 36); i >= end; i--) { // cuevas, también las inundadas, y lava y magma naturales: al rebajar el fondo quedarían abiertos al mar, y la arena caería dentro
+                BlockState b = w.get(x, i, z);
+                if (b.isAir() || !b.getFluidState().isEmpty() || !cut && b.is(Blocks.MAGMA_BLOCK) || i == end && b.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) w.set(x, i, z, i > 0 ? Blocks.STONE.defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState());
             }
             if (y == t && e > 2) continue;
             if (y < t && !cut) {
