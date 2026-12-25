@@ -269,7 +269,8 @@ final class World {
             case "grande" -> Grande.run(s, l, p, a);
             case "cherno" -> Cherno.run(s, l, p, a);
             case "mar" -> Mar.run(s, l, p, a);
-            case "aldeas", "aldea", "huella", "huellas", "aguas", "rios" -> Mundo.run(s, l, p, a);
+            case "aldeas", "aldea", "huella", "huellas", "aguas", "corte", "rios" -> Mundo.run(s, l, p, a);
+            case "planos" -> Coste.run(l, a);
             case "pripiat" -> Pripiat.run(s, l, p, a);
             case "pieza", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
             case "lot" -> { // lot salida tipo : edificio ya colocado

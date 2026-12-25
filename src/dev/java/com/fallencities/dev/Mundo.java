@@ -37,6 +37,7 @@ final class Mundo {
             case "huellas" -> prints(l, p, a);
             case "aguas" -> water(l, p);
             case "rios" -> rivers(l, p, a);
+            case "corte" -> cut(p, Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]));
             default -> { }
         }
     }
@@ -184,6 +185,19 @@ final class Mundo {
         System.out.println("DEV aguas en " + World.C.size() + " chunks, " + cols + " columnas nuestras: inundadas " + flood + " " + kinds + " " + f + "; agua al aire cerca de lo nuestro " + hangNear + " " + h + ", lejos " + hangFar + "; columnas de agua sobre el nivel del mar " + high + " " + blocks);
     }
 
+    /** corte x y z : los bloques de 9 columnas de oeste a este y de norte a sur que pasan por ahí. */
+    private static void cut(WorldPlan p, int x, int y, int z) {
+        for (int d = 0; d < 2; d++) for (int n = y + 12; n >= y - 6; n--) {
+            StringBuilder b = new StringBuilder("DEV corte " + (d == 0 ? "x " : "z ") + n + ":");
+            for (int i = -4; i <= 4; i++) {
+                int X = d == 0 ? x + i : x, Z = d == 0 ? z : z + i; var c = World.C.get(Memo.key(X >> 4, Z >> 4)); if (c == null) { b.append(" ?"); continue; }
+                if (n == y + 12) { Cols q = p.cols(X >> 4, Z >> 4); int k = q.i(X, Z); b.append(" [" + q.kind[k] + " " + q.h2[k] / 2 + "]"); }
+                else b.append(" " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(c.getBlockState(new net.minecraft.core.BlockPos(X, n, Z)).getBlock()).getPath());
+            }
+            System.out.println(b);
+        }
+    }
+
     /** huellas archivo|- radio : la huella de la construcción más cercana de cada tipo. */
     private static void prints(ServerLevel l, WorldPlan p, String[] a) throws Exception {
         Map<String, int[]> at = new LinkedHashMap<>();
@@ -205,9 +219,15 @@ final class Mundo {
     private static final List<int[]> AT = new ArrayList<>();
     private static void rivers(ServerLevel l, WorldPlan p, String[] a) throws Exception {
         if (a.length > 2) { // rios salida k : genera el k-ésimo cruce y lo dibuja
-            int[] o = AT.get(Math.min(AT.size() - 1, Integer.parseInt(a[2]))); System.out.println("DEV rio en " + o[0] + " " + o[2] + ", carretera a " + o[1] + ", " + (o[3] == 1 ? "puente" : "suelo"));
-            World.C.clear(); World.run(l.getServer(), new String[]{"gen", "" + o[0], "" + o[2], "5"}); water(l, p);
-            World.shotAt(l, a[1], o[0] - 38, o[1] + 45, o[2] - 38, -45, 42, 75, p); return;
+            int[] o = AT.get(Math.min(AT.size() - 1, Integer.parseInt(a[2]))); System.out.println("DEV rio en " + o[0] + " " + o[2] + ", carretera a " + o[1] + ", " + (o[3] == 3 ? "recinto" : o[3] == 2 ? "ciudad" : o[3] == 1 ? "puente" : "suelo"));
+            World.C.clear(); World.run(l.getServer(), new String[]{"gen", "" + o[0], "" + o[2], "4"}); water(l, p);
+            World.shotAt(l, a[1], o[0] - 38, o[1] + 45, o[2] - 38, -45, 42, 75, p);
+            for (int n = 12; n < 30; n++) for (int g = 0; g < 360; g += 10) { // a ras de agua, mirando al puente
+                int x = o[0] + (int) (Math.cos(Math.toRadians(g)) * n), z = o[2] + (int) (Math.sin(Math.toRadians(g)) * n); var c = World.C.get(Memo.key(x >> 4, z >> 4)); if (c == null) continue;
+                int y = c.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z); if (!wet(c.getBlockState(new net.minecraft.core.BlockPos(x, y, z))) || y > o[1] - 1) continue;
+                World.shotAt(l, a[1].replace(".png", "_ojo.png"), x + .5, y + 2.2, z + .5, Math.toDegrees(Math.atan2(-(o[0] - x), o[2] - z)), -2, 90, p); return;
+            }
+            return;
         }
         AT.clear(); int R = Integer.parseInt(a[1]); var g = l.getChunkSource().getGenerator(); var sm = l.getChunkSource().getGeneratorState().randomState().sampler();
         long[] ns = {0, 0}; int[] n = {0, 0, 0, 0, 0};
@@ -221,10 +241,15 @@ final class Mundo {
                 n[1]++; boolean br = r.mode[i] == City.BRIDGE; if (!br) n[2]++;
                 boolean far = true; for (int[] o : AT) far &= Math.hypot(o[0] - x, o[2] - z) > 100; if (far) AT.add(new int[]{x, r.h2[i] / 2, z, br ? 1 : 0});
             }
-            for (City c : cities) { int k = 0, w = 0; for (int x = -c.R; x <= c.R; x += 16) for (int z = -c.R; z <= c.R; z += 16) if (c.dist(c.cx + x, c.cz + z) < 1) { k++; if (g.getBiomeSource().getNoiseBiome(c.cx + x >> 2, p.t.near(c.cx + x, c.cz + z) >> 2, c.cz + z >> 2, sm).is(net.minecraft.tags.BiomeTags.IS_RIVER)) w++; } n[3] += k; n[4] += w; if (w > 0) { System.out.println("DEV   ciudad " + c.cx + " " + c.cz + ": " + w + " de " + k + " celdas en bioma de río"); } }
+            for (City c : cities) { int k = 0, w = 0; for (int x = -c.R; x <= c.R; x += 16) for (int z = -c.R; z <= c.R; z += 16) if (c.dist(c.cx + x, c.cz + z) < 1) { k++; if (g.getBiomeSource().getNoiseBiome(c.cx + x >> 2, p.t.near(c.cx + x, c.cz + z) >> 2, c.cz + z >> 2, sm).is(net.minecraft.tags.BiomeTags.IS_RIVER)) { w++; if (w % 12 == 1) AT.add(new int[]{c.cx + x, p.t.near(c.cx + x, c.cz + z), c.cz + z, 2}); } } n[3] += k; n[4] += w; if (w > 0) { System.out.println("DEV   ciudad " + c.cx + " " + c.cz + ": " + w + " de " + k + " celdas en bioma de río"); } }
+            for (var y : com.fallencities.Struct.values()) if (y.place == com.fallencities.Struct.Place.LAND) for (int i = -R / y.gap() - 1; i <= R / y.gap(); i++) for (int j = -R / y.gap() - 1; j <= R / y.gap(); j++) {
+                var o = p.landmarks.at(y, i, j); if (o == null || Math.abs(o.x) > R || Math.abs(o.z) > R) continue; int k = 0, bx = 0, bz = 0, m = 12;
+                for (int x = o.x0 - m; x < o.x0 + o.sizeX() + m; x += 12) for (int z = o.z0 - m; z < o.z0 + o.sizeZ() + m; z += 12) if (g.getBiomeSource().getNoiseBiome(x >> 2, o.g >> 2, z >> 2, sm).is(net.minecraft.tags.BiomeTags.IS_RIVER)) { k++; bx = x; bz = z; }
+                if (k > 0) { AT.add(new int[]{bx, o.g, bz, 3}); System.out.println("DEV   recinto " + y + " en " + o.x + " " + o.z + " cota " + o.g + ": " + k + " puntos en río"); }
+            }
             System.out.printf("DEV rios: %d carreteras, %d puntos, %d en bioma de río y %d de ellos sin puente; %d ciudades, %d de %d celdas en río; %.2f ms por consulta de bioma%n", roads.size(), n[0], n[1], n[2], cities.size(), n[4], n[3], ns[0] / 1e6 / Math.max(1, ns[1]));
         }, net.minecraft.Util.backgroundExecutor()).join();
-        AT.sort(Comparator.comparingInt(o -> o[3]));
-        for (int i = 0; i < Math.min(12, AT.size()); i++) System.out.println("DEV   " + i + " " + Arrays.toString(AT.get(i)));
+        AT.sort(Comparator.comparingInt(o -> o[3] == 1 ? 9 : o[3] == 3 ? -1 : o[3]));
+        for (int i = 0; i < Math.min(20, AT.size()); i++) System.out.println("DEV   " + i + " " + Arrays.toString(AT.get(i)));
     }
 }
