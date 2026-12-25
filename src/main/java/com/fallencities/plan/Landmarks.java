@@ -95,7 +95,10 @@ public final class Landmarks {
         public Direction out() { return type.place == Struct.Place.COAST ? front.getOpposite() : front; }
 
         /** De dónde sale su línea eléctrica, en el mundo: una esquina de atrás, fuera del recinto. Se aleja hacia el lado contrario a la entrada. */
-        public int[] tap() { return world(W - 12, type.place == Struct.Place.COAST ? -6 : D + 5); }
+        public int[] tap() { return world(W - 12, D + 5); }
+
+        /** Hacia dónde se aleja la línea: en los puertos, tierra adentro. */
+        public Direction away() { return front.getOpposite(); }
 
         public int yaw() { return (int) (type.place == Struct.Place.COAST ? front : front.getOpposite()).toYRot(); }
     }

@@ -31,11 +31,22 @@ final class Conexion {
                     if (q == null) continue;
                     long u = System.nanoTime(); Road r = q.road(); u = (System.nanoTime() - u) / 1000000; l0.add(q);
                     int b = 0, tun = 0, sl = 0; if (r != null) { len += r.n; for (int k = 0; k < r.n; k++) { if (r.mode[k] == City.BRIDGE) b++; if (r.mode[k] == City.TUNNEL) tun++; if ((r.h2[k] & 1) != 0) sl++; } }
-                    n.merge(r == null ? "sin" : q.end.startsWith("se") ? "se pierde" : q.end.substring(0, 5), 1, Integer::sum);
-                    System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + ": " + q.end + ", " + (r == null ? 0 : r.n) + " bloques, puente " + b + ", tunel " + tun + ", escalones " + sl + ", " + u + " ms;" + q.why);
+                    n.merge(r == null ? "sin" : q.end.startsWith("se") ? "se pierde" : q.end.contains("cruza") ? "se cruza" : q.end.substring(0, 5), 1, Integer::sum);
+                    System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + ": " + q.end + ", " + (r == null ? 0 : r.n) + " bloques, puente " + b + ", tunel " + tun + ", escalones " + sl + ", " + u + " ms, espera " + q.wait + ", trazo " + q.work + ";" + q.why);
                 }
-                System.out.println("DEV todas " + n + ", " + (int) len + " bloques en " + (System.nanoTime() - t) / 1000000 + " ms");
+                System.out.println("DEV todas " + n + ", trazo medio " + l0.stream().mapToLong(q -> q.work).average().orElse(0) + " ms, " + (int) len + " bloques en " + (System.nanoTime() - t) / 1000000 + " ms");
                 if (a.length > 3) map(p, a[3], 0, 0, 2 * R, 16);
+            }
+            case "lineas" -> { // conexion lineas radio : cómo acaba la línea eléctrica de cada estructura
+                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); int n = 0, ok = 0;
+                for (Grid.Line o : p.grid.around(0, 0, R)) {
+                    if (o.out.spot() == null || Math.max(Math.abs(o.out.x()), Math.abs(o.out.z())) > R || p.landmarks.at(o.out.spot().type, o.out.spot().gx, o.out.spot().gz) != o.out.spot()) continue;
+                    long u = System.nanoTime(); var b = o.built(); u = (System.nanoTime() - u) / 1000000; n++;
+                    int[] q = new int[4]; double x = o.out.x(), z = o.out.z(), first = 0, gap = 0; if (b.power() != null) for (var s : b.power().supports) { q[s.state().ordinal()]++; double d = Math.hypot(s.x() - x, s.z() - z); if (first == 0) first = d; gap = Math.max(gap, d); x = s.x(); z = s.z(); }
+                    if (b.end().startsWith("uni") || b.end().startsWith("sub")) ok++;
+                    System.out.println("DEV   linea " + o.out.spot().type + " " + o.out.x() + " " + o.out.z() + ": " + o.xs().length + " bloques, torres (bien, torcidas, rotas, caidas) " + Arrays.toString(q) + ", cables " + (b.power() == null ? 0 : b.power().wires.size()) + ", primera a " + (int) first + ", hueco mayor " + (int) gap + ", " + b.end() + ", " + u + " ms");
+                }
+                System.out.println("DEV lineas " + ok + " de " + n + " llegan, " + (System.nanoTime() - t) / 1000000 + " ms");
             }
             case "mapa" -> { var s = Hito.s; map(p, a[2], s.x, s.z, Integer.parseInt(a[3]), Integer.parseInt(a[4])); } // conexion mapa salida lado paso
             case "gen" -> { // conexion gen : los chunks de alrededor del acceso de la estructura de «hito ir»
