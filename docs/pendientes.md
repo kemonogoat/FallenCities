@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar, a partir de la 2.6.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -25,6 +25,10 @@ Lo que falta por probar y por mejorar, a partir de la 2.6.0. Al cerrar un punto,
 | Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
+| Media | Conducir y pilotar los vehículos de la 2.7.0 | Coche policial, todoterreno, camión grúa, helicóptero, aeronaves e hidroavión. En servidor se ensamblan sin bloques sueltos; el avión de pasajeros y la grúa torre son decorado |
+| Media | Estructuras de la 2.7.0 en el juego | Antena, Duga, refinería, parque eólico, molino de montaña, área de servicio, desguace y depuradora: subir, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
+| Media | Excavación bajo la base submarina en el juego | Nadar entre el magma y la lava, y ver si las burbujas arrastran al jugador o al hidroavión |
+| Media | Pasos a nivel con trenes en marcha | Ver si se frena o se choca con lo que haya en la calzada, y cómo se ven barreras y señales |
 | Media | Coliseo, observatorio, antenas y campo solar en el juego | Subir al graderío, al plato y al mástil, ver los tirantes, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
 | Baja | Ver dentro del juego el coliseo, el observatorio, las antenas y el campo solar con ReTerraForged y C2ME | Los chunks se generan sin errores y con sus barriles, también con Terralith; falta mirar cómo encajan en ese terreno |
 | Baja | Estación de lanzamiento y base submarina con ReTerraForged | Buscar una de cada con `hito ir` y mirar el terreno. Con Terralith y Tectonic juntos se generan bien |
@@ -62,6 +66,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.6.0. Al cerrar un punto,
 - **Las plazas militares alargadas** (21x10, 21x8 y 25x9) solo admiten `ats_hmwv2_armed`: los demás blindados miran hacia el otro lado y no caben.
 - **El agua del cráter se ve azul:** su color depende del bioma.
 - **Torre Eiffel dentro de un cráter:** sin probar.
+- **`/locate` del molino de montaña puede tardar.** Con Terralith, buscar sitio costó 11 y 55 segundos con el equipo cargado. La orden no está probada.
 - **`/locate` de la Estatua de la Libertad tarda** entre 5 y 33 segundos según la semilla. No para el servidor.
 - **Una columna en medio del pasillo del cine** del centro comercial.
 - **Imágenes de `docs/` anticuadas.** Las del barrio y del tren son de la 1.0.

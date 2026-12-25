@@ -27,6 +27,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Las aldeas y demás estructuras de superficie de otros mods se apartan enteras de lo que genera Fallen Cities, no solo por su centro. Vale también para Luki's Grand Capitals.
 - Las carreteras cruzan las vías a su misma altura, con rampas, barreras y señales. Con mucho desnivel, pasan por debajo o por encima.
 - Los ríos de Dynamic Waters pasan bajo puentes al cruzar calles, carreteras y vías.
+- Planear una zona nueva cuesta menos de la mitad de procesador con Terralith, sin cambiar el plano.
 
 ### Corregido
 

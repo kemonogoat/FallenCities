@@ -125,6 +125,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | --- | --- |
 | `WorldPlan` | Puerta de entrada al plano. Una instancia por mundo |
 | `Terrain` | Altura natural, en una rejilla de 16 bloques, y clima |
+| `Density` | Fórmula de densidad del terreno, preguntada punto a punto y con atajos que no cambian el resultado |
 | `RawCells` | Vía rápida para ReTerraForged |
 | `Site` | Celda, centro, radio, metrópolis o pueblo, y semilla propia |
 | `City` | Superficie, calles, manzanas, parcelas, metro, viaducto y mobiliario |
@@ -424,6 +425,8 @@ Planear exige miles de alturas, y `getBaseHeight` monta un `NoiseChunk` entero e
 
 La vía se elige una vez, al crear el plano, porque mezclarlas daría ciudades distintas tras un reinicio. Hay una excepción: si la elegida falla más tarde, pasa a la lenta y avisa.
 
+La vía rápida pasa por `Density`. Para saber la altura basta con el signo de la densidad, roca o aire, así que primero acota el valor con las octavas mayores del ruido y solo lo calcula entero si queda en duda. **Tiene que dar las mismas alturas que la fórmula sin atajos**: si no, las ciudades cambian de sitio. Después de tocarla, pasar `alturas` y `planos`.
+
 - **C2ME** compila las fórmulas del terreno y no admite cachés ajenas. `Terrain` pide por reflexión el cálculo original que C2ME guarda aparte (`c2me$getOriginalNoiseRouter`).
 - **ReTerraForged** simula la erosión de una losa entera por consulta, lo que colgaba el servidor. `RawCells` pide por reflexión la altura sin erosionar. El error medio es de unos 2 bloques y lo absorben los taludes. Si una versión nueva cambia sus clases, avisa y usa la vía normal.
 
@@ -506,7 +509,7 @@ RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), p
 
 Los de `fallencities.mixins.json` son obligatorios. Los de carga están en `fallencities.load.mixins.json` como opcionales: si Create o Create Deco cambian esos métodos, no se aplican y el juego arranca igual, pero sin la protección. Los de `fallencities.tacz.mixins.json` también son opcionales: si TaCZ NPCs cambia, dejan de aplicarse sin avisar y hay que repetir `bandos tiro`.
 
-`accesstransformer.cfg` abre `DensityFunctions.Marker` y sus tipos, que `Terrain` necesita para sustituir las cachés.
+`accesstransformer.cfg` abre las piezas de `DensityFunctions` y los ruidos de `BlendedNoise`, que `Density` necesita para sustituir las cachés y acotar cada fórmula.
 
 ## Metro
 
