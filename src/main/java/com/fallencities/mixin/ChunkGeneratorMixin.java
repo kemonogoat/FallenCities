@@ -3,23 +3,31 @@ package com.fallencities.mixin;
 import com.fallencities.FCConfig;
 import com.fallencities.FallenCities;
 import com.fallencities.gen.CityGen;
+import com.fallencities.plan.Outsiders;
 import com.fallencities.plan.WorldPlan;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -74,5 +82,15 @@ abstract class ChunkGeneratorMixin {
         String id = e.structure().unwrapKey().map(k -> k.location().toString()).orElse("");
         // en una mina o en un pozo sin fondo, ni siquiera las permitidas: el hueco llega casi al fondo del mundo y las dejaría colgando
         if ((!FCConfig.STRUCTURES.get().contains(id) || p.quarries.keepsOut((pos.x << 4) + 8, (pos.z << 4) + 8) || p.landmarks.pit((pos.x << 4) + 8, (pos.z << 4) + 8)) && !id.equals("fallencities:train_station")) cir.setReturnValue(false);
+    }
+
+    /** Y las que empiezan fuera pero no caben: se mira la caja de cada pieza, no solo el centro. */
+    @WrapOperation(method = "tryGenerateStructure", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/Structure;generate(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;JLnet/minecraft/world/level/ChunkPos;ILnet/minecraft/world/level/LevelHeightAccessor;Ljava/util/function/Predicate;)Lnet/minecraft/world/level/levelgen/structure/StructureStart;"))
+    private StructureStart fallencities$fits(Structure t, RegistryAccess ra, ChunkGenerator g, BiomeSource bs, RandomState rs, StructureTemplateManager tm, long seed, ChunkPos pos, int refs, LevelHeightAccessor h, Predicate<Holder<Biome>> ok, Operation<StructureStart> op, @Local(argsOnly = true) StructureSet.StructureSelectionEntry e) {
+        StructureStart s = op.call(t, ra, g, bs, rs, tm, seed, pos, refs, h, ok);
+        if (!s.isValid()) return s;
+        WorldPlan p = WorldPlan.of(g);
+        String id = p == null ? "" : e.structure().unwrapKey().map(k -> k.location().toString()).orElse("");
+        return p == null || id.startsWith("fallencities:") || FCConfig.STRUCTURES.get().contains(id) || !Outsiders.hits(p, s) ? s : StructureStart.INVALID_START;
     }
 }

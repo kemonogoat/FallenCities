@@ -4,6 +4,7 @@ import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Base submarina principal, de 80x64. La capa G es el suelo de la planta de los túneles; lo de fuera queda sin definir, que es agua.
@@ -12,14 +13,14 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class SeaBase {
     public static final int W = 80, D = 64, G = 12, H = 21;
-    /** Zapatas de los pilares: x, z, lado. Llegan a la capa 0; de ahí al fondo las continúa SeaBaseGen con {@link #LEG_MIX}. */
+    /** Zapatas de los pilares: x, z, lado. El fuste, dos más estrecho por cada lado, llega a la capa 0; de ahí al fondo del foso, con su zapata, lo continúa SeaBaseGen con {@link #LEG_MIX}. */
     public static final int[][] LEGS = {{68, 2, 9}, {51, 2, 9}, {68, 19, 9}, {68, 38, 9}, {68, 52, 9}, {51, 52, 9}, {51, 34, 9}, {3, 38, 9}, {3, 52, 9}, {24, 52, 9}, {20, 34, 9}, {9, 20, 9}, {4, 2, 7}, {20, 2, 7}};
     public static final String LEG_MIX = "stone*18,andesite*3,mossy_cobblestone";
     /** Pozo de acceso: esquina, lado y capa del techo que hay que abrir. Por debajo, aire hasta el suelo G. */
     public static final int SHAFT_X = 37, SHAFT_Z = 29, SHAFT = 7, SHAFT_TOP = G + 11;
 
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST, WE = Direction.WEST;
-    private static final String ROOF = "smooth_stone*14,polished_diorite*2", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff", FRAME = "polished_deepslate", JOINT = "polished_andesite";
+    private static final String ROOF = "smooth_stone*14,polished_diorite*2", GREEN = "mossy_cobblestone*2,moss_block*2,mossy_stone_bricks,tuff", FRAME = "polished_deepslate", JOINT = "polished_andesite", STEEL = SeaPods.METAL;
     /** Cuerpos de arriba: x0, z0, x1, z1, chaflán. Frente, trasero, oeste, dos del centro y el del invernadero. */
     private static final int[][] UP = {{49, 1, 78, 28, 4}, {50, 36, 78, 62, 4}, {10, 12, 34, 30, 4}, {14, 10, 64, 36, 2}, {30, 28, 64, 52, 2}, {2, 36, 34, 62, 4}};
     /** Entrante de cada cuerpo desde G+2; 99 = ya no hay. */
@@ -40,7 +41,13 @@ public final class SeaBase {
 
     public static Vox make(long seed, Theme th) { return new SeaBase(seed).build(); }
 
-    private SeaBase(long seed) { r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .7; }
+    /** Estado, y ala inundada de la dañada. */
+    private final int state, wing;
+
+    private SeaBase(long seed) { state = state(seed); wing = new Rand(seed).fork(24).i(3); r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .7; }
+
+    /** Estado de la base según su semilla: 0 = entera (45 %), 1 = dañada (35 %), 2 = en ruinas (20 %). */
+    public static int state(long seed) { double d = new Rand(seed).fork(23).d(); return d < .45 ? 0 : d < .8 ? 1 : 2; }
 
     private Vox build() {
         shell();
@@ -54,6 +61,8 @@ public final class SeaBase {
         decay();
         rails();
         outside();
+        if (state > 0) { drown(); breaches(); SeaPods.loose(v, 72, 6, this::dry); }
+        SeaPods.flat(v);
         Finish.connect(v);
         return v;
     }
@@ -124,14 +133,14 @@ public final class SeaBase {
         }
     }
 
-    /** Zapata, fuste y capitel que se abre hasta topar con la base. */
+    /** Fuste y capitel que se abre hasta topar con la base. */
     private void legs() {
         for (int[] l : LEGS) for (int h = -G; h <= 3; h++) {
-            int o = h <= -8 ? 0 : h == -7 ? 1 : h < -2 ? 2 : -h - 1; // <0 = más ancho que la zapata
+            int o = h < -2 ? 2 : -h - 1; // <0 = más ancho que la zapata
             for (int x = l[0] + o; x < l[0] + l[2] - o; x++) for (int z = l[1] + o; z < l[1] + l[2] - o; z++) {
                 if (!v.in(x, G + h, z) || v.get(x, G + h, z) != null) continue;
                 if (o < 1) { boolean up = false; for (int y = h + 1; y <= 4 && !up; y++) up = is(x, G + y, z); if (!up && h > -3) continue; }
-                v.set(x, G + h, z, h == -7 || h == -3 ? B.s("polished_andesite") : skin(x, G + h, z, false));
+                v.set(x, G + h, z, h == -3 ? B.s("polished_andesite") : skin(x, G + h, z, false));
             }
         }
     }
@@ -203,7 +212,7 @@ public final class SeaBase {
                 v.set(40 + k, G + h, e, b); v.set(40 + k, G + h, D - 1 - e, b); v.set(e, G + h, 32 + k, b); v.set(W - 1 - e, G + h, 32 + k, b);
             }
         }
-        for (int e = 6; e < 9; e++) for (int h = 1; h < 4; h++) { v.set(38, G + h, e, Works.HULL); v.set(42, G + h, D - 1 - e, Works.HULL); v.set(e, G + h, 34, Works.HULL); v.set(W - 1 - e, G + h, 30, Works.HULL); }
+        for (int e = 6; e < 9; e++) for (int h = 1; h < 4; h++) { v.set(38, G + h, e, STEEL); v.set(42, G + h, D - 1 - e, STEEL); v.set(e, G + h, 34, STEEL); v.set(W - 1 - e, G + h, 30, STEEL); }
     }
 
     /* ---------- interior ---------- */
@@ -231,13 +240,13 @@ public final class SeaBase {
         for (int k = -1; k <= n; k++) for (int y = 1; y <= 4; y++) {
             int a = along ? x + k : x, c = along ? z : z + k;
             boolean in = k >= 0 && k < n;
-            if (in && y < 4) { v.set(a, G + h + y, c, B.AIR); m.keepOpen(a, c); } else if (v.solid(a, G + h + y, c)) v.set(a, G + h + y, c, in ? "yellow_concrete" : Works.HULL);
+            if (in && y < 4) { v.set(a, G + h + y, c, B.AIR); m.keepOpen(a, c); } else if (v.solid(a, G + h + y, c)) v.set(a, G + h + y, c, in ? "yellow_concrete" : STEEL);
         }
     }
 
     private void door(int x, int z, int h, Direction f) {
         boolean along = f.getAxis() == Direction.Axis.Z;
-        for (int k = -1; k <= 1; k += 2) v.fill(along ? x + k : x, G + h + 1, along ? z : z + k, along ? x + k : x, G + h + 2, along ? z : z + k, Works.HULL);
+        for (int k = -1; k <= 1; k += 2) v.fill(along ? x + k : x, G + h + 1, along ? z : z + k, along ? x + k : x, G + h + 2, along ? z : z + k, STEEL);
         v.set(x, G + h + 3, z, r.chance(.5) ? "sea_lantern" : "redstone_lamp");
         v.door(x, G + h + 1, z, "createdeco:industrial_iron_door|spruce_door", f, r.chance(.7), false);
         m.keepOpen(x, z);
@@ -304,7 +313,7 @@ public final class SeaBase {
             for (int h = 1; h <= 10; h++) {
                 if (d < 5.7 || way && h < 4) v.set(x, G + h, z, B.AIR);
                 else if (h == 4 && way) v.set(x, G + h, z, "yellow_concrete");
-                else v.set(x, G + h, z, h > 7 && h < 10 && (x + z) % 5 != 0 ? B.s("light_blue_stained_glass") : h == 6 ? B.s(Works.HULL) : lining(s, x, G + h, z));
+                else v.set(x, G + h, z, h > 7 && h < 10 && (x + z) % 5 != 0 ? B.s("light_blue_stained_glass") : h == 6 ? B.s(STEEL) : lining(s, x, G + h, z));
             }
             if (d < 5.7) v.set(x, G, z, d > 4.4 ? "gray_concrete" : d > 3.4 ? "yellow_concrete" : (x + z) % 2 == 0 ? "smooth_stone" : "polished_andesite");
         }
@@ -345,13 +354,13 @@ public final class SeaBase {
         v.fill(41, G - 1, 14, 41, G - 1, 28, "polished_deepslate"); v.set(41, G - 2, 21, "chain");
         for (int x = 40; x <= 42; x++) for (int z = 19; z <= 23; z++) if (x == 41 || z > 19 && z < 23) v.set(x, G - 3, z, x == 41 && z == 19 ? "light_blue_stained_glass" : (x + z) % 3 == 0 ? "orange_concrete" : "yellow_concrete");
         v.fill(41, G - 4, 20, 41, G - 4, 21, "yellow_concrete");
-        for (int z = 15; z < 24; z += 2) { put(28, y + 1, z, Works.HULL); if (r.chance(.6)) put(28, y + 2, z, Works.HULL); }
+        for (int z = 15; z < 24; z += 2) { put(28, y + 1, z, STEEL); if (r.chance(.6)) put(28, y + 2, z, STEEL); }
         m.furnish("workshop", 28, 24, 36, 28, y + 1, 5);
         loot(30, 26, -6, "seabase"); loot(46, 15, -6, "bunker"); loot(46, 27, -6, "seabase"); mob(35, 26, -6, Mobs.Kind.SEWER);
     }
 
     private void lobby() { // vestuario de buceo
-        for (int z = 17; z < 24; z += 2) { v.fill(30, G + 1, z, 30, G + 2, z, Works.HULL); if (r.chance(.5)) put(30, G + 1, z + 1, "barrel"); }
+        for (int z = 17; z < 24; z += 2) { v.fill(30, G + 1, z, 30, G + 2, z, STEEL); if (r.chance(.5)) put(30, G + 1, z + 1, "barrel"); }
         for (int x = 31; x <= 34; x++) if (r.chance(.8)) put(x, G + 1, 29, "another_furniture:" + m.wood + "_bench[facing=north]|" + m.wood + "_stairs[facing=south]");
         loot(31, 27, 0, "survivor");
     }
@@ -374,7 +383,7 @@ public final class SeaBase {
     /** Sala de máquinas de Create: tres grupos, dos depósitos y tuberías. */
     private void engines() {
         for (int x = 60; x <= 68; x += 4) {
-            v.fill(x, G + 1, 9, x + 2, G + 1, 14, "gray_concrete"); v.fill(x, G + 2, 10, x + 2, G + 3, 13, B.mix("cyan_terracotta*3,cyan_concrete"), s);
+            v.fill(x, G + 1, 9, x + 2, G + 1, 13, "gray_concrete"); v.fill(x, G + 2, 10, x + 2, G + 3, 13, B.mix("cyan_terracotta*3,cyan_concrete"), s);
             v.set(x + 1, G + 2, 14, "create:flywheel[axis=z]|iron_block"); v.set(x + 1, G + 2, 15, "create:shaft[axis=z]|iron_bars"); v.set(x + 1, G + 2, 16, "create:mechanical_pump[facing=south]|iron_block"); v.set(x + 1, G + 1, 16, "create:andesite_casing|iron_block");
             v.fill(x + 1, G + 4, 11, x + 1, G + 5, 11, "polished_basalt");
         }
@@ -395,7 +404,7 @@ public final class SeaBase {
         int bad = r.i(4); // tanques de muestras; uno, reventado
         for (int k = 0; k < 4; k++) {
             int x = 62 + k * 3, z = 50;
-            v.set(x, G + 1, z, Works.HULL); if (k != bad) v.set(x, G + 5, z, Works.HULL);
+            v.set(x, G + 1, z, STEEL); if (k != bad) v.set(x, G + 5, z, STEEL);
             String c = r.pick("lime_stained_glass", "cyan_stained_glass");
             for (int h = 2; h < 5; h++) v.set(x, G + h, z, k != bad ? c : h == 2 ? "white_stained_glass" : "air");
             if (k == bad) put(x, G + 1, z + 1, "moss_carpet");
@@ -407,7 +416,7 @@ public final class SeaBase {
     private void desk(int x, int z, int h, Direction f, boolean chair) {
         int y = G + h + 1;
         if (!free(x, y, z)) return;
-        v.set(x, y, z, r.pick("gray_concrete", "polished_deepslate", Works.HULL));
+        v.set(x, y, z, r.pick("gray_concrete", "polished_deepslate", STEEL));
         double k = r.d();
         v.set(x, y + 1, z, k < .4 ? "black_stained_glass_pane" : k < .6 ? "lever[face=floor,facing=north]" : k < .75 ? "stone_button[face=floor]" : k < .85 ? "redstone_torch[lit=false]" : "white_carpet");
         int a = x - f.getStepX(), c = z - f.getStepZ();
@@ -480,7 +489,7 @@ public final class SeaBase {
             for (Direction d : Direction.Plane.HORIZONTAL) { int a = x + d.getStepX(), c = z + d.getStepZ(); if (air(a, G + h, c) && !(a <= 28 && c >= 43 && (a < 20 || c > 46))) v.set(a, G + h, c, lining(s, a, G + h, c)); }
             v.set(x, G + h, z, "water");
         }
-        for (int[] q : new int[][]{{13, 46}, {16, 53}, {23, 49}, {24, 53}}) for (int k = 0; k < 5; k++) { int x = q[0] + r.i(-1, 1), z = q[1] + r.i(-1, 1); if (wat(x, G + 1, z)) v.set(x, G + 1, z, r.pick("create:andesite_casing|smooth_stone", "barrel", "spruce_planks", "mossy_cobblestone", Works.HULL)); }
+        for (int[] q : new int[][]{{13, 46}, {16, 53}, {23, 49}, {24, 53}}) for (int k = 0; k < 5; k++) { int x = q[0] + r.i(-1, 1), z = q[1] + r.i(-1, 1); if (wat(x, G + 1, z)) v.set(x, G + 1, z, r.pick("create:andesite_casing|smooth_stone", "barrel", "spruce_planks", "mossy_cobblestone", STEEL)); }
         if (wat(12, G + 1, 49)) m.spawner(12, G + 1, 49, Mobs.Kind.SEWER);
         int n = 0;
         for (int k = 0; k < 200 && n < 4; k++) { int x = r.i(13, 25), z = r.i(47, 54); if (wat(x, G + 1, z)) m.loot(x, G + 1, z, new String[]{"seabase", "seabase", "bunker", "lab"}[n++]); }
@@ -490,7 +499,7 @@ public final class SeaBase {
             v.set(x, G, z, "moss_block");
             if (r.chance(.5)) v.set(x, G + 1, z, "seagrass"); else if (r.chance(.4)) { v.fill(x, G + 1, z, x, G + 2, z, "kelp_plant"); v.set(x, G + 3, z, "kelp"); } else v.set(x, G + 1, z, "sea_pickle[pickles=" + r.i(1, 3) + ",waterlogged=true]");
         }
-        for (int x = 23; x <= 25; x++) for (int h = 1; h <= 3; h++) v.set(x, G + h, 46, x == 24 && h < 3 ? Works.HULL : (x + h) % 2 == 0 ? "yellow_concrete" : "black_concrete");
+        for (int x = 23; x <= 25; x++) for (int h = 1; h <= 3; h++) v.set(x, G + h, 46, x == 24 && h < 3 ? STEEL : (x + h) % 2 == 0 ? "yellow_concrete" : "black_concrete");
         v.set(24, G + 2, 45, "iron_trapdoor[facing=north,open=true,half=bottom]"); // volante de la compuerta
         // la grieta baja en diagonal hasta salir por debajo del voladizo
         for (int z = 48; z <= 50; z++) for (int x = 6; x <= 9; x++) for (int h = -2; h <= 1; h++) if (is(x, G + h, z) && !(z == 48 && h == 1)) v.set(x, G + h, z, "water");
@@ -509,6 +518,62 @@ public final class SeaBase {
             if (side && n > .7 && c < .5) v.set(x, y, z, r.pick("brown_terracotta", "waxed_exposed_cut_copper", "orange_terracotta", "mossy_cobblestone", "moss_block", "light_gray_terracotta"));
             else if (air(x, y + 1, z) && n > .72 && c < .5) { v.set(x, y, z, c < .3 ? "moss_block" : "mossy_cobblestone"); if (c > .12) v.set(x, y + 1, z, c < .4 ? "moss_carpet" : "dead_tube_coral_fan[waterlogged=false]"); }
             else if (air(x, y - 1, z) && air(x, y - 2, z) && air(x, y - 3, z) && n > .66 && c < .1) v.set(x, y - 1, z, c < .05 ? "pointed_dripstone[vertical_direction=down]" : "hanging_roots");
+        }
+    }
+
+    /** Lo que sigue seco. En ruinas: los pasillos de las cuatro bocas, la sala del tubo, el vestuario y el módulo de la piscina, de modo que siempre se entra y se sale. */
+    private boolean dry(int x, int y, int z) {
+        int h = y - G;
+        if (state == 2) return h < 0 && in(POD, x, z) >= 0 || h <= 5 && (x >= 38 && x <= 42 || z >= 30 && z <= 34 || x >= 30 && x <= 42 && z >= 15 && z <= 30) || Math.hypot(x - 40, z - 32) < 6.7;
+        return switch (wing) {
+            case 0 -> !(z <= 29 && (h >= 6 ? x >= 50 : h >= 0 && x >= 55)); // máquinas y sala de mando
+            case 1 -> !(z >= 35 && (h >= 6 ? x >= 52 : h >= 0 && x >= 48)); // laboratorios y camarotes
+            default -> !(z <= 30 && (h >= 6 ? x <= 32 && z < 30 : h >= 0 && x <= 29 && z < 30)); // enfermería, mirador y biblioteca
+        };
+    }
+
+    private static boolean full(BlockState b) { return SeaPods.full(b); }
+
+    /** Inunda lo que no está seco y cierra con mamparos los pasos entre las dos partes. */
+    private void drown() {
+        java.util.List<int[]> shut = new java.util.ArrayList<>();
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || full(b) || dry(x, y, z)) continue;
+            for (Direction d : Direction.values()) {
+                int a = x + d.getStepX(), c = y + d.getStepY(), e = z + d.getStepZ(); BlockState o = v.get(a, c, e);
+                if (o != null && !full(o) && dry(a, c, e)) { shut.add(new int[]{x, y, z}); break; }
+            }
+        }
+        for (int[] q : shut) v.set(q[0], q[1], q[2], q[1] == G + 2 || q[1] == G + 8 ? "yellow_concrete" : (q[0] + q[2]) % 4 == 0 ? "iron_block" : STEEL);
+        BlockState water = B.s("water");
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || dry(x, y, z)) continue;
+            double c = Rand.at(s ^ 51, x, y, z);
+            if (B.key(b).equals("sea_lantern")) { if (c < .85) v.set(x, y, z, "dark_prismarine"); }
+            else if (b.hasProperty(BlockStateProperties.WATERLOGGED)) v.set(x, y, z, b.setValue(BlockStateProperties.WATERLOGGED, true));
+            else if (!full(b)) { if (b.getFluidState().isEmpty() && !B.key(b).contains("spawner")) v.set(x, y, z, water); }
+            else if (y > G && B.key(b).endsWith("glass") && Noise.n3(s ^ 52, x * .3, y * .3, z * .3) > .5 && far(x, y, z)) v.set(x, y, z, water);
+        }
+    }
+
+    /** ¿No toca nada seco? Solo ahí se puede abrir el casco. */
+    private boolean far(int x, int y, int z) { for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) if (v.in(x + a, y + b, z + c) && dry(x + a, y + b, z + c) && v.get(x + a, y + b, z + c) != null) return false; return true; }
+
+    /** Boquetes en el casco de la parte inundada, con el borde agrietado: dos en la dañada; en ruinas, uno grande en cada cuerpo y las torretas truncadas. */
+    private void breaches() {
+        int[][] at = state == 2 ? new int[][]{{66, 11, 3, 9}, {77, 9, 20, 7}, {64, 12, 58, 9}, {77, 6, 46, 7}, {20, 12, 14, 8}, {4, 9, 50, 8}, {18, 11, 60, 7}, {15, 4, 3, 5}, {62, 19, 12, 8}, {64, 18, 50, 7}, {21, 17, 20, 7}, {56, 12, 32, 5}}
+            : wing == 0 ? new int[][]{{74, 9, 4, 8}, {60, 19, 7, 6}, {77, 4, 22, 5}} : wing == 1 ? new int[][]{{74, 9, 59, 8}, {64, 18, 55, 6}, {77, 5, 42, 5}} : new int[][]{{14, 9, 14, 7}, {13, 4, 4, 5}, {20, 17, 15, 6}};
+        BlockState water = B.s("water"); B.Mix rim = B.mix("cobblestone*2,cracked_stone_bricks,mossy_cobblestone,iron_block");
+        for (int y = G - 1; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || b.is(net.minecraft.world.level.block.Blocks.WATER) || B.key(b).equals("barrel") || B.key(b).contains("spawner")) continue;
+            double near = 9;
+            for (int[] q : at) near = Math.min(near, Math.sqrt((x - q[0]) * (x - q[0]) + (y - G - q[1]) * (y - G - q[1]) * 1.3 + (z - q[2]) * (z - q[2])) - q[3]);
+            near += Noise.n3(s ^ 53, x * .35, y * .35, z * .35) * 4 - 1.4 + Rand.at(s ^ 54, x, y, z) * .6;
+            if (near > 1.3 || !far(x, y, z)) continue;
+            if (near < 0) v.set(x, y, z, water); else if (full(b)) v.set(x, y, z, rim.at(s, x, y, z));
         }
     }
 

@@ -38,7 +38,7 @@ public enum Struct {
     DUGA("duga", "Radar ruso Duga: un muro de antenas de más de 200 bloques de largo, con su pueblo militar abandonado.", 6800, .6, 140, 60, Place.LAND),
     WINDFARM("windfarm", "Parques eólicos.", 3400, .65, 110, 90, Place.LAND),
     MOUNTAIN_MILL("mountain_mill", "Molino gigante metido dentro de una montaña.", 6000, .7, 62, 66, Place.LAND),
-    REFINERY("refinery", "Refinerías con su planta química.", 4600, .65, 84, 78, Place.LAND),
+    REFINERY("refinery", "Refinerías con su planta química.", 4600, .65, 92, 80, Place.LAND),
     TRUCKSTOP("truckstop", "Áreas de servicio de carretera.", 2600, .6, 36, 28, Place.LAND),
     JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
     WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 48, 40, Place.LAND);

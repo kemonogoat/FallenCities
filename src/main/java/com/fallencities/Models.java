@@ -188,9 +188,9 @@ public final class Models {
     private static final String[] DYE = {"light_gray", "light_blue", "white", "gray", "black", "brown", "red", "orange", "yellow", "lime", "green", "cyan", "blue", "purple", "magenta", "pink"};
     private static final Map<String, String> TONE = Map.of("maroon", "red", "olive", "green", "limestone", "white", "copper", "orange", "brass", "yellow");
 
-    private static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
+    static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
 
-    private static String dye(String id) {
+    static String dye(String id) {
         for (var e : TONE.entrySet()) if (id.contains(e.getKey())) return e.getValue();
         for (String d : DYE) if (id.contains(d)) return d;
         return null;
@@ -255,7 +255,7 @@ public final class Models {
      * Sin Copycats+: cada pieza pasa a ser un panel de Create con el mismo material y pegado al mismo lado; las gruesas, un bloque
      * entero, y las puertas, puertas correderas de Create.
      */
-    private static void plain(CompoundTag c, ListTag pal, CompoundTag old) {
+    static void plain(CompoundTag c, ListTag pal, CompoundTag old) {
         String kind = old.getString("Name").substring("copycats:copycat_".length());
         CompoundTag p = old.getCompound("Properties"), n = c.getCompound("nbt"), mat = n.getCompound("Material"), st = new CompoundTag(), q = new CompoundTag();
         CompoundTag parts = n.getCompound("material_data");
@@ -407,7 +407,7 @@ public final class Models {
         });
     }
 
-    private static CompoundTag tag(BlockState s, BlockState q, CompoundTag t, StructureTransform f) {
+    static CompoundTag tag(BlockState s, BlockState q, CompoundTag t, StructureTransform f) {
         try {
             HolderLookup.Provider reg = ServerLifecycleHooks.getCurrentServer().registryAccess();
             BlockEntity be = s.getBlock() instanceof EntityBlock b ? b.newBlockEntity(BlockPos.ZERO, s) : null;
@@ -650,7 +650,7 @@ public final class Models {
         return o;
     }
 
-    static void clear() { cars = null; depot = null; VIEWS.clear(); LINKED.clear(); }
+    static void clear() { cars = null; depot = null; VIEWS.clear(); LINKED.clear(); Blueprints.clear(); }
 
     private Models() {}
 }

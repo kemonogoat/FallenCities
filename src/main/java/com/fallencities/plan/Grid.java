@@ -266,7 +266,7 @@ public final class Grid {
         City city = l.to == null ? null : w.cityAt(l.to);
         Set<Road> roads = new LinkedHashSet<>();
         int n = r.x.length;
-        for (int i = 0; i < n; i += 64) roads.addAll(w.highways((int) r.x[i], (int) r.z[i], 120));
+        for (int i = 0; i < n; i += 64) roads.addAll(w.wayRoads((int) r.x[i], (int) r.z[i], 120));
         PowerLine.Place place = new PowerLine.Place() {
             @Override public double ground(double x, double z, int i) { return t.at(x, z) + (city == null ? 0 : city.shift((int) x, (int) z)); }
 
