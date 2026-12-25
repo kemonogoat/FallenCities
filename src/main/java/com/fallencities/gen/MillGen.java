@@ -96,9 +96,10 @@ final class MillGen {
         int[] a = s.world(MU, MV), b = s.world(MU + print.sx - 1, MV + print.sz - 1);
         int ox = Math.min(a[0], b[0]), oz = Math.min(a[1], b[1]);
         short[] c = new short[v.sy];
+        com.fallencities.plan.Road way = p.access.road(s);
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] q = s.local(x, z);
-            if (!sh.in(q[0], q[1])) continue;
+            if (!sh.in(q[0], q[1]) || way != null && s.dist(x, z) > 0 && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
             boolean has = v.column(x - ox, z - oz, c);
             column(w, s, l, sh, v, has ? c : null, x, z, q[0], q[1], p.t.sea);
         }

@@ -10,14 +10,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Antena gigante orientable, a la que se sube por dentro, con su edificio y su subestación (`/locate fallencities:dish`).
 - Radar ruso Duga: un muro de antenas de hasta 90 bloques de alto y 240 de largo, con los edificios de su guarnición (`/locate fallencities:duga`).
-- Parque eólico (`/locate fallencities:windfarm`) y molino dentro de una montaña (`/locate fallencities:mountain_mill`).
+- Parque eólico con aerogeneradores en pie, rotos y caídos y un molino antiguo (`/locate fallencities:windfarm`), y molino gigante dentro de una montaña (`/locate fallencities:mountain_mill`).
 - Refinería (`/locate fallencities:refinery`).
 - En las afueras: área de servicio con surtidores, tienda, restaurante, habitaciones y taller; desguace con prensa y grúa; y depuradora con decantadores, digestores y laboratorio (`/locate fallencities:truckstop`, `junkyard` y `waterworks`).
 - En las ciudades: estación de autobuses, juzgado, invernadero, mercado cubierto y un edificio industrial antiguo.
 - Campo solar: acceso con portón, transformador de salida y paneles sobre seguidores inclinados.
 - Líneas de alta tensión hasta las estructuras grandes, con torres caídas y cables sueltos.
-- Nueve vehículos nuevos para bases submarinas, bases militares, aeropuertos y puertos, y un tren de vapor.
-- Dársena para un submarino en las bases submarinas.
+- Nueve vehículos: coche policial, todoterreno, camión grúa, grúa torre, helicóptero, dos aeronaves, avión de pasajeros e hidroavión. El avión de pasajeros y la grúa torre son decorado fijo.
+- Sitios para ellos: helipuertos en aeropuertos y bases militares, grúas en los puertos y una dársena en las bases submarinas.
+- Tren de vapor abandonado en las vías perdidas del campo.
 - Carreteras de acceso desde las estructuras grandes hasta la carretera o ciudad más cercana.
 - Bases submarinas enteras, dañadas o en ruinas, con una excavación de lava y magma debajo de la principal.
 

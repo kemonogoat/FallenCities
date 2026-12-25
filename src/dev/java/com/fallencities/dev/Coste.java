@@ -31,14 +31,17 @@ final class Coste {
         return b;
     }
 
+    /** Tiempo de procesador de todos los hilos: el del reloj depende de lo que haga el resto del equipo. */
+    private static long cpu() { return ((com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime(); }
+
     private static int nodes(WorldPlan p) { try { var f = Terrain.class.getDeclaredField("cache"); f.setAccessible(true); Object m = f.get(p.t); return (int) m.getClass().getMethod("size").invoke(m); } catch (ReflectiveOperationException e) { return -1; } }
 
     private static void city(ServerLevel l, String n, Site s) {
         if (s == null) return;
-        WorldPlan p = fresh(l); long t0 = System.nanoTime(); City c = p.cityAt(p.siteAt(s.gx(), s.gz())); long t1 = System.nanoTime();
+        WorldPlan p = fresh(l); long t0 = System.nanoTime(), c0 = cpu(); City c = p.cityAt(p.siteAt(s.gx(), s.gz())); long t1 = System.nanoTime(), c1 = cpu();
         long h = 17; for (Lot o : c.lots) h = h * 31 + lot(o); for (Prop o : c.props) h = h * 31 + Objects.hash(o.type(), o.x(), o.y(), o.z(), o.w(), o.d());
         int q = (c.R + 160) / 16; for (int i = -q; i <= q; i += 2) for (int j = -q; j <= q; j += 2) { Cols w = new Cols((c.cx >> 4) + i, (c.cz >> 4) + j); c.sample(w); h = h * 31 + cols(w); }
-        System.out.printf("DEV plano %s %d %d: %d ms, %d alturas, huella %016x%n", n, s.cx(), s.cz(), (t1 - t0) / 1000000, nodes(p), h);
+        System.out.printf("DEV plano %s %d %d: %d ms (%d de procesador), %d alturas, huella %016x%n", n, s.cx(), s.cz(), (t1 - t0) / 1000000, (c1 - c0) / 1000000, nodes(p), h);
     }
 
     private static long lot(Lot o) { return Objects.hash(o.type, o.x0, o.z0, o.x1, o.z1, o.level, o.seed, o.front.name()); }
@@ -50,7 +53,7 @@ final class Coste {
     }
 
     private static void area(ServerLevel l, String n, int x0, int z0) {
-        WorldPlan p = fresh(l); long h = 17, t0 = System.nanoTime();
+        WorldPlan p = fresh(l); long h = 17, t0 = System.nanoTime(), c0 = cpu();
         for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) h = h * 31 + cols(p.cols((x0 >> 4) + i, (z0 >> 4) + j));
         long t1 = System.nanoTime(); int a = nodes(p); Map<String, Long> by = new LinkedHashMap<>(); long[] g = {h};
         for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
@@ -64,10 +67,10 @@ final class Coste {
             time(by, "trenes", () -> { var o = p.convoyNear(x, z); g[0] = g[0] * 31 + (o == null ? 0 : Objects.hash(o.x, o.z)); });
             time(by, "granjas", () -> { var o = p.farms.near(x, z, Farms.REACH); g[0] = g[0] * 31 + (o == null ? 0 : Objects.hash(o.x, o.z)); });
         }
-        long t2 = System.nanoTime(); StringBuilder b = new StringBuilder(); by.forEach((k, v) -> b.append(' ').append(k).append(' ').append(v / 1000000));
+        long t2 = System.nanoTime(), c1 = cpu(); StringBuilder b = new StringBuilder(); by.forEach((k, v) -> b.append(' ').append(k).append(' ').append(v / 1000000));
         // y, fuera del cronómetro, todos los recintos de alrededor
         for (var s : com.fallencities.Struct.values()) if (s.place != null) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { var o = p.landmarks.at(s, Math.floorDiv(x0, s.gap()) + i, Math.floorDiv(z0, s.gap()) + j); g[0] = g[0] * 31 + (o == null ? 0 : Objects.hash(o.type.name(), o.x, o.z, o.g, o.front.name(), o.seed)); }
-        System.out.printf("DEV plano de %s %d %d: columnas %d ms (%d alturas), afueras %d ms (%d alturas):%s; todos los recintos, %d ms; huella %016x%n", n, x0, z0, (t1 - t0) / 1000000, a, (t2 - t1) / 1000000, nodes(p) - a, b, (System.nanoTime() - t2) / 1000000, g[0]);
+        System.out.printf("DEV plano de %s %d %d: columnas %d ms (%d alturas), afueras %d ms (%d alturas), en total %d de procesador:%s; todos los recintos, %d ms; huella %016x%n", n, x0, z0, (t1 - t0) / 1000000, a, (t2 - t1) / 1000000, nodes(p) - a, (c1 - c0) / 1000000, b, (System.nanoTime() - t2) / 1000000, g[0]);
     }
 
     private static void time(Map<String, Long> m, String k, Runnable r) { long t = System.nanoTime(); r.run(); m.merge(k, System.nanoTime() - t, Long::sum); }

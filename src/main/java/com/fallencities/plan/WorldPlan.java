@@ -106,27 +106,30 @@ public final class WorldPlan {
             int lo = big ? FCConfig.MIN_RADIUS.get() : FCConfig.TOWN_MIN.get(), hi = Math.max(lo, big ? FCConfig.MAX_RADIUS.get() : FCConfig.TOWN_MAX.get());
             int want = big ? (int) (r.i(lo, hi) * (1 - q * .12)) : r.i(lo, hi), bx = 0, bz = 0;
             // las ciudades de celdas vecinas nunca se tocan, y entre sus bordes queda campo: al menos un quinto de la separación
-            double edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing + .1), best = 1e9;
+            double top = big ? 17 + q * 3 : 12, edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing + .1), best = 1e9;
             for (int c = 0; c < 28; c++) {
                 int x = (int) ((gx + r.d(edge, 1 - edge)) * spacing), z = (int) ((gz + r.d(edge, 1 - edge)) * spacing);
-                double s = score(x, z, want);
+                double s = score(x, z, want, Math.min(best, top));
                 if (s < best) { best = s; bx = x; bz = z; }
             }
-            if (best < (big ? 17 + q * 3 : 12)) return new Site(gx, gz, bx, bz, want, big, r.next(), big && Pripyat.lucky(seed, gx, gz));
+            if (best < top) return new Site(gx, gz, bx, bz, want, big, r.next(), big && Pripyat.lucky(seed, gx, gz));
             if (!mega && q > 0) break;
         }
         return null;
     }
 
-    /** Rugosidad media en bloques más castigo por agua. */
-    private double score(int x, int z, int R) {
-        double[] h = new double[81];
+    /** Los 61 puntos de la malla en que se mira el terreno de una ciudad, salteados para que un mal sitio se descubra pronto. */
+    private static final int[][] GRID = java.util.stream.IntStream.range(0, 81).map(k -> k * 31 % 81).mapToObj(k -> new int[]{k % 9 - 4, k / 9 - 4}).filter(p -> p[0] * p[0] + p[1] * p[1] <= 18).toArray(int[][]::new);
+
+    /** Rugosidad media en bloques más castigo por agua. Si va a pasar de top da un número cualquiera desde ahí, sin mirarlo entero. */
+    private double score(int x, int z, int R, double top) {
+        double[] h = new double[GRID.length];
         int n = 0, wet = 0;
-        for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) {
-            if (i * i + j * j > 18) continue;
-            int y = t.near(x + i * R / 4, z + j * R / 4);
+        for (int[] p : GRID) {
+            int y = t.near(x + p[0] * R / 4, z + p[1] * R / 4);
             if (y < t.sea - 1) wet++;
             h[n++] = Math.max(y, t.sea);
+            if (n % 8 == 0 && least(h, n, wet) > top + 1e-6) return 1e9;
         }
         Arrays.sort(h, 0, n);
         double m = h[n / 2], s = 0;
@@ -134,6 +137,15 @@ public final class WorldPlan {
         // el centro manda: si está en agua honda o en un cerro, la ciudad no puede crecer desde él
         s += rough(x, z, R, m) * n;
         return s / n + (wet > n * .36 ? 100 : wet * 45.0 / n);
+    }
+
+    /** Lo menos que puede acabar dando score con lo ya mirado: entre dos alturas, su diferencia hay que pagarla esté donde esté la mediana. */
+    private static double least(double[] h, int n, int wet) {
+        double[] a = Arrays.copyOf(h, n);
+        Arrays.sort(a);
+        double s = 0;
+        for (int i = 0; i < n / 2; i++) s += Math.min(40, a[n - 1 - i] - a[i]);
+        return s / GRID.length + (wet > GRID.length * .36 ? 100 : wet * 45.0 / GRID.length);
     }
 
     private double rough(int x, int z, int R, double m) {
