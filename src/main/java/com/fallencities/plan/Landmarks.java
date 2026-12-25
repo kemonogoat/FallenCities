@@ -87,6 +87,15 @@ public final class Landmarks {
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
         public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
+        /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
+        public int[] gate() { return world(W / 2, type.place == Struct.Place.COAST ? D : -1); }
+
+        /** Hacia dónde se sale por {@link #gate}. */
+        public Direction out() { return type.place == Struct.Place.COAST ? front.getOpposite() : front; }
+
+        /** De dónde sale su línea eléctrica, en el mundo: una esquina de atrás, fuera del recinto. Se aleja hacia el lado contrario a la entrada. */
+        public int[] tap() { return world(W - 12, type.place == Struct.Place.COAST ? -6 : D + 5); }
+
         public int yaw() { return (int) (type.place == Struct.Place.COAST ? front : front.getOpposite()).toYRot(); }
     }
 

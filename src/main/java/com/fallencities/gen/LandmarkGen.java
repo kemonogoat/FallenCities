@@ -35,6 +35,14 @@ public final class LandmarkGen {
                 case OBSERVATORY -> ObservatoryGen.run(w, s, l, p);
                 case ANTENNA -> AntennaGen.run(w, s, l, p);
                 case SOLAR -> SolarGen.run(w, s, l, p);
+                case DISH -> DishGen.run(w, s, l, p);
+                case DUGA -> DugaGen.run(w, s, l, p);
+                case WINDFARM -> WindfarmGen.run(w, s, l, p);
+                case MOUNTAIN_MILL -> MillGen.run(w, s, l, p);
+                case REFINERY -> RefineryGen.run(w, s, l, p);
+                case TRUCKSTOP -> TruckstopGen.run(w, s, l, p);
+                case JUNKYARD -> JunkyardGen.run(w, s, l, p);
+                case WATERWORKS -> WaterworksGen.run(w, s, l, p);
                 default -> { }
             }
             w.struct = old;

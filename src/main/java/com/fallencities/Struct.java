@@ -33,7 +33,15 @@ public enum Struct {
     COLISEUM("coliseum", "Coliseos romanos en ruinas, solo en el desierto y muy raros.", 6400, .8, 92, 92, Place.LAND),
     OBSERVATORY("observatory", "Observatorios astronómicos, en sitios altos.", 3600, .6, 42, 42, Place.LAND),
     ANTENNA("antenna", "Campos de antenas gigantes: un radiotelescopio y sus parabólicas.", 4400, .6, 100, 84, Place.LAND),
-    SOLAR("solar", "Campos de paneles solares.", 3000, .6, 90, 72, Place.LAND);
+    SOLAR("solar", "Campos de paneles solares.", 3000, .6, 90, 72, Place.LAND),
+    DISH("dish", "Antena parabólica gigante y orientable, en un claro.", 5600, .6, 70, 70, Place.LAND),
+    DUGA("duga", "Radar ruso Duga: un muro de antenas de más de 200 bloques de largo, con su pueblo militar abandonado.", 6800, .6, 140, 60, Place.LAND),
+    WINDFARM("windfarm", "Parques eólicos.", 3400, .65, 110, 90, Place.LAND),
+    MOUNTAIN_MILL("mountain_mill", "Molino gigante metido dentro de una montaña.", 6000, .7, 62, 66, Place.LAND),
+    REFINERY("refinery", "Refinerías con su planta química.", 4600, .65, 84, 78, Place.LAND),
+    TRUCKSTOP("truckstop", "Áreas de servicio de carretera.", 2600, .6, 36, 28, Place.LAND),
+    JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
+    WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 48, 40, Place.LAND);
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
     public enum Place { LAND, COAST, SEA }
@@ -66,6 +74,12 @@ public enum Struct {
     }
 
     public boolean on() { return on.get(); }
+
+    /** ¿Le llega una carretera propia hasta {@link com.fallencities.plan.Landmarks.Spot#gate}? Las de mar no, y el pozo y los campamentos están perdidos a propósito. */
+    public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR; }
+
+    /** ¿Tiene su propia línea de alta tensión? Sale de {@link com.fallencities.plan.Landmarks.Spot#tap}. */
+    public boolean wired() { return road() && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
 
     /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
     public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }

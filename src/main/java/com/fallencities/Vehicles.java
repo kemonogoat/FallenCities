@@ -40,7 +40,7 @@ public final class Vehicles {
     }
 
     /** Categorías de vehicles.json: cada sitio pide la suya. El barco no se ensambla nunca: lo pone gen/Berth. */
-    public static final String STREET = "calle", ARMY = "ejercito", PLANE = "avion", SHIP = "barco";
+    public static final String STREET = "calle", ARMY = "ejercito", PLANE = "avion", SHIP = "barco", SEA = "submarino", HELI = "helicoptero", CRANE = "grua";
     /** Dato propio que se guarda en el esquema de un barco: columna y capa de la cubierta a la que llega la pasarela. */
     public static final String PLANK = "fc_pasarela";
 
