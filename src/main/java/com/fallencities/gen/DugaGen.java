@@ -33,7 +33,7 @@ final class DugaGen {
             q.add(c[0], c[1], truck ? 12 : 3, truck ? 3 : 6, 0, truck ? r.chance(.5) ? Direction.EAST : Direction.WEST : Direction.NORTH, () -> truck ? Wrecks.truck(new Rand(seed), c[2]) : Wrecks.car(new Rand(seed), c[2] - 10));
         }
         for (int k = 0; k < 2; k++) { long seed = r.next(); q.add(66 + k * 110 + r.i(30), 56, 17, 15 + 5, 0, Direction.NORTH, () -> Duga.fallen(seed)); }
-        Forest.plant(q, r, s, 330, (u, v) -> v < CROSS - 5 && v > 34 && u < ROAD - 6 && !(u > 54 && u < 96 && v < 42) || v > CROSS + 13 && v < TALL_V - 4 && (u < 58 || u > 120 && u < 168) && !(u > 8 && u < 34)
+        Forest.plant(q, r, s, 700, (u, v) -> v < CROSS - 5 && v > 34 && u < ROAD - 6 && !(u > 54 && u < 96 && v < 42) || v > CROSS + 13 && v < TALL_V - 4 && (u < 58 || u > 120 && u < 168) && !(u > 8 && u < 34)
                 || v < 44 && u > ROAD + 16 && u < HQ_U - 6 && v < 24 || u > HQ_U + 26 && v > HQ_V + 23 && v < CROSS - 5 || u > HQ_U + Duga.wide(HQ) + 5 && v < CROSS - 5 || u < 20 && v < 58 || u > 226 && v > 91 && u < 235 || u > 111 && u < ROAD - 6 && v > 19 && v < 44);
     }
 
