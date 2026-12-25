@@ -73,6 +73,7 @@ public final class Dish {
         horn(state);
         balcony(state);
         shaft();
+        Works.edge(v, CX - 20, CZ - 13, CX + 20, CZ + 13, DECK + 1);
         Finish.settle(v, r, 0);
         if (state > 0) debris(state);
         Finish.connect(v);

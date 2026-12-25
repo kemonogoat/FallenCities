@@ -142,6 +142,10 @@ public final class Duga {
                 boolean climb = v.get(x, G + h, c) != null && v.get(x, G + h, c).getBlock() instanceof net.minecraft.world.level.block.LadderBlock;
                 for (int a = -1; a <= 1; a++) { v.set(x + a, G + h + 1, c - 1, Works.GRATE); v.fill(x + a, G + h + 2, c - 1, x + a, G + h + 3, c - 1, B.AIR); v.set(x + a, G + h + 2, c - 1, B.set(B.s(Works.RAIL), "north", "true")); }
                 if (!climb) continue;
+                if (h + 26 > tall) { // la escala sigue hasta la pasarela de arriba
+                    v.fill(x, G + h + 1, c + 1, x, G + h + 5, c + 1, "light_gray_concrete"); v.fill(x, G + h + 3, c, x, G + h + 5, c, B.AIR);
+                    for (int q = 1; q < 3; q++) v.set(x, G + h + q, c, B.f("ladder", N));
+                }
                 v.fill(x - 1, G + h + 2, c - 1, x + 1, G + h + 3, c - 1, B.AIR); v.set(x, G + h + 2, c - 1, B.set(B.s(Works.RAIL), "north", "true")); // de la escala se sale por delante
             }
         }
