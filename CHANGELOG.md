@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [2.7.0] - sin publicar
+## [2.7.0] - 2026-12-25
 
 **Hay que empezar un mundo nuevo.** Hay edificios nuevos en las ciudades y carreteras nuevas en el campo.
 
@@ -38,7 +38,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Los barriles y generadores de los vagones ya no cortan el pasillo.
 - Los arcos de túnel atravesados en una curva o en diagonal invadían la vía. Se retira todo lo que estorbe al tren: árboles, muros, postes y coches.
 
-## [2.6.0] - sin publicar
+## [2.6.0] - incluida en la 2.7.0
 
 En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.
 
@@ -57,7 +57,7 @@ En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cor
 - Con Terralith, el campo alrededor de ciudades y construcciones salía cruzado por una cuadrícula de rayas de piedra, una en cada borde de chunk.
 - En zonas heladas, los taludes de centrales, torres y minas salían de hielo en escalones.
 
-## [2.5.0] - sin publicar
+## [2.5.0] - incluida en la 2.7.0
 
 En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.
 
@@ -67,7 +67,7 @@ En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cor
 - Base submarina: una base grande de hormigón sobre pilares, unida por túneles de cristal a varias más pequeñas: invernadero, laboratorio, camarotes, hangar, reactor, almacén y mirador. Algunas partes están inundadas. Se baja desde una boya en la superficie (`/locate fallencities:seabase`).
 - Tablas de loot `launch` y `seabase`.
 
-## [2.4.0] - sin publicar
+## [2.4.0] - incluida en la 2.7.0
 
 **Hay que empezar un mundo nuevo.** Cambian el plano de las ciudades, las minas y varias estructuras.
 
