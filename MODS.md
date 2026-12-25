@@ -69,7 +69,18 @@ Opcionales. Aportan zombies especiales y botín.
 | [TaCZ NPCs](https://modrinth.com/mod/tacz-npcs) | 2.1.0 | Supervivientes con armas de fuego. Pide TaCZ; Fallen Cities lo adapta al oficial |
 | [Player Animator](https://modrinth.com/mod/playeranimator) | 2.0.4 | Posturas y recarga de jugadores y NPC con armas de TaCZ |
 
-## 4. Complementos de los mismos autores
+## 4. Generación del mundo
+
+Opcionales. Hay que ponerlos antes de crear el mundo.
+
+| Mod | Versión | Qué hace Fallen Cities con él |
+| --- | --- | --- |
+| Dynamic Waters | 15.0.1 | Pasa sus ríos bajo puentes |
+| Luki's Grand Capitals | 1.1.3 | Deja sus aldeas solo donde caben enteras fuera de ciudades y carreteras |
+
+Terralith, Tectonic, Epic Terrain y ReTerraForged: ver [Terreno](README.md#terreno).
+
+## 5. Complementos de los mismos autores
 
 Opcionales.
 
@@ -79,7 +90,7 @@ Opcionales.
 | Hordes Unleashed | 2.8.1 | Hordas |
 | [Curios API](https://modrinth.com/mod/curios) | 9.5.1 | Casillas de accesorios para la linterna y el respirador de QoL & Skills |
 
-## 5. Solo en los jugadores
+## 6. Solo en los jugadores
 
 Opcionales. **No van en el servidor:** con Sodium no arranca.
 

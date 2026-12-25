@@ -57,7 +57,7 @@ tools/run.sh /ruta/absoluta/guion.txt [carpeta] [memoria]
 El guion es un texto con una orden por línea. Se ejecuta una por tick y, al acabar, el servidor se cierra. Las líneas con `#` se ignoran y `wait n` deja pasar `n` ticks.
 
 - **La ruta del guion debe ser absoluta**, porque el script entra antes en la carpeta de ejecución. Las imágenes con ruta relativa se guardan en esa carpeta.
-- Para ver un edificio suelto sin arrancar un servidor: `tools/suelto.sh guion.txt`, con las órdenes `mar`, `grande` y `pripiat suelto`. `mar pie` dice si se llega andando a todo y si algo flota. `mar suelto` admite también las piezas de la estación de lanzamiento y de la base submarina (`LaunchHeavy`, `SeaBase`, `SeaPods/LAB/1010`: tipo y bocas norte, este, sur y oeste) y las del coliseo, el observatorio, las antenas y el campo solar (`Colosseum/arch`, `Observatory`, `Antennas/mast`, `SolarField/control`). Con ellas, `mar desde u alto v` fija dónde empieza el recorrido y `mar estanco` cuenta el agua que toca aire.
+- Para ver un edificio suelto sin arrancar un servidor: `tools/suelto.sh guion.txt`, con las órdenes `mar`, `grande` y `pripiat suelto`. `mar pie` dice si se llega andando a todo y si algo flota. `mar suelto` admite también las piezas de la estación de lanzamiento y de la base submarina (`LaunchHeavy`, `SeaBase`, `SeaPods/LAB/1010`: tipo y bocas norte, este, sur y oeste) y las del coliseo, el observatorio, las antenas y el campo solar (`Colosseum/arch`, `Observatory`, `Antennas/mast`, `SolarField/control`), además de `Dish`, `Duga` y cualquier edificio de ciudad: `mar suelto Buildings/tipo/ancho/fondo[/plantas] semilla`. En `SolarField`, la última cifra de la semilla elige la pieza: 0 y 1 subestación, 2 control, 3 transformador, de 4 a 9 seguidores. Con ellas, `mar desde u alto v` fija dónde empieza el recorrido y `mar estanco` cuenta el agua que toca aire.
 - Sin carpeta se usa `run/`. La memoria normal es `1800m`.
 - El proceso se corta a los 170 segundos. Para pruebas largas: `T=600 tools/run.sh …`.
 - `JOPT` añade opciones de Java, por ejemplo `JOPT="-Dfc.w=1600 -Dfc.h=900"`.
@@ -183,7 +183,11 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `enganche salida`, `metro libre [n]` | Formaciones de tren unidas, con sus mandos; estorbos en el hueco del tren en `n` túneles |
 | `rmuertos [n] [salida]`, `rpaso salida [k]` | Trenes dañados en las vías de estación y si estorban; vista de un paso a nivel |
 | `red falsa n`, `red varados p`, `red vista … varado k` | Pone una vía recta ajena, cambia la frecuencia de trenes varados y los dibuja |
-| `cruce salida k alto [terraplen\|puente]` | Pone una vía ajena atravesada sobre una carretera y dibuja el paso resultante |
+| `cruce salida k alto [terraplen\|puente] [0\|45\|curva] [acceso\|bocas]` | Pone una vía ajena sobre una carretera, recta, en diagonal o en curva, y dibuja el paso. `acceso`: sobre una carretera de acceso; `bocas`: con una portada de túnel atravesada |
+| `red galibo [salida]` | Bloques que estorban a un tren, en la vía ajena y en la propia |
+| `conexion todas radio [mapa.png]`, `conexion lineas radio` | Cómo acaban el acceso y la línea eléctrica de cada estructura grande |
+| `conexion gen`, `conexion calzada`, `conexion vistas prefijo` | Con la estructura de `hito ir`: genera su acceso, busca escalones y estorbos, y lo dibuja |
+| `aldeas lado [real]`, `rios radio [k]` | Aldeas que se quedan o se apartan; ríos de Dynamic Waters en ciudades y carreteras |
 | `accesos [n]` | Calle de cada estación de tren en `n` celdas a la redonda: largo, bloques en puente o túnel y separación máxima del suelo |
 | `cmp` | Compara la altura rápida con la del generador: error y tiempo |
 | `at x y z` | Bloque en esa posición |
