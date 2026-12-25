@@ -11,7 +11,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Calles llanas.** La ciudad sigue el relieve general, no cada loma. Las pocas cuestas suben con medias losas y las curvas mantienen el ancho.
 - **Cerca de 40 tipos de edificio y lugar** propios, con interiores amueblados: oficinas, pisos, hoteles, tiendas, casas, hospital, comisaría, escuela, iglesia, biblioteca, cine, centro comercial, fábricas, gasolineras, moteles, granjas... Unos enteros, otros quemados, cortados, inclinados o caídos.
 - **Metro** en las metrópolis: líneas largas con curvas, estaciones con vestíbulo, bocas con techo en las aceras, túneles derrumbados y vías de Create. Cada línea conserva un **tren que funciona**; los demás son restos.
-- **Estación de tren** en el borde de las metrópolis, con vía hacia el campo ([más abajo](#trenes)).
+- **Estación de tren** en el borde de las metrópolis, con vía hacia el campo ([más abajo](#trenes)). Los pasos a nivel tienen semáforos, aspas y barreras.
 - **Alcantarillas** bajo las calles, con bocas de acceso.
 - **Carreteras entre ciudades** con puentes y túneles donde hacen falta, coches abandonados, controles militares, gasolineras, moteles y aviones estrellados.
 - **Tendido eléctrico** junto a carreteras y vías, con torres oxidadas, partidas o caídas.
@@ -23,6 +23,10 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
 - **Refugios secretos** en laderas apartadas.
+- **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; puertos, plataformas petrolíferas y la Estatua de la Libertad.
+- **Recintos grandes en el campo:** aeropuertos, bases militares, estación de lanzamiento de cohetes, refinería, depuradora, desguace, áreas de servicio, observatorio y coliseo.
+- **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico y un molino gigante dentro de una montaña.
+- **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.
 - **Vehículos de Create Aeronautics** ya ensamblados y con alguna avería, si están sus mods ([más abajo](#vehículos)).
@@ -226,7 +230,7 @@ La primera convierte los edificios de tu copia de DeceasedCraft y los deja en `c
 
 ## Vehículos
 
-Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Con la misma proporción hay blindados en las bases militares, aviones en los aeropuertos y un acorazado en los puertos, que es fijo y no navega. Los cañones no llevan munición. Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
+Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Con la misma proporción hay blindados en las bases militares, aviones y helicópteros en los aeropuertos, un hidroavión en la dársena de las bases submarinas y, en los puertos, grúas y un acorazado, que es fijo y no navega. Los cañones no llevan munición. Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
 
 Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 

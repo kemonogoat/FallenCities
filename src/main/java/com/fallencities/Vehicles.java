@@ -384,7 +384,7 @@ public final class Vehicles {
 
     /* ---------- aparición ---------- */
 
-    private static final String MARK = "fc_vehicle", PLACED = "fc_placed";
+    private static final String MARK = "fc_vehicle", PLACED = "fc_placed", WET = "fc_wet:";
     /** Bloques hasta el costado del vehículo a los que se ensambla. */
     private static final int NEAR = 24;
     /** Tick en que se colocó, o se volvió a cargar, cada uno de los que esperan. */
@@ -440,17 +440,21 @@ public final class Vehicles {
         if (!e.getTags().contains(PLACED)) {
             boolean ok = false;
             try { why = "error"; ok = place(l, s, at, seed); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] no se pudo colocar {} en {}", name, at.toShortString(), x); }
-            if (ok) e.addTag(PLACED); else { e.discard(); FallenCities.LOG.info("[FallenCities] vehículo {} en {}: sin sitio ({})", name, at.toShortString(), why); }
+            if (ok) { e.addTag(PLACED); if (top != Integer.MIN_VALUE) e.addTag(WET + top); } else { e.discard(); FallenCities.LOG.info("[FallenCities] vehículo {} en {}: sin sitio ({})", name, at.toShortString(), why); }
             PLACED_AT.put(e.getUUID(), l.getGameTime());
             return true;
         }
         if (l.getGameTime() - PLACED_AT.computeIfAbsent(e.getUUID(), k -> l.getGameTime()) < 40 || l.getNearestPlayer(at.getX() + s.w / 2.0, at.getY(), at.getZ() + s.d / 2.0, NEAR + Math.max(s.w, s.d) / 2.0, false) == null) return false; // recién cargado: las piezas de Create aún no se han enlazado
         PLACED_AT.remove(e.getUUID());
         e.discard(); // pase lo que pase no se repite
-        FallenCities.LOG.info("[FallenCities] vehículo {} en {}: {}", name, at.toShortString(), assemble(l, s, at) != null ? "ensamblado" : "sin ensamblar");
+        boolean done = assemble(l, s, at) != null;
+        if (done) for (String k : e.getTags()) if (k.startsWith(WET)) refill(l, s, at, Integer.parseInt(k.substring(WET.length())));
+        FallenCities.LOG.info("[FallenCities] vehículo {} en {}: {}", name, at.toShortString(), done ? "ensamblado" : "sin ensamblar");
         return true;
     }
 
+    /** Hasta qué altura había agua donde se colocó el último. */
+    private static int top;
     /** Por qué no se pudo colocar el último, para el registro. */
     public static String why = "";
 
@@ -461,6 +465,7 @@ public final class Vehicles {
         StructureTemplate tp = new StructureTemplate();
         tp.load(BuiltInRegistries.BLOCK.asLookup(), t);
         List<BlockPos> soft = new ArrayList<>();
+        java.util.Set<BlockPos> wet = new java.util.HashSet<>();
         // una farola, un letrero o un montón de escombros que asoman se quitan; un edificio, un baúl con cosas o una fábrica no
         int hard = 0, machines = 0, most = Math.max(14 + Math.max(s.w, s.d), s.w * s.h * s.d / 5);
         for (BlockPos p : BlockPos.betweenClosed(at, at.offset(s.w - 1, s.h - 1, s.d - 1))) {
@@ -472,10 +477,38 @@ public final class Vehicles {
             if (!b.canBeReplaced() && !b.getCollisionShape(l, p).isEmpty() && !b.is(net.minecraft.tags.BlockTags.LEAVES)) hard++;
             if (own || machines > 8 || hard > most) { why = (own ? "un contenedor con objetos" : machines > 8 ? "demasiadas máquinas" : hard + " bloques") + ", el último " + id(l, p) + " en " + p.toShortString(); return false; }
             soft.add(p.immutable());
+            if (b.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)) wet.add(p.immutable());
         }
         for (BlockPos p : soft) { l.removeBlockEntity(p); l.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); } // sin su bloque-entidad no suelta el botín
         why = "";
-        return tp.placeInWorld(l, at, at, new StructurePlaceSettings().setKnownShape(true), l.random, 2);
+        top = wet.stream().mapToInt(BlockPos::getY).max().orElse(Integer.MIN_VALUE);
+        boolean ok = tp.placeInWorld(l, at, at, new StructurePlaceSettings().setKnownShape(true), l.random, 2);
+        flood(l, s, at, wet);
+        return ok;
+    }
+
+    /** Devuelve el agua a los huecos que la tenían y dan al borde: el interior cerrado de un avión posado en el agua queda seco. */
+    private static void flood(ServerLevel l, Spec s, BlockPos at, java.util.Set<BlockPos> wet) {
+        java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+        for (BlockPos p : wet) {
+            int x = p.getX() - at.getX(), y = p.getY() - at.getY(), z = p.getZ() - at.getZ();
+            if (x == 0 || y == 0 || z == 0 || x == s.w - 1 || z == s.d - 1) todo.add(p);
+        }
+        while (!todo.isEmpty()) {
+            BlockPos p = todo.poll();
+            if (!wet.remove(p)) continue;
+            BlockState b = l.getBlockState(p);
+            if (!b.isAir() && !b.liquid()) continue;
+            l.setBlock(p, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            for (Direction d : Direction.values()) todo.add(p.relative(d));
+        }
+    }
+
+    /** Al irse el vehículo deja un hueco: por debajo de top vuelve a ser agua. */
+    private static void refill(ServerLevel l, Spec s, BlockPos at, int top) {
+        java.util.Set<BlockPos> wet = new java.util.HashSet<>();
+        for (BlockPos p : BlockPos.betweenClosed(at, new BlockPos(at.getX() + s.w - 1, Math.min(top, at.getY() + s.h - 1), at.getZ() + s.d - 1))) wet.add(p.immutable());
+        flood(l, s, at, wet);
     }
 
     /** Ensambla lo colocado en at. Devuelve el desplazamiento hasta su parcela de física, o null si falla. */

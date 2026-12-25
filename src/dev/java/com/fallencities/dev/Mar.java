@@ -65,7 +65,7 @@ final class Mar {
                 }
                 System.out.println("DEV mar busca: ninguna"); Hito.s = null;
             }
-            case "vivo" -> { // mar vivo [jugador] : en la base elegida con «hito ir», estado, lava y magma ya con el mundo en marcha, y marcadores de vehículo; con jugador, deja uno de mentira en la dársena
+            case "vivo" -> { // mar vivo [jugador|vehiculo] : en la base elegida con «hito ir», estado, lava y magma ya con el mundo en marcha, y marcadores de vehículo; con jugador, deja uno de mentira en la dársena, y con vehiculo, junto al primero para que se ensamble
                 var o = Hito.s; if (o == null) return;
                 int lava = 0, cold = 0, magma = 0, up = 0, bubbles = 0, moving = 0; var where = new StringBuilder(); var c = new net.minecraft.core.BlockPos.MutableBlockPos();
                 for (int x = o.x0; x < o.x0 + o.sizeX(); x++) for (int z = o.z0; z < o.z0 + o.sizeZ(); z++) for (int y = o.g - 34; y < o.sea; y++) {
@@ -76,7 +76,7 @@ final class Mar {
                     else if (b.is(Blocks.LAVA)) { lava++; for (Direction d : Direction.values()) { BlockState q = l.getBlockState(new net.minecraft.core.BlockPos(x, y, z).relative(d)); if (!q.is(Blocks.LAVA) && !SeaPods.full(q)) { if (cold++ % 12 == 0) { int[] n = o.local(x, z); where.append(" lava ").append(n[0]).append(',').append(y - o.g).append(',').append(n[1]).append(' ').append(B.key(q)); } break; } } }
                 }
                 System.out.println("DEV mar vivo: estado " + SeaBase.state(o.seed) + ", frente " + o.front + ", lava " + lava + " (sin encerrar " + cold + "), magma " + magma + " (con agua sola encima " + up + "), burbujas " + bubbles + ", agua en movimiento " + moving + where);
-                for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, new net.minecraft.world.phys.AABB(o.x0, o.g - 40, o.z0, o.x0 + o.sizeX(), o.sea + 30, o.z0 + o.sizeZ()))) { int[] q = o.local(e.getBlockX(), e.getBlockZ()); System.out.println("DEV mar marcador " + e.getTags() + " en " + q[0] + "," + (e.getBlockY() - o.g) + "," + q[1]); }
+                for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, new net.minecraft.world.phys.AABB(o.x0, o.g - 40, o.z0, o.x0 + o.sizeX(), o.sea + 30, o.z0 + o.sizeZ()))) { int[] q = o.local(e.getBlockX(), e.getBlockZ()); System.out.println("DEV mar marcador " + e.getTags() + " en " + q[0] + "," + (e.getBlockY() - o.g) + "," + q[1]); if (a.length > 2 && a[2].equals("vehiculo")) { com.fallencities.DevHook.player(l, e.getX() + 1, e.getY() + 6, e.getZ() + 1); a = new String[]{"mar", "vivo"}; } }
                 if (a.length > 2) com.fallencities.DevHook.player(l, o.x + .5, o.g + 1, o.z + .5);
             }
             case "suelto" -> { // mar suelto TIPO [semilla] [clima]

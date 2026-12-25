@@ -1,6 +1,6 @@
 # Lista de mods
 
-Mods para jugar con todo el contenido de Fallen Cities 2.4.0, solo o en un servidor. Son versiones para Minecraft 1.21.1 con **NeoForge 21.1.265**. En servidor también arranca y genera con NeoForge 21.1.268 y Create Deco 2.2.0, que exige esa versión.
+Mods para jugar con todo el contenido de Fallen Cities 2.7.0, solo o en un servidor. Son versiones para Minecraft 1.21.1 con **NeoForge 21.1.265**. En servidor también arranca y genera con NeoForge 21.1.268 y Create Deco 2.2.0, que exige esa versión.
 
 **Dónde va cada uno:** los de las tablas 1 a 4 van en el servidor y en todos los jugadores, con la misma versión. Los de la tabla 5 van solo en los jugadores.
 
@@ -10,14 +10,14 @@ Sin ellos el juego no arranca.
 
 | Mod | Versión |
 | --- | --- |
-| Fallen Cities | 2.4.0 |
+| Fallen Cities | 2.7.0 |
 | [Create](https://modrinth.com/mod/create) | 6.0.10 |
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1.3 |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0.3 |
 
 ## 2. Vehículos
 
-Para que aparezcan los veinte y se puedan conducir (el barco del puerto es fijo). Si falta uno imprescindible, los vehículos que lo piden no salen y su sitio queda como estaba; los mods solo decorativos se sustituyen por bloques corrientes.
+Para que aparezcan los veintinueve y se puedan conducir (el barco del puerto, el avión de pasajeros y la grúa torre son fijos). Si falta uno imprescindible, los vehículos que lo piden no salen y su sitio queda como estaba; los mods solo decorativos se sustituyen por bloques corrientes.
 
 | Mod | Versión | Para qué |
 | --- | --- | --- |

@@ -29,11 +29,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Las carreteras cruzan las vías a su misma altura, con rampas, barreras y señales. Con mucho desnivel, pasan por debajo o por encima.
 - Los trenes abandonados de las líneas de superficie están en vías muertas y no cortan la principal.
 - Los ríos de Dynamic Waters pasan bajo puentes al cruzar calles, carreteras y vías.
-- Planear una zona nueva gasta menos de la mitad de procesador con Terralith, y entre un 38 y un 52 % menos con ReTerraForged y C2ME. El plano no cambia.
+- Planear una zona nueva gasta menos de la mitad de procesador con Terralith, y alrededor de un 40 % menos con ReTerraForged y C2ME. El plano no cambia.
 
 ### Corregido
 
 - Bases submarinas: bloques de Create Deco superpuestos cuyas texturas parpadeaban, y grava del casco que caía y dejaba entrar el agua.
+- Al colocar un vehículo en el agua ya no queda un hueco seco a su alrededor.
 - Los barriles y generadores de los vagones ya no cortan el pasillo.
 - Los arcos de túnel atravesados en una curva o en diagonal invadían la vía. Se retira todo lo que estorbe al tren: árboles, muros, postes y coches.
 
