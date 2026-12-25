@@ -134,7 +134,7 @@ Cada tipo tiene su apartado `[estructuras.<clave>]`:
 | `separacion` | según el tipo | Bloques entre una y otra, de media. Solo en las marcadas con * |
 | `probabilidad` | según el tipo | Probabilidad en cada zona con sitio. Solo en las marcadas con * |
 
-Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
+Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `dish`*, `duga`*, `windfarm`*, `mountain_mill`*, `refinery`*, `truckstop`*, `junkyard`*, `waterworks`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
 
 ```toml
 [estructuras.dam]
@@ -187,6 +187,14 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:observatory` | Busca el observatorio más cercano |
 | `/locate fallencities:antenna` | Busca el campo de antenas gigantes más cercano |
 | `/locate fallencities:solar` | Busca el campo de paneles solares más cercano |
+| `/locate fallencities:dish` | Busca la antena gigante más cercana |
+| `/locate fallencities:duga` | Busca el radar ruso (Duga) más cercano |
+| `/locate fallencities:windfarm` | Busca el parque eólico más cercano |
+| `/locate fallencities:mountain_mill` | Busca el molino dentro de la montaña más cercano |
+| `/locate fallencities:refinery` | Busca la refinería más cercana |
+| `/locate fallencities:truckstop` | Busca el área de servicio más cercana |
+| `/locate fallencities:junkyard` | Busca el desguace más cercano |
+| `/locate fallencities:waterworks` | Busca la depuradora más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |
 
