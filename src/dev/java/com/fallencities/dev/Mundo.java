@@ -136,7 +136,8 @@ final class Mundo {
                 long q = hash(c) * 31 + CityGen.SKIP.get(); sum[0] = sum[0] * 1000003 + q; out.append(c.getPos().x).append(' ').append(c.getPos().z).append(' ').append(Long.toHexString(q)).append('\n');
             }
         }, "huella");
-        t.start(); t.join();
+        t.start();
+        while (t.isAlive()) if (!l.getChunkSource().pollTask()) t.join(1); // si pide un trozo de fuera, lo carga este hilo
         int n = (2 * r + 1) * (2 * r + 1);
         if (!a[1].equals("-")) Files.writeString(new File(a[1]).toPath(), out);
         System.out.printf("DEV huella %016x de %d chunks en %d %d; plano %d ms; %.2f ms de procesador por chunk, peor %.0f; %.2f MB por chunk; pasos %s%n", sum[0] * 31 + tick[0], n, cx * 16, cz * 16, ns[0] / 1000000, ns[1] / 1e6 / n, ns[2] / 1e6, ns[3] / 1048576. / n,
