@@ -1,5 +1,6 @@
 package com.fallencities.plan;
 
+import com.fallencities.Blueprints;
 import com.fallencities.FallenCities;
 import com.fallencities.Struct;
 import com.fallencities.build.Theme;
@@ -101,7 +102,10 @@ public final class Landmarks {
 
     /* ---------- elección del sitio ---------- */
 
-    private boolean dice(Struct s, int gx, int gz) { return new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()) || s == Struct.AIRPORT && home(gx, gz); }
+    private boolean dice(Struct s, int gx, int gz) { return drawable(s) && (new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()) || s == Struct.AIRPORT && home(gx, gz)); }
+
+    /** Las que son un modelo de otro autor solo salen si está su archivo. */
+    private static boolean drawable(Struct s) { return s == Struct.REFINERY ? Blueprints.has("refinery_v3") : s != Struct.MOUNTAIN_MILL || Blueprints.has("mountain_windmill"); }
 
     /** En todo mundo hay un aeropuerto cerca del origen: lo tienen siempre las cuatro celdas que lo tocan y, si en ninguna cabe, las del anillo siguiente. */
     private boolean home(int gx, int gz) {
@@ -156,7 +160,7 @@ public final class Landmarks {
         for (int k = 0; k < n * n; k++) {
             int x = gx * gap + edge + (int) ((k % n + r.d()) * cell), z = gz * gap + edge + (int) ((k / n + r.d()) * cell), f = r.i(4);
             if (s == Struct.COLISEUM) { if (!desert(x, z)) continue; dunes.add(new int[]{x, z}); }
-            glance(s, x, z, f, most, quick);
+            if (s == Struct.MOUNTAIN_MILL) peak(x, z, f, quick); else glance(s, x, z, f, most, quick);
         }
         // con poco desierto en la celda, el único llano cabe entre dos puntos de la malla: se mira también alrededor de cada uno
         if (dunes.size() <= 200) for (int[] q : dunes) for (int k = 0; k < 25; k++) {
@@ -170,9 +174,9 @@ public final class Landmarks {
             // el repaso fino da muchos puntos del mismo llano: uno de cada, para que queden suplentes en otros
             if (s == Struct.COLISEUM) for (double[] o : good) if (Math.hypot(o[2] - q[1], o[3] - q[2]) < m * 2) continue next;
             double[] best = null;
-            for (int k = 0; k < (s.hw > 2 * s.hd ? 1 : 2); k++) {
+            for (int k = 0; k < (s == Struct.MOUNTAIN_MILL ? 4 : s.hw > 2 * s.hd ? 1 : 2); k++) {
                 Direction f = Direction.from2DDataValue(q[3] + k & 3);
-                double[] v = land(s, q[1], q[2], f);
+                double[] v = s == Struct.MOUNTAIN_MILL ? mill(q[1], q[2], f) : land(s, q[1], q[2], f);
                 if (v != null && (best == null || v[0] < best[0])) best = new double[]{v[0] - lift(s, (int) v[1]), v[1], q[1], q[2], f.get2DDataValue()};
             }
             if (best == null || w.inCity(q[1], q[2], m + s.away()) || w.railBlocks(q[1], q[2], m + 50)) continue;
@@ -207,6 +211,37 @@ public final class Landmarks {
         }
         if (hi - lo <= most && wet < 4) quick.add(new int[]{hi - lo + wet * 2 - (int) lift(s, sum / 9), x, z, f});
     }
+
+    /** Mirada rápida del molino, al revés que las demás: cuanto más se levante el monte sobre algo de su alrededor, mejor. */
+    private void peak(int x, int z, int f, List<int[]> quick) {
+        int y = w.t.near(x, z), lo = 999, wet = 0;
+        for (int k = 0; k < 8; k++) { int h = w.t.near(x + (int) (Math.cos(k * Math.PI / 4) * 76), z + (int) (Math.sin(k * Math.PI / 4) * 76)); lo = Math.min(lo, h); if (h < w.t.sea) wet++; }
+        if (y - lo >= 22 && wet < 4) quick.add(new int[]{lo - y + wet * 4, x, z, f});
+    }
+
+    /** Montaña que necesita encima el túnel del molino, sobre su entrada: filas de delante atrás cada 21 bloques y columnas cada 20. */
+    private static final int[][] HILL = {{30, 45, 45, 40, 0, 0}, {45, 53, 53, 53, 40, 0}, {45, 53, 53, 53, 35, 0}, {28, 50, 53, 53, 30, 0}, {15, 25, 38, 15, 0, 0}};
+
+    /** {nota, cota}: que la entrada caiga al pie de una ladera y que el monte cubra el túnel lo más posible; lo que falte lo pone el modelo. */
+    private double[] mill(int x, int z, Direction f) {
+        Spot p = new Spot(Struct.MOUNTAIN_MILL, 0, 0, x, z, 0, f, 0, null);
+        int[] in = {front(p, 62, -6), front(p, 62, 14), front(p, 42, 6), front(p, 82, 6)};
+        int g = (in[0] + in[1]) / 2, lo = 999, hi = -999;
+        for (int y : in) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+        if (g <= w.t.sea || lo < w.t.sea || hi - lo > 26 || g + 75 > w.t.roof || Math.abs(front(p, 62, -34) - g) > 24) return null;
+        double lack = 0, high = 0;
+        for (int j = 0; j < HILL.length; j++) for (int i = 0; i < 6; i++) {
+            int y = front(p, 22 + i * 20, 44 + j * 21) - g;
+            if (y < -26) return null;
+            lack += Math.max(0, HILL[j][i] - y) + Math.max(0, -y) * 1.5;
+            high += y;
+        }
+        lack /= 30; high /= 30;
+        if (lack > 19 || high < 12) return null;
+        return new double[]{lack * 1.5 + (hi - lo) * .5 + Math.max(0, front(p, 62, 34) - g - 14) * .6, g};
+    }
+
+    private int front(Spot p, int u, int v) { int[] a = p.world(u, v); return w.t.near(a[0], a[1]); }
 
     /** Desnivel que se admite dentro del recinto. */
     private static int drop(Struct s) { return s.hw > 100 ? 46 : s.hw > 60 ? 38 : 12 + Math.max(s.hw, s.hd) / 8; }
