@@ -339,7 +339,7 @@ final class Halls {
         m.spawner(cxi - 5, g + 1, cz, Mobs.Kind.WALKERS); if (r.chance(.6)) m.spawner(w - 8, g + 1, cz + 1, Mobs.Kind.SPECIAL);
         for (int x : new int[]{4, w - 5}) for (int z : new int[]{3, d - 4}) Homes.tree(v, r, x, g + 1, z, th);
         for (int k : new int[]{-5, 6}) v.set(cxi + k, g + 1, 1, B.f("spruce_stairs", S));
-        if (r.chance(decay)) { Finish.blast(v, r, r.pick(9, w - 10), g + 9, cz, r.d(2.5, 4)); Finish.settle(v, r, .2); } // un tramo de nave, hundido
+        if (r.chance(decay)) { Finish.blast(v, r, r.pick(9, w - 10), g + 9, cz, r.d(2.5, 4)); } // un tramo de nave, hundido
         return v;
     }
 
