@@ -26,21 +26,31 @@ final class SeaBaseGen {
 
     record Pod(SeaPods.Kind kind, int u, int v, boolean[] ports, long seed) {}
 
+    /** Estado de la base: 0 = entera, 1 = dañada, 2 = en ruinas. */
+    static final int WHOLE = 0, HURT = 1, RUIN = 2;
+
     /** Túnel entre dos módulos (-1 = la principal): vértices de su eje, desde la primera celda fuera de uno hasta la última antes del otro. */
     record Way(int a, int b, int[][] p) {
         boolean straight() { return p.length == 2; }
+
+        /** Largo del último tramo, el único que ningún otro túnel comparte. */
+        int span() { int[] a = p[p.length - 2], b = p[p.length - 1]; return Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); }
 
         int len() { return Math.abs(p[1][0] - p[0][0]) + Math.abs(p[1][1] - p[0][1]) + 1; }
     }
 
     /** Marcas de cada celda del plano por la que pasa un túnel. */
-    static final int IN = 1, WALL = 2, RIB = 4, LAMP = 8, WET = 16, GATE = 32;
+    static final int IN = 1, WALL = 2, RIB = 4, LAMP = 8, WET = 16, GATE = 32, GONE = 64;
 
     static final class Plan {
         final List<Pod> pods = new ArrayList<>();
         final List<Way> ways = new ArrayList<>();
         /** Túnel roto e inundado entre dos compuertas, o null; siempre hay otro camino. */
         Way broken;
+        final int state;
+        /** Módulos reventados, y túneles partidos en dos. */
+        boolean[] wreck;
+        final java.util.Set<Way> cuts = new java.util.HashSet<>();
         /** Pilares de los túneles: centro. */
         final List<int[]> props = new ArrayList<>();
         /** Lo que necesita agua debajo: {u0, v0, u1, v1, cota máxima del fondo respecto a g}. */
@@ -53,6 +63,7 @@ final class SeaBaseGen {
          */
         Plan(long seed) {
             Rand r = new Rand(seed).fork(11);
+            state = SeaBase.state(seed);
             boolean[] on = new boolean[8];
             List<Integer> ok = new ArrayList<>();
             int many = r.pick(5, 6, 6, 7);
@@ -94,6 +105,8 @@ final class SeaBaseGen {
             List<Way> can = new ArrayList<>();
             for (Way w : ways) if (w.a >= 0 && w.straight() && w.len() >= 18 && linked(w)) can.add(w);
             if (!can.isEmpty() && r.chance(.7)) broken = r.pick(can);
+            wreck = new boolean[pods.size()];
+            if (state != WHOLE) ruin(new Rand(seed).fork(25));
             for (Way w : ways) paint(w);
             dig.add(new int[]{MAIN[0], MAIN[1], MAIN[0] + SeaBase.W - 1, MAIN[1] + SeaBase.D - 1, -9});
             dig.add(new int[]{MAIN[0] + 24, MAIN[1] + 10, MAIN[0] + 50, MAIN[1] + 32, -11}); // bajo el módulo colgado, para salir buceando por su piscina
@@ -129,6 +142,36 @@ final class SeaBaseGen {
             return true;
         }
 
+        /** Rompe módulos y túneles sin dejar aislado nada de lo que sigue seco: dos módulos en la dañada; en ruinas, todos menos dos. */
+        private void ruin(Rand r) {
+            broken = null;
+            int left = state == HURT ? pods.size() - 2 : 2;
+            List<Integer> l = new ArrayList<>(); for (int i = 0; i < pods.size(); i++) l.add(i);
+            for (int pass = 0, alive = pods.size(); pass < 6 && alive > left; pass++) for (int k = l.size() - 1; k >= 0 && alive > left; k--) {
+                int i = l.remove(r.i(l.size()));
+                wreck[i] = true;
+                if (whole()) alive--; else { wreck[i] = false; l.add(0, i); }
+            }
+            List<Way> c = new ArrayList<>(ways);
+            for (int n = state == HURT ? r.i(1, 2) : 4; n > 0 && !c.isEmpty(); ) {
+                Way w = c.remove(r.i(c.size()));
+                if (w.span() < 16) continue;
+                cuts.add(w);
+                if (whole()) n--; else cuts.remove(w);
+            }
+        }
+
+        /** ¿Se llega por lo seco a todo lo que no está roto? */
+        boolean whole() {
+            boolean[] ok = new boolean[pods.size() + 2];
+            ok[0] = true;
+            for (int k = 0; k < ok.length; k++) for (Way w : ways) if (!cuts.contains(w) && ok[w.a + 1] != ok[w.b + 1] && !bad(w.a) && !bad(w.b)) ok[w.a + 1] = ok[w.b + 1] = true;
+            for (Way w : ways) if (!bad(w.a) && !ok[w.a + 1] || !bad(w.b) && !ok[w.b + 1]) return false;
+            return true;
+        }
+
+        private boolean bad(int i) { return i >= 0 && i < wreck.length && wreck[i]; }
+
         private void mark(int u, int v, int m) {
             if (u < 0 || v < 0 || u >= SIZE || v >= SIZE) return;
             int i = v * SIZE + u, c = cell[i] | m;
@@ -142,9 +185,11 @@ final class SeaBaseGen {
                 int from = k > 0 ? 3 : 0, to = k + 2 < w.p.length ? n - 3 : n; // los codos llevan su propio marco
                 int g0 = -1, g1 = -1;
                 if (w == broken) { int half = Math.min(9, n / 2 - 4); g0 = n / 2 - half; g1 = n / 2 + half; }
+                boolean cut = cuts.contains(w) && k + 2 == w.p.length;
+                if (cut) { g0 = Math.max(k > 0 ? 6 : 2, n / 2 - 13); g1 = Math.min(n - 2, n / 2 + 13); }
                 for (int t = 0; t <= n; t++) {
                     boolean gate = t == g0 || t == g1, wet = t > g0 && t < g1, rib = t == to || gate || t >= from && t < to - 2 && (t - from) % 6 == 0;
-                    for (int i = -2; i <= 2; i++) mark(a[0] + du * t + dv * i, a[1] + dv * t + du * i, (Math.abs(i) == 2 ? WALL : IN) | (rib ? RIB : 0) | (gate ? GATE : 0) | (wet ? WET : 0) | (i == 0 && (t - from) % 6 == 3 ? LAMP : 0));
+                    for (int i = -2; i <= 2; i++) mark(a[0] + du * t + dv * i, a[1] + dv * t + du * i, (cut && t > g0 + 2 + (i & 1) && t < g1 - 2 - (i >> 1 & 1) ? GONE : 0) | (Math.abs(i) == 2 ? WALL : IN) | (rib ? RIB : 0) | (gate ? GATE : 0) | (wet ? WET : 0) | (i == 0 && (t - from) % 6 == 3 ? LAMP : 0));
                 }
                 if (k > 0) {
                     for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) mark(a[0] + i, a[1] + j, Math.max(Math.abs(i), Math.abs(j)) == 2 ? WALL | (Math.abs(i) == Math.abs(j) ? RIB : 0) : i == 0 && j == 0 ? IN | LAMP : IN);
@@ -158,6 +203,15 @@ final class SeaBaseGen {
 
         /** Pilar de túnel, salvo que ya haya otro al lado (los tramos compartidos se recorren dos veces). */
         private void prop(int u, int v) { for (int[] q : props) if (Math.abs(q[0] - u) + Math.abs(q[1] - v) < 9) return; props.add(new int[]{u, v}); }
+
+        /** Cuántos restos caen ahí, de 0 a 1: junto a los módulos reventados, bajo los túneles partidos y, en ruinas, por todas partes. */
+        double litter(int u, int v) {
+            double best = 99;
+            for (int i = 0; i < pods.size(); i++) if (wreck[i]) best = Math.min(best, Math.max(0, Math.hypot(u - pods.get(i).u - 15, v - pods.get(i).v - 15) - 10));
+            for (Way w : cuts) { int[] a = w.p[w.p.length - 2], b = w.p[w.p.length - 1]; best = Math.min(best, 3 + Math.hypot(Math.max(0, Math.max(Math.min(a[0], b[0]) - u, u - Math.max(a[0], b[0]))), Math.max(0, Math.max(Math.min(a[1], b[1]) - v, v - Math.max(a[1], b[1]))))); }
+            if (state == RUIN) best = Math.min(best, 5 + Math.max(0, Math.hypot(u - 80, v - 80) - 48));
+            return 1 - best / 12;
+        }
 
         /** Lo más alto que puede quedar el fondo en esa columna, respecto a g, y lo lejos que cae de la pieza más próxima: a ras bajo cada una y en pendiente alrededor. bend = cuánto se tuerce el talud. */
         double[] floor(int u, int v, double bend) {
@@ -178,7 +232,7 @@ final class SeaBaseGen {
 
     private static void pieces(Pieces q, Landmarks.Spot s, Plan p) {
         q.add(MAIN[0], MAIN[1], SeaBase.W, SeaBase.D, 0, Direction.NORTH, () -> SeaBase.make(s.seed, s.theme));
-        for (Pod o : p.pods) q.add(o.u, o.v, SeaPods.S, SeaPods.S, 0, Direction.NORTH, () -> SeaPods.make(o.kind, o.ports, o.seed, s.theme));
+        for (Pod o : p.pods) q.add(o.u, o.v, SeaPods.S, SeaPods.S, 0, Direction.NORTH, () -> SeaPods.make(o.kind, o.ports, o.seed, s.theme, p.state == WHOLE ? 0 : p.wreck[p.pods.indexOf(o)] ? p.state : -1));
         int n = SeaPods.SHAFT;
         q.add(80 - n / 2, 80 - n / 2, n, n, 0, Direction.NORTH, () -> SeaPods.shaft(s.sea - s.g, s.seed)); // la última: atraviesa la principal
     }
@@ -196,6 +250,7 @@ final class SeaBaseGen {
         for (Pod o : q.pods) for (int[] a : SeaPods.LEGS) pillar(w, s, bed, o.u + a[0], o.v + a[1], a[2], 1, 3, s.g + SeaPods.BELLY - 1, SeaPods.LEG_MIX);
         for (int[] o : q.props) { pillar(w, s, bed, o[0] - 1, o[1] - 1, 3, 1, 2, s.g - 2, SeaPods.LEG_MIX); slab(w, s, o[0] - 2, o[1] - 2, 5, s.g - 2, SeaPods.LEG_MIX); }
         tunnels(w, s, q);
+        if (q.state != WHOLE) debris(w, s, bed, q);
         Pieces.of(s, a -> pieces(a, s, q)).draw(w);
     }
 
@@ -249,6 +304,21 @@ final class SeaBaseGen {
         }
     }
 
+    /** Restos por el fondo: trozos de casco, vigas y cristales alrededor de lo que se ha roto. */
+    private static void debris(W w, Landmarks.Spot s, int[] bed, Plan p) {
+        B.Mix hull = B.mix("light_gray_concrete*4,smooth_stone*3,cobblestone*2,create:industrial_iron_block|iron_block*2,polished_deepslate,light_blue_stained_glass,mossy_cobblestone");
+        for (int k = 0; k < 256; k++) {
+            int x = w.x0 + (k & 15), z = w.z0 + (k >> 4);
+            int[] c = s.local(x, z);
+            double much = p.litter(c[0], c[1]);
+            if (much <= 0) continue;
+            int beam = Math.floorMod(c[0] * 3 + c[1], 41), t = bed[k];
+            double lump = Noise.n2(s.seed ^ 81, x / 3.4, z / 3.4), n = Rand.at(s.seed ^ 82, x, z);
+            int tall = lump > 1 - much * .3 ? 1 + (int) ((lump - 1 + much * .3) * 9 + n) : n < much * .07 || beam == 0 && Noise.n2(s.seed ^ 83, x / 5., z / 5.) > 1 - much * .45 ? 1 : 0;
+            for (int y = t + 1; y <= t + Math.min(4, tall) && w.get(x, y, z).is(Blocks.WATER); y++) w.set(x, y, z, beam == 0 ? B.s("iron_block") : hull.at(s.seed, x, y, z));
+        }
+    }
+
     private static void slab(W w, Landmarks.Spot s, int u, int v, int n, int y, String mix) {
         B.Mix m = B.mix(mix);
         for (int a = 0; a < n; a++) for (int b = 0; b < n; b++) { int[] q = s.world(u + a, v + b); w.set(q[0], y, q[1], m.at(s.seed, q[0], y, q[1])); }
@@ -265,6 +335,7 @@ final class SeaBaseGen {
             if (c[0] < 0 || c[1] < 0 || c[0] >= SIZE || c[1] >= SIZE) continue;
             int m = p.cell[c[1] * SIZE + c[0]];
             if (m == 0) continue;
+            if ((m & GONE) != 0) continue;
             boolean in = (m & IN) != 0, rib = (m & RIB) != 0, wet = (m & WET) != 0, gate = (m & GATE) != 0;
             double hole = wet ? Noise.n2(s.seed ^ 77, x / 3., z / 3.) : 0; // por donde reventó
             w.set(x, g, z, (m & LAMP) != 0 ? B.s(!wet && Rand.at(s.seed, x, z) < .85 ? "sea_lantern" : "dark_prismarine") : rib ? B.s("polished_deepslate") : floor.at(s.seed, x, g, z));

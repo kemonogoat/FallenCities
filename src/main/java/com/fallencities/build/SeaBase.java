@@ -4,6 +4,7 @@ import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Base submarina principal, de 80x64. La capa G es el suelo de la planta de los túneles; lo de fuera queda sin definir, que es agua.
@@ -40,7 +41,13 @@ public final class SeaBase {
 
     public static Vox make(long seed, Theme th) { return new SeaBase(seed).build(); }
 
-    private SeaBase(long seed) { r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .7; }
+    /** Estado, y ala inundada de la dañada. */
+    private final int state, wing;
+
+    private SeaBase(long seed) { state = state(seed); wing = new Rand(seed).fork(24).i(3); r = new Rand(seed); s = r.next(); m = new Rooms(v, r.fork(3)); m.mess = .7; }
+
+    /** Estado de la base según su semilla: 0 = entera (45 %), 1 = dañada (35 %), 2 = en ruinas (20 %). */
+    public static int state(long seed) { double d = new Rand(seed).fork(23).d(); return d < .45 ? 0 : d < .8 ? 1 : 2; }
 
     private Vox build() {
         shell();
@@ -54,6 +61,7 @@ public final class SeaBase {
         decay();
         rails();
         outside();
+        if (state > 0) { drown(); breaches(); SeaPods.loose(v, 72, 6, this::dry); }
         SeaPods.flat(v);
         Finish.connect(v);
         return v;
@@ -510,6 +518,62 @@ public final class SeaBase {
             if (side && n > .7 && c < .5) v.set(x, y, z, r.pick("brown_terracotta", "waxed_exposed_cut_copper", "orange_terracotta", "mossy_cobblestone", "moss_block", "light_gray_terracotta"));
             else if (air(x, y + 1, z) && n > .72 && c < .5) { v.set(x, y, z, c < .3 ? "moss_block" : "mossy_cobblestone"); if (c > .12) v.set(x, y + 1, z, c < .4 ? "moss_carpet" : "dead_tube_coral_fan[waterlogged=false]"); }
             else if (air(x, y - 1, z) && air(x, y - 2, z) && air(x, y - 3, z) && n > .66 && c < .1) v.set(x, y - 1, z, c < .05 ? "pointed_dripstone[vertical_direction=down]" : "hanging_roots");
+        }
+    }
+
+    /** Lo que sigue seco. En ruinas: los pasillos de las cuatro bocas, la sala del tubo, el vestuario y el módulo de la piscina, de modo que siempre se entra y se sale. */
+    private boolean dry(int x, int y, int z) {
+        int h = y - G;
+        if (state == 2) return h < 0 && in(POD, x, z) >= 0 || h <= 5 && (x >= 38 && x <= 42 || z >= 30 && z <= 34 || x >= 30 && x <= 42 && z >= 15 && z <= 30) || Math.hypot(x - 40, z - 32) < 6.7;
+        return switch (wing) {
+            case 0 -> !(z <= 29 && (h >= 6 ? x >= 50 : h >= 0 && x >= 55)); // máquinas y sala de mando
+            case 1 -> !(z >= 35 && (h >= 6 ? x >= 52 : h >= 0 && x >= 48)); // laboratorios y camarotes
+            default -> !(z <= 30 && (h >= 6 ? x <= 32 && z < 30 : h >= 0 && x <= 29 && z < 30)); // enfermería, mirador y biblioteca
+        };
+    }
+
+    private static boolean full(BlockState b) { return SeaPods.full(b); }
+
+    /** Inunda lo que no está seco y cierra con mamparos los pasos entre las dos partes. */
+    private void drown() {
+        java.util.List<int[]> shut = new java.util.ArrayList<>();
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || full(b) || dry(x, y, z)) continue;
+            for (Direction d : Direction.values()) {
+                int a = x + d.getStepX(), c = y + d.getStepY(), e = z + d.getStepZ(); BlockState o = v.get(a, c, e);
+                if (o != null && !full(o) && dry(a, c, e)) { shut.add(new int[]{x, y, z}); break; }
+            }
+        }
+        for (int[] q : shut) v.set(q[0], q[1], q[2], q[1] == G + 2 || q[1] == G + 8 ? "yellow_concrete" : (q[0] + q[2]) % 4 == 0 ? "iron_block" : STEEL);
+        BlockState water = B.s("water");
+        for (int y = 0; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || dry(x, y, z)) continue;
+            double c = Rand.at(s ^ 51, x, y, z);
+            if (B.key(b).equals("sea_lantern")) { if (c < .85) v.set(x, y, z, "dark_prismarine"); }
+            else if (b.hasProperty(BlockStateProperties.WATERLOGGED)) v.set(x, y, z, b.setValue(BlockStateProperties.WATERLOGGED, true));
+            else if (!full(b)) { if (b.getFluidState().isEmpty() && !B.key(b).contains("spawner")) v.set(x, y, z, water); }
+            else if (y > G && B.key(b).endsWith("glass") && Noise.n3(s ^ 52, x * .3, y * .3, z * .3) > .5 && far(x, y, z)) v.set(x, y, z, water);
+        }
+    }
+
+    /** ¿No toca nada seco? Solo ahí se puede abrir el casco. */
+    private boolean far(int x, int y, int z) { for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) if (v.in(x + a, y + b, z + c) && dry(x + a, y + b, z + c) && v.get(x + a, y + b, z + c) != null) return false; return true; }
+
+    /** Boquetes en el casco de la parte inundada, con el borde agrietado: dos en la dañada; en ruinas, uno grande en cada cuerpo y las torretas truncadas. */
+    private void breaches() {
+        int[][] at = state == 2 ? new int[][]{{66, 11, 3, 9}, {77, 9, 20, 7}, {64, 12, 58, 9}, {77, 6, 46, 7}, {20, 12, 14, 8}, {4, 9, 50, 8}, {18, 11, 60, 7}, {15, 4, 3, 5}, {62, 19, 12, 8}, {64, 18, 50, 7}, {21, 17, 20, 7}, {56, 12, 32, 5}}
+            : wing == 0 ? new int[][]{{74, 9, 4, 8}, {60, 19, 7, 6}, {77, 4, 22, 5}} : wing == 1 ? new int[][]{{74, 9, 59, 8}, {64, 18, 55, 6}, {77, 5, 42, 5}} : new int[][]{{14, 9, 14, 7}, {13, 4, 4, 5}, {20, 17, 15, 6}};
+        BlockState water = B.s("water"); B.Mix rim = B.mix("cobblestone*2,cracked_stone_bricks,mossy_cobblestone,iron_block");
+        for (int y = G - 1; y < G + H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || b.is(net.minecraft.world.level.block.Blocks.WATER) || B.key(b).equals("barrel") || B.key(b).contains("spawner")) continue;
+            double near = 9;
+            for (int[] q : at) near = Math.min(near, Math.sqrt((x - q[0]) * (x - q[0]) + (y - G - q[1]) * (y - G - q[1]) * 1.3 + (z - q[2]) * (z - q[2])) - q[3]);
+            near += Noise.n3(s ^ 53, x * .35, y * .35, z * .35) * 4 - 1.4 + Rand.at(s ^ 54, x, y, z) * .6;
+            if (near > 1.3 || !far(x, y, z)) continue;
+            if (near < 0) v.set(x, y, z, water); else if (full(b)) v.set(x, y, z, rim.at(s, x, y, z));
         }
     }
 
