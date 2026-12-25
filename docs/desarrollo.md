@@ -165,6 +165,8 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito seco [0]` | Las vistas siguientes salen sin agua, para mirar el fondo del mar; con `0`, vuelve |
 | `hito estanco` | En la base submarina generada, aire con agua al lado o encima. Debe dar 0 |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
+| `destino ir QUÉ [x z]`, `destino cuenta n` | Elige la ciudad más cercana a la que le tocó algo (`RIFT_VOID`, `RIFT_LAVA`, `UNKNOWN`, `CRATER`…) o de un clima (`DRY`, `COLD`…); reparto en `n` celdas |
+| `destino gen dx dz radio`, `destino ver salida dx alto dz dx alto dz [fov]` | Genera chunks y mira entre dos puntos, en bloques desde el centro de esa ciudad y sobre la calle |
 | `fondo`, `rampa` | Pozo elegido con `hito ir ABYSS`: que esté vacío hasta el final y sin líquidos. En cuatro pozos sueltos, que se baje a pie |
 | `campamentos x z`, `azotea salida k [jugador]` | Azoteas ocupadas de la metrópolis más cercana; genera y dibuja una |
 | `ocupadas p`, `gente [radio]` | Proporción de minas con gente; mobs alrededor del jugador, por tipo |
