@@ -271,9 +271,10 @@ final class Lines extends SavedData {
     private static void line(ServerLevel l, WorldPlan plan, LevelChunk c) {
         int x = c.getPos().getMiddleBlockX(), z = c.getPos().getMiddleBlockZ();
         for (Rail r : plan.railsNear(x, z, 16)) {
-            List<Gauge.Point> o = new ArrayList<>();
-            r.line(c.getPos().x, c.getPos().z, (a, y, b, dx, dz) -> o.add(new Gauge.Point(a, (int) Math.floor(y + .05), b, (int) Math.floor(y + .7), dx, dz)));
+            List<Gauge.Point> o = new ArrayList<>(), wait = new ArrayList<>();
+            r.line(c.getPos().x, c.getPos().z, (a, y, b, dx, dz) -> (r.parked(a, b) ? wait : o).add(new Gauge.Point(a, (int) Math.floor(y + .05), b, (int) Math.floor(y + .7), dx, dz)));
             if (!o.isEmpty()) trimmed += Gauge.clear(l, c, o, List.of());
+            if (!wait.isEmpty()) trimmed += Gauge.clear(l, c, wait, null);
         }
     }
 

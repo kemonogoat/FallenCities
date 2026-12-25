@@ -227,6 +227,15 @@ public final class Rail {
         }
     }
 
+    private int parked;
+
+    /** ¿Cae donde espera el tren de la vía principal? Asoma de la estación, y hasta que alguien se acerca son bloques: no hay que despejarlos. */
+    public boolean parked(double x, double z) {
+        if (parked == 0) parked = com.fallencities.build.Depot.STOP + 3 + com.fallencities.Models.length(train());
+        int a = (int) Math.round(x), b = (int) Math.round(z);
+        return h.f(a, b) < parked && Math.abs(h.q(a, b) - Terminal.MAIN) < 4;
+    }
+
     /** ¿Pisa alguna vía, con el hueco del tren, lo que ocupa ese rectángulo? */
     public boolean on(int x, int z, int w, int d) {
         int[] b = bucket.get(Memo.key(x + w / 2 >> 4, z + d / 2 >> 4));

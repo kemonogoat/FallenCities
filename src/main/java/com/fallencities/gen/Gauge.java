@@ -112,7 +112,10 @@ public final class Gauge {
 
     public static boolean clean(BlockState s, boolean low, List<BlockPos> stops, int x, int z) { return !blocks(s, low) || !wild(s) && near(stops, x, z); }
 
-    /** Vacía el hueco del tren dentro de un chunk ya activo. No mueve a los vecinos: ni agua, ni arena, ni la red de vías. Devuelve cuántos bloques quitó. */
+    /**
+     * Vacía el hueco del tren dentro de un chunk ya activo. No mueve a los vecinos: ni agua, ni arena, ni la red de vías.
+     * Con stops null hay un tren esperando ahí y solo se quita la vegetación. Devuelve cuántos bloques quitó.
+     */
     public static int clear(ServerLevel l, LevelChunk c, List<Point> pts, List<BlockPos> stops) {
         W w = new W(l, c);
         int[] n = {0};
@@ -120,7 +123,7 @@ public final class Gauge {
         java.util.Set<Long> gone = new java.util.HashSet<>();
         each(c, pts, (x, y, z, low) -> {
             BlockState s = w.get(x, y, z);
-            if (clean(s, low, stops, x, z)) return;
+            if (stops == null ? !(s.is(BlockTags.LEAVES) || s.is(BlockTags.REPLACEABLE_BY_TREES)) || !blocks(s, low) : clean(s, low, stops, x, z)) return;
             if (s.is(BlockTags.LOGS)) logs.add(new BlockPos(x, y, z));
             if (s.hasBlockEntity()) c.removeBlockEntity(new BlockPos(x, y, z)); // sin esto un barril soltaría su botín
             w.set(x, y, z, B.AIR);
