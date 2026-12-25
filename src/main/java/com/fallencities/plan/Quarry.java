@@ -187,7 +187,7 @@ public final class Quarry {
         if (mid < w.t.sea || turns < TURNS[o.size] * 2 / 3) { WHY.incrementAndGet(o.size * 6 + 1); return null; }
         if (w.railBlocks(o.x, o.z, out + 40) || w.plants.near(o.x, o.z, out + APRON + 40) || w.dams.near(o.x, o.z, out + APRON + 30) != null || w.landmarks.near(o.x, o.z, out + APRON + 10)) { WHY.incrementAndGet(o.size * 6 + 2); return null; }
         Theme theme = Terrain.theme(w.t.biome(o.x, g, o.z));
-        List<Road> roads = w.mainRoads(o.x, o.z, out + APRON);
+        List<Road> roads = w.wayRoads(o.x, o.z, out + APRON);
         int why = 3;
         for (int k = 0; k < 2; k++) {
             boolean ax = (k == 0) == (Math.abs(o.x - city.cx) < Math.abs(o.z - city.cz)); // primero, la entrada por el lado menos alejado: el camino llega de costado
@@ -210,7 +210,7 @@ public final class Quarry {
     }
 
     /** Cruce de borde del que sale el camino. City.exit solo mira de cerca, así que para minas apartadas se le pregunta por un punto intermedio. */
-    private static int[] exit(City c, Direction e, int tx, int tz) {
+    static int[] exit(City c, Direction e, int tx, int tz) {
         int far = (tx - c.cx) * e.getStepX() + (tz - c.cz) * e.getStepZ();
         int[] r = null;
         for (int q = 40; q <= 220 && r == null; q += 60) {

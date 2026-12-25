@@ -12,7 +12,7 @@ class SeaPodsDock extends SeaPods {
 
     @Override Vox build(Kind k) {
         if (k == Kind.DOCK) dock(); else observatory();
-        finish(k != Kind.DOCK);
+        finish(k != Kind.DOCK || bust > 0);
         // si se ha inundado, las lámparas que estaban en la pared del boquete se fueron con ella
         for (int z = 1; z < S - 1; z++) for (int x = 1; x < S - 1; x++) for (int y = G + 3; y <= G + 4; y++) {
             if (!inner(x, y, z) || !B.key(v.get(x, y, z)).endsWith("sea_lantern")) continue;

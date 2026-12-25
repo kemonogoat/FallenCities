@@ -45,6 +45,9 @@ public final class Models {
     }
 
     private static final Map<String, Vox> VIEWS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Los demasiado anchos, altos o con demasiados bogies para circular: vagones de un mismo tren, en orden. Solo aparecen abandonados. */
+    private static final Map<String, List<Car>> RELICS = new java.util.concurrent.ConcurrentSkipListMap<>();
+    private static final Set<String> RELIC = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile Map<String, Car> cars;
     private static volatile Optional<Vox> depot;
 
@@ -55,6 +58,9 @@ public final class Models {
         if (m == null) synchronized (Models.class) { if ((m = cars) == null) cars = m = load(); }
         return m;
     }
+
+    /** Trenes que no circulan, cada uno con sus vagones de la cabeza a la cola. */
+    public static List<List<Car>> relics() { cars(); return List.copyOf(RELICS.values()); }
 
     /** Estación de cuatro andenes tal como viene: vías a lo largo de X, abierta hacia el este y con el suelo en la capa 6. Null si no está. */
     public static Vox depot() {
@@ -71,7 +77,9 @@ public final class Models {
                 String bad = clean(t, true);
                 if (bad != null) { FallenCities.LOG.warn("[FallenCities] tren {} descartado: falta {}", n, bad); return; }
                 Car c = car(n, t);
-                if (c == null) FallenCities.LOG.warn("[FallenCities] tren {} descartado: tiene que medir hasta 5 de ancho y 60 de largo, con sus bogies alineados en X", n);
+                List<Car> old = c == null ? relic(n, t) : List.of();
+                if (!old.isEmpty()) { old.forEach(o -> RELIC.add(o.name)); RELICS.put(n, old); FallenCities.LOG.info("[FallenCities] tren {}: no puede circular, solo aparece abandonado ({} vagones)", n, old.size()); }
+                else if (c == null) FallenCities.LOG.warn("[FallenCities] tren {} descartado: tiene que medir hasta 5 de ancho y 60 de largo, con sus bogies alineados en X", n);
                 else m.put(n, c);
             } catch (Exception | LinkageError e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el tren {}", p, e); }
         });
@@ -102,6 +110,37 @@ public final class Models {
             }
         }
         return new Car(name, v, by, bx, last, f, b, false);
+    }
+
+    /** Tren entero que no cabe en los túneles: se tiende a lo largo de X con el morro delante y se parte por donde no hay nada. Vacía si tampoco vale así. */
+    private static List<Car> relic(String name, CompoundTag t) {
+        Vox v = vox(t, 0);
+        if (v.sz > v.sx) v = turn(v, Rotation.COUNTERCLOCKWISE_90);
+        List<Car> l = new ArrayList<>();
+        if (v.sz > 7 || v.sz % 2 == 0 || v.sy > 12) return l;
+        int mid = v.sz / 2;
+        for (int a = 0; a < v.sx; a++) {
+            if (blank(v, a)) continue;
+            int b = a, first = -1, last = 0;
+            while (b < v.sx && !blank(v, b)) b++;
+            Vox o = new Vox(b - a, v.sy, v.sz, 0);
+            for (int x = a; x < b; x++) for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) {
+                BlockState s = v.get(x, y, z);
+                if (s == null) continue;
+                o.set(x - a, y, z, s);
+                if (v.tagAt(x, y, z) != null) o.tag(x - a, y, z, v.tagAt(x, y, z));
+                if (y == 0 && z == mid && bogey(s)) { if (first < 0) first = x - a; last = x - a; }
+            }
+            if (first < 0 || b - a > 60) return List.of();
+            l.add(new Car(name + "~" + l.size(), o, 0, first, last, false, false, false));
+            a = b;
+        }
+        return l;
+    }
+
+    private static boolean blank(Vox v, int x) {
+        for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) if (!v.empty(x, y, z)) return false;
+        return true;
     }
 
     private static Vox loadDepot() {
@@ -139,7 +178,9 @@ public final class Models {
     private static final String[][] SUB = {
             {"railways:track", "create:track"}, {"railways:.*bogey", "create:small_bogey"}, {"railways:.*window", "create:framed_glass"}, {"railways:.*(headstock|smokestack|buffer|coupler|semaphore|smokebox).*", "-"},
             {"railways:.*vent", "create:industrial_iron_block"}, {"railways:.*", "@create:industrial_iron_block"},
-            {"dndecor:.*(support|bolt|light).*", "-"}, {"dndecor:.*girder", "create:industrial_iron_block"}, {"dndecor:.*", "@create:industrial_iron_block"}, {"dndesires:.*", "@minecraft:gray_concrete"},
+            {"createcasing:.*fluid_tank", "create:fluid_tank"}, {"createcasing:.*steam_whistle", "create:steam_whistle"}, {"createcasing:.*plough", "create:mechanical_plough"}, {"createcasing:.*roller", "create:mechanical_roller"}, {"createcasing:.*portable_storage_interface", "create:portable_storage_interface"}, {"createcasing:.*", "create:andesite_casing"},
+            {"fluidlogistics:.*tank", "create:industrial_iron_block"}, {"bellsandwhistles:.*pilot", "minecraft:polished_deepslate"}, {"bellsandwhistles:.*", "-"}, {"interiors:seatwood_planks", "minecraft:spruce_planks"},
+            {"dndecor:diagonal_metal_support", "create:metal_girder"}, {"dndecor:.*(support|bolt|light).*", "-"}, {"dndecor:.*girder", "create:industrial_iron_block"}, {"dndecor:.*", "@create:industrial_iron_block"}, {"dndesires:.*", "@minecraft:gray_concrete"},
             {"ihmt:.*glass", "minecraft:light_gray_stained_glass"}, {"ihmt:.*", "create:industrial_iron_block"}, {"buildersdelight:.*glass.*", "minecraft:glass"}, {"buildersdelight:.*", "minecraft:birch_planks"},
             {"interiors:.*chair", "#create:_seat"}, {"interiors:.*", "-"}, {"bits_n_bobs:.*chair", "#create:_seat"}, {"bits_n_bobs:.*", "-"}, {"loconautics:.*", "-"}, {"electroenergetics:.*", "-"},
             {"rechiseled:glowstone.*", "minecraft:glowstone"}, {"rechiseled:andesite.*", "minecraft:polished_andesite"}, {"rechiseled:.*", "minecraft:smooth_stone"},
@@ -147,9 +188,9 @@ public final class Models {
     private static final String[] DYE = {"light_gray", "light_blue", "white", "gray", "black", "brown", "red", "orange", "yellow", "lime", "green", "cyan", "blue", "purple", "magenta", "pink"};
     private static final Map<String, String> TONE = Map.of("maroon", "red", "olive", "green", "limestone", "white", "copper", "orange", "brass", "yellow");
 
-    private static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
+    static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
 
-    private static String dye(String id) {
+    static String dye(String id) {
         for (var e : TONE.entrySet()) if (id.contains(e.getKey())) return e.getValue();
         for (String d : DYE) if (id.contains(d)) return d;
         return null;
@@ -214,7 +255,7 @@ public final class Models {
      * Sin Copycats+: cada pieza pasa a ser un panel de Create con el mismo material y pegado al mismo lado; las gruesas, un bloque
      * entero, y las puertas, puertas correderas de Create.
      */
-    private static void plain(CompoundTag c, ListTag pal, CompoundTag old) {
+    static void plain(CompoundTag c, ListTag pal, CompoundTag old) {
         String kind = old.getString("Name").substring("copycats:copycat_".length());
         CompoundTag p = old.getCompound("Properties"), n = c.getCompound("nbt"), mat = n.getCompound("Material"), st = new CompoundTag(), q = new CompoundTag();
         CompoundTag parts = n.getCompound("material_data");
@@ -287,7 +328,7 @@ public final class Models {
             if (s == null) continue;
             int nx = switch (r) { case CLOCKWISE_90 -> v.sz - 1 - z; case CLOCKWISE_180 -> v.sx - 1 - x; default -> z; };
             int nz = switch (r) { case CLOCKWISE_90 -> x; case CLOCKWISE_180 -> v.sz - 1 - z; default -> v.sx - 1 - x; };
-            BlockState q = map.computeIfAbsent(s, k -> { try { return com.fallencities.build.B.key(k).equals("metal_girder") ? com.fallencities.build.B.turn(k, r) : f.apply(k); } catch (RuntimeException | LinkageError e) { return k.rotate(r); } });
+            BlockState q = map.computeIfAbsent(s, k -> turn(k, f, r));
             o.set(nx, y, nz, q);
             CompoundTag t = v.tagAt(x, y, z);
             if (t != null) o.tag(nx, y, nz, tag(s, q, t, f));
@@ -298,6 +339,45 @@ public final class Models {
             o.ents.add(new Vox.Ent(ex, e.y(), ez, e.tag()));
         }
         return o;
+    }
+
+    private static BlockState turn(BlockState k, StructureTransform f, Rotation r) {
+        try { return com.fallencities.build.B.key(k).equals("metal_girder") ? com.fallencities.build.B.turn(k, r) : f.apply(k); } catch (RuntimeException | LinkageError e) { return k.rotate(r); }
+    }
+
+    /** Lo mismo con un esquema entero, sin perder los datos de ningún bloque ni el pegamento. */
+    static CompoundTag turn(CompoundTag src, Rotation r) {
+        CompoundTag t = src.copy();
+        ListTag size = t.getList("size", Tag.TAG_INT), pal = t.getList("palette", Tag.TAG_COMPOUND), to = new ListTag();
+        int W = size.getInt(0), D = size.getInt(2);
+        StructureTransform f = new StructureTransform(BlockPos.ZERO, Direction.Axis.Y, r, Mirror.NONE);
+        BlockState[] a = new BlockState[pal.size()], b = new BlockState[a.length];
+        for (int k = 0; k < a.length; k++) { a[k] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), pal.getCompound(k)); b[k] = turn(a[k], f, r); to.add(NbtUtils.writeBlockState(b[k])); }
+        t.put("palette", to);
+        for (Tag e : t.getList("blocks", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) e;
+            ListTag p = c.getList("pos", Tag.TAG_INT);
+            double[] q = spin(p.getInt(0) + .5, p.getInt(2) + .5, W, D, r);
+            p.set(0, IntTag.valueOf((int) Math.floor(q[0]))); p.set(2, IntTag.valueOf((int) Math.floor(q[1])));
+            if (c.contains("nbt")) c.put("nbt", tag(a[c.getInt("state")], b[c.getInt("state")], c.getCompound("nbt"), f));
+        }
+        for (Tag e : t.getList("entities", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) e, n = c.getCompound("nbt");
+            ListTag p = c.getList("pos", Tag.TAG_DOUBLE), i = c.getList("blockPos", Tag.TAG_INT), u = n.getList("From", Tag.TAG_DOUBLE), v = n.getList("To", Tag.TAG_DOUBLE);
+            double[] q = spin(p.getDouble(0), p.getDouble(2), W, D, r);
+            c.put("pos", vec(q[0], p.getDouble(1), q[1]));
+            if (i.size() == 3) { i.set(0, IntTag.valueOf((int) Math.floor(q[0]))); i.set(2, IntTag.valueOf((int) Math.floor(q[1]))); }
+            if (u.size() != 3 || v.size() != 3) continue;
+            // sus esquinas se guardan respecto a la entidad
+            double[] g = spin(u.getDouble(0), u.getDouble(2), 0, 0, r), h = spin(v.getDouble(0), v.getDouble(2), 0, 0, r);
+            n.put("From", vec(Math.min(g[0], h[0]), u.getDouble(1), Math.min(g[1], h[1]))); n.put("To", vec(Math.max(g[0], h[0]), v.getDouble(1), Math.max(g[1], h[1])));
+        }
+        size.set(0, IntTag.valueOf(r == Rotation.CLOCKWISE_180 ? W : D)); size.set(2, IntTag.valueOf(r == Rotation.CLOCKWISE_180 ? D : W));
+        return t;
+    }
+
+    private static double[] spin(double x, double z, int w, int d, Rotation r) {
+        return switch (r) { case CLOCKWISE_90 -> new double[]{d - z, x}; case CLOCKWISE_180 -> new double[]{w - x, d - z}; case COUNTERCLOCKWISE_90 -> new double[]{z, w - x}; default -> new double[]{x, z}; };
     }
 
     /** Copia tumbada sobre un costado, sin bogies ni nada que no aguante de lado. alongX = hacia dónde es larga; right = cae a la derecha del eje. */
@@ -327,7 +407,7 @@ public final class Models {
         });
     }
 
-    private static CompoundTag tag(BlockState s, BlockState q, CompoundTag t, StructureTransform f) {
+    static CompoundTag tag(BlockState s, BlockState q, CompoundTag t, StructureTransform f) {
         try {
             HolderLookup.Provider reg = ServerLifecycleHooks.getCurrentServer().registryAccess();
             BlockEntity be = s.getBlock() instanceof EntityBlock b ? b.newBlockEntity(BlockPos.ZERO, s) : null;
@@ -437,6 +517,7 @@ public final class Models {
      * Las puntas libres llevan siempre mandos. No cambia dónde quedan los bogies.
      */
     public static Car link(Car c, boolean fore, boolean aft) {
+        if (RELIC.contains(c.name)) return c;
         boolean lo = c.flipped ? aft : fore, hi = c.flipped ? fore : aft; // en las coordenadas del modelo sin girar
         int add = aft ? 1 : 0, sh = aft && c.flipped ? 1 : 0;
         Vox v = LINKED.computeIfAbsent(c.name + "~" + (lo ? 1 : 0) + (hi ? 1 : 0) + add + sh, k -> {
@@ -569,7 +650,7 @@ public final class Models {
         return o;
     }
 
-    static void clear() { cars = null; depot = null; VIEWS.clear(); LINKED.clear(); }
+    static void clear() { cars = null; depot = null; VIEWS.clear(); LINKED.clear(); Blueprints.clear(); }
 
     private Models() {}
 }

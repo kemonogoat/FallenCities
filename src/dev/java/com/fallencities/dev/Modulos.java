@@ -4,6 +4,7 @@ import com.fallencities.build.*;
 import com.fallencities.gen.SeaProbe;
 import java.util.*;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class Modulos {
     static long seed = System.getenv("SEMILLA") == null ? 0 : Long.parseLong(System.getenv("SEMILLA")) - 1;
 
-    public static final class Planos { public static void go() { System.out.println("DEV planos: " + SeaProbe.plans(20000)); } }
+    public static final class Planos { public static void go() { System.out.println("DEV planos: " + SeaProbe.plans(4000)); } }
     public static final class Mundo { public static void go() throws Exception { seed++; world(37, Direction.NORTH); } }
     public static final class Otro { public static void go() throws Exception { world(31, Direction.from2DDataValue((int) (seed & 3))); } }
 
@@ -63,10 +64,46 @@ public final class Modulos {
             if (touch) wet.add(at);
         }
         System.out.println("DEV estanco: aire " + air + ", con agua al lado o encima " + wet.size() + " " + wet.subList(0, Math.min(8, wet.size())) + "; sin waterlogged junto al agua " + half.size() + " " + half.subList(0, Math.min(8, half.size())));
+        int lava = 0, cold = 0, magma = 0, bubbles = 0, low = 0;
+        for (int y = 1; y < top; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null) continue;
+            if (b.is(Blocks.MAGMA_BLOCK)) { magma++; if (v.get(x, y + 1, z).is(Blocks.WATER)) bubbles++; }
+            if (!b.is(Blocks.LAVA)) continue;
+            lava++; if (low == 0) low = y - v.g;
+            for (Direction d : Direction.values()) { BlockState q = v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()); if (q == null || !q.is(Blocks.LAVA) && !SeaPods.full(q)) { cold++; break; } }
+        }
+        System.out.println("DEV foso: lava " + lava + " (la mas honda, " + low + "), sin encerrar " + cold + "; magma " + magma + ", con agua sola encima " + bubbles);
+        System.out.println("DEV solape: modelos de Create que se salen de su cubo junto a otro igual o a un bloque entero " + clash(v));
         Mar.set(v);
         // se vacía el agua para «pie»: por ella se nada
         for (int y = 0; y < top; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) { BlockState b = v.get(x, y, z); if (b != null && b.is(Blocks.WATER)) v.set(x, y, z, (BlockState) null); }
     }
+
+    /** Bloques cuyo modelo se mete en la casilla de al lado, por la que asoma, si allí hay otro igual o un bloque entero; el volante de Create, que no tiene modelo JSON, ocupa 3x3. */
+    static Map<String, Integer> clash(Vox v) {
+        var n = new TreeMap<String, Integer>();
+        for (int y = 1; y < v.sy - 1; y++) for (int z = 1; z < v.sz - 1; z++) for (int x = 1; x < v.sx - 1; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null || b.isAir() || b.is(Blocks.WATER)) continue;
+            String k = B.key(b);
+            if (!BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace().startsWith("create") || k.endsWith("catwalk_stairs")) continue; // los pasamanos continúan a propósito en el peldaño siguiente, y las sillas se meten bajo la mesa
+            boolean hit = false;
+            if (k.endsWith("flywheel")) {
+                boolean ax = B.set(b, "axis", "x") == b;
+                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i != 0 || j != 0) hit |= whole(v.get(ax ? x : x + i, y + j, ax ? z + i : z));
+            } else for (Tex.Box q : Tex.boxes(b)) for (Direction d : Direction.values()) {
+                int a = d.getAxis().ordinal();
+                if (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? q.b[a] <= 1.005 : q.a[a] >= -.005) continue;
+                BlockState o = v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ());
+                hit |= o != null && (o.is(b.getBlock()) || whole(o));
+            }
+            if (hit) n.merge(k, 1, Integer::sum);
+        }
+        return n;
+    }
+
+    private static boolean whole(BlockState b) { return b != null && !b.isAir() && b.getFluidState().isEmpty() && b.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO); }
 
     private Modulos() {}
 }

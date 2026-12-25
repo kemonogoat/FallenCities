@@ -63,10 +63,23 @@ record Berth(Vehicles.Spec ship, int u, int v, boolean quay) {
         return v;
     }
 
-    /** El esquema como bloques sueltos: solo los copycats conservan sus datos, y los baúles llevan botín. Lo que va bajo el agua queda seco por dentro. */
+    /** El esquema como bloques sueltos, con su paso y su escala en la borda. Lo que va bajo el agua queda seco por dentro. */
     private static Vox vox(Vehicles.Spec s, boolean ladder, long seed) {
-        int W = s.w(), H = s.h(), D = s.d(), sea = s.lift();
-        Vox v = new Vox(W, H, D, sea);
+        int D = s.d(), sea = s.lift();
+        Vox v = model(s, seed, "harbor", "military", "storage");
+        int[] p = s.tag().getIntArray(Vehicles.PLANK);
+        if (p.length == 2) {
+            int e = edge(s, p);
+            for (int z = e; z < D; z++) for (int y = p[1] + 1; y <= p[1] + 2; y++) if (!v.empty(p[0], y, z)) v.set(p[0], y, z, B.AIR); // paso en la borda
+            if (ladder) for (int y = sea - 1; y <= p[1]; y++) v.set(p[0], y, e + 1, "ladder[facing=south,waterlogged=" + (y < sea) + "]");
+        }
+        dry(v, sea);
+        return v;
+    }
+
+    /** Un esquema que no se ensambla: solo los copycats conservan sus datos, y los baúles llevan botín de esas tablas. */
+    static Vox model(Vehicles.Spec s, long seed, String... loot) {
+        Vox v = new Vox(s.w(), s.h(), s.d(), s.lift());
         ListTag pal = s.tag().getList("palette", Tag.TAG_COMPOUND);
         BlockState[] st = new BlockState[pal.size()];
         for (int k = 0; k < st.length; k++) {
@@ -85,17 +98,10 @@ record Berth(Vehicles.Spec ship, int u, int v, boolean quay) {
             v.set(x, y, z, q);
             if (q.is(net.minecraft.world.level.block.Blocks.BARREL)) {
                 CompoundTag t = new CompoundTag();
-                t.putString("id", "minecraft:barrel"); t.putString("LootTable", "fallencities:chests/" + r.pick("harbor", "military", "storage")); t.putLong("LootTableSeed", r.next());
+                t.putString("id", "minecraft:barrel"); t.putString("LootTable", "fallencities:chests/" + r.pick(loot)); t.putLong("LootTableSeed", r.next());
                 v.tag(x, y, z, t);
             } else if (c.contains("nbt") && BuiltInRegistries.BLOCK.getKey(q.getBlock()).getPath().contains("copycat")) v.tag(x, y, z, c.getCompound("nbt"));
         }
-        int[] p = s.tag().getIntArray(Vehicles.PLANK);
-        if (p.length == 2) {
-            int e = edge(s, p);
-            for (int z = e; z < D; z++) for (int y = p[1] + 1; y <= p[1] + 2; y++) if (!v.empty(p[0], y, z)) v.set(p[0], y, z, B.AIR); // paso en la borda
-            if (ladder) for (int y = sea - 1; y <= p[1]; y++) v.set(p[0], y, e + 1, "ladder[facing=south,waterlogged=" + (y < sea) + "]");
-        }
-        dry(v, sea);
         return v;
     }
 

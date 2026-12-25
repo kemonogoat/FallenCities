@@ -63,7 +63,7 @@ public class Dev {
             }
             // vagones salida : cada modelo de tren, por los dos lados, con lo que imitan sus copycats
             case "vagones" -> {
-                var all = java.util.List.copyOf(com.fallencities.Models.cars().values()); int w = 640, h = 330;
+                var all = new java.util.ArrayList<>(com.fallencities.Models.cars().values()); com.fallencities.Models.relics().forEach(all::addAll); int w = 640, h = 330;
                 var img = new java.awt.image.BufferedImage(w * 2, h * Math.max(1, all.size()), java.awt.image.BufferedImage.TYPE_INT_RGB); var q = img.createGraphics();
                 for (int k = 0; k < all.size(); k++) for (int e = 0; e < 2; e++) {
                     Vox v = all.get(k).base(); File f = new File(a[1] + ".tmp.png");

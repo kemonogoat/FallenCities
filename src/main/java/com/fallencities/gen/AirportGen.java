@@ -61,18 +61,23 @@ final class AirportGen {
         Bays.draw(w, s, bays(s));
     }
 
-    /** Blindados en la explanada militar y la cuarentena; aviones en las plataformas, los hangares pequeños y el puesto sin avión; coches en los aparcamientos. */
+    /** Blindados en la explanada militar y la cuarentena; aviones en las plataformas, los hangares pequeños y el puesto sin avión; coches en los aparcamientos; helicópteros en los dos helipuertos. */
     static java.util.List<Bays.Bay> bays(Landmarks.Spot s) {
         java.util.List<Bays.Bay> l = new java.util.ArrayList<>();
         int m = Airport.MID;
+        var SO = net.minecraft.core.Direction.SOUTH;
         for (int k = 0; k < Airport.BAY_N; k++) { int[] b = Airport.bay(k); Bays.add(l, s, Vehicles.ARMY, b[0], b[1], b[0] + Airport.BAY_W - 1, b[1] + Airport.BAY_D - 1, 14); }
-        for (int u : new int[]{m + 10, m + 45, 640, 672}) Bays.add(l, s, Vehicles.PLANE, u, 137, u + 26, 162, 12);
-        for (int u : new int[]{758, 796}) Bays.add(l, s, Vehicles.PLANE, u, 104, u + 30, 134, 12);
-        Bays.add(l, s, Vehicles.PLANE, m + 88, 143, m + 114, 168, 12);
-        Bays.add(l, s, Vehicles.PLANE, 720, 98, 748, 130, 7);
-        Bays.add(l, s, Vehicles.PLANE, m + 84, 104, m + 112, 136, 7); // el hangar pequeño entero, por debajo de las cerchas
+        for (int u : new int[]{m + 10, m + 45, 640, 672}) Bays.add(l, s, Vehicles.PLANE, u, 137, u + 26, 162, 12, SO, 3);
+        Bays.add(l, s, Vehicles.PLANE, 758, 104, 788, 134, 12, SO, 3);
+        // el avión grande, en su plataforma y mirando a la pista; si falta, otra plaza corriente
+        int x = Airport.STAND, y = Airport.STAND_V;
+        if (!Bays.add(l, s, Vehicles.PLANE, x - 17, y, x + 17, 147, 20, SO, 12, true, s.g + 1)) Bays.add(l, s, Vehicles.PLANE, 796, 104, 826, 134, 12, SO, 3);
+        for (int[] c : Airport.PADS) Bays.add(l, s, Vehicles.HELI, c[0] - 12, c[1] - 10, c[0] + 12, c[1] + 10, 12, net.minecraft.core.Direction.EAST, 8);
+        Bays.add(l, s, Vehicles.PLANE, m + 88, 143, m + 114, 168, 12, SO, 3);
+        Bays.add(l, s, Vehicles.PLANE, 720, 98, 748, 130, 7, SO, 3);
+        Bays.add(l, s, Vehicles.PLANE, m + 84, 104, m + 112, 136, 7, SO, 3); // el hangar pequeño entero, por debajo de las cerchas
         int gate = m + 130 + 56 * Airport.vacant(s.seed);
-        Bays.add(l, s, Vehicles.PLANE, gate + 11, 108, gate + 37, 134, 12);
+        Bays.add(l, s, Vehicles.PLANE, gate + 11, 108, gate + 37, 134, 12, net.minecraft.core.Direction.NORTH, 3);
         Bays.add(l, s, Vehicles.ARMY, m + 308, 20, m + 332, 33, 12);
         for (int u : new int[]{m + 120, m + 222, 640}) for (int k : new int[]{16, 40}) Bays.add(l, s, Vehicles.STREET, u + k, 16, u + k + 19, 25, 7);
         return l;

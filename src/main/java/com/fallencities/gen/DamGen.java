@@ -28,6 +28,11 @@ public final class DamGen {
         }
     }
 
+    /** Pórticos de las estructuras con línea propia. */
+    static void portals(W w, WorldPlan p) {
+        for (Grid.Line l : p.grid.near(w.x0 + 8, w.z0 + 8)) if (l.out.spot() != null && l.built().power() != null) PowerGen.portal(w, l.built().power(), l.out);
+    }
+
     private static void dam(W w, Dams.Site d) {
         Dam.Shape s = d.s;
         Outskirts.Land p = new Outskirts.Land(w);

@@ -99,6 +99,9 @@ public final class Convoy {
     /** De 1 a 6 vagones, casi siempre del mismo modelo. Los que tienen cabina, en las puntas y mirando hacia fuera. */
     private static List<Models.Car> cars(Rand r) {
         List<Models.Car> all = new ArrayList<>(Models.cars().values());
+        List<List<Models.Car>> old = Models.relics();
+        Rand q = r.fork(0x57EA);
+        if (!old.isEmpty() && (all.isEmpty() || q.chance(.25))) return new ArrayList<>(q.pick(old)); // los que no circulan van enteros, con la locomotora delante
         if (all.isEmpty()) return new ArrayList<>();
         Models.Car head = r.pick(all), other = r.pick(all);
         int n = r.i(1, 6);
