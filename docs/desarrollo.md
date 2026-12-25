@@ -406,8 +406,8 @@ Compruébalo con `mobs`. Los errantes salen de `caminantes` y, uno de cada diez,
 
 No requiere código si sus mods están instalados.
 
-1. Guarda el esquema `.nbt` **sin ensamblar** en `config/fallencities/vehicles/` de la carpeta de ejecución. No se gira: aparece con la orientación guardada, y su lado largo decide en qué calles cabe.
-2. Ajústalo si hace falta en `vehicles.json` (peso, sentido de la marcha, altura, categoría y mods que exige). `tools/pack/vehicles.json` es la copia de referencia.
+1. Guarda el esquema `.nbt` **sin ensamblar** en `config/fallencities/vehicles/` de la carpeta de ejecución. No se gira: aparece con la orientación guardada, y su lado largo decide en qué calles cabe. Si `vehicles.json` dice hacia dónde mira (`morro`), sí se gira hacia la salida.
+2. Ajústalo si hace falta en `vehicles.json` (peso, sentido de la marcha, altura, categoría y mods que exige). `tools/pack/vehicles.json` es la copia de referencia. Con `fijo` se dibuja con el terreno y no se monta; `quita` elimina del esquema los bloques indicados.
 3. Arranca y busca en el log `vehículos ensamblables`. Si pone `descartado: falta …`, instala ese mod o añade un sustituto en `SUB`, en `Vehicles.java`. Con `"-"` la pieza se quita. Solo para piezas decorativas.
 4. Pruébalo:
 

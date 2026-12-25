@@ -210,7 +210,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |
 | `SeaBase` | Base submarina grande: exterior, salas, piscina de inmersión y sala inundada |
 | `SeaPods`, `SeaPodsTech`, `SeaPodsDock` | Módulos pequeños. `SeaPods` tiene el casco y las ayudas comunes, y además invernadero y laboratorio; las otras dos heredan de ella: reactor, almacén y camarotes, y hangar y mirador |
-| `SeaPodsBerth`, `SeaPodsPit` | Dársena cubierta para un submarino, y restos de la obra en el foso |
+| `SeaPodsBerth`, `SeaPodsPit` | Dársena cubierta para una nave que flote (`Vehicles.SEA`), y restos de la obra en el foso |
 | `Colosseum` | Coliseo y arco de triunfo |
 | `Observatory` | Observatorio entero, con su plaza y su mirador |
 | `Antennas` | Radiotelescopio, parabólicas, mástil y centro de control |
