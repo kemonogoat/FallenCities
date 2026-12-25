@@ -59,7 +59,7 @@ final class WindfarmGen {
             int h = r.i(46, 60), len = r.i(20, 26);
             double q = r.d(), turn = wind + r.d(0, 120);
             if (k == gone && k != odd) continue;
-            Turbine.State st = k == stump ? Turbine.State.STUMP : q < .55 ? Turbine.State.WHOLE : q < .85 ? Turbine.State.TORN : Turbine.State.BURNT;
+            Turbine.State st = k == stump ? Turbine.State.STUMP : q < .8 ? Turbine.State.WHOLE : q < .93 ? Turbine.State.TORN : Turbine.State.BURNT;
             int[] a = s.world(u, v);
             Mill m = new Mill(u, v, a[0], a[1], ground(s, t, u, v), h, len, turn, st, k == odd, seed);
             f.mills.add(m);

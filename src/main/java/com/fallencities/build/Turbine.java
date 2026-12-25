@@ -1,11 +1,15 @@
 package com.fallencities.build;
 
+import com.fallencities.Rotors;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
+import java.util.ArrayDeque;
+import net.minecraft.core.Direction;
 
 /**
  * Aerogenerador moderno, con el rotor hacia el norte: torre blanca que arranca en verde, góndola ovalada y tres palas anchas en la raíz.
- * Las palas son bloques fijos. Se entra por la puerta del pie y una escala sube por dentro hasta la góndola.
+ * Los enteros giran: detrás del buje hay un eje de molino de Create y las palas llevan un refuerzo de velas ({@link com.fallencities.Rotors}).
+ * Los dañados están quietos. Se entra por la puerta del pie y una escala sube por dentro hasta la góndola.
  */
 public final class Turbine {
     /** Medidas del volumen, columna del eje de la torre y capa del suelo. */
@@ -28,7 +32,7 @@ public final class Turbine {
         int top = st == State.STUMP ? t.r.i(11, 19) : h;
         t.foot();
         t.tower(top);
-        if (st != State.STUMP) { t.nacelle(); t.rotor(len, turn); }
+        if (st != State.STUMP) { t.nacelle(len); t.rotor(len, turn); }
         Rooms m = new Rooms(t.v, t.r);
         m.loot(X - 1, G + 1, Z - 1, "industrial");
         if (st != State.STUMP) m.loot(X + 1, G + h + 1, Z + 5, "electronics");
@@ -82,7 +86,7 @@ public final class Turbine {
     }
 
     /** Huevo tendido a lo largo de Z, con el buje delante. */
-    private void nacelle() {
+    private void nacelle(int len) {
         double cy = G + h + 2.2;
         for (int x = X - 4; x <= X + 4; x++) for (int y = G + h - 1; y <= G + h + 6; y++) for (int z = Z - 6; z <= Z + 9; z++) {
             double b = (z - Z - 1) / 7.6, a = Math.hypot((x - X) / 3.3, (y - cy) / 3.1), d = a * a + b * b;
@@ -95,6 +99,7 @@ public final class Turbine {
         }
         int y = G + h + 2;
         for (int z = Z - 5; z <= Z + 5; z++) if (z != Z) v.set(X, y, z, z == Z + 2 || z == Z + 3 ? "create:andesite_casing" : z == Z + 4 ? "create:gearbox[axis=x]" : "create:shaft[axis=z]");
+        if (st == State.WHOLE) Rotors.put(v, X, y, Z - 5, Direction.NORTH, len + 1, 4, 1); else if (st == State.TORN) v.set(X, y, Z - 5, Rotors.BEARING + "[facing=north]");
         v.set(X, G + h + 6, Z + 5, "lightning_rod"); v.set(X, G + h + 5, Z + 5, B.mix(WHITE).at(s, X, 5, 5));
     }
 
@@ -114,8 +119,24 @@ public final class Turbine {
                 if (c < e[0] || c > e[1]) continue;
                 boolean burnt = st == State.BURNT && u > full - 5;
                 for (int z = cz; z <= cz + (u < len * .3 && c > -1.2 && c < 1.2 ? 1 : 0); z++) v.set(x, y, z, B.mix(burnt ? "black_concrete,gray_concrete,blackstone" : WHITE).at(s, x, y, z));
+                if (st != State.BURNT && u > len * .1 && u < len * .62 && c > e[0] + .4 && c < e[1] - .4 && v.empty(x, y, cz + 1)) v.set(x, y, cz + 1, "create:white_sail[facing=south]");
             }
         }
+        if (st == State.WHOLE) tidy(len, cy, cz);
+    }
+
+    /** Quita de las puntas lo que solo se toca en diagonal: no giraría con el resto. */
+    private void tidy(int len, int cy, int cz) {
+        boolean[] ok = new boolean[v.sx * v.sy];
+        ArrayDeque<int[]> q = new ArrayDeque<>();
+        q.add(new int[]{X, cy});
+        while (!q.isEmpty()) {
+            int[] a = q.poll();
+            if (v.empty(a[0], a[1], cz) || ok[a[1] * v.sx + a[0]]) continue;
+            ok[a[1] * v.sx + a[0]] = true;
+            for (int k = 0; k < 4; k++) q.add(new int[]{a[0] + (k == 0 ? 1 : k == 1 ? -1 : 0), a[1] + (k == 2 ? 1 : k == 3 ? -1 : 0)});
+        }
+        for (int x = 0; x < v.sx; x++) for (int y = cy - len - 2; y < v.sy; y++) if (!ok[y * v.sx + x] && !v.empty(x, y, cz)) v.set(x, y, cz, (net.minecraft.world.level.block.state.BlockState) null);
     }
 
     /** Bordes de la pala a esa fracción de su largo: cilíndrica en la raíz, muy ancha enseguida y en punta al final. */
