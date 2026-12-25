@@ -30,7 +30,9 @@ public final class Terrain {
     private final ChunkGenerator gen;
     private final RandomState rs;
     private final LevelHeightAccessor lh;
-    private final ConcurrentHashMap<Long, Integer> cache = new ConcurrentHashMap<>();
+    /** Alturas por losas de 16x16 nodos; NONE, sin preguntar todavía. Si dos hilos preguntan a la vez, los dos apuntan lo mismo. */
+    private final ConcurrentHashMap<Long, short[]> cache = new ConcurrentHashMap<>();
+    private static final short NONE = Short.MIN_VALUE;
     public final int sea;
     /** Primera altura en la que ya no se puede construir. */
     final int roof;
@@ -121,13 +123,17 @@ public final class Terrain {
 
     /** Primer bloque sólido (sin contar agua) en el nodo de rejilla. */
     public int node(int gx, int gz) {
-        long k = Memo.key(gx, gz);
-        Integer v = cache.get(k);
-        if (v == null) {
-            v = height(gx * STEP, gz * STEP);
-            if (cache.size() > 400_000) cache.clear();
-            cache.put(k, v);
+        long k = Memo.mix(Memo.key(gx >> 4, gz >> 4));
+        short[] t = cache.get(k);
+        if (t == null) {
+            if (cache.size() > 30_000) cache.clear();
+            short[] n = new short[256];
+            java.util.Arrays.fill(n, NONE);
+            t = cache.putIfAbsent(k, n);
+            if (t == null) t = n;
         }
+        int i = gx & 15 | (gz & 15) << 4, v = t[i];
+        if (v == NONE) t[i] = (short) (v = height(gx * STEP, gz * STEP));
         return v;
     }
 
