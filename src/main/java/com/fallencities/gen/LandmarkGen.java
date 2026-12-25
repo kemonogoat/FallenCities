@@ -19,9 +19,10 @@ public final class LandmarkGen {
             w.struct = s.type;
             Outskirts.Land l = new Outskirts.Land(w);
             boolean wild = s.type == Struct.MOUNTAIN_MILL || s.type == Struct.WINDFARM; // siguen el terreno: ni se allanan ni pierden la vegetación
+            boolean under = s.type.place == Struct.Place.UNDER; // arriba solo tocan la entrada
             if (s.type.place == Struct.Place.LAND && !wild) level(w, l, s, p);
             boolean in = s.x0 < w.x0 + 16 && s.x0 + s.sizeX() > w.x0 && s.z0 < w.z0 + 16 && s.z0 + s.sizeZ() > w.z0;
-            if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (wild ? 0 : CityGen.NATURE));
+            if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (under ? CityGen.UNDER | (Math.max(Math.abs(w.x0 + 8 - s.x), Math.abs(w.z0 + 8 - s.z)) < com.fallencities.plan.Under.MOUTH + 8 ? CityGen.NATURE : 0) : wild ? 0 : CityGen.NATURE));
             switch (s.type) {
                 case AIRPORT -> AirportGen.run(w, s, l, p);
                 case MILITARY -> MilitaryGen.run(w, s, l, p);
@@ -44,6 +45,14 @@ public final class LandmarkGen {
                 case TRUCKSTOP -> TruckstopGen.run(w, s, l, p);
                 case JUNKYARD -> JunkyardGen.run(w, s, l, p);
                 case WATERWORKS -> WaterworksGen.run(w, s, l, p);
+                case GREEK_ISLES -> IslesGen.run(w, s, l, p);
+                case GOLDEN_GATE -> GateGen.run(w, s, l, p);
+                case THEME_PARK -> ThemeParkGen.run(w, s, l, p);
+                case SALT_MINE -> SaltMineGen.run(w, s, l, p);
+                case CRYSTAL_CAVE -> CrystalGen.run(w, s, l, p);
+                case CISTERN -> CisternGen.run(w, s, l, p);
+                case DERINKUYU -> DerinkuyuGen.run(w, s, l, p);
+                case UNDERCITY -> UndercityGen.run(w, s, l, p);
                 default -> { }
             }
             w.struct = old;

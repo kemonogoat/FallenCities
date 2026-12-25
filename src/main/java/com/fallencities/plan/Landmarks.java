@@ -86,7 +86,7 @@ public final class Landmarks {
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
         public int[] gate() { return world(W / 2, type.place == Struct.Place.COAST ? D : -1); }
@@ -131,12 +131,17 @@ public final class Landmarks {
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), bx = 0, bz = 0, bg = 0;
         Direction bf = null;
         double best = 1e9;
-        for (int c = 0; c < (s == Struct.SEABASE ? 300 : s.place == Struct.Place.COAST ? 160 : 60); c++) {
+        for (int c = 0; c < (s == Struct.SEABASE || s.place == Struct.Place.STRAIT ? 300 : s.place == Struct.Place.COAST ? 160 : 60); c++) {
             int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
             Direction f = Direction.from2DDataValue(r.i(4));
             boolean wet = t.near(x, z) < t.sea - 1;
             if (s.place == Struct.Place.SEA && !wet) continue;
-            double[] v = s == Struct.SEABASE ? deep(s, x, z) : s.place == Struct.Place.SEA ? sea(s, x, z) : coast(s, x, z, f);
+            double[] v = switch (s.place) {
+                case SEA -> s == Struct.SEABASE ? deep(s, x, z) : sea(s, x, z);
+                case STRAIT -> Strait.score(w.t, s, x, z, f);
+                case UNDER -> Under.score(w.t, s, x, z);
+                default -> coast(s, x, z, f);
+            };
             if (v == null || v[0] >= best || w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50)) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
             if (best <= enough(s)) break; // mirar más candidatos obligaría a situar todas las ciudades de la celda
@@ -354,6 +359,7 @@ public final class Landmarks {
 
     /** ¿Lejos de carreteras, centrales, represas y estructuras superiores? Puede planear carreteras. */
     private boolean clear(Spot p) {
+        if (p.type.place == Struct.Place.UNDER) return below(p);
         int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
         if (w.plants.near(p.x, p.z, m + 70 + more) || w.dams.near(p.x, p.z, m + 50 + more) != null) return false;
         for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 60) != null) return false;
@@ -363,6 +369,20 @@ public final class Landmarks {
         }
         Cable c = w.cableNear(p.x, p.z);
         if (c != null) for (int[] q : c.p) if (p.dist(q[0], q[1]) < 30) return false;
+        return true;
+    }
+
+    /** Las de bajo tierra: solo estorba lo que pise su entrada, que está en el centro, y lo que también baje. */
+    private boolean below(Spot p) {
+        int m = Math.max(p.type.hw, p.type.hd);
+        if (w.plants.near(p.x, p.z, m + 40) || w.dams.near(p.x, p.z, m + 30) != null) return false;
+        for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 30) != null) return false;
+        for (Road o : w.mainRoads(p.x, p.z, 60)) {
+            for (int i = 0; i < o.n; i += 4) if (Math.hypot(p.x - o.x[i], p.z - o.z[i]) < Under.MOUTH + 14) return false;
+            for (Lot l : o.lots) if (Math.hypot(p.x - (l.x0 + l.x1) / 2., p.z - (l.z0 + l.z1) / 2.) < Under.MOUTH + 26) return false;
+        }
+        Cable c = w.cableNear(p.x, p.z);
+        if (c != null) for (int[] q : c.p) if (Math.hypot(p.x - q[0], p.z - q[1]) < Under.MOUTH + 14) return false;
         return true;
     }
 
@@ -406,8 +426,12 @@ public final class Landmarks {
         return r[0];
     }
 
-    /** ¿Hay cerca un pozo sin fondo? Lo que se generase bajo tierra a su alrededor quedaría colgando dentro. */
-    public boolean pit(int x, int z) { return nearSpot(Struct.ABYSS, x, z, 90) != null; }
+    /** ¿Hay cerca un pozo sin fondo o algo excavado? Lo que se generase bajo tierra a su alrededor quedaría colgando dentro. */
+    public boolean pit(int x, int z) {
+        if (nearSpot(Struct.ABYSS, x, z, 90) != null) return true;
+        for (Struct s : TYPES) if (s.place == Struct.Place.UNDER && nearSpot(s, x, z, 60) != null) return true;
+        return false;
+    }
 
     /** Las confirmadas a menos de m. Puede planear carreteras: fuera del hilo del servidor. */
     public List<Spot> touching(int x, int z, int m) {

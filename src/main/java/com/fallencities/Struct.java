@@ -41,10 +41,20 @@ public enum Struct {
     REFINERY("refinery", "Refinerías con su planta química.", 4600, .65, 92, 80, Place.LAND),
     TRUCKSTOP("truckstop", "Áreas de servicio de carretera.", 2600, .6, 36, 28, Place.LAND),
     JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
-    WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 48, 40, Place.LAND);
+    WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 48, 40, Place.LAND),
+    GREEK_ISLES("greek_isles", "Archipiélago griego: varias islas con un pueblo blanco repartido entre ellas, unidas por puentes y con su puerto.", 6000, .8, 200, 200, Place.SEA),
+    GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados.", 5200, .75, 30, 230, Place.STRAIT),
+    THEME_PARK("theme_park", "Parques de diversiones abandonados.", 4600, .65, 110, 90, Place.LAND),
+    SALT_MINE("salt_mine", "Minas de sal con una catedral tallada bajo tierra.", 4800, .65, 60, 60, Place.UNDER),
+    CRYSTAL_CAVE("crystal_cave", "Cuevas de cristales gigantes.", 4400, .65, 50, 50, Place.UNDER),
+    CISTERN("cistern", "Cisternas romanas: un bosque de columnas sobre el agua, bajo tierra.", 4800, .65, 46, 40, Place.UNDER),
+    DERINKUYU("derinkuyu", "Ciudades excavadas en la roca, de muchos niveles.", 5200, .65, 60, 60, Place.UNDER),
+    UNDERCITY("undercity", "Grandes ciudades subterráneas en ruinas, casi en el fondo del mundo: normales, cubiertas de sculk o llenas de lava.", 5600, .75, 170, 170, Place.UNDER),
+    RIFT("rift", "Grietas gigantes que cruzan algunas metrópolis casi enteras, con el vacío o con lava en el fondo."),
+    UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes.");
 
-    /** Dónde se busca sitio: llano, orilla (el frente mira al agua) o mar abierto. */
-    public enum Place { LAND, COAST, SEA }
+    /** Dónde se busca sitio: llano, orilla (el frente mira al agua), mar abierto, a los dos lados de un brazo de agua o de un valle (el largo va de frente a fondo) o bajo tierra, con solo la entrada fuera. */
+    public enum Place { LAND, COAST, SEA, STRAIT, UNDER }
 
     public final String key;
     private final String text;

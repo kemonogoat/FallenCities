@@ -65,10 +65,13 @@ public final class CityGen {
         q.w.struct = kind;
         long t = step(0, t0);
         if (cols.any || q.city != null && q.moved()) q.surface();
+        if (q.city != null && cols.any) ClimateGen.run(q.w, p, q.city);
         if (q.city != null && cols.any) { HoldGen.run(q.w, q.city); HoldGen.roofs(q.w, q.city); }
         t = step(1, t);
         if (q.city != null) { q.w.struct = com.fallencities.Struct.METRO; q.under(); }
         CraterGen.run(q.w, p, q.city);
+        RiftGen.run(q.w, p, q.city);
+        FloatGen.run(q.w, p, q.city);
         q.w.struct = kind;
         t = step(2, t);
         Outskirts.run(q.w, p);
