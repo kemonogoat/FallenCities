@@ -30,8 +30,18 @@ final class Flota {
                 for (BlockPos q : BlockPos.betweenClosed(o.offset(-4, 0, -4), o.offset(s.w() + 3, 0, s.d() + 3))) l.setBlock(q, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
                 put(l, s, o.above(s.lift()), 7);
             }
-            case "ver" -> { // vehiculo ver salida k : imagen del colocado k (0 = primero), antes de montarlo
-                int k = Integer.parseInt(a[3]);
+            case "busca" -> { // vehiculo busca TIPO CATEGORIA : elige, como «hito ir», la estructura más cercana con una plaza ocupada de esa categoría
+                Hito.s = null;
+                for (int q = 0; q < 9 && Hito.s == null; q++) for (int i = -q; i <= q && Hito.s == null; i++) for (int j = -q; j <= q; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != q) continue;
+                    var s = p.landmarks.at(com.fallencities.Struct.valueOf(a[2]), i, j);
+                    if (s != null && Bays.of(s).stream().anyMatch(b -> b.kind().equals(a[3]) && b.car() != null)) { Hito.s = s; break; }
+                }
+                System.out.println("DEV vehiculo busca " + a[2] + " " + a[3] + ": " + (Hito.s == null ? "ninguna" : Hito.s.x + " " + Hito.s.g + " " + Hito.s.z));
+            }
+            case "ver" -> { // vehiculo ver salida k|nombre : imagen del colocado k (0 = primero) o del primero que empiece así, antes de montarlo
+                int k = 0;
+                if (a[3].matches("\\d+")) k = Integer.parseInt(a[3]); else while (k < WAIT.size() && !WAIT.get(k).s.name().startsWith(a[3])) k++;
                 if (k >= WAIT.size()) { System.out.println("DEV vehiculo ver: solo hay " + WAIT.size() + " colocados"); return; }
                 Wait w = WAIT.get(k); double far = Math.max(w.s.w(), w.s.d()) * .5 + 6, cx = w.at.getX() + w.s.w() / 2., cy = w.at.getY() + w.s.h() / 2., cz = w.at.getZ() + w.s.d() / 2.;
                 World.shotAt(l, a[2], cx - far, cy + far * .6, cz - far, -45, 23, 75, p);
@@ -72,6 +82,20 @@ final class Flota {
                     if (a.length > 2 && b.car() != null) put(l, b.car());
                 }
                 System.out.println("DEV plazas " + Hito.s.type + ": " + n + " ocupadas; barco " + Bays.berth(Hito.s));
+            }
+            case "marcadores" -> { // vehiculo marcadores [pon] : los que hay en el mundo dentro de la estructura elegida. Sin pon, solo carga sus chunks: esperar unos ticks
+                var o = Hito.s;
+                if (a.length < 3) { for (int x = o.x0 >> 4; x <= o.x0 + o.sizeX() >> 4; x++) for (int z = o.z0 >> 4; z <= o.z0 + o.sizeZ() >> 4; z++) l.setChunkForced(x, z, true); return; }
+                var q = l.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, new net.minecraft.world.phys.AABB(o.x0, l.getMinBuildHeight(), o.z0, o.x0 + o.sizeX(), l.getMaxBuildHeight(), o.z0 + o.sizeZ()), e -> e.getTags().stream().anyMatch(k -> k.startsWith("fc_name:")));
+                System.out.println("DEV vehiculo marcadores " + o.type + ": " + q.size());
+                for (var e : q) {
+                    var s = Vehicles.get(e.getTags().stream().filter(k -> k.startsWith("fc_name:")).findFirst().get().substring(8));
+                    BlockPos at = e.blockPosition().above(s.lift() - 1);
+                    int[] c = o.local(e.getBlockX(), e.getBlockZ());
+                    System.out.println("DEV vehiculo marcador " + e.getTags() + " en el plano " + c[0] + "," + (at.getY() - o.g) + "," + c[1] + ", " + s.w() + "x" + s.h() + "x" + s.d());
+                    e.discard();
+                    put(l, s, at, 7);
+                }
             }
             case "calles" -> { // vehiculo calles n : coloca los n primeros de la ciudad elegida, cada uno en su hueco
                 List<Prop> q = World.city.props.stream().filter(o -> o.type().startsWith(Vehicles.PREFIX)).toList();

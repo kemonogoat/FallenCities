@@ -341,7 +341,7 @@ final class SeaBaseGen {
         if (p.state == RUIN) return null;
         Rand r = new Rand(s.seed).fork(28);
         int n = SeaPodsBerth.ROOM - 1;
-        Vehicles.Spec c = r.chance(FCConfig.VEHICLE_RATE.get()) ? Vehicles.fit(r, Vehicles.SEA, n + 1, n + 1, SeaPodsBerth.TALL) : null;
+        Vehicles.Spec c = r.chance(Math.min(1, FCConfig.VEHICLE_RATE.get() * 12)) ? Vehicles.fit(r, Vehicles.SEA, n + 1, n + 1, SeaPodsBerth.TALL, Bays.toward(s, p.quay.east() ? Direction.EAST : Direction.WEST), false) : null; // con el morro hacia la salida
         if (c == null) return null;
         int[] a = s.world(p.quay.bayU(), p.quay.bayV()), b = s.world(p.quay.bayU() + n, p.quay.bayV() + n);
         return new Prop(c.type(), Math.min(a[0], b[0]) + (n + 1 - c.w()) / 2, Math.min(a[1], b[1]) + (n + 1 - c.d()) / 2, c.w(), c.d(), Direction.NORTH, s.g + SeaPodsBerth.LOW - 1, r.next());
