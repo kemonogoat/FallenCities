@@ -35,6 +35,135 @@ final class Vias {
         return n;
     }
 
+    /** Bloques dentro del gálibo, por tipo, de la vía ajena y de la propia; si hay salida, dibuja los dos peores sitios. */
+    static void gauge(ServerLevel l, String png) {
+        var w = com.fallencities.plan.WorldPlan.of(l);
+        Map<Long, LevelChunk> all = new LinkedHashMap<>();
+        Set<Long> todo = new HashSet<>(com.fallencities.DevHook.railed(l));
+        for (var e : SEEN.keySet()) todo.add(e);
+        for (var t : l.players()) for (int i = -12; i <= 12; i++) for (int j = -12; j <= 12; j++) todo.add(ChunkPos.asLong(t.chunkPosition().x + i, t.chunkPosition().z + j));
+        for (long k : todo) { var c = l.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)); if (c != null) all.put(k, c); }
+        for (int own = 0; own < 2; own++) {
+            boolean mine = own == 1;
+            List<com.fallencities.gen.Gauge.Point> pts = new ArrayList<>(); List<BlockPos> stops = new ArrayList<>();
+            for (var c : all.values()) {
+                var f = com.fallencities.DevHook.foreign(w, c);
+                var rs = w.railsNear(c.getPos().getMiddleBlockX(), c.getPos().getMiddleBlockZ(), 16);
+                stops.addAll(com.fallencities.gen.Gauge.stops(c));
+                pts.addAll(com.fallencities.gen.Gauge.axis(l, c, q -> mine ? rs.stream().anyMatch(r -> r.live(q)) : f.test(q)));
+            }
+            Map<Long, List<com.fallencities.gen.Gauge.Point>> by = new HashMap<>();
+            for (var p : pts) for (int i = -4; i <= 4; i += 8) for (int j = -4; j <= 4; j += 8) by.computeIfAbsent(ChunkPos.asLong((int) (p.x() + i) >> 4, (int) (p.z() + j) >> 4), k -> new ArrayList<>()).add(p);
+            Map<String, Integer> kinds = new TreeMap<>(); List<int[]> at = new ArrayList<>(); int[] n = new int[4];
+            by.forEach((k, v) -> {
+                var c = all.get(k);
+                if (c == null) return;
+                n[2]++;
+                com.fallencities.gen.Gauge.each(c, v, (x, y, z, low) -> {
+                    n[0]++;
+                    BlockState s = c.getBlockState(new BlockPos(x, y, z));
+                    if (!com.fallencities.gen.Gauge.blocks(s, low)) return;
+                    if (com.fallencities.gen.Gauge.clean(s, low, stops, x, z)) { n[3]++; return; }
+                    n[1]++; at.add(new int[]{x, y, z});
+                    kinds.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString().replace("minecraft:", ""), 1, Integer::sum);
+                });
+            });
+            System.out.println("DEV galibo " + (mine ? "propia" : "ajena") + ": " + pts.size() + " puntos de vía en " + n[2] + " chunks, " + n[0] + " huecos, estorban " + n[1] + " (junto a estaciones " + n[3] + ") " + kinds.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(24).toList());
+            List<int[]> far = new ArrayList<>();
+            for (int[] q : at) if (far.stream().allMatch(o -> Math.hypot(o[0] - q[0], o[2] - q[2]) > 40)) far.add(q);
+            System.out.println("DEV   en " + far.stream().limit(12).map(Arrays::toString).toList());
+            for (int k = 0; k < Math.min(3, far.size()) && png != null; k++) try {
+                int[] q = far.get(k);
+                var o = pts.stream().filter(p -> Math.hypot(p.x() - q[0], p.z() - q[2]) > 13 && Math.hypot(p.x() - q[0], p.z() - q[2]) < 17).findFirst().orElse(null);
+                if (o == null) continue;
+                World.C.clear();
+                World.run(l.getServer(), new String[]{"gen", "" + q[0], "" + q[2], "4"});
+                World.shotAt(l, png.replace(".png", (mine ? "_p" : "_a") + k + ".png"), o.x() + .5, o.y() + 4, o.z() + .5, Math.toDegrees(Math.atan2(-(q[0] - o.x()), q[2] - o.z())), 6, 80, w);
+                World.shotAt(l, png.replace(".png", (mine ? "_p" : "_a") + k + "b.png"), q[0] + 20, q[1] + 16, q[2] + 17, Math.toDegrees(Math.atan2(20, -17)), 28, 78, w);
+            } catch (Exception e) { System.out.println("DEV vista: " + e); }
+        }
+    }
+
+    /**
+     * cruce salida k alto [terraplen|puente] [0|45|curva] : pone una vía ajena atravesada sobre la k-ésima carretera, a tantos bloques, en
+     * recto, en diagonal o en curva, deja que se arregle y la mira de lejos, de lado, desde la calle y desde la vía.
+     */
+    static void cross(ServerLevel l, com.fallencities.plan.WorldPlan p, String[] a) throws Exception {
+        int k = Integer.parseInt(a[2]), dy = Integer.parseInt(a[3]);
+        boolean bank = a.length < 5 || a[4].equals("terraplen");
+        String how = a.length < 6 ? "0" : a[5];
+        com.fallencities.plan.Road r = null; int at = 0;
+        for (int gx = -2; gx <= 2 && r == null; gx++) for (int gz = -2; gz <= 2 && r == null; gz++) for (var o : p.roadsNear((int) (gx * p.spacing + p.spacing / 2), (int) (gz * p.spacing + p.spacing / 2), 300)) {
+            for (int i = 130; i < o.n - 130 && r == null; i += 60) {
+                boolean flat = true;
+                for (int j = i - 100; j <= i + 100; j++) flat &= (Math.abs(j - i) > 40 || o.mode[j] != com.fallencities.plan.City.BRIDGE) && o.mode[j] != com.fallencities.plan.City.TUNNEL && (Math.abs(j - i) > 40 || Math.abs(o.h2[j] - o.h2[i]) < 12);
+                double w = Math.min(Math.abs(o.x[i + 20] - o.x[i - 20]), Math.abs(o.z[i + 20] - o.z[i - 20]));
+                if (flat && w < 12 && k-- == 0) { r = o; at = i; }
+            }
+            if (r != null) break;
+        }
+        if (r == null) { System.out.println("DEV sin carretera"); return; }
+        int bx = Math.round(r.x[at]), bz = Math.round(r.z[at]), g = Math.floorDiv(r.h2[at], 2), t = g + 1 + dy;
+        boolean ax = Math.abs(r.z[at + 20] - r.z[at - 20]) > Math.abs(r.x[at + 20] - r.x[at - 20]);
+        World.run(l.getServer(), new String[]{"gen", "" + bx, "" + bz, "8"});
+        // eje de la vía: {u, v}, u a través de la carretera
+        List<int[]> line = new ArrayList<>();
+        int S = 6;
+        for (int u = -56; u <= 56; u++) line.add(new int[]{u, how.equals("45") ? u : how.equals("curva") ? u <= -16 ? -S : u >= 16 ? S : 9999 : 0});
+        var bend = how.equals("curva") ? com.fallencities.plan.Rail.bend(new BlockPos(bx + (ax ? -16 : -S), t, bz + (ax ? -S : -16)), new BlockPos(bx + (ax ? 16 : S), t, bz + (ax ? S : 16)), new net.minecraft.world.phys.Vec3(ax ? 1 : 0, 0, ax ? 0 : 1), new net.minecraft.world.phys.Vec3(ax ? -1 : 0, 0, ax ? 0 : -1)) : null;
+        List<double[]> axis = new ArrayList<>();
+        for (int[] q : line) if (q[1] < 999) axis.add(new double[]{bx + (ax ? q[0] : q[1]), bz + (ax ? q[1] : q[0])});
+        if (bend != null) for (int i = 0; i <= 80; i++) { var v = bend.getPosition(i / 80.0); axis.add(new double[]{v.x - .5, v.z - .5}); }
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        // plataforma como la que dejan esos mods, con las dos paredes de una boca de túnel atravesadas en la curva o la diagonal
+        for (int x = bx - 80; x <= bx + 80; x++) for (int z = bz - 80; z <= bz + 80; z++) {
+            double best = 99;
+            for (double[] o : axis) best = Math.min(best, Math.hypot(o[0] - x, o[1] - z));
+            if (best > 16) continue;
+            int top = bank ? t - 1 - (int) Math.max(0, best - 2) : best <= 2.5 ? t - 1 : -99;
+            for (int y = bank ? Math.min(t - 1, g - 12) : t - 2; y <= top; y++) if (!l.getBlockState(q.set(x, y, z)).isSolid()) l.setBlock(q, (y == t - 1 && best <= 2.5 ? net.minecraft.world.level.block.Blocks.GRAVEL : bank ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.STONE_BRICKS).defaultBlockState(), 18);
+            if (best <= 2) for (int y = t; y <= t + 3; y++) l.setBlock(q.set(x, y, z), air, 18);
+        }
+        var shape = ax ? com.simibubi.create.content.trains.track.TrackShape.XO : com.simibubi.create.content.trains.track.TrackShape.ZO;
+        List<BlockPos> rails = new ArrayList<>();
+        for (int[] o : line) if (o[1] < 999) {
+            BlockPos b = new BlockPos(bx + (ax ? o[0] : o[1]), t, bz + (ax ? o[1] : o[0]));
+            l.setBlock(b, com.simibubi.create.AllBlocks.TRACK.getDefaultState().setValue(TrackBlock.SHAPE, how.equals("45") ? com.simibubi.create.content.trains.track.TrackShape.PD : shape), 18);
+            rails.add(b);
+        }
+        if (bend != null) for (BlockPos b : List.of(bend.bePositions.getFirst(), bend.bePositions.getSecond())) {
+            l.setBlock(b, l.getBlockState(b).setValue(TrackBlock.HAS_BE, true), 18);
+            if (l.getBlockEntity(b) instanceof com.simibubi.create.content.trains.track.TrackBlockEntity e) e.addConnection(b.equals(bend.bePositions.getFirst()) ? bend : bend.secondary());
+        }
+        long t0 = System.nanoTime(); int old = com.fallencities.DevHook.done().size();
+        List<ChunkPos> cs = new ArrayList<>();
+        for (int i = -7; i <= 7; i++) for (int j = -7; j <= 7; j++) cs.add(new ChunkPos((bx >> 4) + i, (bz >> 4) + j));
+        com.fallencities.DevHook.cross(l, cs);
+        var log = com.fallencities.DevHook.done();
+        System.out.println("DEV cruce " + bx + " " + t + " " + bz + " calzada " + g + " vía " + how + " por x=" + ax + ", " + (System.nanoTime() - t0) / 1000000 + " ms en " + cs.size() + " chunks; vía entera " + rails.stream().allMatch(o -> l.getBlockState(o).getBlock() instanceof ITrackBlock) + " " + log.subList(old, log.size()).stream().filter(s -> !s.startsWith("columnas")).toList());
+        // en el carril: de dónde a dónde se pasa a pie sin saltar más de un bloque
+        StringBuilder h = new StringBuilder();
+        int jump = 0; double last = Double.NaN;
+        for (int i = at - 90; i <= at + 90; i++) {
+            int x = Math.round(r.x[i]), z = Math.round(r.z[i]); double y = -99;
+            for (int e = g + 24; e > g - 24 && y < -50; e--) { var s = l.getBlockState(q.set(x, e, z)); var c = s.getCollisionShape(l, q); if (!c.isEmpty() && !com.fallencities.gen.RailCross.rail(s) && l.getBlockState(q.set(x, e + 1, z)).getCollisionShape(l, q).isEmpty() && (dy < 9 || e < t - 2)) y = e + c.max(net.minecraft.core.Direction.Axis.Y); }
+            if (!Double.isNaN(last) && Math.abs(y - last) > .51) jump++;
+            if (i % 10 == 0) h.append(' ').append(y);
+            last = y;
+        }
+        System.out.println("DEV   calzada cada 10 bloques:" + h + "; escalones de más de medio bloque: " + jump);
+        World.C.clear();
+        World.run(l.getServer(), new String[]{"gen", "" + bx, "" + bz, "6"});
+        String out = a[1].replace(".png", "_");
+        double rx = r.x[at + 34], rz = r.z[at + 34];
+        World.shotAt(l, out + "calle.png", rx + .5, Math.floorDiv(r.h2[at + 34], 2) + (dy > 0 ? dy * .5 : 0) + 4, rz + .5, Math.toDegrees(Math.atan2(-(bx + .5 - rx), bz + .5 - rz)), 4, 75, p);
+        double ex = bx + (ax ? 40 : 30) + .5, ez = bz + (ax ? 30 : 40) + .5;
+        World.shotAt(l, out + "alto.png", ex, Math.max(g, t) + 30, ez, Math.toDegrees(Math.atan2(-(bx + .5 - ex), bz + .5 - ez)), 33, 75, p);
+        double[] e = axis.stream().filter(o -> Math.abs(Math.hypot(o[0] - bx, o[1] - bz) - 24) < 1.5).findFirst().orElse(axis.get(0));
+        World.shotAt(l, out + "via.png", e[0] + .5, t + 3, e[1] + .5, Math.toDegrees(Math.atan2(-(bx - e[0]), bz - e[1])), 6, 80, p);
+    }
+
     static void run(ServerLevel l, String[] a) {
         switch (a[1]) {
             // red orden : apunta si las vías ya están al cargarse por primera vez el chunk
@@ -65,8 +194,10 @@ final class Vias {
             }
             // red mina … : vía ajena con su muro macizo a través de una mina
             case "mina" -> ViaMina.run(l, a);
-            // red varados p : probabilidad por chunk de que haya un tren abandonado sobre la vía ajena que se genere desde ahora
-            case "varados" -> com.fallencities.DevHook.stray(Double.parseDouble(a[2]));
+            // red galibo : recorre la vía propia y ajena de los chunks cargados y cuenta lo que hay dentro del hueco del tren
+            case "galibo" -> gauge(l, a.length > 2 ? a[2] : null);
+            // red rincones : dónde caben los barriles de cada modelo de vagón
+            case "rincones" -> com.fallencities.gen.RailProbe.nooks();
             // red hecho : cruces, apartaderos y trenes puestos en la vía ajena, con los peores tiempos
             case "hecho" -> { com.fallencities.DevHook.lines(l); com.fallencities.DevHook.state(); }
             // red sigue f : exporta el plano de Infinite Railways hecho antes con «cmd railway export» y lleva al jugador al punto f (0 a 1) de la primera ruta trazada; sin rutas, a un extremo del primer tramo planeado
@@ -125,7 +256,7 @@ final class Vias {
                     if (k < hit.size()) com.fallencities.DevHook.player(l, hit.get(k)[0], 120, hit.get(k)[1]);
                 } catch (java.io.IOException e) { System.out.println("DEV sin plano: " + e); }
             }
-            // red vista salida cruce|apartadero|varado|tren k : mira el k-ésimo de los hechos, separados 60 bloques
+            // red vista salida cruce|apartadero|tren k : mira el k-ésimo de los hechos, separados 60 bloques
             case "vista" -> {
                 List<double[]> q = new ArrayList<>();
                 if (a[3].equals("tren")) for (var t : Create.RAILWAYS.trains.values()) { var c = t.carriages.get(t.carriages.size() / 2).getLeadingPoint(); if (c.edge != null && t.graph != null && t.name.getString().startsWith("Línea")) { var v = c.getPosition(t.graph); q.add(new double[]{v.x, v.y, v.z}); System.out.println("DEV " + t.name.getString() + " vagones " + t.carriages.size() + " en " + v + " velocidad " + t.speed + " descarrilado " + t.derailed); } }

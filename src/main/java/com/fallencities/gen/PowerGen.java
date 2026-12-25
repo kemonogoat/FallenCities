@@ -38,7 +38,33 @@ final class PowerGen {
         List<Support> s = l.supportsAt(w.x0 >> 4, w.z0 >> 4);
         List<Hook> c = l.hooksAt(w.x0 >> 4, w.z0 >> 4);
         if (!s.isEmpty()) { Outskirts.Land p = new Outskirts.Land(w); for (Support o : s) new Art(p, o).draw(); }
-        for (Hook h : c) w.set(h.x(), h.y(), h.z(), B.f(CONNECTOR, side(w, h)), Link.tag(h.links()));
+        for (Hook h : c) hook(w, h);
+    }
+
+    private static void hook(W w, Hook h) { w.set(h.x(), h.y(), h.z(), B.f(CONNECTOR, side(w, h)), Link.tag(h.links())); }
+
+    /** Pórtico del que sale la línea de una estructura: dos postes con travesaño, y los tres cables colgados de sus aisladores. Va después de allanar el recinto. */
+    static void portal(W w, PowerLine l, com.fallencities.plan.Grid.Out o) {
+        double[][] p = o.stages()[0];
+        int x = (int) p[1][0], z = (int) p[1][2], y = (int) p[1][1] + 3, half = (int) Math.max(Math.abs(p[0][0] - p[1][0]), Math.abs(p[0][2] - p[1][2])) + 2;
+        if (x + half < w.x0 || x - half > w.x0 + 15 || z + half < w.z0 || z - half > w.z0 + 15) return;
+        boolean ax = o.dir().getAxis() == Direction.Axis.Z; // el travesaño va de este a oeste
+        Outskirts.Land g = new Outskirts.Land(w);
+        for (int a = -half; a <= half; a++) {
+            int px = x + (ax ? a : 0), pz = z + (ax ? 0 : a);
+            if (!g.in(px, pz)) continue;
+            boolean post = Math.abs(a) == half;
+            int along = ax ? 1 : 4, t = g.top(px, pz);
+            g.clear(px, pz, t + 1);
+            g.set(px, y, pz, beam(along | (post ? 2 : 0)));
+            if (post) {
+                g.set(px, t, pz, B.mix(FOOT).at(o.seed(), px, t, pz));
+                for (int k = t + 1; k < y; k++) g.set(px, k, pz, Rand.at(o.seed(), px, k, pz) < .2 ? B.mix(POST_RUST).at(o.seed(), px, k, pz) : beam(2));
+                g.set(px, y + 1, pz, B.s("lightning_rod"));
+            } else if (Math.abs(a) % (half - 2) == 0) for (int k = 1; k <= 2; k++) g.set(px, y - k, pz, B.s("brown_stained_glass_pane"));
+            else if (Math.abs(a) == half - 1) g.set(px, y - 1, pz, B.s(BARS));
+        }
+        for (Hook h : l.hooksAt(w.x0 >> 4, w.z0 >> 4)) if (Math.abs(h.x() - x) <= half && Math.abs(h.z() - z) <= half) hook(w, h);
     }
 
     /** Un apoyo solo. */

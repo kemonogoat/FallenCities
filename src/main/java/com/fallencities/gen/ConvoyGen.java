@@ -39,8 +39,36 @@ final class ConvoyGen {
             boolean rail = v == 0 && !(c.torn(u) && k < .55) && (end == 0 ? k < .97 : Noise.n2(c.seed ^ 3, u / 5.0, 1) > .15 + end * .016);
             if (rail) w.set(x, y + 1, z, track); else weeds(w, c, x, y, z, a <= 2 ? .25 + wild * .3 : .5);
         }
-        int i = 0;
-        for (Convoy.Piece q : c.cars) piece(w, c, q, i++ == c.cars.size() / 2);
+        Convoy.Piece safe = safe(c);
+        for (Convoy.Piece q : c.cars) piece(w, c, q, q == safe);
+    }
+
+    /** El vagón del barril seguro: el del medio, o el más cercano a él con un rincón donde quepa. */
+    private static Convoy.Piece safe(Convoy c) {
+        int n = c.cars.size(), m = n / 2;
+        for (int d = 0; d <= n; d++) for (int s = -1; s <= 1; s += 2) {
+            if (m + s * d < 0 || m + s * d >= n) continue;
+            Convoy.Piece q = c.cars.get(m + s * d);
+            boolean tip = q.pose() == Convoy.Pose.TIPPED;
+            Vox v = view(c, q);
+            if (!TrainGen.nooks(v, !tip, new Rand(1), hole(c, q, v)).isEmpty()) return q;
+        }
+        return null;
+    }
+
+    private static Vox view(Convoy c, Convoy.Piece q) { return q.pose() == Convoy.Pose.TIPPED ? Models.tip(q.car(), c.alongX, q.side() > 0) : q.car().vox(c.alongX); }
+
+    private static double ruin(Convoy.Piece q) { return q.pose() == Convoy.Pose.TIPPED ? 1.9 : 1.2; }
+
+    private static int[] corner(Convoy c, Convoy.Piece q, Vox v) {
+        int wide = c.alongX ? v.sz : v.sx;
+        return new int[]{c.alongX ? c.x + q.u() : c.x + q.side() - wide / 2, c.alongX ? c.z + q.side() - wide / 2 : c.z + q.u()};
+    }
+
+    /** Lo que el óxido se ha llevado de ese vagón. */
+    private static TrainGen.Hole hole(Convoy c, Convoy.Piece q, Vox v) {
+        int[] o = corner(c, q, v);
+        return (x, y, z) -> v.empty(x, y, z) || TrainGen.lost(v.get(x, y, z), q.seed(), o[0] + x, y, o[1] + z, ruin(q));
     }
 
     private static int first(Convoy c) { return c.cars.get(0).u(); }
@@ -58,34 +86,23 @@ final class ConvoyGen {
 
     /** Un vagón con su postura. Los volcados se apoyan en el suelo sobre un costado, sin bogies. */
     private static void piece(W w, Convoy c, Convoy.Piece q, boolean loot) {
-        Models.Car car = q.car();
-        Vox v = car.vox(c.alongX);
-        int low = car.low();
-        if (q.pose() == Convoy.Pose.TIPPED) { v = Models.tip(car, c.alongX, q.side() > 0); low = 0; }
-        int wide = c.alongX ? v.sz : v.sx, x0 = c.alongX ? c.x + q.u() : c.x + q.side() - wide / 2, z0 = c.alongX ? c.z + q.side() - wide / 2 : c.z + q.u();
+        boolean tip = q.pose() == Convoy.Pose.TIPPED;
+        Vox v = view(c, q);
+        int low = tip ? 0 : q.car().low(), x0 = corner(c, q, v)[0], z0 = corner(c, q, v)[1];
         // sobre la vía, encima del bloque de vía; fuera de ella, hundido en el balasto
         int y0 = c.g + (q.pose() == Convoy.Pose.RAIL ? 2 - low : q.pose() == Convoy.Pose.OFF ? 1 - low : 1);
         if (x0 > w.x0 + 15 || z0 > w.z0 + 15 || x0 + v.sx <= w.x0 || z0 + v.sz <= w.z0) return;
-        double ruin = q.pose() == Convoy.Pose.TIPPED ? 1.9 : 1.2;
+        double ruin = ruin(q);
         int ax = Math.max(w.x0, x0), bx = Math.min(w.x0 + 16, x0 + v.sx), az = Math.max(w.z0, z0), bz = Math.min(w.z0 + 16, z0 + v.sz);
         for (int x = ax; x < bx; x++) for (int z = az; z < bz; z++) for (int y = 0; y < v.sy; y++) {
             BlockState s = v.get(x - x0, y, z - z0);
             if (s == null || s.isAir() || TrainGen.lost(s, q.seed(), x, y, z, ruin)) continue;
             Rust.put(w, x, y0 + y, z, s, v.tagAt(x - x0, y, z - z0), q.seed());
         }
-        if (q.pose() != Convoy.Pose.TIPPED) TrainGen.inside(w, v, x0, y0 + low, z0, q.seed(), "metro");
-        if (loot) barrel(w, v, x0, y0, z0, q.seed());
+        if (!tip) TrainGen.inside(w, v, x0, y0, z0, low, q.seed(), ruin, "metro", loot);
+        else if (loot) for (int[] k : TrainGen.nooks(v, false, new Rand(q.seed() ^ 77), hole(c, q, v))) { if (w.in(x0 + k[0], z0 + k[2])) SewerGen.barrel(w, x0 + k[0], y0 + k[1], z0 + k[2], "metro", q.seed()); break; }
         // el musgo de cada vagón mira solo lo suyo, para no depender de los chunks vecinos
         for (int x = ax; x < bx; x++) for (int z = az; z < bz; z++) roof(w, v, x0, y0, z0, x, z, q.seed());
-    }
-
-    /** Un barril seguro por tren, en el suelo del vagón del medio. */
-    private static void barrel(W w, Vox v, int x0, int y0, int z0, long seed) {
-        Rand r = new Rand(seed ^ 77);
-        for (int k = 0; k < 40; k++) {
-            int x = r.i(1, v.sx - 2), z = r.i(1, v.sz - 2);
-            for (int y = 1; y < v.sy - 1; y++) if (v.empty(x, y, z) && !v.empty(x, y - 1, z)) { if (w.in(x0 + x, z0 + z)) SewerGen.barrel(w, x0 + x, y0 + y, z0 + z, "metro", seed); return; }
-        }
     }
 
     /** Musgo sobre el techo. Nada que cuelgue: las lianas quedaban en el aire junto a las paredes que faltan. */

@@ -59,6 +59,9 @@ public final class PowerLine {
 
         /** ¿Cabe un apoyo de radio r en (x,z)? Debe negarse en ciudades, edificios y agua; del propio recorrido ya se ocupa la línea. */
         boolean free(int x, int z, int r, int i);
+
+        /** ¿Está más castigada de lo normal? Entonces hay más torres torcidas y caídas, y siempre alguna en el suelo cerca del principio. */
+        default boolean wreck() { return false; }
     }
 
     public final List<Support> supports = new ArrayList<>();
@@ -114,7 +117,12 @@ public final class PowerLine {
         PowerLine l = new PowerLine();
         for (int k = 0; k + 1 < from.length; k++) for (int c = 0; c < from[k].length; c++) { double[] a = from[k][c], b = from[k + 1][c]; l.wires.add(new Wire(a[0], a[1], a[2], b[0], b[1], b[2], 1, 0)); }
         l.fill(t, x, z, null, 1, -Model.LATTICE.off, place, seed);
-        if (l.supports.isEmpty()) { l.index(); return l; }
+        if (l.supports.isEmpty()) { // tan cerca que no hacen falta torres
+            double[][] a = from[from.length - 1];
+            if (to != null) for (int k = 0; k < Math.min(a.length, to.length); k++) { double d = Math.hypot(a[k][0] - to[k][0], a[k][2] - to[k][2]); if (d < 150) l.wires.add(new Wire(a[k][0], a[k][1], a[k][2], to[k][0], to[k][1], to[k][2], d * .05, 0)); }
+            l.index();
+            return l;
+        }
         l.link(t, from[from.length - 1], l.supports.get(0));
         if (to != null) l.link(t, to, l.supports.get(l.supports.size() - 1));
         l.index();
@@ -151,7 +159,7 @@ public final class PowerLine {
             Model m = solo || kind < .54 ? Model.LATTICE : kind < .72 ? Model.H : Model.POLE;
             Support s = null;
             int at = i;
-            for (int k = 0; k < 7 && s == null; k++) { at = i + (k + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, solo, prev == null, x, z, side, extra, place, seed, r.fork(at), at, m); }
+            for (int k = 0; k < (place.wreck() ? 35 : 7) && s == null; k++) { at = i + (k % 7 + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, solo, prev == null, x, z, side, extra + (k / 7 + 1) / 2 * (k / 7 % 2 == 0 ? 14 : -14), place, seed, r.fork(at), at, m, place.wreck() && l.supports.size() == 2 + (int) (seed & 1)); }
             if (s != null) {
                 l.supports.add(s);
                 if (prev != null && prev.model == s.model && at > pi && Math.hypot(s.x - prev.x, s.z - prev.z) < (solo ? 124 : m.step * 1.75)) l.span(t, x, z, y, prev, s, pi, at, extra, place, r.fork(at * 31L + 7));
@@ -163,11 +171,11 @@ public final class PowerLine {
         return l;
     }
 
-    private static Support support(Terrain t, boolean solo, boolean first, float[] x, float[] z, int side, int extra, Place place, long seed, Rand r, int i, Model m) {
+    private static Support support(Terrain t, boolean solo, boolean first, float[] x, float[] z, int side, int extra, Place place, long seed, Rand r, int i, Model m, boolean fell) {
         double tx = x[i + 5] - x[i - 5], tz = z[i + 5] - z[i - 5], q = Math.hypot(tx, tz), off = m.off + extra + r.d(0, 1.5);
         int px = (int) Math.round(x[i] - tz / q * off * side), pz = (int) Math.round(z[i] + tx / q * off * side);
         // en la parte de dentro de una curva el recorrido puede volver a acercarse
-        for (int k = Math.max(0, i - 140); k < Math.min(x.length, i + 140); k += 2) if (Math.hypot(x[k] - px, z[k] - pz) < m.off + extra - 1.5) return null;
+        for (int k = Math.max(0, i - 140); k < Math.min(x.length, i + 140); k += 2) if (Math.hypot(x[k] - px, z[k] - pz) < m.off + extra - 1.5 && !place.wreck()) return null;
         if (!place.free(px, pz, m.pad, i)) return null;
         double g = place.ground(px, pz, i), lo = g, hi = g;
         for (int k = 0; k < 4; k++) { double v = place.ground(px + (k - 1) % 2 * m.pad, pz + (k - 2) % 2 * m.pad, i); lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -176,7 +184,9 @@ public final class PowerLine {
         int sign = alongX ? tx > 0 ? 1 : -1 : tz > 0 ? -1 : 1;
         // hay tramos enteros derribados y otros casi intactos
         double bad = Noise.fbm(seed ^ 0x22, i / 210.0, 2.5), down = solo ? Math.max(.05, Math.min(.5, (bad - .48) * 2)) : Math.max(.07, Math.min(.8, (bad - .4) * 2.4)), u = first && solo ? 1 : r.d();
-        State st = u < down ? r.chance(.62) ? State.FALLEN : State.SNAPPED : u < down + .16 ? State.LEAN : State.UP;
+        if (place.wreck()) down = Math.max(.16, Math.min(.5, down + .1));
+        if (fell) u = 0;
+        State st = u < down ? r.chance(.62) ? State.FALLEN : State.SNAPPED : u < down + (place.wreck() ? .24 : .16) ? State.LEAN : State.UP;
         int fx = 0, fz = 0, h = switch (m) { case LATTICE -> r.i(33, 38); case H -> r.i(14, 16); case POLE -> r.i(10, 12); };
         if (st == State.LEAN) { // siempre hacia fuera del recorrido
             if (alongX) fz = pz > z[i] ? 1 : -1; else fx = px > x[i] ? 1 : -1;

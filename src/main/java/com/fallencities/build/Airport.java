@@ -17,6 +17,9 @@ public final class Airport {
     public static final int MID = 210, RUN0 = 6, RUN1 = 833, SIDE0 = 175, SIDE1 = 235, AXIS = 205;
     /** Explanada de los blindados: plazas de ancho x fondo en filas; esquina de la primera y distancia entre ellas. */
     public static final int BAY_W = 24, BAY_D = 28, BAY_U = 22, BAY_V = 70, BAY_DU = 29, BAY_DV = 38, BAY_N = 12;
+    /** Plataforma del avión grande: eje y borde norte. Y centros de los dos helipuertos. */
+    public static final int STAND = 811, STAND_V = 79;
+    public static final int[][] PADS = {{654, 54}, {688, 54}};
     static final Direction NO = Direction.NORTH, SO = Direction.SOUTH, EA = Direction.EAST, WE = Direction.WEST;
 
     /** Qué hay en el suelo en cada punto del plano. */
@@ -84,6 +87,7 @@ public final class Airport {
             for (int q : LINKS) c = Math.min(c, Math.abs(u - q));
             return c > 7 ? Floor.GRASS : c == 0 || c == 7 ? Floor.APRON_LINE : Floor.APRON;
         }
+        if (u == STAND && v >= STAND_V + 2 && v < 155) return Floor.APRON_LINE; // guía hasta la calle de rodaje
         if (box(u, v, 8, 148, W - 8, 162)) return v == 155 || v == 148 || v == 162 ? Floor.APRON_LINE : Floor.APRON;
         if (box(u, v, 6, 36, W - 8, 43)) return v == 39 && u % 8 < 4 ? Floor.ROAD_LINE : v == 36 || v == 43 ? Floor.WALK : Floor.ROAD;
         if (u < MID) return west(u, v);
@@ -111,6 +115,12 @@ public final class Airport {
     }
 
     private static Floor east(int u, int v) {
+        for (int[] c : PADS) if (Math.abs(u - c[0]) <= 13 && Math.abs(v - c[1]) <= 10) {
+            int a = Math.abs(u - c[0]), b = Math.abs(v - c[1]);
+            double d = Math.hypot(a, b);
+            return d > 8.3 && d < 9.6 || a == 3 && b <= 4 || b == 0 && a < 3 ? Floor.APRON_LINE : Floor.APRON;
+        }
+        if (Math.abs(u - STAND) == 18 && v >= STAND_V + 2 && v <= 147 || v == STAND_V + 2 && Math.abs(u - STAND) < 18) return Floor.APRON_LINE;
         if (box(u, v, 636, 137, 832, 147) || box(u, v, 706, 80, 832, 147)) return u == 754 && v > 84 ? Floor.APRON_LINE : Floor.APRON;
         return box(u, v, 706, 44, 713, 79) || box(u, v, 814, 44, 821, 79) ? Floor.ROAD : Floor.GRASS;
     }

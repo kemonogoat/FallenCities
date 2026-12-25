@@ -8,7 +8,7 @@
   "crocodilus_apc_42": {"peso": 6, "categoria": ["calle", "ejercito"]},
   "camelus_ewmtt905": {"peso": 2, "categoria": ["calle", "ejercito"]},
   "sturmtiger_03_9_11": {"peso": 10, "categoria": "ejercito", "exige": ["tracks", "createbigcannons"]},
-  "sandlizard_t04": {"peso": 10, "categoria": "ejercito", "exige": ["tracks", "createbigcannons"]},
+  "sandlizard_t04": {"peso": 10, "baja": [4, 2], "categoria": "ejercito", "exige": ["tracks", "createbigcannons"]},
   "sagittarius_td12": {"peso": 10, "categoria": "ejercito", "exige": ["createbigcannons"]},
   "delictum_puma_07": {"peso": 10, "categoria": "ejercito", "exige": ["createbigcannons"]},
   "pe_2": {"peso": 10, "categoria": "avion", "exige": ["aeronautics"]},
@@ -18,5 +18,14 @@
   "60s_muscle": {"peso": 10, "categoria": "calle"},
   "rusty_hot_rod": {"peso": 10, "categoria": "calle"},
   "cargo_truck_mk2": {"peso": 8, "categoria": "calle"},
-  "racing_car_ring": {"peso": 5, "categoria": "calle"}
+  "racing_car_ring": {"peso": 5, "categoria": "calle"},
+  "ats_archerhella_ec-hi860_ncpd_enforcer": {"peso": 8, "categoria": ["calle", "ejercito"]},
+  "offroad_car_mk3_open_top": {"peso": 9, "categoria": ["calle", "ejercito"], "morro": "east"},
+  "moble_crane": {"peso": 10, "categoria": "grua", "morro": "west"},
+  "crane_mk_01": {"peso": 10, "categoria": "grua", "fijo": true, "morro": "north", "quita": "minecraft:red_wool"},
+  "helicopter_5": {"peso": 12, "categoria": "helicoptero", "morro": "north"},
+  "azb_axis_v1_1": {"peso": 10, "categoria": ["avion", "helicoptero"], "morro": "east"},
+  "jx_hermes_major_mk1": {"peso": 10, "categoria": ["avion", "helicoptero"], "morro": "north"},
+  "concorde_1973": {"peso": 10, "categoria": "avion", "fijo": true, "morro": "north"},
+  "mp1-hydro": {"peso": 10, "categoria": "submarino", "morro": "west"}
 }

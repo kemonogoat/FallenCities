@@ -3,6 +3,7 @@ package com.fallencities.gen;
 import com.fallencities.FCConfig;
 import com.fallencities.Vehicles;
 import com.fallencities.build.B;
+import com.fallencities.build.Vox;
 import com.fallencities.plan.City;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.Prop;
@@ -21,13 +22,33 @@ public final class Bays {
     /** Plaza en el mundo, y el vehículo que le ha tocado o null. */
     public record Bay(int x, int z, int w, int d, int h, String kind, Prop car) {}
 
-    /** Añade la plaza del rectángulo [u0, u1] x [v0, v1] del plano, con h bloques libres de alto. Su azar es propio: no mueve nada más del recinto. */
-    static void add(List<Bay> l, Landmarks.Spot s, String kind, int u0, int v0, int u1, int v1, int h) {
+    /** Añade la plaza del rectángulo [u0, u1] x [v0, v1] del plano, con h bloques libres de alto. Su azar es propio: no mueve nada más del recinto. El vehículo queda a lo largo. */
+    static void add(List<Bay> l, Landmarks.Spot s, String kind, int u0, int v0, int u1, int v1, int h) { add(l, s, kind, u0, v0, u1, v1, h, u1 - u0 > v1 - v0 ? Direction.EAST : Direction.NORTH, 1); }
+
+    /** out = hacia dónde mira el morro en el plano; often = cuántas veces más probable que una plaza corriente. */
+    static void add(List<Bay> l, Landmarks.Spot s, String kind, int u0, int v0, int u1, int v1, int h, Direction out, double often) { add(l, s, kind, u0, v0, u1, v1, h, out, often, false, s.g + 1); }
+
+    /** fixed = los de decorado, que se dibujan con el terreno; y = primera capa libre, que en el agua es la de arriba del mar. Devuelve si ha tocado alguno. */
+    static boolean add(List<Bay> l, Landmarks.Spot s, String kind, int u0, int v0, int u1, int v1, int h, Direction out, double often, boolean fixed, int y) {
         int[] a = s.world(u0, v0), b = s.world(u1, v1);
         int x = Math.min(a[0], b[0]), z = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]) + 1, d = Math.abs(a[1] - b[1]) + 1;
         Rand r = new Rand(Rand.hash(s.seed ^ 0xBA1L, u0, v0));
-        Vehicles.Spec c = r.chance(FCConfig.VEHICLE_RATE.get()) ? Vehicles.fit(r, kind, w, d, h) : null;
-        l.add(new Bay(x, z, w, d, h, kind, c == null ? null : new Prop(c.type(), x + (w - c.w()) / 2, z + (d - c.d()) / 2, c.w(), c.d(), Direction.NORTH, s.g, r.next())));
+        Vehicles.Spec c = r.chance(Math.min(1, FCConfig.VEHICLE_RATE.get() * often)) ? Vehicles.fit(r, kind, w, d, h, toward(s, out), fixed) : null;
+        l.add(new Bay(x, z, w, d, h, kind, c == null ? null : new Prop(c.type(), x + (w - c.w()) / 2, z + (d - c.d()) / 2, c.w(), c.d(), Direction.NORTH, y - 1, r.next())));
+        return c != null;
+    }
+
+    /** Una dirección del plano, en el mundo. */
+    private static Direction toward(Landmarks.Spot s, Direction d) { return switch (d) { case EAST -> s.front.getClockWise(); case SOUTH -> s.front.getOpposite(); case WEST -> s.front.getCounterClockWise(); default -> s.front; }; }
+
+    private static final java.util.Map<String, java.lang.ref.SoftReference<Vox>> FIXED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Vox vox(Vehicles.Spec c, long seed) {
+        String k = c.name() + seed;
+        var o = FIXED.get(k);
+        Vox v = o == null ? null : o.get();
+        if (v == null) { FIXED.values().removeIf(q -> q.get() == null); FIXED.put(k, new java.lang.ref.SoftReference<>(v = Berth.model(c, seed, "airport", "industrial", "storage"))); }
+        return v;
     }
 
     /** Las plazas de una estructura, para dibujarlas y para las pruebas. */
@@ -42,6 +63,15 @@ public final class Bays {
     static void draw(W w, Landmarks.Spot s, List<Bay> l) {
         for (Bay b : l) {
             if (b.car == null || b.x > w.x0 + 15 || b.x + b.w <= w.x0 || b.z > w.z0 + 15 || b.z + b.d <= w.z0) continue;
+            Vehicles.Spec c = Vehicles.get(b.car.type().substring(Vehicles.PREFIX.length()));
+            if (c != null && c.fixed()) { // solo se rellena el suelo que pisa: lo demás del recinto sigue ahí
+                Vox v = vox(c, b.car.seed());
+                for (int x = Math.max(b.car.x(), w.x0); x < Math.min(b.car.x() + c.w(), w.x0 + 16); x++) for (int z = Math.max(b.car.z(), w.z0); z < Math.min(b.car.z() + c.d(), w.z0 + 16); z++)
+                    if (!v.empty(x - b.car.x(), 0, z - b.car.z())) for (int y = b.car.y(); y > b.car.y() - 4 && !W.ground(w.get(x, y, z)); y--) w.set(x, y, z, "andesite");
+                LandmarkGen.blit(w, v, b.car.x(), b.car.y() + c.lift() + v.g, b.car.z());
+                continue;
+            }
+            if (b.car.y() != s.g) { w.entity(b.car.x() + .5, b.car.y() + 1, b.car.z() + .5, Vehicles.marker(b.car)); continue; } // a flote: el agua se aparta al colocarlo
             empty(w, b.x, s.g + 1, b.z, b.w, b.h, b.d);
             for (int x = Math.max(b.x, w.x0); x < Math.min(b.x + b.w, w.x0 + 16); x++) for (int z = Math.max(b.z, w.z0); z < Math.min(b.z + b.d, w.z0 + 16); z++)
                 for (int y = s.g - 3; y <= s.g; y++) if (!W.ground(w.get(x, y, z))) w.set(x, y, z, y == s.g ? "andesite" : "stone"); // socavones
@@ -57,7 +87,7 @@ public final class Bays {
 
     private static void clear(W w, List<Prop> l) {
         for (Prop p : l) if (p.type().startsWith(Vehicles.PREFIX) && p.touches(w.x0, w.z0)) {
-            Vehicles.Spec s = Vehicles.all().get(p.type().substring(Vehicles.PREFIX.length()));
+            Vehicles.Spec s = Vehicles.get(p.type().substring(Vehicles.PREFIX.length()));
             if (s != null) empty(w, p.x(), p.y() + 1, p.z(), s.w(), s.h() + s.lift() - 1, s.d());
         }
     }

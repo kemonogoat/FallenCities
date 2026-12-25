@@ -357,22 +357,22 @@ public final class CityGen {
     static final String HALF = "polished_deepslate_slab*5,deepslate_tile_slab*3,cobbled_deepslate_slab*2";
 
     private void road(int x, int z, int y, boolean half, int off, int aux, int along, double wear, double fine) {
-        int o = Math.abs(off), q = aux >> 20;
+        int o = Math.abs(off), q = aux >> 20, hw = aux >> 8 & 255;
         if (q == 4) { // el camino se pierde
             w.set(x, y, z, o <= 2 && fine < .5 ? B.s("packed_mud") : soil(w.get(x, y - 1, z)));
-            if (half && o < Road.HW) w.set(x, y + 1, z, fine < .6 ? "mud_brick_slab" : "mossy_cobblestone_slab");
+            if (half && o < hw) w.set(x, y + 1, z, fine < .6 ? "mud_brick_slab" : "mossy_cobblestone_slab");
             else if (o > 1) weeds(x, y + 1, z, .5);
             return;
         }
         if (q >= 2) {
-            if (o == Road.HW) { w.set(x, y, z, soil(w.get(x, y - 1, z))); weeds(x, y + 1, z, .5); return; }
+            if (o == hw) { w.set(x, y, z, soil(w.get(x, y - 1, z))); weeds(x, y + 1, z, .5); return; }
             w.set(x, y, z, B.mix(DIRT[q - 2]).at(seed, x, y, z));
             if (half) w.set(x, y + 1, z, q == 3 ? "mud_brick_slab" : fine < .5 ? "cobblestone_slab" : "cobbled_deepslate_slab");
             else if (q == 3 && sandy && fine < .4) w.set(x, y, z, "sand");
-            else if (o == Road.HW - 1 && fine < .3) weeds(x, y + 1, z, .8);
+            else if (o == hw - 1 && fine < .3) weeds(x, y + 1, z, .8);
             return;
         }
-        if (o == Road.HW) { // arcén
+        if (o == hw) { // arcén
             w.set(x, y, z, fine < .72 ? "gravel" : fine < .86 ? "coarse_dirt" : "andesite");
             if (half) w.set(x, y + 1, z, "cobblestone_slab");
             else if (fine > .72 && fine < .86) weeds(x, y + 1, z, 1.5);
@@ -392,7 +392,7 @@ public final class CityGen {
     private static final String[] DIRT = {"gravel*5,packed_mud*2,gray_concrete_powder,cobbled_deepslate*2,tuff*2,cobblestone", "dirt_path*6,packed_mud*3,gravel*3"};
 
     private void bridge(int x, int z, int y, boolean half, int off, int hw, int aux, int along, double wear, double fine) {
-        int o = Math.abs(off), u = along < 0 ? 0 : (aux >> 20) >= 0 && hw == Road.HW && c.ref[i(x, z)] instanceof Road ? along : along >> 1, t = top[(z - z0) * 16 + x - x0];
+        int o = Math.abs(off), u = along < 0 ? 0 : c.ref[i(x, z)] instanceof Road ? along : along >> 1, t = top[(z - z0) * 16 + x - x0];
         boolean lost = aux >> 20 == 5, pier = u % 18 < 2 && o <= hw - 1, gap = Noise.n2(seed ^ 0xB1, x / 7.0, z / 7.0) > .86 && o > 1 && o < hw - 1 && !rim(x, z);
         if (lost && (!pier || u % 36 >= 18 || o > 1)) return;
         if (lost) y -= 2 + (int) (Rand.at(seed, u / 36, 5) * 6);

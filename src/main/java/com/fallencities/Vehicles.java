@@ -33,8 +33,9 @@ public final class Vehicles {
     /**
      * Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; flip indica qué lado del inversor es la marcha adelante;
      * lift, la capa del mundo que ocupa la más baja del esquema (1 = apoyada en el suelo) o, en un barco, cuántas van bajo el agua.
+     * nose, hacia dónde mira, o null si no se sabe y por tanto no se gira. fixed = decorado: se dibuja con el terreno y no se ensambla nunca.
      */
-    public record Spec(String name, int w, int h, int d, double weight, boolean flip, int lift, Set<String> kinds, CompoundTag tag) {
+    public record Spec(String name, int w, int h, int d, double weight, boolean flip, int lift, Set<String> kinds, Direction nose, boolean fixed, CompoundTag tag) {
         public boolean alongZ() { return d >= w; }
         public String type() { return PREFIX + name; }
     }
@@ -61,8 +62,37 @@ public final class Vehicles {
     /** Uno de esa categoría que quepa en el hueco, mire hacia donde mire. */
     public static Spec fit(Rand r, String kind, int maxW, int maxD, int maxH) { return pick(r, s -> s.kinds.contains(kind) && s.w <= maxW && s.d <= maxD && s.h + s.lift - 1 <= maxH); }
 
-    private static Spec pick(Rand r, java.util.function.Predicate<Spec> ok) {
-        List<Spec> l = all().values().stream().filter(ok).toList();
+    /** Como fit, pero girado para que mire hacia to. fixed = los de decorado en vez de los que se montan. */
+    public static Spec fit(Rand r, String kind, int maxW, int maxD, int maxH, Direction to, boolean fixed) {
+        Spec c = pick(r, fixed, s -> { boolean side = s.nose != null && s.nose.getAxis() != to.getAxis(); return s.kinds.contains(kind) && (side ? s.d : s.w) <= maxW && (side ? s.w : s.d) <= maxD && s.h + s.lift - 1 <= maxH; });
+        return c == null ? null : toward(c, to);
+    }
+
+    /** El de ese nombre, también si lleva detrás hacia dónde se giró («kf5s@east»). Null si falta. */
+    public static Spec get(String name) {
+        int k = name.indexOf('@');
+        Spec s = all().get(k < 0 ? name : name.substring(0, k));
+        Direction to = k < 0 ? null : Direction.byName(name.substring(k + 1));
+        return s == null || to == null ? s : toward(s, to);
+    }
+
+    private static final Map<String, Spec> TURNED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Copia que mira hacia to: gira bloques, datos y pegamento. La misma si ya mira ahí o no se sabe su frente. */
+    public static Spec toward(Spec s, Direction to) {
+        if (s.nose == null || s.nose == to) return s;
+        return TURNED.computeIfAbsent(s.name + "@" + to.getName(), n -> {
+            net.minecraft.world.level.block.Rotation r = net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
+            for (var q : net.minecraft.world.level.block.Rotation.values()) if (q.rotate(s.nose) == to) r = q;
+            boolean side = s.nose.getAxis() != to.getAxis();
+            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.flip, s.lift, s.kinds, to, s.fixed, Models.turn(s.tag, r));
+        });
+    }
+
+    private static Spec pick(Rand r, java.util.function.Predicate<Spec> ok) { return pick(r, false, ok); }
+
+    private static Spec pick(Rand r, boolean fixed, java.util.function.Predicate<Spec> ok) {
+        List<Spec> l = all().values().stream().filter(s -> s.fixed == fixed && ok.test(s)).toList();
         double t = 0;
         for (Spec s : l) t += s.weight;
         if (t <= 0) return null;
@@ -90,12 +120,14 @@ public final class Vehicles {
                 CompoundTag t = bad != null ? null : NbtIo.readCompressed(in, NbtAccounter.create(64L << 20));
                 if (bad == null) bad = prepare(t);
                 if (bad != null) { FallenCities.LOG.warn("[FallenCities] vehículo {} descartado: falta {}", n, bad); continue; }
+                for (String k : strings(c, "quita")) drop(t, k);
                 if (c.has("baja")) lower(t, c.getAsJsonArray("baja").get(0).getAsInt(), c.getAsJsonArray("baja").get(1).getAsInt());
                 ListTag s = t.getList("size", Tag.TAG_INT);
                 List<String> kinds = strings(c, "categoria");
                 double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
                 if (c.has("pasarela")) { var q = c.getAsJsonArray("pasarela"); t.putIntArray(PLANK, new int[]{q.get(0).getAsInt(), q.get(1).getAsInt()}); }
-                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds), t));
+                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds),
+                        c.has("morro") ? Direction.byName(c.get("morro").getAsString()) : null, c.has("fijo") && c.get("fijo").getAsBoolean(), t));
             } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
         }
         if (!m.isEmpty()) FallenCities.LOG.info("[FallenCities] vehículos ensamblables: {}", m.keySet());
@@ -109,8 +141,29 @@ public final class Vehicles {
         return l;
     }
 
-    /** Sustitutos de piezas decorativas de mods que no están. "-" = se quita. Vale el primero que empiece igual. Lo que no esté aquí y falte descarta el vehículo. */
+    /**
+     * Sustitutos de piezas de mods que no están. "-" = se quita. Vale el primero que empiece igual. Lo que no esté aquí y falte descarta el vehículo.
+     * Admite propiedades y alternativas ("createdeco:x[facing=up]|iron_block"); las que comparten nombre se conservan (ver suit).
+     */
     private static final String[][] SUB = {
+            // copycats de otros mods: el de Create o el de Copycats+ con el mismo material
+            {"hotstuff:copycat_link_casing", "copycats:copycat_block|create:andesite_casing"}, {"hotstuff:copycat_", "create:copycat_panel"}, {"aerocockpit:swivel_copycat_sail", "create:copycat_panel"}, {"aerocockpit:copycat_", "create:copycat_panel"},
+            {"createpropulsion:copycat_wing", "create:copycat_panel"}, {"copycatplusadditions:adv_slope_layer", "create:copycat_panel"}, {"sim_copycats:super_light_copycat_slab", "copycats:copycat_slab|create:industrial_iron_block"}, {"sim_copycats:super_heavy_copycat_slab", "copycats:copycat_slab|create:industrial_iron_block"}, {"sim_copycats:super_light_copycat", "copycats:copycat_block|create:industrial_iron_block"},
+            // Concorde: motores, toberas, ruedas y cabina
+            {"aerocockpit:f110_engine", "minecraft:polished_deepslate"}, {"aeroengineering:engine_exhaust_cone", "minecraft:blackstone"}, {"aerocockpit:seat", "create:gray_seat"}, {"aerocockpit:cockpit", "minecraft:lectern"}, {"aerocockpit:fuel_port", "minecraft:light_gray_concrete"}, {"aero_no_horizon:simple_wheel", "minecraft:black_concrete"},
+            {"createendertransmission:", "create:andesite_casing"}, {"altitude_limiter:", "create:andesite_casing"},
+            // grúas
+            {"dndesires:omni_speed_controller", "create:gearbox"}, {"dndesires:fluid_hatch", "-"}, {"sable_kardanwelle:", "create:shaft"}, {"aeroworks:control_desk", "minecraft:lectern"},
+            {"dndecor:andesite_sheet_metal", "createdeco:andesite_sheet_metal|minecraft:polished_andesite"}, {"dndecor:industrial_plating_block", "create:industrial_iron_block"}, {"dndecor:diagonal_metal_support", "createdeco:industrial_iron_support|create:metal_girder"}, {"dndecor:orange_industrial_cogwheel", "minecraft:orange_concrete"},
+            {"tfmg:brass_truss", "createdeco:brass_support|create:brass_casing"}, {"tfmg:brass_frame", "createdeco:brass_support|create:brass_casing"}, {"tfmg:steel_encased_steel_cogwheel", "create:andesite_encased_cogwheel"}, {"tfmg:steel_casing", "create:industrial_iron_block"}, {"tfmg:large_steel_cogwheel", "create:large_cogwheel"}, {"tfmg:regular_engine", "create:industrial_iron_block"}, {"tfmg:steel_mechanical_pump", "create:mechanical_pump"},
+            {"bits_n_bobs:girder_strut", "create:metal_girder"}, {"createthrusters:physics_gantry_shaft", "create:gantry_shaft"}, {"createthrusters:physics_gantry_belt_wheel", "create:cogwheel"},
+            // aeronaves e hidroavión
+            {"createcasing:industrial_iron_gearbox", "create:gearbox"}, {"createcasing:industrial_iron_encased_shaft", "create:andesite_encased_shaft"}, {"createcasing:industrial_iron_encased_andesite_cogwheel", "create:andesite_encased_cogwheel"}, {"createcasing:industrial_iron_encased_andesite_large_cogwheel", "create:andesite_encased_large_cogwheel"},
+            {"createcasing:industrial_iron_encased_chain_drive", "create:encased_chain_drive"}, {"createcasing:andesite_cogwheel", "create:cogwheel"}, {"createcasing:andesite_large_cogwheel", "create:large_cogwheel"}, {"createcasing:industrial_iron_gearshift", "create:gearshift"},
+            {"dndecor:stone_metal", "minecraft:smooth_stone"}, {"dndecor:industrial_sheet_metal", "createdeco:industrial_iron_sheet_metal|create:industrial_iron_block"}, {"dndecor:diagonal_girder", "create:metal_girder"}, {"dndecor:blue_large_metal_girder", "minecraft:blue_concrete"}, {"dndecor:breaker_switch", "-"},
+            {"farmersdelight:oak_cabinet", "minecraft:barrel"}, {"createpropulsion:redstone_converter", "-"}, {"createpropulsion:redstone_transmission", "create:gearshift"},
+            {"bits_n_bobs:blue_chair", "create:blue_seat"}, {"interiors:kelp_", "create:green_seat"}, {"interiors:white_floor_chair", "create:white_seat"}, {"interiors:blue_floor_chair", "create:blue_seat"},
+            {"create_submarine:floater", "minecraft:white_concrete"}, {"create_submarine:ballast_tank", "minecraft:light_gray_concrete"},
             {"s_a_b:graysteelblock", "create:industrial_iron_block"}, {"s_a_b:greensteelblock", "minecraft:green_concrete"}, {"s_a_b:whitelightsteelblock", "minecraft:sea_lantern"},
             {"s_a_b:whitesteelblock", "minecraft:white_concrete"}, {"s_a_b:steelblockcoloredparade", "minecraft:yellow_concrete"}, {"s_a_b:", "minecraft:light_gray_concrete"},
             {"dndecor:brass_frontlight", "-"}, {"dndecor:copper_cross_bolt", "-"}, {"dndecor:", "minecraft:green_concrete"},
@@ -125,8 +178,36 @@ public final class Vehicles {
 
     private static String swap(String id) {
         if (known(id) || id.indexOf(':') < 0) return id;
-        for (String[] s : SUB) if (id.startsWith(s[0])) return s[1];
+        for (String[] s : SUB) if (id.startsWith(s[0])) {
+            for (String q : s[1].split("\\|")) if (q.equals("-") || known(q)) return q;
+            return "-";
+        }
         return null;
+    }
+
+    /**
+     * El sustituto q en el sitio de p: conserva las propiedades que comparten y, si uno guarda el eje y el otro la cara, pasa de una a otro.
+     * Devuelve la clase de datos que lleva el bloque nuevo, o "" si no lleva.
+     */
+    private static String suit(CompoundTag p, String q) {
+        CompoundTag old = p.getCompound("Properties").copy();
+        net.minecraft.world.level.block.Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(q));
+        var def = b.getStateDefinition();
+        String axis = old.getString("axis"), face = old.getString("facing");
+        if (def.getProperty("facing") != null && face.isEmpty()) {
+            String f = axis.isEmpty() ? old.getString("half").equals("top") ? "down" : "up" : axis.equals("x") ? "east" : axis.equals("z") ? "south" : "up";
+            old.putString("facing", f);
+        }
+        // las cuñas de rampa miran a un lado, pero se apoyan arriba o abajo
+        if (old.contains("half") && old.contains("layers")) old.putString("facing", old.getString("half").equals("top") ? "down" : "up");
+        if (def.getProperty("axis") != null && axis.isEmpty() && Direction.byName(face) != null) old.putString("axis", Direction.byName(face).getAxis().getName());
+        if (def.getProperty("waterlogged") != null) old.putString("waterlogged", "false");
+        p.putString("Name", q);
+        for (String k : List.copyOf(old.getAllKeys())) if (def.getProperty(k) == null || def.getProperty(k).getValue(old.getString(k)).isEmpty()) old.remove(k);
+        p.put("Properties", old);
+        if (!(b instanceof net.minecraft.world.level.block.EntityBlock e)) return "";
+        try { BlockEntity be = e.newBlockEntity(BlockPos.ZERO, b.defaultBlockState()); return be == null ? "" : String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType())); }
+        catch (RuntimeException | LinkageError x) { return ""; }
     }
 
     /** Munición de Create Big Cannons puesta como bloque: nunca se coloca. */
@@ -137,13 +218,14 @@ public final class Vehicles {
         thaw(t);
         ListTag pal = t.getList("palette", Tag.TAG_COMPOUND), blocks = t.getList("blocks", Tag.TAG_COMPOUND);
         Set<Integer> gone = new HashSet<>(), guns = new HashSet<>();
+        Map<Integer, String> data = new HashMap<>(); // sustituidos: qué datos llevan ahora
         for (int i = 0; i < pal.size(); i++) {
             CompoundTag p = pal.getCompound(i);
             String n = p.getString("Name"), q = swap(n);
             if (n.startsWith("createbigcannons:")) guns.add(i);
             if (AMMO.matcher(n).matches()) { gone.add(i); continue; }
             if (q == null) return n;
-            if (q.equals("-") || n.equals("minecraft:air")) gone.add(i); else p.putString("Name", q);
+            if (q.equals("-") || n.endsWith("air") && n.startsWith("minecraft:")) gone.add(i); else if (!q.equals(n)) data.put(i, suit(p, q));
             if (n.equals("minecraft:chest")) { p.putString("Name", "minecraft:barrel"); p.remove("Properties"); }
             for (String k : new String[]{"fire_powered", "assembly_powered"}) if (p.getCompound("Properties").contains(k)) p.getCompound("Properties").putString(k, "false");
         }
@@ -151,6 +233,8 @@ public final class Vehicles {
         for (Tag b : blocks) {
             CompoundTag c = (CompoundTag) b;
             if (gone.contains(c.getInt("state"))) continue;
+            String type = data.get(c.getInt("state"));
+            if (type != null) if (type.isEmpty()) c.remove("nbt"); else if (c.contains("nbt")) c.getCompound("nbt").putString("id", type);
             if (c.contains("nbt")) {
                 CompoundTag n = c.getCompound("nbt");
                 for (String k : new String[]{"Source", "Network", "Owner", "LastKnownPos", "neoforge:attachments", "Controller"}) n.remove(k);
@@ -165,6 +249,12 @@ public final class Vehicles {
         }
         t.put("blocks", keep);
         return null;
+    }
+
+    /** Quita del esquema los bloques con ese id: marcas de las esquinas que dejó su autor. */
+    private static void drop(CompoundTag t, String id) {
+        ListTag pal = t.getList("palette", Tag.TAG_COMPOUND);
+        t.getList("blocks", Tag.TAG_COMPOUND).removeIf(b -> pal.getCompound(((CompoundTag) b).getInt("state")).getString("Name").equals(id));
     }
 
     /** Baja n bloques todo lo que hay desde la capa y: apoya una torreta guardada en el aire. Donde ya hay algo, se queda lo de abajo. */
@@ -343,8 +433,8 @@ public final class Vehicles {
             if (k.startsWith("fc_name:")) name = k.substring(8);
             if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
         }
-        Spec s = all().get(name);
-        if (s == null || s.kinds.contains(SHIP)) return false; // falta su mod o su archivo: se queda esperando
+        Spec s = get(name);
+        if (s == null || s.fixed || s.kinds.contains(SHIP)) return false; // falta su mod o su archivo: se queda esperando
         BlockPos at = e.blockPosition().above(s.lift - 1);
         for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return false;
         if (!e.getTags().contains(PLACED)) {
@@ -399,15 +489,18 @@ public final class Vehicles {
             Entity g = glue.create(l);
             g.getClass().getMethod("setBounds", AABB.class).invoke(g, box);
             l.addFreshEntity(g);
-            BlockPos start = null, hub = null, desk = null;
+            BlockPos hub = null, desk = null;
+            Map<String, BlockPos> starts = new java.util.LinkedHashMap<>(); // el primero de cada clase: no todos sirven para empezar
             for (BlockPos p : BlockPos.betweenClosed(at, BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1))) {
                 String id = id(l, p);
-                if (id.equals("offroad:wheel_mount") || id.equals("tracks:track_mount") || start == null && !id.equals("minecraft:air")) start = p.immutable();
+                if (!l.getBlockState(p).isAir()) starts.putIfAbsent(id, p.immutable());
                 if (id.equals("drivebywire:controller_hub")) hub = p.immutable();
                 if (id.equals("create:lectern_controller")) desk = p.immutable();
             }
-            if (start == null) return null;
-            Object r = Class.forName("dev.simulated_team.simulated.util.SimAssemblyHelper").getMethod("assembleFromSingleBlock", net.minecraft.world.level.Level.class, BlockPos.class, BlockPos.class, boolean.class, boolean.class).invoke(null, l, start, start, true, true);
+            Method join = Class.forName("dev.simulated_team.simulated.util.SimAssemblyHelper").getMethod("assembleFromSingleBlock", net.minecraft.world.level.Level.class, BlockPos.class, BlockPos.class, boolean.class, boolean.class);
+            Object r = null;
+            for (String k : starts.keySet().stream().sorted(java.util.Comparator.comparing(k -> !k.equals("offroad:wheel_mount") && !k.equals("tracks:track_mount"))).limit(12).toList())
+                if ((r = join.invoke(null, l, starts.get(k), starts.get(k), true, true)) != null) break;
             if (r == null) return null;
             BlockPos off = (BlockPos) r.getClass().getMethod("offset").invoke(r);
             if (hub != null && desk != null) wire(l, s, at.offset(off), hub.offset(off), desk.offset(off));

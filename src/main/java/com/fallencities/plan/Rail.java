@@ -37,9 +37,14 @@ public final class Rail {
     /** Tramos rectos: {f0, f1, q, y}. */
     public final List<int[]> straight = new ArrayList<>();
     public final List<BezierConnection> curves = new ArrayList<>();
+    /** Vías muertas junto a la línea, donde se quedan los trenes abandonados: {f0, f1, q, y}. No se unen a ella. */
+    public final List<int[]> stubs = new ArrayList<>();
+    /** Pasos a nivel. */
+    public final List<Crossing> cross = new ArrayList<>();
+    private final Map<Long, Road> crossed = new HashMap<>();
     /** Puntos de los ejes de todas las vías, a medio bloque. */
     private float[] px = new float[512], pz = new float[512], py = new float[512];
-    private int n;
+    private int n, main;
     private final Terrain terrain;
     /** Tendido eléctrico a un lado de la vía; null si está desactivado o la vía es muy corta. */
     public final PowerLine power;
@@ -68,7 +73,9 @@ public final class Rail {
             if (q0 == q1 && y[i] == y[i + 1]) straight.add(new int[]{f, f + Terminal.CELL, q0, y[i]});
             else curve(f, q0, y[i], f + Terminal.CELL, q1, y[i + 1]);
         }
+        stubs(w, t);
         index();
+        cross(w);
         power = com.fallencities.FCConfig.POWER.get() && cells > 2 ? PowerLine.of(this, w) : null;
     }
 
@@ -152,9 +159,79 @@ public final class Rail {
         px[n] = (float) x; py[n] = (float) y; pz[n++] = (float) z;
     }
 
+    /** Lado de la línea por el que va el tendido, visto en q. */
+    private int wires() { return Rand.at(seed, 3, 7) < .5 ? 1 : -1; }
+
+    /** Dónde caben vías muertas: junto a tramos rectos y llanos, sobre terreno casi llano, lejos de cruces y de la playa de vías. */
+    private void stubs(WorldPlan w, Terrain t) {
+        int[] path = h.path();
+        List<Road> roads = new ArrayList<>();
+        java.util.Set<Road> seen = new java.util.HashSet<>();
+        for (int f = 0; f <= Terminal.END; f += 64) for (Road r : w.highways(h.x(f, 0), h.z(f, 0), 80)) if (seen.add(r)) roads.add(r);
+        for (int i = 1; i < whole - 1; i++) {
+            int n = i;
+            while (n < whole - 1 && n - i < 4 && path[n] == path[n + 1] && y[n] == y[n + 1]) n++;
+            if (n == i) continue;
+            int q = path[i] - 8 * wires(), lo = Terminal.START + i * Terminal.CELL + 4, hi = Terminal.START + n * Terminal.CELL - 4, best = 0, at = 0;
+            for (int f = lo, run = 0; f <= hi; f++) {
+                boolean ok = true;
+                for (int k = -4; k <= 4 && ok; k += 4) { double g = ground(t, f, q + k) + 1; ok = Math.abs(g - y[i]) <= 4 && t.at(h.x(f, q + k), h.z(f, q + k)) + city.shift(h.x(f, q + k), h.z(f, q + k)) >= t.sea; }
+                int x = h.x(f, q), z = h.z(f, q);
+                if (ok) for (Road r : roads) for (int k = 0; k < r.n && ok; k += 6) ok = Math.abs(r.x[k] - x) > 20 || Math.abs(r.z[k] - z) > 20;
+                run = ok ? run + 1 : 0;
+                if (run > best) { best = run; at = f - run + 1; }
+            }
+            Rand r = new Rand(Rand.hash(seed ^ 0x7E4, i, 1));
+            if (best < 30 || !r.chance(.75) && !stubs.isEmpty()) { i = n - 1; continue; }
+            int len = Math.min(best - 1, r.i(40, 100)), f0 = at + r.i(0, best - 1 - len);
+            stubs.add(new int[]{f0, f0 + len, q, y[i]});
+            i = n - 1; // el siguiente empieza donde acaba este
+        }
+    }
+
+    /** Los pasos a nivel, medidos sobre la vía ya trazada. */
+    private void cross(WorldPlan w) {
+        java.util.Set<Road> seen = new java.util.HashSet<>();
+        for (int f = Terminal.START; f <= Terminal.END; f += 64) for (Road r : w.highways(h.x(f, 0), h.z(f, 0), 80)) if (seen.add(r)) for (int i = 0; i < r.n; i += 4) {
+            List<int[]> near = new ArrayList<>();
+            int a = i;
+            for (int k = 0; k < main; k++) if (Math.abs(px[k] - r.x[i]) < 32 && Math.abs(pz[k] - r.z[i]) < 32) near.add(new int[]{Math.round(px[k]), (int) Math.floor(py[k] + .05), Math.round(pz[k])});
+            if (near.isEmpty()) continue;
+            while (i < r.n && i - a < 200) { i += 8; if (i < r.n) { float x = r.x[i], z = r.z[i]; if (near.stream().noneMatch(p -> Math.abs(p[0] - x) < 48 && Math.abs(p[2] - z) < 48)) break; } }
+            near.clear();
+            for (int k = 0; k < main; k++) for (int j = a; j < Math.min(r.n, i); j += 16) if (Math.abs(px[k] - r.x[j]) < 48 && Math.abs(pz[k] - r.z[j]) < 48) { near.add(new int[]{Math.round(px[k]), (int) Math.floor(py[k] + .05), Math.round(pz[k])}); break; }
+            for (Crossing c : Crossing.find(r, a, Math.min(r.n - 1, i), near, p -> false)) if (c.mode() == Crossing.Mode.LEVEL) { cross.add(c); crossed.put(c.road(), r); }
+        }
+    }
+
+    public Road road(Crossing c) { return crossed.get(c.road()); }
+
+    /** Pasos a nivel sobre esa carretera. */
+    public List<Crossing> cross(Road r) {
+        if (cross.isEmpty()) return cross;
+        long k = Crossing.key(r);
+        return crossed.containsKey(k) ? cross.stream().filter(c -> c.road() == k).toList() : List.of();
+    }
+
+    /** Un punto del eje de la línea y hacia dónde va. */
+    public interface Point { void at(double x, double y, double z, double dx, double dz); }
+
+    /** Puntos de la línea que pueden tocar ese chunk, por donde circulan trenes: ni la playa de vías, ni los apartaderos, ni lo que se perdió. */
+    public void line(int cx, int cz, Point o) {
+        int[] b = bucket.get(Memo.key(cx, cz));
+        if (b != null) for (int i : b) {
+            int f = h.f(Math.round(px[i]), Math.round(pz[i])), k = i + 1 < main && Math.hypot(px[i + 1] - px[i], pz[i + 1] - pz[i]) < 2 ? i + 1 : i - 1;
+            if (i >= main || k < 0 || f < Terminal.DEPTH + 4 || f > good()) continue;
+            double dx = px[k] - px[i], dz = pz[k] - pz[i], d = Math.hypot(dx, dz);
+            if (d > .01 && d < 2) o.at(px[i], py[i], pz[i], dx / d, dz / d);
+        }
+    }
+
     private void index() {
         for (int[] s : straight) for (int f = Math.max(s[0], Terminal.DEPTH); f <= s[1]; f++) point(h.x(f, s[2]), s[3], h.z(f, s[2]));
         for (BezierConnection b : curves) { int m = (int) (b.getLength() * 1.5); for (int i = 0; i <= m; i++) { Vec3 v = b.getPosition(i / (double) m); point(v.x - .5, v.y, v.z - .5); } }
+        main = n;
+        for (int[] s : stubs) for (int f = s[0]; f <= s[1]; f++) point(h.x(f, s[2]), s[3], h.z(f, s[2]));
         Map<Long, List<Integer>> l = new HashMap<>();
         for (int i = 0; i < n; i++) {
             int cx = Math.round(px[i]) >> 4, cz = Math.round(pz[i]) >> 4;
@@ -186,6 +263,13 @@ public final class Rail {
                 boolean high = !over && h2 / 2 - terrain.near(x, z) - g > 7;
                 c.set(x, z, high ? Cols.TRESTLE : Cols.RAIL, h2, (int) Math.round(Math.sqrt(d) * 10) | (over ? 256 : 0), h.f(x, z), this);
             }
+        }
+        if (cross.isEmpty()) return;
+        Road last = null;
+        List<Crossing> l = List.of();
+        for (int k = 0; k < c.kind.length; k++) if (c.kind[k] == Cols.ROAD && c.ref[k] instanceof Road r) {
+            if (r != last) { last = r; l = cross(r); }
+            for (Crossing q : l) c.h2[k] = q.height(c.along[k], c.h2[k]); // la calzada llega a ras
         }
     }
 
@@ -229,7 +313,7 @@ public final class Rail {
     public List<net.minecraft.world.level.ChunkPos> chunks() {
         java.util.Set<net.minecraft.world.level.ChunkPos> l = new java.util.LinkedHashSet<>();
         for (int f = 0; f <= Terminal.DEPTH; f += 6) for (int q : Terminal.BAYS) l.add(new net.minecraft.world.level.ChunkPos(h.x(f, q) >> 4, h.z(f, q) >> 4));
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < main; i++) {
             int x = Math.round(px[i]), z = Math.round(pz[i]);
             if (h.f(x, z) > good() + 3) continue;
             for (int a = -2; a <= 2; a += 4) for (int b = -2; b <= 2; b += 4) l.add(new net.minecraft.world.level.ChunkPos(x + a >> 4, z + b >> 4));
@@ -248,9 +332,17 @@ public final class Rail {
 
     public Direction out() { return Direction.fromDelta(h.dx(), 0, h.dz()); }
 
-    /** ¿Pertenece este bloque de vía a la estación o a su línea? */
+    /** ¿Pertenece este bloque de vía a la estación, a su línea o a una de sus vías muertas? */
     public boolean owns(BlockPos p) {
         int f = h.f(p.getX(), p.getZ()), q = h.q(p.getX(), p.getZ());
+        for (int[] s : stubs) if (f >= s[0] && f <= s[1] && Math.abs(q - s[2]) < 2) return true;
+        return line(f, q);
+    }
+
+    /** ¿Es de la línea por donde circulan trenes? */
+    public boolean live(BlockPos p) { int f = h.f(p.getX(), p.getZ()), q = h.q(p.getX(), p.getZ()); return f > Terminal.DEPTH + 3 && f <= good() && (f <= Terminal.START ? q == Terminal.MAIN : line(f, q)); }
+
+    private boolean line(int f, int q) {
         if (f < 0 || f > Terminal.START + cells * Terminal.CELL + 1) return false;
         return f <= Terminal.START ? q >= Terminal.LEFT && q <= Terminal.RIGHT : Math.abs(q - (h.dx() != 0 ? (at(f)[2] - h.oz()) * h.dx() : -(at(f)[0] - h.ox()) * h.dz())) < 3;
     }
