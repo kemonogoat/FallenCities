@@ -213,6 +213,9 @@ public final class Access {
         return null;
     }
 
+    /** La carretera de esa estructura, o null si no lleva o no hay por dónde. */
+    public Road road(Landmarks.Spot s) { Way o = of(s); return o == null ? null : o.road(); }
+
     /* ---------- trazado ---------- */
 
     /** Dónde puede acabar: en el punto i de una carretera, llegando por el lado (nx, nz), o en el cruce de borde exit de una ciudad. */

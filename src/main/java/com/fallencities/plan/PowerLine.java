@@ -152,16 +152,17 @@ public final class PowerLine {
         int n = x.length;
         Support prev = null;
         int pi = 0;
-        boolean solo = y == null;
+        boolean solo = y == null, down = false;
         for (int i = solo ? 12 : 24; i < n - (solo ? 8 : 24); ) {
             // el tipo de línea se mantiene durante un buen trecho
             double kind = Noise.n2(seed ^ 0x11, i / 620.0, .5);
             Model m = solo || kind < .54 ? Model.LATTICE : kind < .72 ? Model.H : Model.POLE;
             Support s = null;
             int at = i;
-            for (int k = 0; k < (place.wreck() ? 35 : 7) && s == null; k++) { at = i + (k % 7 + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, solo, prev == null, x, z, side, extra + (k / 7 + 1) / 2 * (k / 7 % 2 == 0 ? 14 : -14), place, seed, r.fork(at), at, m, place.wreck() && l.supports.size() == 2 + (int) (seed & 1)); }
+            for (int k = 0; k < (place.wreck() ? 35 : 7) && s == null; k++) { at = i + (k % 7 + 1) / 2 * (k % 2 == 0 ? 4 : -4); if (at > 8 && at < n - 8) s = support(t, solo, prev == null, x, z, side, extra + (k / 7 + 1) / 2 * (k / 7 % 2 == 0 ? 14 : -14), place, seed, r.fork(at), at, m, place.wreck() && !down && l.supports.size() >= 1 + (int) (seed & 1)); }
             if (s != null) {
                 l.supports.add(s);
+                down |= !s.stands();
                 if (prev != null && prev.model == s.model && at > pi && Math.hypot(s.x - prev.x, s.z - prev.z) < (solo ? 124 : m.step * 1.75)) l.span(t, x, z, y, prev, s, pi, at, extra, place, r.fork(at * 31L + 7));
                 prev = s; pi = at;
             }

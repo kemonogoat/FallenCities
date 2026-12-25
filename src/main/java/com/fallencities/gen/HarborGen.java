@@ -71,6 +71,7 @@ final class HarborGen {
         Berth own = Berth.of(s);
         boolean bank = own == null || own.quay();
         B.Mix rock = B.mix("stone*4,andesite*2,cobblestone*2,mossy_cobblestone,gravel"), wall = B.mix("light_gray_concrete*5,stone*2,andesite,gray_concrete"), slab = B.mix("light_gray_concrete*14,light_gray_concrete_powder*2,andesite*2,stone,gravel"), road = B.mix("gray_concrete*6,cyan_terracotta*2,gray_concrete_powder,gravel");
+        com.fallencities.plan.Road way = p.access.road(s);
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] a = s.local(x, z);
             int u = a[0], v = a[1], t = l.top(x, z);
@@ -88,6 +89,7 @@ final class HarborGen {
                 continue;
             }
             if (v >= LAND && e <= SLOPE) {
+                if (way != null && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
                 // tierra: talud tendido; agua: escollera
                 if (t < sea - 2) { int y = (int) Math.round(s.g - e * 1.2 + Noise.n2(sd, x / 3., z / 3.) * 3 - 1); for (int k = t + 1; k <= y; k++) w.set(x, k, z, rock.at(sd, x, k, z)); }
                 else { double f = Math.max(0, e - 3), q = f * .3 + f * f * .017; int y = (int) Math.round(Math.max(s.g - q, Math.min(s.g + q, t))); MastGen.level(w, l, x, z, y, e < 3, sea); }
