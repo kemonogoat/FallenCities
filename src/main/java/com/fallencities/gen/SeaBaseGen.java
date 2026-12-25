@@ -3,6 +3,7 @@ package com.fallencities.gen;
 import com.fallencities.build.B;
 import com.fallencities.build.SeaBase;
 import com.fallencities.build.SeaPods;
+import com.fallencities.build.SeaPodsPit;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Noise;
@@ -39,6 +40,10 @@ final class SeaBaseGen {
         int len() { return Math.abs(p[1][0] - p[0][0]) + Math.abs(p[1][1] - p[0][1]) + 1; }
     }
 
+    record Gear(SeaPodsPit.Kind kind, int u, int v, int y, long seed) {}
+
+    static final short NONE = 999;
+
     /** Marcas de cada celda del plano por la que pasa un túnel. */
     static final int IN = 1, WALL = 2, RIB = 4, LAMP = 8, WET = 16, GATE = 32, GONE = 64;
 
@@ -56,6 +61,10 @@ final class SeaBaseGen {
         /** Lo que necesita agua debajo: {u0, v0, u1, v1, cota máxima del fondo respecto a g}. */
         final List<int[]> dig = new ArrayList<>();
         final byte[] cell = new byte[SIZE * SIZE];
+        /** Foso de la excavación: cota del fondo respecto a g en cada celda; NONE = fuera de él. */
+        final short[] pit = new short[SIZE * SIZE];
+        /** Restos de la obra, posados en el foso. */
+        final List<Gear> gear = new ArrayList<>();
 
         /**
          * Ocho sitios: 0 a 3, un módulo delante de cada boca (norte, este, sur y oeste); 4 a 7, las esquinas (noroeste, noreste, sureste y suroeste).
@@ -108,10 +117,48 @@ final class SeaBaseGen {
             wreck = new boolean[pods.size()];
             if (state != WHOLE) ruin(new Rand(seed).fork(25));
             for (Way w : ways) paint(w);
+            excavate(seed);
             dig.add(new int[]{MAIN[0], MAIN[1], MAIN[0] + SeaBase.W - 1, MAIN[1] + SeaBase.D - 1, -9});
             dig.add(new int[]{MAIN[0] + 24, MAIN[1] + 10, MAIN[0] + 50, MAIN[1] + 32, -11}); // bajo el módulo colgado, para salir buceando por su piscina
             for (Pod p : pods) dig.add(new int[]{p.u, p.v, p.u + S - 1, p.v + S - 1, SeaPods.BELLY - 6});
         }
+
+        /** Foso irregular bajo la principal: paredes en bancales de unos 4 de alto y fondo de 12 a 20 bajo el lecho. Bajo cada pilar y cada máquina queda llano. */
+        private void excavate(long seed) {
+            long q = new Rand(seed).fork(26).next();
+            for (int v = 0; v < SIZE; v++) for (int u = 0; u < SIZE; u++) {
+                double d = 53 + (Noise.fbm(q, u / 21., v / 21.) - .5) * 34 + (Noise.n2(q + 1, u / 4., v / 4.) - .5) * 5 - Math.hypot(u - 80, v - 80);
+                int deep = 13 + (int) (Noise.n2(q + 2, u / 17., v / 17.) * 7), step = 3 + (int) (Noise.n2(q + 3, u / 11., v / 11.) * 3);
+                pit[v * SIZE + u] = (short) (d <= 0 ? NONE : -9 - Math.min(deep, step * (1 + (int) (d / 3.6))) + (Noise.n2(q + 4, u / 2.6, v / 2.6) > .72 ? 1 : 0));
+            }
+            for (int[] a : SeaBase.LEGS) level(MAIN[0] + a[0], MAIN[1] + a[1], a[2], a[2], 1);
+            for (Pod p : pods) for (int[] a : SeaPods.LEGS) level(p.u + a[0], p.v + a[1], a[2], a[2], 2);
+            for (int[] a : props) level(a[0] - 1, a[1] - 1, 3, 3, 2);
+            Rand r = new Rand(q);
+            // el pasillo central, sin pilares, y los costados
+            int[][] at = {{74, 84 + r.i(0, 4)}, {72, 62 + r.i(0, 4)}, {74 + r.i(0, 4), 74}, {73 + r.i(0, 4), 103 + r.i(0, 3)}, {53, 70}, {94, 97}};
+            SeaPodsPit.Kind[] k = {SeaPodsPit.Kind.DRILL, SeaPodsPit.Kind.CRANE, SeaPodsPit.Kind.SCAFFOLD, SeaPodsPit.Kind.BEAMS, SeaPodsPit.Kind.BEAMS, SeaPodsPit.Kind.SCAFFOLD};
+            for (int i = 0; i < k.length; i++) if (clear(at[i][0], at[i][1], k[i].w, k[i].d)) gear.add(new Gear(k[i], at[i][0], at[i][1], level(at[i][0], at[i][1], k[i].w, k[i].d, 0) + 1, r.next()));
+        }
+
+        private boolean clear(int u, int v, int w, int d) {
+            for (int[] a : SeaBase.LEGS) if (u <= MAIN[0] + a[0] + a[2] && MAIN[0] + a[0] <= u + w && v <= MAIN[1] + a[1] + a[2] && MAIN[1] + a[1] <= v + d) return false;
+            for (Gear g : gear) if (u < g.u + g.kind.w && g.u < u + w && v < g.v + g.kind.d && g.v < v + d) return false;
+            for (int b = v; b < v + d; b++) for (int a = u; a < u + w; a++) if (pit(a, b) == NONE) return false;
+            return true;
+        }
+
+        /** Deja llano un rectángulo y el borde que se pida, a la cota de su centro, y la devuelve. */
+        private int level(int u, int v, int w, int d, int rim) {
+            short y = pit(u + w / 2, v + d / 2);
+            for (int b = v - rim; b < v + d + rim; b++) for (int a = u - rim; a < u + w + rim; a++) if (a >= 0 && b >= 0 && a < SIZE && b < SIZE) pit[b * SIZE + a] = y;
+            return y;
+        }
+
+        short pit(int u, int v) { return u < 0 || v < 0 || u >= SIZE || v >= SIZE ? NONE : pit[v * SIZE + u]; }
+
+        /** La más baja de las cuatro celdas de al lado: hasta ahí queda a la vista la pared del foso. */
+        int low(int u, int v) { return Math.min(Math.min(pit(u - 1, v), pit(u + 1, v)), Math.min(pit(u, v - 1), pit(u, v + 1))); }
 
         private static int row(int k) { return k < 6 ? 0 : 2; }
 
@@ -233,6 +280,7 @@ final class SeaBaseGen {
     private static void pieces(Pieces q, Landmarks.Spot s, Plan p) {
         q.add(MAIN[0], MAIN[1], SeaBase.W, SeaBase.D, 0, Direction.NORTH, () -> SeaBase.make(s.seed, s.theme));
         for (Pod o : p.pods) q.add(o.u, o.v, SeaPods.S, SeaPods.S, 0, Direction.NORTH, () -> SeaPods.make(o.kind, o.ports, o.seed, s.theme, p.state == WHOLE ? 0 : p.wreck[p.pods.indexOf(o)] ? p.state : -1));
+        for (Gear o : p.gear) q.add(o.u, o.v, o.kind.w, o.kind.d, o.y, Direction.NORTH, () -> SeaPodsPit.make(o.kind, o.seed));
         int n = SeaPods.SHAFT;
         q.add(80 - n / 2, 80 - n / 2, n, n, 0, Direction.NORTH, () -> SeaPods.shaft(s.sea - s.g, s.seed)); // la última: atraviesa la principal
     }
@@ -246,7 +294,7 @@ final class SeaBaseGen {
         if (s.dist(w.x0 + 8, w.z0 + 8) > REACH + 12) return;
         Plan q = plan(s);
         int[] bed = dredge(w, s, l, q);
-        for (int[] o : SeaBase.LEGS) pillar(w, s, bed, MAIN[0] + o[0], MAIN[1] + o[1], o[2], 1, 1, s.g - SeaBase.G - 1, SeaBase.LEG_MIX);
+        for (int[] o : SeaBase.LEGS) pillar(w, s, bed, MAIN[0] + o[0] + 2, MAIN[1] + o[1] + 2, o[2] - 4, 2, 4, s.g - SeaBase.G - 1, SeaBase.LEG_MIX);
         for (Pod o : q.pods) for (int[] a : SeaPods.LEGS) pillar(w, s, bed, o.u + a[0], o.v + a[1], a[2], 1, 3, s.g + SeaPods.BELLY - 1, SeaPods.LEG_MIX);
         for (int[] o : q.props) { pillar(w, s, bed, o[0] - 1, o[1] - 1, 3, 1, 2, s.g - 2, SeaPods.LEG_MIX); slab(w, s, o[0] - 2, o[1] - 2, 5, s.g - 2, SeaPods.LEG_MIX); }
         tunnels(w, s, q);
@@ -277,8 +325,17 @@ final class SeaBaseGen {
                 rock = f[1] > 2 && lump > .8;
                 y = Math.min(t, s.g + (int) Math.floor(f[0] + .5 - rough * (1 - far) + (rough - 1.7) * 1.5 * far + (rock ? (lump - .8) * 14 : 0)));
             }
+            int pit = p.pit(c[0], c[1]), low = p.low(c[0], c[1]);
+            boolean hole = pit != NONE && s.g + pit <= y;
+            if (hole) y = s.g + pit; // hacia arriba, solo rellena donde el fondo natural ya era más hondo
+            else if (pit != NONE && t < s.g + pit) y = s.g + pit;
+            boolean cut = pit != NONE || low != NONE && s.g + low < y;
+            if (cut) {
+                top[k] = y;
+                for (int i = y; i >= Math.min(y, s.g + Math.min(pit, low)) - 4; i--) w.set(x, i, z, i == y && pit == NONE ? stone.at(s.seed, x, i, z) : rock(s.seed, x, i, z, i == y));
+            }
             if (y == t && e > 2) continue;
-            if (y < t) { 
+            if (y < t && !cut) {
                 double soil = Noise.fbm(s.seed ^ 65, x / 9., z / 9.) + (Rand.at(s.seed ^ 66, x, z) - .5) * .12;
                 BlockState own = w.get(x, t, z); top[k] = y;
                 for (int i = 0; i < 3; i++) w.set(x, y - i, z, rock || soil > .68 ? stone.at(s.seed, x, y - i, z) : soil < .4 ? B.s("gravel") : soil < .54 ? B.s("sand") : own);
@@ -289,8 +346,67 @@ final class SeaBaseGen {
                 if (i < s.sea ? !b.is(Blocks.WATER) || !b.getFluidState().isSource() : !b.isAir()) w.set(x, i, z, i < s.sea ? water : B.AIR);
             }
         }
+        lava(w, s, p, top);
         return top;
     }
+
+    /** Roca volcánica del foso: magma por vetas en paredes y fondo. top = cara de arriba, donde el magma necesita algo encima. */
+    private static BlockState rock(long seed, int x, int y, int z, boolean top) {
+        double n = Noise.n3(seed ^ 91, x / 5., y / 3.5, z / 5.), c = Rand.at(seed ^ 92, x, y, z);
+        if (n > .66 && c < .75) return MAGMA;
+        return B.mix(top ? "blackstone*5,basalt*3,smooth_basalt*4,deepslate*3,cobbled_deepslate*2,obsidian" : "basalt*4,blackstone*4,deepslate*4,smooth_basalt*2,cobbled_deepslate*2,obsidian*2").at(seed ^ 93, x, y, z);
+    }
+
+    private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.defaultBlockState(), LAVA = Blocks.LAVA.defaultBlockState();
+    private static final String HOT = "orange_stained_glass*6,red_stained_glass*2,yellow_stained_glass*2";
+
+    /**
+     * La lava va siempre detrás de cristal teñido y con roca por los demás lados: nunca toca el agua, así que ni se apaga ni corre. Solo se pone donde las seis
+     * vecinas caen en este chunk y ya están escritas. El magma del fondo lleva encima algo inundado que no es agua sola, para que no nazcan columnas de burbujas.
+     */
+    private static void lava(W w, Landmarks.Spot s, Plan p, int[] top) {
+        if (s.dist(w.x0 + 8, w.z0 + 8) > 12) return;
+        B.Mix hot = B.mix(HOT), cap = B.mix("glow_lichen[down=true,waterlogged=true]*5,dead_fire_coral_fan[waterlogged=true]*2,dead_horn_coral_fan[waterlogged=true]*2,blackstone_slab[type=bottom,waterlogged=true]*2");
+        for (int k = 0; k < 256; k++) {
+            int x = w.x0 + (k & 15), z = w.z0 + (k >> 4), y = top[k], i = k & 15, j = k >> 4;
+            int[] c = s.local(x, z);
+            int pit = p.pit(c[0], c[1]), low = p.low(c[0], c[1]);
+            if (pit == NONE && low == NONE) continue;
+            boolean mid = i > 0 && j > 0 && i < 15 && j < 15;
+            // charcos del fondo, a ras de suelo
+            if (pit != NONE && low >= pit && y == s.g + pit && pit < -18 && Noise.fbm(s.seed ^ 94, x / 7., z / 7.) > .56) {
+                w.set(x, y, z, hot.at(s.seed, x, y, z));
+                boolean in = mid;
+                for (int n : new int[]{1, -1, 16, -16}) in = in && top[k + n] >= y;
+                for (int h = 1; h <= 2; h++) w.set(x, y - h, z, in ? LAVA : MAGMA);
+                continue;
+            }
+            if (mid) for (int h = Math.max(s.g + Math.min(pit, low) - 1, y - 24); h <= y - 2; h++) { // filones de la pared
+                if (Noise.n3(s.seed ^ 95, x / 4., h / 3., z / 4.) < .6) continue;
+                boolean seen = false, shut = true;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    int a = c(x + d.getStepX()), b = c(z + d.getStepZ());
+                    shut &= top[b << 4 | a] > h;
+                    int[] o = s.local(x + d.getStepX(), z + d.getStepZ());
+                    seen |= shut && open(s, p, o, h);
+                }
+                if (!shut || !seen) continue;
+                w.set(x, h, z, LAVA);
+                for (Direction d : Direction.values()) {
+                    int a = x + d.getStepX(), b = h + d.getStepY(), e = z + d.getStepZ();
+                    if (w.get(a, b, e).is(Blocks.LAVA)) continue;
+                    if (d.getAxis().isHorizontal() && open(s, p, s.local(a, e), h)) w.set(a, b, e, hot.at(s.seed, a, b, e));
+                    else if (!w.get(a, b, e).is(Blocks.MAGMA_BLOCK)) w.set(a, b, e, B.s("obsidian"));
+                }
+            }
+            if (w.get(x, y, z).is(Blocks.MAGMA_BLOCK) && w.get(x, y + 1, z).is(Blocks.WATER)) w.set(x, y + 1, z, cap.at(s.seed, x, y, z));
+        }
+    }
+
+    private static int c(int x) { return x & 15; }
+
+    /** ¿Da al agua del foso esa celda de la pared, a esa altura? */
+    private static boolean open(Landmarks.Spot s, Plan p, int[] c, int h) { int l = p.low(c[0], c[1]); return l != NONE && s.g + l < h; }
 
     /** Pilar cuadrado de n de lado, desde 6 bajo el fondo hasta top, con zapata que sobresale wide y sube tall. */
     private static void pillar(W w, Landmarks.Spot s, int[] bed, int u, int v, int n, int wide, int tall, int top, String mix) {
@@ -300,7 +416,7 @@ final class SeaBaseGen {
             if (!w.in(q[0], q[1])) continue;
             boolean in = a >= 0 && b >= 0 && a < n && b < n, corner = (a == -wide || a == n + wide - 1) && (b == -wide || b == n + wide - 1);
             int t = bed[(q[1] & 15) << 4 | q[0] & 15];
-            for (int y = t - 6; y <= (in ? top : Math.min(top - 1, t + tall - (corner ? 1 : 0))); y++) w.set(q[0], y, q[1], m.at(s.seed, q[0], y, q[1]));
+            for (int y = t - 6; y <= (in ? top : Math.min(s.g - 6, t + tall - (corner ? 1 : 0))); y++) w.set(q[0], y, q[1], m.at(s.seed, q[0], y, q[1]));
         }
     }
 

@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  */
 public final class SeaBase {
     public static final int W = 80, D = 64, G = 12, H = 21;
-    /** Zapatas de los pilares: x, z, lado. Llegan a la capa 0; de ahí al fondo las continúa SeaBaseGen con {@link #LEG_MIX}. */
+    /** Zapatas de los pilares: x, z, lado. El fuste, dos más estrecho por cada lado, llega a la capa 0; de ahí al fondo del foso, con su zapata, lo continúa SeaBaseGen con {@link #LEG_MIX}. */
     public static final int[][] LEGS = {{68, 2, 9}, {51, 2, 9}, {68, 19, 9}, {68, 38, 9}, {68, 52, 9}, {51, 52, 9}, {51, 34, 9}, {3, 38, 9}, {3, 52, 9}, {24, 52, 9}, {20, 34, 9}, {9, 20, 9}, {4, 2, 7}, {20, 2, 7}};
     public static final String LEG_MIX = "stone*18,andesite*3,mossy_cobblestone";
     /** Pozo de acceso: esquina, lado y capa del techo que hay que abrir. Por debajo, aire hasta el suelo G. */
@@ -133,14 +133,14 @@ public final class SeaBase {
         }
     }
 
-    /** Zapata, fuste y capitel que se abre hasta topar con la base. */
+    /** Fuste y capitel que se abre hasta topar con la base. */
     private void legs() {
         for (int[] l : LEGS) for (int h = -G; h <= 3; h++) {
-            int o = h <= -8 ? 0 : h == -7 ? 1 : h < -2 ? 2 : -h - 1; // <0 = más ancho que la zapata
+            int o = h < -2 ? 2 : -h - 1; // <0 = más ancho que la zapata
             for (int x = l[0] + o; x < l[0] + l[2] - o; x++) for (int z = l[1] + o; z < l[1] + l[2] - o; z++) {
                 if (!v.in(x, G + h, z) || v.get(x, G + h, z) != null) continue;
                 if (o < 1) { boolean up = false; for (int y = h + 1; y <= 4 && !up; y++) up = is(x, G + y, z); if (!up && h > -3) continue; }
-                v.set(x, G + h, z, h == -7 || h == -3 ? B.s("polished_andesite") : skin(x, G + h, z, false));
+                v.set(x, G + h, z, h == -3 ? B.s("polished_andesite") : skin(x, G + h, z, false));
             }
         }
     }

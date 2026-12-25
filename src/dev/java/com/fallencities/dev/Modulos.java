@@ -64,6 +64,16 @@ public final class Modulos {
             if (touch) wet.add(at);
         }
         System.out.println("DEV estanco: aire " + air + ", con agua al lado o encima " + wet.size() + " " + wet.subList(0, Math.min(8, wet.size())) + "; sin waterlogged junto al agua " + half.size() + " " + half.subList(0, Math.min(8, half.size())));
+        int lava = 0, cold = 0, magma = 0, bubbles = 0, low = 0;
+        for (int y = 1; y < top; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            BlockState b = v.get(x, y, z);
+            if (b == null) continue;
+            if (b.is(Blocks.MAGMA_BLOCK)) { magma++; if (v.get(x, y + 1, z).is(Blocks.WATER)) bubbles++; }
+            if (!b.is(Blocks.LAVA)) continue;
+            lava++; if (low == 0) low = y - v.g;
+            for (Direction d : Direction.values()) { BlockState q = v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()); if (q == null || !q.is(Blocks.LAVA) && !SeaPods.full(q)) { cold++; break; } }
+        }
+        System.out.println("DEV foso: lava " + lava + " (la mas honda, " + low + "), sin encerrar " + cold + "; magma " + magma + ", con agua sola encima " + bubbles);
         System.out.println("DEV solape: modelos de Create que se salen de su cubo junto a otro igual o a un bloque entero " + clash(v));
         Mar.set(v);
         // se vacía el agua para «pie»: por ella se nada

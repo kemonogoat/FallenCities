@@ -173,7 +173,7 @@ public class SeaPods {
         }
     }
 
-    static boolean full(BlockState b) { return b != null && !b.isAir() && b.getFluidState().isEmpty() && b.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
+    public static boolean full(BlockState b) { return b != null && !b.isAir() && b.getFluidState().isEmpty() && b.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
 
     /** Repaso del casco: lo que una escalera o un mueble haya abierto en él vuelve a ser macizo. */
     void seal() {

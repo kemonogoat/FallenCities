@@ -72,8 +72,8 @@ public class SeaProbe {
         var k = Landmarks.Spot.class.getDeclaredConstructors()[0]; k.setAccessible(true);
         var s = (Landmarks.Spot) k.newInstance(Struct.SEABASE, 0, 0, 80 + M, 80 + M, g, front, seed, Theme.TEMPERATE);
         s.sea = SEA;
-        int n = 160 + 2 * M, lo = g - 24, h = SEA + 24 - lo;
-        Vox v = new Vox(n, h, n, 24);
+        int n = 160 + 2 * M, lo = g - 40, h = SEA + 24 - lo;
+        Vox v = new Vox(n, h, n, 40);
         long nanos = 0, worst = 0; int chunks = 0;
         BlockState stone = Blocks.STONE.defaultBlockState(), sand = Blocks.SAND.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
         for (int cx = -4; cx <= n + 64 >> 4; cx++) for (int cz = -4; cz <= n + 64 >> 4; cz++) {
