@@ -10,7 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Antena gigante orientable, a la que se sube por dentro, con su edificio y su subestación (`/locate fallencities:dish`).
 - Radar ruso Duga: un muro de antenas de hasta 90 bloques de alto y 240 de largo, con los edificios de su guarnición (`/locate fallencities:duga`).
-- Parque eólico (`/locate fallencities:windfarm`) y molino dentro de una montaña (`/locate fallencities:mountain_mill`).
+- Parque eólico con aerogeneradores en pie, rotos y caídos y un molino antiguo (`/locate fallencities:windfarm`), y molino gigante dentro de una montaña (`/locate fallencities:mountain_mill`).
 - Refinería (`/locate fallencities:refinery`).
 - En las afueras: área de servicio con surtidores, tienda, restaurante, habitaciones y taller; desguace con prensa y grúa; y depuradora con decantadores, digestores y laboratorio (`/locate fallencities:truckstop`, `junkyard` y `waterworks`).
 - En las ciudades: estación de autobuses, juzgado, invernadero, mercado cubierto y un edificio industrial antiguo.
