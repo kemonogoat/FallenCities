@@ -29,7 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Las carreteras cruzan las vías a su misma altura, con rampas, barreras y señales. Con mucho desnivel, pasan por debajo o por encima.
 - Los trenes abandonados de las líneas de superficie están en vías muertas y no cortan la principal.
 - Los ríos de Dynamic Waters pasan bajo puentes al cruzar calles, carreteras y vías.
-- Planear una zona nueva gasta menos de la mitad de procesador con Terralith, y alrededor de un 40 % menos con ReTerraForged y C2ME. El plano no cambia.
+- Velocidad, medida con ReTerraForged, Terralith y C2ME: en campo abierto se genera igual o algo más rápido que en la 2.6.0. La primera vez que se carga una ciudad tarda más, unos 10-12 segundos en vez de 8 para 169 chunks, porque hay que buscar las carreteras de acceso y las líneas de alta tensión de los alrededores. Las alturas del terreno se calculan menos veces para compensarlo.
 
 ### Corregido
 
