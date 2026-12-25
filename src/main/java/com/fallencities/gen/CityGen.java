@@ -389,7 +389,7 @@ public final class CityGen {
     }
 
     /** Firme de tierra; sin tierra vegetal en el centro, para que no crezcan árboles en mitad del camino. */
-    private static final String[] DIRT = {"gravel*5,packed_mud*2,gray_concrete_powder,cobbled_deepslate*2,tuff*2,cobblestone", "dirt_path*6,packed_mud*3,gravel*3"};
+    static final String[] DIRT = {"gravel*5,packed_mud*2,gray_concrete_powder,cobbled_deepslate*2,tuff*2,cobblestone", "dirt_path*6,packed_mud*3,gravel*3"};
 
     private void bridge(int x, int z, int y, boolean half, int off, int hw, int aux, int along, double wear, double fine) {
         int o = Math.abs(off), u = along < 0 ? 0 : c.ref[i(x, z)] instanceof Road ? along : along >> 1, t = top[(z - z0) * 16 + x - x0];

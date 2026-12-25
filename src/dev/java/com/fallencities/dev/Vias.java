@@ -76,6 +76,7 @@ final class Vias {
                 int[] q = far.get(k);
                 var o = pts.stream().filter(p -> Math.hypot(p.x() - q[0], p.z() - q[2]) > 13 && Math.hypot(p.x() - q[0], p.z() - q[2]) < 17).findFirst().orElse(null);
                 if (o == null) continue;
+                System.out.println("DEV   vista: gen " + q[0] + " " + q[2] + " 4; shot X " + (int) Math.floor(o.x()) + " " + (o.y() + 4) + " " + (int) Math.floor(o.z()) + " " + (int) Math.toDegrees(Math.atan2(-(q[0] - o.x()), q[2] - o.z())) + " 6 80");
                 World.C.clear();
                 World.run(l.getServer(), new String[]{"gen", "" + q[0], "" + q[2], "4"});
                 World.shotAt(l, png.replace(".png", (mine ? "_p" : "_a") + k + ".png"), o.x() + .5, o.y() + 4, o.z() + .5, Math.toDegrees(Math.atan2(-(q[0] - o.x()), q[2] - o.z())), 6, 80, w);
@@ -85,24 +86,31 @@ final class Vias {
     }
 
     /**
-     * cruce salida k alto [terraplen|puente] [0|45|curva] : pone una vía ajena atravesada sobre la k-ésima carretera, a tantos bloques, en
-     * recto, en diagonal o en curva, deja que se arregle y la mira de lejos, de lado, desde la calle y desde la vía.
+     * cruce salida k alto [terraplen|puente] [0|45|curva] [acceso|bocas] : pone una vía ajena atravesada sobre la k-ésima carretera, a tantos bloques, en
+     * recto, en diagonal o en curva, deja que se arregle y la mira de lejos, de lado, desde la calle y desde la vía. acceso = sobre un acceso a una
+     * estructura; bocas = con dos portadas de túnel atravesadas, como las deja otro mod en una diagonal, vistas antes y después.
      */
     static void cross(ServerLevel l, com.fallencities.plan.WorldPlan p, String[] a) throws Exception {
         int k = Integer.parseInt(a[2]), dy = Integer.parseInt(a[3]);
         boolean bank = a.length < 5 || a[4].equals("terraplen");
         String how = a.length < 6 ? "0" : a[5];
+        boolean way = a.length > 6 && a[6].equals("acceso"), gates = a.length > 6 && a[6].equals("bocas");
         com.fallencities.plan.Road r = null; int at = 0;
-        for (int gx = -2; gx <= 2 && r == null; gx++) for (int gz = -2; gz <= 2 && r == null; gz++) for (var o : p.roadsNear((int) (gx * p.spacing + p.spacing / 2), (int) (gz * p.spacing + p.spacing / 2), 300)) {
-            for (int i = 130; i < o.n - 130 && r == null; i += 60) {
+        List<com.fallencities.plan.Road> ways = new ArrayList<>();
+        int G = way ? 8 : 2, step = way ? 400 : p.spacing, m = way ? 48 : 130, e0 = way ? 40 : 100;
+        for (int gx = -G; gx <= G && r == null; gx++) for (int gz = -G; gz <= G && r == null; gz++) for (var o : p.roadsNear(gx * step + step / 2, gz * step + step / 2, 300)) {
+            if (way && (o.hw == com.fallencities.plan.Road.HW || ways.contains(o))) continue;
+            ways.add(o);
+            for (int i = m; i < o.n - m && r == null; i += 60) {
                 boolean flat = true;
-                for (int j = i - 100; j <= i + 100; j++) flat &= (Math.abs(j - i) > 40 || o.mode[j] != com.fallencities.plan.City.BRIDGE) && o.mode[j] != com.fallencities.plan.City.TUNNEL && (Math.abs(j - i) > 40 || Math.abs(o.h2[j] - o.h2[i]) < 12);
+                for (int j = i - e0; j <= i + e0; j++) flat &= (Math.abs(j - i) > 40 || o.mode[j] != com.fallencities.plan.City.BRIDGE) && o.mode[j] != com.fallencities.plan.City.TUNNEL && (Math.abs(j - i) > 40 || Math.abs(o.h2[j] - o.h2[i]) < 12);
                 double w = Math.min(Math.abs(o.x[i + 20] - o.x[i - 20]), Math.abs(o.z[i + 20] - o.z[i - 20]));
                 if (flat && w < 12 && k-- == 0) { r = o; at = i; }
             }
             if (r != null) break;
         }
-        if (r == null) { System.out.println("DEV sin carretera"); return; }
+        if (r == null) { System.out.println("DEV sin carretera" + (way ? "; accesos vistos " + ways.size() : "")); return; }
+        if (way) System.out.println("DEV acceso de " + r.n + " bloques, medio ancho " + r.hw + ", desemboca en otra " + (r.into != null) + ", firme " + r.quality[at]);
         int bx = Math.round(r.x[at]), bz = Math.round(r.z[at]), g = Math.floorDiv(r.h2[at], 2), t = g + 1 + dy;
         boolean ax = Math.abs(r.z[at + 20] - r.z[at - 20]) > Math.abs(r.x[at + 20] - r.x[at - 20]);
         World.run(l.getServer(), new String[]{"gen", "" + bx, "" + bz, "8"});
@@ -136,6 +144,20 @@ final class Vias {
             l.setBlock(b, l.getBlockState(b).setValue(TrackBlock.HAS_BE, true), 18);
             if (l.getBlockEntity(b) instanceof com.simibubi.create.content.trains.track.TrackBlockEntity e) e.addConnection(b.equals(bend.bePositions.getFirst()) ? bend : bend.secondary());
         }
+        String png = a[1].replace(".png", "_");
+        double[] eye = axis.stream().filter(o -> Math.abs(Math.hypot(o[0] - bx, o[1] - bz) - 24) < 1.5).findFirst().orElse(axis.get(0));
+        double[] gate = null;
+        if (gates) {
+            for (double[] o : axis) { double u = ax ? o[0] - bx : o[1] - bz; if (gate == null || Math.abs(u - 30) < Math.abs((ax ? gate[0] - bx : gate[1] - bz) - 30)) gate = o; }
+            for (double[] c : List.of(gate, new double[]{2 * bx - gate[0], 2 * bz - gate[1]})) for (int u = -2; u <= 2; u++) for (int v = -7; v <= 7; v++) for (int y = -3; y <= 9; y++) {
+                if (Math.abs(v) <= 2 && y >= 0 && y <= 5 - Math.abs(v) / 2) continue;
+                q.set((int) c[0] + (ax ? u : v), t + y, (int) c[1] + (ax ? v : u));
+                if (!com.fallencities.gen.RailCross.rail(l.getBlockState(q))) l.setBlock(q, com.fallencities.build.B.s(y == 9 || Math.abs(v) == 7 ? "polished_andesite" : "stone_bricks"), 18);
+            }
+            World.C.clear();
+            World.run(l.getServer(), new String[]{"gen", "" + bx, "" + bz, "6"});
+            gates(l, png + "antes", gate, bx, t, bz, p);
+        }
         long t0 = System.nanoTime(); int old = com.fallencities.DevHook.done().size();
         List<ChunkPos> cs = new ArrayList<>();
         for (int i = -7; i <= 7; i++) for (int j = -7; j <= 7; j++) cs.add(new ChunkPos((bx >> 4) + i, (bz >> 4) + j));
@@ -144,24 +166,36 @@ final class Vias {
         System.out.println("DEV cruce " + bx + " " + t + " " + bz + " calzada " + g + " vía " + how + " por x=" + ax + ", " + (System.nanoTime() - t0) / 1000000 + " ms en " + cs.size() + " chunks; vía entera " + rails.stream().allMatch(o -> l.getBlockState(o).getBlock() instanceof ITrackBlock) + " " + log.subList(old, log.size()).stream().filter(s -> !s.startsWith("columnas")).toList());
         // en el carril: de dónde a dónde se pasa a pie sin saltar más de un bloque
         StringBuilder h = new StringBuilder();
-        int jump = 0; double last = Double.NaN;
+        int jump = 0; double last = Math.floorDiv(r.h2[Math.max(0, at - 90)], 2) + 1;
         for (int i = at - 90; i <= at + 90; i++) {
-            int x = Math.round(r.x[i]), z = Math.round(r.z[i]); double y = -99;
-            for (int e = g + 24; e > g - 24 && y < -50; e--) { var s = l.getBlockState(q.set(x, e, z)); var c = s.getCollisionShape(l, q); if (!c.isEmpty() && !com.fallencities.gen.RailCross.rail(s) && l.getBlockState(q.set(x, e + 1, z)).getCollisionShape(l, q).isEmpty() && (dy < 9 || e < t - 2)) y = e + c.max(net.minecraft.core.Direction.Axis.Y); }
-            if (!Double.isNaN(last) && Math.abs(y - last) > .51) jump++;
+            if (i < 0 || i >= r.n) continue;
+            int x = Math.round(r.x[i]), z = Math.round(r.z[i]); double y = -99; // la superficie más próxima a la del punto anterior, sin contar árboles
+            for (int e = (int) last + 3; e > last - 5; e--) { var s = l.getBlockState(q.set(x, e, z)); var c = s.getCollisionShape(l, q); if (!c.isEmpty() && !com.fallencities.gen.RailCross.rail(s) && !s.is(net.minecraft.tags.BlockTags.LOGS) && !s.is(net.minecraft.tags.BlockTags.LEAVES) && (l.getBlockState(q.set(x, e + 1, z)).getCollisionShape(l, q).isEmpty() || l.getBlockState(q).is(net.minecraft.tags.BlockTags.LOGS) || l.getBlockState(q).is(net.minecraft.tags.BlockTags.LEAVES))) { double o = e + c.max(net.minecraft.core.Direction.Axis.Y); if (Math.abs(o - last) < Math.abs(y - last)) y = o; } }
+            if (y < -50) { h.append(" hueco"); continue; }
+            if (Math.abs(y - last) > .51) { jump++; h.append(" [").append(last).append('>').append(y).append(" en ").append(x).append(' ').append(z).append(' ').append(l.getBlockState(q.set(x, (int) Math.ceil(y) - 1, z)).getBlock()).append(']'); }
             if (i % 10 == 0) h.append(' ').append(y);
             last = y;
         }
         System.out.println("DEV   calzada cada 10 bloques:" + h + "; escalones de más de medio bloque: " + jump);
         World.C.clear();
         World.run(l.getServer(), new String[]{"gen", "" + bx, "" + bz, "6"});
-        String out = a[1].replace(".png", "_");
-        double rx = r.x[at + 34], rz = r.z[at + 34];
-        World.shotAt(l, out + "calle.png", rx + .5, Math.floorDiv(r.h2[at + 34], 2) + (dy > 0 ? dy * .5 : 0) + 4, rz + .5, Math.toDegrees(Math.atan2(-(bx + .5 - rx), bz + .5 - rz)), 4, 75, p);
+        if (gates) { gates(l, png + "despues", gate, bx, t, bz, p); return; }
+        String out = png;
+        int up = Math.min(r.n - 1, at + 34);
+        double rx = r.x[up], rz = r.z[up];
+        World.shotAt(l, out + "calle.png", rx + .5, Math.floorDiv(r.h2[up], 2) + (dy > 0 ? dy * .5 : 0) + 4, rz + .5, Math.toDegrees(Math.atan2(-(bx + .5 - rx), bz + .5 - rz)), 4, 75, p);
         double ex = bx + (ax ? 40 : 30) + .5, ez = bz + (ax ? 30 : 40) + .5;
         World.shotAt(l, out + "alto.png", ex, Math.max(g, t) + 30, ez, Math.toDegrees(Math.atan2(-(bx + .5 - ex), bz + .5 - ez)), 33, 75, p);
-        double[] e = axis.stream().filter(o -> Math.abs(Math.hypot(o[0] - bx, o[1] - bz) - 24) < 1.5).findFirst().orElse(axis.get(0));
-        World.shotAt(l, out + "via.png", e[0] + .5, t + 3, e[1] + .5, Math.toDegrees(Math.atan2(-(bx - e[0]), bz - e[1])), 6, 80, p);
+        World.shotAt(l, out + "via.png", eye[0] + .5, t + 3, eye[1] + .5, Math.toDegrees(Math.atan2(-(bx - eye[0]), bz - eye[1])), 6, 80, p);
+    }
+
+    /** Una portada, de lado y desde la vía. */
+    private static void gates(ServerLevel l, String png, double[] g, int bx, int t, int bz, com.fallencities.plan.WorldPlan p) throws Exception {
+        double d = Math.hypot(g[0] - bx, g[1] - bz), ux = (g[0] - bx) / d, uz = (g[1] - bz) / d;
+        for (int k = 0; k < 2; k++) {
+            double x = g[0] - ux * 15 - (k == 0 ? uz * 13 : 0) + .5, z = g[1] - uz * 15 + (k == 0 ? ux * 13 : 0) + .5;
+            World.shotAt(l, png + (k == 0 ? "_lado.png" : "_via.png"), x, t + (k == 0 ? 11 : 3), z, Math.toDegrees(Math.atan2(-(g[0] + .5 - x), g[1] + .5 - z)), k == 0 ? 22 : 2, 75, p);
+        }
     }
 
     static void run(ServerLevel l, String[] a) {

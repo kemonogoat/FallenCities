@@ -62,11 +62,12 @@ public final class RailCross {
     }
 
     /** Chunks a los que llega la obra. */
-    public static java.util.Set<Long> chunks(Road r, Crossing c) {
+    public static java.util.Set<Long> chunks(WorldPlan plan, Road r, Crossing c) {
         java.util.Set<Long> o = new java.util.LinkedHashSet<>();
         int[] s = c.reach(r);
         for (int i = Math.max(0, Math.min(s[0], c.i0() - NEAR) - 4); i <= Math.min(r.n - 1, Math.max(s[1], c.i1() + NEAR) + 4); i += 4)
             for (int a = -20; a <= 20; a += 10) for (int b = -20; b <= 20; b += 10) o.add(net.minecraft.world.level.ChunkPos.asLong((int) r.x[i] + a >> 4, (int) r.z[i] + b >> 4));
+        if (c.real()) for (Road n : plan.roadsNear((int) r.x[c.i0()], (int) r.z[c.i0()], 90)) if (n.into == r) { Crossing b = Crossing.mouth(n, List.of(c)); if (b != null) o.addAll(chunks(plan, n, b)); }
         for (int k = 0; k < c.mast().length; k += 4) o.add(net.minecraft.world.level.ChunkPos.asLong(c.mast()[k] >> 4, c.mast()[k + 2] >> 4));
         return o;
     }
@@ -81,6 +82,8 @@ public final class RailCross {
     private final int[] h2 = new int[Cols.N * Cols.N];
     private final Crossing[] of = new Crossing[Cols.N * Cols.N];
     private int done;
+    /** Troncos quitados: el resto del árbol se va con ellos. */
+    private final List<BlockPos> logs = new ArrayList<>();
 
     private RailCross(ServerLevel l, LevelChunk ch, WorldPlan plan, Cols c, List<int[]> rails) { w = new W(l, ch); this.c = c; this.plan = plan; this.rails = rails; }
 
@@ -88,7 +91,12 @@ public final class RailCross {
     public static int run(ServerLevel l, LevelChunk ch, WorldPlan plan, Cols c, List<int[]> rails, java.util.Map<Long, List<Crossing>> all) {
         RailCross o = new RailCross(l, ch, plan, c, rails);
         java.util.Map<Road, List<Crossing>> by = new java.util.LinkedHashMap<>();
-        for (Road r : plan.roadsNear(o.w.x0 + 8, o.w.z0 + 8, 40)) { List<Crossing> m = all.get(Crossing.key(r)); if (m != null) by.put(r, m); }
+        for (Road r : plan.roadsNear(o.w.x0 + 8, o.w.z0 + 8, 40)) { 
+            List<Crossing> m = all.get(Crossing.key(r)), n = r.into == null ? null : all.get(Crossing.key(r.into));
+            Crossing b = n == null ? null : Crossing.mouth(r, n);
+            if (b != null) { m = m == null ? new ArrayList<>() : new ArrayList<>(m); m.add(b); }
+            if (m != null) by.put(r, m);
+        }
         if (by.isEmpty()) return 0;
         for (int k = 0; k < o.of.length; k++) {
             o.h2[k] = c.h2[k];
@@ -100,6 +108,7 @@ public final class RailCross {
             if (o.h2[k] != c.h2[k] || m.get(0).far(i) <= NEAR && c.kind[k] != Cols.BRIDGE || m.get(0).far(i) == 0) o.of[k] = m.get(0);
         }
         o.draw();
+        for (BlockPos p : o.logs) Gauge.fell(l, p);
         by.forEach((r, m) -> { for (Crossing q : m) signals(o.w, r, q, i -> Crossing.height(q.far(i) == 0 ? List.of(q) : m, i, r.h2[i]), plan.seed); });
         return o.done;
     }
@@ -139,6 +148,7 @@ public final class RailCross {
     private boolean wipe(int x, int y, int z) {
         BlockState s = w.get(x, y, z);
         if (s.isAir() || rail(s) || BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().startsWith("track_")) return false;
+        if (s.is(BlockTags.LOGS)) logs.add(new BlockPos(x, y, z));
         if (s.hasBlockEntity()) w.chunk.removeBlockEntity(new BlockPos(x, y, z));
         w.set(x, y, z, B.AIR);
         return true;
@@ -169,17 +179,24 @@ public final class RailCross {
         int lat = lateral(c, k), roof = under ? crown(q, lat, y, t) : Math.max(y, was) + 7;
         for (int o = y + 1; o <= roof; o++) if (level || !rail(w.get(x, o, z))) wipe(x, o, z);
         put(x, y, z, line(k, q, i, top));
-        if ((h & 1) != 0) put(x, y + 1, z, c.kind[k] == Cols.WALK ? B.s("smooth_stone_slab") : c.kind[k] == Cols.ROAD && (c.aux[k] >>> 20) < 2 ? B.s("mud_brick_slab") : B.mix(CityGen.HALF).at(seed, x, y, z));
+        if ((h & 1) != 0) put(x, y + 1, z, half(c, k, x, y, z, seed));
         if (under) { // la bóveda: entera bajo la vía, y en el resto solo donde había terraplén
             int[] over = close(x, z, t, 3, DECK);
             if (over != null) {
                 for (int o = roof + 1; o < over[1] - 1; o++) put(x, o, z, q.beams() ? B.s("create:industrial_iron_block|stone_bricks") : stone(seed, x, o, z));
                 if (!W.ground(w.get(x, over[1] - 1, z))) put(x, over[1] - 1, z, B.s("stone_bricks"));
-            } else if (W.ground(w.get(x, roof + 1, z))) put(x, roof + 1, z, stone(seed, x, roof + 1, z));
+            } else if (q.beams()) open(x, roof + 1, z, t);
+            else if (W.ground(w.get(x, roof + 1, z))) put(x, roof + 1, z, stone(seed, x, roof + 1, z));
             if (!q.beams()) face(x, roof + 1, z, lat);
         }
         if (q.mode() == Crossing.Mode.OVER && close(x, z, t, 3, 3.8) != null) { for (int o = y - 1; o > y - 3; o--) if (!W.ground(w.get(x, o, z))) put(x, o, z, B.s("stone_bricks")); }
         else fill(x, y - 1, z, y > was ? was - 3 : y - 4);
+    }
+
+    /** Junto a un puente de vigas el terraplén se abre hasta arriba, para que no quede tierra colgando; si es un monte, solo se remata el techo. */
+    private void open(int x, int y, int z, int t) {
+        if (W.ground(w.get(x, t + 2, z)) && W.ground(w.get(x, t + 4, z))) { put(x, y, z, stone(plan.seed, x, y, z)); return; }
+        for (int o = y; o <= t + 4; o++) if (!rail(w.get(x, o, z))) wipe(x, o, z);
     }
 
     /** Relleno bajo la calzada, de y hacia abajo: al menos hasta to y, si la rampa sube, hasta dar con el suelo. */
@@ -210,7 +227,7 @@ public final class RailCross {
             int k = c.i(x, z), s = src[k];
             if (c.kind[k] != Cols.NONE || dist[k] > 15 || of[s] == null || of[s].mode() != Crossing.Mode.LEVEL || h2[s] == c.h2[s]) continue;
             int y = Math.floorDiv(h2[s], 2), was = Math.floorDiv(c.h2[s], 2);
-            if (close(x, z, of[s].rail(c.along[s]), 4, 4.2) != null || RailFell.stands(plan, x, z, 0)) continue;
+            if (close(x, z, of[s].rail(c.along[s]), 14, 4.2) != null || RailFell.stands(plan, x, z, 0)) continue;
             double e = dist[k] <= 2 ? 0 : (dist[k] - 2) * .75 + (Rand.at(plan.seed ^ 0x51, x, z) - .5) * .8;
             int lo = (int) Math.round(y - e), hi = (int) Math.round(y + e), g = Math.max(y, was) + 14;
             while (g > w.min + 2 && !W.ground(w.get(x, g, z))) g--;
@@ -221,13 +238,16 @@ public final class RailCross {
                 put(x, lo, z, skin.is(BlockTags.BASE_STONE_OVERWORLD) || skin.is(net.minecraft.world.level.block.Blocks.DIRT) ? B.s("grass_block") : skin);
                 for (int o = lo + 1; o < lo + 3; o++) if (!w.get(x, o, z).is(BlockTags.LOGS)) wipe(x, o, z);
                 done++;
-            } else if (g > hi) {
+            } else if (g > hi && !bank(x, z, hi)) {
                 for (int o = hi + 1, n = 0; o < g + 26 && n < 4; o++) n = wipe(x, o, z) || o <= g ? 0 : n + 1;
                 put(x, hi, z, skin.is(BlockTags.BASE_STONE_OVERWORLD) ? B.s("grass_block") : skin);
                 done++;
             }
         }
     }
+
+    /** ¿Es el terraplén de una vía que pasa más alta? Rebajarlo la dejaría en el aire. */
+    private boolean bank(int x, int z, int y) { for (int[] r : rails) if (r[1] > y && r[1] < y + 16 && Math.hypot(r[0] - x, r[2] - z) < 4 + r[1] - y) return true; return false; }
 
     private static void near(float[] dist, int[] src, int k, int o, float s) { if (dist[o] + s < dist[k]) { dist[k] = dist[o] + s; src[k] = src[o]; } }
 
@@ -237,7 +257,7 @@ public final class RailCross {
         long seed = plan.seed;
         int t = q.rail(c.along[side]), y = Math.floorDiv(h2[side], 2);
         boolean deck = close(x, z, t, 3, DECK) != null, under = q.mode() == Crossing.Mode.UNDER;
-        int up = under ? deck ? t - 2 : crown(q, 8, y, t) + 2 : y + 1;
+        int up = under ? deck ? t - 2 : q.beams() ? t : crown(q, 8, y, t) + 2 : y + 1;
         for (int o = y - 2; o <= up; o++) {
             BlockState s = w.get(x, o, z);
             if (rail(s) || !under && close(x, z, t, 3, 3.8) != null && o < y - 2) continue;
@@ -268,7 +288,7 @@ public final class RailCross {
      * bajada, rota o levantada; y un semáforo para los trenes a cada lado. Solo adorno: nada de aquí se conecta a la vía ni programa ticks.
      */
     static void signals(W w, Road r, Crossing q, IntUnaryOperator height, long seed) {
-        if (q.mode() != Crossing.Mode.LEVEL) return;
+        if (q.mode() != Crossing.Mode.LEVEL || !q.real()) return;
         Rand all = new Rand(Rand.hash(seed ^ 0x5167, q.i0(), q.road()));
         boolean on = all.chance(.6);
         for (int e = -1; e <= 1; e += 2) {
@@ -279,20 +299,20 @@ public final class RailCross {
             double[] n = Crossing.normal(r, i);
             Direction to = Crossing.face(e * n[1], -e * n[0]); // hacia los coches que llegan
             for (int s = -1; s <= 1; s += 2) {
-                int x = (int) Math.round(r.x[i] + n[0] * s * (Road.HW + 2)), z = (int) Math.round(r.z[i] + n[1] * s * (Road.HW + 2));
+                int x = (int) Math.round(r.x[i] + n[0] * s * (r.hw + 2)), z = (int) Math.round(r.z[i] + n[1] * s * (r.hw + 2));
                 double k = own.d();
                 boolean lost = own.chance(.08);
                 if (lost) continue; // alguna se la llevaron
                 post(w, x, y, z, to, n, on && own.chance(.9), own);
                 if (s != -e) continue; // la barrera, a la derecha de quien llega
-                for (int d = 1; d <= 8; d++) {
-                    int a = (int) Math.round(r.x[i] + n[0] * s * (Road.HW + 2 - d)), b = (int) Math.round(r.z[i] + n[1] * s * (Road.HW + 2 - d));
+                for (int d = 1; d <= r.hw + 1; d++) {
+                    int a = (int) Math.round(r.x[i] + n[0] * s * (r.hw + 2 - d)), b = (int) Math.round(r.z[i] + n[1] * s * (r.hw + 2 - d));
                     BlockState bar = B.s(d % 2 == 0 ? "quartz_slab[type=bottom]" : "mangrove_slab[type=bottom]");
                     if (k < .45 || k < .75 && d <= 3) soft(w, a, y + 2, b, bar);
-                    else if (k < .75 && d > 5 && d < 8) soft(w, a, y + 1, b, bar); // el trozo roto, en el suelo
+                    else if (k < .75 && d > r.hw - 2 && d <= r.hw) soft(w, a, y + 1, b, bar); // el trozo roto, en el suelo
                     else if (k >= .75 && d == 1) for (int o = 3; o < 9; o++) soft(w, a, y + o, b, B.s(o % 2 == 0 ? "birch_fence" : "mangrove_fence"));
                 }
-                soft(w, (int) Math.round(r.x[i] + n[0] * s * (Road.HW + 1)), y + 1, (int) Math.round(r.z[i] + n[1] * s * (Road.HW + 1)), B.s("polished_andesite"));
+                soft(w, (int) Math.round(r.x[i] + n[0] * s * (r.hw + 1)), y + 1, (int) Math.round(r.z[i] + n[1] * s * (r.hw + 1)), B.s("polished_andesite"));
             }
         }
         for (int k = 0; k + 3 < q.mast().length; k += 4) mast(w, q.mast()[k], q.mast()[k + 1] - 1, q.mast()[k + 2], Direction.from3DDataValue(q.mast()[k + 3]), on, all.fork(9 + k));
@@ -308,8 +328,9 @@ public final class RailCross {
         int one = r.i(0, 2); // a veces solo funciona una
         for (int s = -1; s <= 1; s += 2) {
             int a = (int) Math.round(x + n[0] * s), b = (int) Math.round(z + n[1] * s);
-            soft(w, a, y + 4, b, B.s("black_concrete"));
-            soft(w, a + to.getStepX(), y + 4, b + to.getStepZ(), lamp("red", to, on && (one == 2 || one == (s + 1) / 2)));
+            boolean lit = on && (one == 2 || one == (s + 1) / 2);
+            soft(w, a, y + 4, b, B.s(lit ? "red_concrete" : "red_terracotta"));
+            soft(w, a + to.getStepX(), y + 4, b + to.getStepZ(), lamp("red", to, lit));
         }
         int a = x + to.getStepX(), b = z + to.getStepZ();
         if (!w.in(a, b) || !w.get(a, y + 6, b).isAir()) return;
@@ -325,8 +346,8 @@ public final class RailCross {
     /** Semáforo para los trenes: dos focos en un poste junto a la vía. */
     private static void mast(W w, int x, int y, int z, Direction to, boolean on, Rand r) {
         if (w.in(x, z)) for (int o = y; o > y - 8 && !W.ground(w.get(x, o, z)); o--) w.set(x, o, z, "stone_bricks");
-        for (int o = 1; o <= 5; o++) soft(w, x, y + o, z, o > 3 ? B.s("black_concrete") : B.s("create:metal_girder|andesite_wall"));
         boolean go = r.chance(.3);
+        for (int o = 1; o <= 6; o++) soft(w, x, y + o, z, B.s(o == 6 ? "blackstone_slab" : o == 5 ? on && go ? "lime_concrete" : "black_concrete" : o == 4 ? on && !go ? "red_concrete" : "black_concrete" : "create:metal_girder|andesite_wall"));
         soft(w, x + to.getStepX(), y + 5, z + to.getStepZ(), lamp("green", to, on && go));
         soft(w, x + to.getStepX(), y + 4, z + to.getStepZ(), lamp("red", to, on && !go));
     }
@@ -339,7 +360,15 @@ public final class RailCross {
 
     private static BlockState surface(Cols c, int k, int x, int y, int z, long seed) {
         if (c.kind[k] == Cols.WALK) return B.s("smooth_stone");
-        return c.kind[k] == Cols.ROAD && (c.aux[k] >>> 20) < 2 ? B.mix("coarse_dirt*3,gravel*2,dirt_path").at(seed, x, y, z) : B.mix(CityGen.ASPHALT[1]).at(seed, x, y, z);
+        int q = c.kind[k] == Cols.ROAD ? c.aux[k] >>> 20 : 1;
+        return B.mix(q < 2 ? CityGen.ASPHALT[q] : CityGen.DIRT[Math.min(1, q - 2)]).at(seed, x, y, z);
+    }
+
+    /** El medio bloque de las rampas, del mismo tono que el firme. */
+    private static BlockState half(Cols c, int k, int x, int y, int z, long seed) {
+        if (c.kind[k] == Cols.WALK) return B.s("smooth_stone_slab");
+        int q = c.kind[k] == Cols.ROAD ? c.aux[k] >>> 20 : 1;
+        return B.mix(q < 2 ? CityGen.HALF : q == 2 ? "cobblestone_slab,cobbled_deepslate_slab" : "mud_brick_slab").at(seed, x, y, z);
     }
 
     /* ---------- apartaderos con un tren muerto ---------- */
