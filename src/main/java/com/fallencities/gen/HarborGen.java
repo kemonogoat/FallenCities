@@ -51,6 +51,10 @@ final class HarborGen {
         Bays.add(q.bays, s, Vehicles.STREET, 107, 144, 119, 163, 10);
         Bays.add(q.bays, s, Vehicles.STREET, 107, 168, 119, 186, 10);
         Bays.add(q.bays, s, Vehicles.STREET, 155, 186, 174, 197, 10);
+        // camión grúa entre las naves y los contenedores, grúa torre sobre el muelle con la pluma hacia el agua, e hidroavión fondeado entre los espigones
+        Bays.add(q.bays, s, Vehicles.CRANE, 62, 143, 92, 150, 24, Direction.EAST, 8);
+        Bays.add(q.bays, s, Vehicles.CRANE, 20, 62, 33, 98, 44, Direction.NORTH, 12, true, s.g + 1);
+        Bays.add(q.bays, s, Vehicles.SEA, 141, 3, 173, 35, 14, Direction.NORTH, 6, false, s.sea - 1);
     }
 
     static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return Pieces.of(s, q -> plan(q, s)).bays; }
