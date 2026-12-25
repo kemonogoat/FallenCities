@@ -212,14 +212,14 @@ public final class Duga {
     /** pass = tramo de atrás que es un pasillo hacia el ala, o -1; pass = -2: esta es el ala, y su pasillo se abre por un extremo. */
     private Vox house(Theme th, int slots, int floors, boolean brick, int pass, String[] kinds) {
         int x0 = 1, x1 = slots * SLOT + 1, z0 = 1, z1 = HOUSE_D - 2, top = G + floors * R, st = slots / 2;
-        B.Mix wall = B.mix(brick ? "bricks*6,granite*2,light_gray_terracotta,white_terracotta" : "white_terracotta*5,smooth_sandstone*3,calcite*2"), floor = B.mix("smooth_stone*4,polished_andesite,light_gray_concrete");
+        B.Mix wall = B.mix(brick ? "bricks*6,granite*2,light_gray_terracotta,white_terracotta" : "smooth_sandstone*9,white_terracotta"), floor = B.mix("smooth_stone*4,polished_andesite,light_gray_concrete");
         v.fill(0, G, 0, v.sx - 1, G, HOUSE_D - 1, B.mix("smooth_stone*4,andesite,cracked_stone_bricks"), s);
         for (int y = G + 1; y <= top; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
             boolean ex = x == x0 || x == x1, ez = z == z0 || z == z1; int h = (y - G) % R;
             if (ex || ez) {
                 boolean win = ez && h > 1 && h < 5 && (x - x0) % 4 > 1 && !(ex);
                 double worn = Noise.fbm(s ^ 51, (x + z) * .13, y * .16);
-                v.set(x, y, z, win ? B.s(Rand.at(s ^ 52, x / 2, y / R, z) < .45 ? "air" : "gray_stained_glass_pane") : h == 0 && !brick ? B.s("smooth_sandstone") : !brick && worn > .63 ? B.mix("bricks*4,granite,light_gray_terracotta").at(s, x, y, z) : wall.at(s, x, y, z));
+                v.set(x, y, z, win ? B.s(Rand.at(s ^ 52, x / 2, y / R, z) < .45 ? "air" : "gray_stained_glass_pane") : h == 0 && !brick ? B.s("smooth_sandstone") : !brick && worn > .7 ? B.mix("bricks*4,granite,light_gray_terracotta").at(s, x, y, z) : wall.at(s, x, y, z));
                 if (win && h == 2) v.set(x, y - 1, z == z0 ? z - 1 : z + 1, "smooth_stone_slab[type=top]"); // alféizar
             } else v.set(x, y, z, h == 0 ? floor.at(s, x, y, z) : z == 7 || z == 10 || (z < 7 || z > 10) && (x - x0) % SLOT == 0 ? B.s(h == 1 ? "green_terracotta" : "white_terracotta") : B.AIR);
         }
@@ -227,7 +227,7 @@ public final class Duga {
         int sx = x0 + st * SLOT;
         for (int f = 0; f < floors; f++) {
             int y = G + f * R + 1;
-            v.fill(sx + 1, y, 11, sx + 1, y + R - 2, z1 - 1, "white_terracotta"); v.fill(sx + 7, y, 11, sx + 7, y + R - 2, z1 - 1, "white_terracotta"); v.fill(sx + 2, y, 10, sx + 6, y + 2, 10, B.AIR);
+            v.fill(sx + 1, y, 11, sx + 1, y + R - 2, z1 - 1, "white_terracotta"); v.fill(sx + 7, y, 11, sx + 7, y + R - 2, z1 - 1, "white_terracotta");
             for (int k = 0; k < slots; k++) for (int back = 0; back < 2; back++) {
                 if (back == 1 && k == st) continue;
                 int a = x0 + k * SLOT + 1, b = a + SLOT - 2, x = a + 3, z = back == 0 ? 7 : 10; boolean entry = f == 0 && back == 0 && k == st;
@@ -256,8 +256,15 @@ public final class Duga {
         for (int k = 0; k < slots; k++) if (k != st && r.chance(.5)) { int x = x0 + k * SLOT + r.i(2, 4), z = r.i(4, 11); v.fill(x, top + 1, z, x + 1, top + 2, z + 1, "light_gray_concrete"); v.set(x, top + 3, z, "iron_trapdoor"); }
         if (!brick && slots > 5) for (int x = x0 + 3; x < sx - 2; x++) for (int y = 1; y < 5; y++) v.set(x, top + y, 5, y == 4 ? "smooth_stone_slab" : (x & 1) == 0 ? "white_concrete" : "light_gray_concrete"); // antepecho de chapa
         m.loot(sx - 3, top + 1, 9, "lookout");
+        // la escalera se guarda y se repone tras el deterioro: siempre se puede subir a la azotea
+        int ex = sx + 2, ez = 8, ew = 5, ed = Works.depth(R), eh = top + 4 - G;
+        BlockState[] keep = new BlockState[ew * ed * eh];
+        for (int k = 0; k < keep.length; k++) keep[k] = v.get(ex + k % ew, G + 1 + k / (ew * ed), ez + k / ew % ed);
         Finish.settle(v, r, .3);
         Finish.last(v, r, .22 * FCConfig.RUIN.get(), th, true, .25, .3 * FCConfig.GREEN.get());
+        for (int k = 0; k < keep.length; k++) { int x = ex + k % ew, y = G + 1 + k / (ew * ed), z = ez + k / ew % ed; if (keep[k] != null) v.set(x, y, z, keep[k]); else if (!v.empty(x, y, z)) v.set(x, y, z, B.AIR); }
+        v.fill(sx + 3, top + 1, 7, sx + 4, top + 3, 7, B.AIR);
+        Finish.connect(v);
         return v;
     }
 
@@ -273,7 +280,7 @@ public final class Duga {
     }
 
     /** Puesto de guardia junto a la entrada: garita, barrera levantada y un muro con un mosaico. Mide POST_W x POST_D; el camino queda a su derecha. */
-    public static Vox post(long seed, Theme th) { return new Duga(seed, POST_W, 12, POST_D).post(th); }
+    public static Vox post(long seed, Theme th) { return new Duga(seed, POST_W, 14, POST_D).post(th); }
 
     private Vox post(Theme th) {
         int y = G + 1;
@@ -283,8 +290,9 @@ public final class Duga {
             boolean rim = x == 0 || x == 16 || h == 0 || h == 8, star = Math.abs(a) + Math.abs(b) < 3 || a == 0 && b == 3 || Math.abs(a) == 3 && b == 1 || Math.abs(a) == 2 && b == -2, wall = Math.abs(a) > 3 && h < 5 - (8 - Math.abs(a)) / 3 && h > 0;
             String q = rim ? "light_gray_concrete" : star ? "red_concrete" : wall ? (a & 1) == 0 || h % 2 == 0 ? "gray_concrete" : "light_blue_terracotta" : l < 7.5 && g % 45 < 20 ? "yellow_concrete" : h < 2 ? "green_terracotta" : "light_blue_concrete";
             if (!rim && r.chance(.08)) q = r.pick("bricks", "light_gray_terracotta");
-            v.set(x, y + h, 7, q); v.set(x, y + h, 8, "bricks");
+            v.set(x, y + 2 + h, 7, q); v.set(x, y + 2 + h, 8, "bricks");
         }
+        v.fill(0, y, 7, 16, y + 1, 8, "bricks"); // zócalo: así asoma por encima de la valla
         v.fill(0, G, 6, 16, G, 8, "smooth_stone");
         // garita
         v.fill(17, G, 0, 25, G, 8, B.mix("smooth_stone*3,andesite"), s);

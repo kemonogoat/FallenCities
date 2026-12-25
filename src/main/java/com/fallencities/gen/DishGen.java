@@ -29,7 +29,7 @@ final class DishGen {
             boolean truck = c[2] < 10;
             q.add(c[0], c[1], truck ? 12 : 3, truck ? 3 : 6, 0, truck ? Direction.EAST : Direction.NORTH, () -> truck ? Wrecks.truck(new Rand(seed), c[2]) : Wrecks.car(new Rand(seed), c[2] - 10));
         }
-        Forest.plant(q, r, s, 95, (a, b) -> Math.hypot(a - C, b - C) > 47 && Math.abs(a - ROAD - WIDE / 2) > 11 && !(b < 32 && a > 20 && a < 126) && !(a > 80 && b > 94) && !(a < 25 && b > 112));
+        Forest.plant(q, r, s, 420, (a, b) -> Math.hypot(a - C, b - C) > 44 && Math.abs(a - ROAD - WIDE / 2) > 11 && !(b < 32 && a > 20 && a < 126) && !(a > 80 && b > 94) && !(a < 25 && b > 112));
     }
 
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {

@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 public final class SolarField {
     public static final int CTRL_W = 26, CTRL_D = 16, SUB_W = 34, SUB_D = 24, INV_W = 9, INV_D = 5, YARD = 14, TRACK_W = 11, TRACK_D = 11;
     private static final int G = 1;
-    private static final String WALL = "white_concrete*5,calcite,light_gray_concrete", FLOOR = "smooth_stone*4,polished_andesite";
+    private static final String WALL = "white_concrete*18,light_gray_concrete", FLOOR = "smooth_stone*4,polished_andesite";
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST;
 
     private final Vox v;
