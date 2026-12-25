@@ -19,7 +19,7 @@ public final class LandmarkGen {
             w.struct = s.type;
             Outskirts.Land l = new Outskirts.Land(w);
             boolean wild = s.type == Struct.MOUNTAIN_MILL || s.type == Struct.WINDFARM; // siguen el terreno: ni se allanan ni pierden la vegetación
-            if (s.type.place == Struct.Place.LAND && !wild) level(w, l, s, p.t.sea);
+            if (s.type.place == Struct.Place.LAND && !wild) level(w, l, s, p);
             boolean in = s.x0 < w.x0 + 16 && s.x0 + s.sizeX() > w.x0 && s.z0 < w.z0 + 16 && s.z0 + s.sizeZ() > w.z0;
             if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (wild ? 0 : CityGen.NATURE));
             switch (s.type) {
@@ -52,11 +52,13 @@ public final class LandmarkGen {
     }
 
     /** Recinto llano a la cota g y taludes tendidos alrededor, como en PlantGen. */
-    static void level(W w, Outskirts.Land l, Landmarks.Spot s, int sea) {
+    static void level(W w, Outskirts.Land l, Landmarks.Spot s, WorldPlan p) {
         if (s.dist(w.x0 + 8, w.z0 + 8) > s.apron() + 12) return;
+        int sea = p.t.sea;
+        com.fallencities.plan.Road way = p.access.road(s);
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             double e = s.dist(x, z);
-            if (e > s.apron()) continue;
+            if (e > s.apron() || e > 0 && way != null && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
             double f = Math.max(0, e - 4), q = s.fall(e), wob = (Noise.n2(s.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, f / 6);
             int t = l.top(x, z), y = f == 0 ? s.g : (int) Math.round(Math.max(s.g - q + wob, Math.min(s.g + q + wob, t)));
             if (t < sea - 6 && y < sea) continue;
