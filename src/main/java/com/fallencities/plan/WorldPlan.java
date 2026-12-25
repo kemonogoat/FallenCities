@@ -37,6 +37,8 @@ public final class WorldPlan {
     public final Dams dams = new Dams(this);
     /** Aeropuertos, puertos, bases militares, plataformas, campamentos… */
     public final Landmarks landmarks = new Landmarks(this);
+    /** Carreteras que llegan hasta ellas. */
+    public final Access access = new Access(this);
     public final Grid grid = new Grid(this);
     /** Casas de campo aisladas. */
     public final Farms farms = new Farms(this);
@@ -322,6 +324,28 @@ public final class WorldPlan {
         return r;
     }
 
+    /** Ciudades cuyo contorno puede quedar a menos de m. Sin planearlas. */
+    List<Site> sitesNear(int x, int z, int m) {
+        List<Site> l = new ArrayList<>();
+        int q = m + FCConfig.MAX_RADIUS.get() * 12 / 10;
+        for (int j = Math.floorDiv(z - q, spacing); j <= Math.floorDiv(z + q, spacing); j++) for (int i = Math.floorDiv(x - q, spacing); i <= Math.floorDiv(x + q, spacing); i++) {
+            Site s = siteAt(i, j);
+            if (s != null && Math.hypot(x - s.cx(), z - s.cz()) <= s.R() * 1.12 + m) l.add(s);
+        }
+        return l;
+    }
+
+    /** Parejas de ciudades unidas por carretera en las celdas de alrededor: {x, z, x, z}. Sin planear nada. */
+    List<int[]> legs(int x, int z) {
+        List<int[]> l = new ArrayList<>();
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
+        for (int j = -2; j <= 1; j++) for (int i = -2; i <= 1; i++) for (int d = 0; d < 2; d++) {
+            Site s = siteAt(gx + i, gz + j), o = s == null ? null : target(gx + i, gz + j, d);
+            if (o != null) l.add(new int[]{s.cx(), s.cz(), o.cx(), o.cz()});
+        }
+        return l;
+    }
+
     private Site target(int gx, int gz, int dir) {
         for (int q = 1; q <= 2; q++) { Site o = siteAt(gx + (dir == 0 ? q : 0), gz + (dir == 1 ? q : 0)); if (o != null) return o; }
         return null;
@@ -329,12 +353,21 @@ public final class WorldPlan {
 
     /** Carreteras entre ciudades y calles que llevan a las estaciones de tren. */
     public List<Road> roadsNear(int x, int z, int m) {
-        List<Road> l = mainRoads(x, z, m);
+        List<Road> l = wayRoads(x, z, m);
         for (Quarry q : quarries.tracks(x, z, m)) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(q.track); }
         return l;
     }
 
-    /** Lo mismo sin los caminos de las minas. Es lo que deben mirar las centrales, represas y minas: las minas se colocan después que ellas y preguntarles aquí las haría esperarse entre sí. */
+    /** Lo mismo sin los caminos de las minas. Es lo que deben mirar las minas y los refugios. */
+    List<Road> wayRoads(int x, int z, int m) {
+        List<Road> l = mainRoads(x, z, m), a = access.near(x, z, m);
+        if (a.isEmpty()) return l;
+        if (l.isEmpty()) return new ArrayList<>(a);
+        l.addAll(a);
+        return l;
+    }
+
+    /** Lo mismo sin los accesos a las estructuras grandes. Es lo que deben mirar las centrales, represas y las propias estructuras: los accesos y las minas se colocan después que ellas y preguntarles aquí las haría esperarse entre sí. */
     List<Road> mainRoads(int x, int z, int m) {
         List<Road> l = highways(x, z, m);
         for (Rail r : railsNear(x, z, m)) if (r.street != null) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(r.street); }
