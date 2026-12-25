@@ -156,12 +156,14 @@ public final class Duga {
     /** Cables de alimentación entre mástiles, a la altura del segundo brazo, y alguno cortado que cuelga. */
     private void cables(int n, int step) {
         int h = 14, z = MAST - 2;
+        boolean[] ok = new boolean[n]; // solo donde sigue el brazo del que cuelga
+        for (int k = 0; k < n; k++) ok[k] = cut[k] >= 30 && !v.empty(x(k, step), G + h, z) && v.empty(x(k, step), G + h - 1, z);
         for (int k = 0; k < n; k++) {
-            if (cut[k] < 30) continue;
+            if (!ok[k]) continue;
             List<Link> l = new ArrayList<>();
-            if (k > 0 && cut[k - 1] >= 30 && Rand.at(s ^ 47, k - 1, 0) > .15) l.add(new Link(-step, 0, 0, 230, Link.WHOLE));
-            if (k + 1 < n && cut[k + 1] >= 30) l.add(Rand.at(s ^ 47, k, 0) > .15 ? new Link(step, 0, 0, 230, Link.WHOLE) : new Link(0, -9, 0, 0, Link.PLUMB));
-            if (!l.isEmpty() && v.empty(x(k, step), G + h - 1, z)) hook(x(k, step), G + h - 1, z, Direction.DOWN, l);
+            if (k > 0 && ok[k - 1] && Rand.at(s ^ 47, k - 1, 0) > .15) l.add(new Link(-step, 0, 0, 230, Link.WHOLE));
+            if (k + 1 < n && ok[k + 1]) l.add(Rand.at(s ^ 47, k, 0) > .15 ? new Link(step, 0, 0, 230, Link.WHOLE) : new Link(0, -9, 0, 0, Link.PLUMB));
+            if (!l.isEmpty()) hook(x(k, step), G + h - 1, z, Direction.DOWN, l);
         }
     }
 
