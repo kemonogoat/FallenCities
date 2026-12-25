@@ -354,8 +354,8 @@ final class World {
                         if (a.length > 2 && hang > d[1] / 2 == a[2].contains("viaducto")) { // rmuertos n salida : dos vistas del primero; en viaducto si la salida lleva ese nombre
                             int f = d[0] + d[1] / 2; double yaw = Math.toDegrees(Math.atan2(-h.dx(), h.dz()));
                             run(s, new String[]{"gen", "" + h.x(f, d[2]), "" + h.z(f, d[2]), "5"});
-                            shotAt(l, a[2] + "_0.png", h.x(f - 34, d[2] + 24) + .5, d[3] + 9, h.z(f - 34, d[2] + 24) + .5, yaw + side(h, f - 34, d[2] + 24, f, d[2]), 10, 75, p);
-                            shotAt(l, a[2] + "_1.png", h.x(f + 8, d[2] - 11) + .5, d[3] + 5, h.z(f + 8, d[2] - 11) + .5, yaw + side(h, f + 8, d[2] - 11, f, d[2]), 12, 75, p);
+                            shotAt(l, a[2] + "_0.png", h.x(f - 34, d[2] + 24) + .5, d[3] + 26, h.z(f - 34, d[2] + 24) + .5, yaw + side(h, f - 34, d[2] + 24, f, d[2]), 30, 75, p);
+                            shotAt(l, a[2] + "_1.png", h.x(f + 8, d[2] - 11) + .5, d[3] + 20, h.z(f + 8, d[2] - 11) + .5, yaw + side(h, f + 8, d[2] - 11, f, d[2]), 55, 75, p);
                             return;
                         }
                         if (no) bad++;
