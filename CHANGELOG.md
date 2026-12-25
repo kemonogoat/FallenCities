@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.7.0] - sin publicar
+
+**Hay que empezar un mundo nuevo.** Hay edificios nuevos en las ciudades y carreteras nuevas en el campo.
+
+### Añadido
+
+- Antena gigante orientable, con su edificio y su subestación (`/locate fallencities:dish`).
+- Radar ruso Duga: un muro de antenas con los edificios de su guarnición (`/locate fallencities:duga`).
+- Parque eólico (`/locate fallencities:windfarm`) y molino dentro de una montaña (`/locate fallencities:mountain_mill`).
+- Refinería (`/locate fallencities:refinery`).
+- Área de servicio, desguace y depuradora en las afueras (`/locate fallencities:truckstop`, `junkyard` y `waterworks`).
+- En las ciudades: estación de autobuses, juzgado, invernadero y mercado cubierto.
+- Carreteras de acceso desde las estructuras grandes hasta la carretera o ciudad más cercana.
+- Bases submarinas enteras, dañadas o en ruinas, con una excavación de lava y magma debajo de la principal.
+
+### Cambiado
+
+- Las aldeas y demás estructuras de superficie de otros mods se apartan enteras de lo que genera Fallen Cities, no solo por su centro. Vale también para Luki's Grand Capitals.
+
+### Corregido
+
+- Bases submarinas: bloques de Create Deco superpuestos cuyas texturas parpadeaban.
+- Los barriles y generadores de los vagones ya no cortan el pasillo.
+
 ## [2.6.0] - sin publicar
 
 En un mundo ya empezado, lo nuevo solo aparece en zonas sin explorar y puede cortar minas o casas de campo a medio generar. Mejor un mundo nuevo.
