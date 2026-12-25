@@ -64,6 +64,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto,
 - **Con ReTerraForged y un solo continente puede no haber ningún coliseo en todo el mundo.** Hay poco desierto y con desnivel, y las carreteras tienen prioridad. De 7 semillas probadas, solo 2 (1004 y 1006) tenían uno al alcance de `/locate`.
 - **Estación de lanzamiento:** uno o dos barriles de la torre quedan tapados dentro de los contenedores en 7 de cada 10 semillas, y en el cohete pesado puede faltar un tramo de barandilla.
 - **La estación de lanzamiento apenas cambia con el clima:** solo la vegetación.
+- **Base submarina en un océano helado:** los icebergs quedan cortados en vertical alrededor del recinto.
+- **El casco de Create Deco** (`Works.HULL`) sobresale medio bloque y puede parpadear contra otros bloques en Chernóbil, el aeropuerto y las salas de servidores. En la base submarina ya no se usa.
 - **Barriles sin acceso a pie en la plataforma petrolífera:** entre 2 y 25 de unos 300, según la semilla. Se ven con `mar suelto OIL_RIG n` y `mar pie 20`.
 - **Las plazas militares alargadas** (21x10, 21x8 y 25x9) solo admiten `ats_hmwv2_armed`: los demás blindados miran hacia el otro lado y no caben.
 - **El agua del cráter se ve azul:** su color depende del bioma.

@@ -33,7 +33,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
-- Bases submarinas: bloques de Create Deco superpuestos cuyas texturas parpadeaban.
+- Bases submarinas: bloques de Create Deco superpuestos cuyas texturas parpadeaban, y grava del casco que caía y dejaba entrar el agua.
 - Los barriles y generadores de los vagones ya no cortan el pasillo.
 - Los arcos de túnel atravesados en una curva o en diagonal invadían la vía. Se retira todo lo que estorbe al tren: árboles, muros, postes y coches.
 
