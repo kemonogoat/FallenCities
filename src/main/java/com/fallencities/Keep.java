@@ -51,8 +51,8 @@ final class Keep {
     private static final int DEEP = 24, NEAR = 2, AGAIN = 200, HOT = 1200;
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
-    /** Secciones desde la primera guardada, null las vacías, y los datos de sus bloques. */
-    private record Copy(int from, PalettedContainer<BlockState>[] s, Map<BlockPos, CompoundTag> data, long till) {
+    /** Altura mínima del mundo; secciones desde la primera guardada, null las vacías, y los datos de sus bloques. */
+    private record Copy(int min, int from, PalettedContainer<BlockState>[] s, Map<BlockPos, CompoundTag> data, long till) {
         BlockState at(int i, int x, int y, int z) { return s[i - from] == null ? Blocks.AIR.defaultBlockState() : s[i - from].get(x, y, z); }
     }
 
@@ -107,7 +107,7 @@ final class Keep {
         for (int i = from; i < q.length; i++) if (!q[i].hasOnlyAir()) s[i - from] = q[i].getStates().copy();
         Map<BlockPos, CompoundTag> data = new HashMap<>();
         for (BlockPos at : c.getBlockEntitiesPos()) { CompoundTag t = at.getY() < low - DEEP ? null : c.getBlockEntityNbtForSaving(at, l.registryAccess()); if (t != null) data.put(at.immutable(), t); }
-        return new Copy(from, s, data, tick + LIFE);
+        return new Copy(l.getMinBuildHeight(), from, s, data, tick + LIFE);
     }
 
     /** Un jugador poniendo vías: a partir de ahí, allí manda él. */
@@ -129,6 +129,15 @@ final class Keep {
         if (KEPT.isEmpty()) return;
         ChunkPos p = new ChunkPos(at);
         for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) KEPT.remove(ChunkPos.asLong(p.x + i, p.z + j));
+    }
+
+    /** Esos bloques los hemos quitado nosotros: la copia deja de tenerlos y no los devuelve. */
+    static void gone(Iterable<BlockPos> l) {
+        for (BlockPos p : l) {
+            Copy k = KEPT.get(ChunkPos.asLong(p));
+            int i = k == null ? -1 : (p.getY() - k.min >> 4) - k.from;
+            if (i >= 0 && i < k.s.length && k.s[i] != null) k.s[i].set(p.getX() & 15, p.getY() & 15, p.getZ() & 15, Blocks.AIR.defaultBlockState());
+        }
     }
 
     private static boolean track(net.minecraft.world.item.Item i) { return i instanceof BlockItem b && RailCross.rail(b.getBlock().defaultBlockState()); }

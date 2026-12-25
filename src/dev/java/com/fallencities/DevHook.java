@@ -231,4 +231,7 @@ public class DevHook {
         var m = Class.forName("com.fallencities.OldLink").getDeclaredMethod("search", net.minecraft.server.level.ServerLevel.class, com.fallencities.plan.Rail.class);
         for (int i = 0; i < 3; i++) { long t = System.nanoTime(); Object o = m.invoke(null, l, r); System.out.printf("DEV búsqueda antigua %.1f ms, %s%n", (System.nanoTime() - t) / 1e6, o == null ? "sin ruta" : "con ruta"); }
     }
+
+    /** Molinos: los que esperan, los montados, lo gastado en total y en la peor pasada (ms). */
+    public static double[] rotors() { return new double[]{Rotors.waiting(), Rotors.made, Rotors.nanos / 1e6, Rotors.worst / 1e6}; }
 }
