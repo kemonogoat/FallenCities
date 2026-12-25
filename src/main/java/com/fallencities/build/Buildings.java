@@ -84,11 +84,11 @@ public final class Buildings {
         return v.split();
     }
 
-    /** Edificio de otro autor que llega como .nbt suelto, por su nombre. Al unir con Blueprints: return com.fallencities.Blueprints.vox(name, seed, th); */
-    private static Vox print(String name, long seed, Theme th) { return null; }
+    /** Edificio de otro autor que llega como .nbt suelto, por su nombre. */
+    private static Vox print(String name, long seed, Theme th) { return com.fallencities.Blueprints.vox(name, seed, th); }
 
-    /** ¿Está ese .nbt? Sin él, el edificio no entra en el plano. Al unir con Blueprints: return com.fallencities.Blueprints.has(name); */
-    public static boolean printed(String name) { return false; }
+    /** ¿Está ese .nbt? Sin él, el edificio no entra en el plano. */
+    public static boolean printed(String name) { return com.fallencities.Blueprints.has(name); }
 
     /** Medidas mínimas (ancho, fondo) de cada tipo. */
     public static int[] min(String type) {
