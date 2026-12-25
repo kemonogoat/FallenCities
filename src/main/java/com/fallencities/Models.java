@@ -115,6 +115,8 @@ public final class Models {
     /** Tren entero que no cabe en los túneles: se tiende a lo largo de X con el morro delante y se parte por donde no hay nada. Vacía si tampoco vale así. */
     private static List<Car> relic(String name, CompoundTag t) {
         Vox v = vox(t, 0);
+        // una chimenea de Railways falla al girarla: sin ella, que también se giraría al generar
+        for (int x = 0; x < v.sx; x++) for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) if (v.get(x, y, z) != null && !turns(v.get(x, y, z))) v.set(x, y, z, (BlockState) null);
         if (v.sz > v.sx) v = turn(v, Rotation.COUNTERCLOCKWISE_90);
         List<Car> l = new ArrayList<>();
         if (v.sz > 7 || v.sz % 2 == 0 || v.sy > 12) return l;
@@ -136,6 +138,11 @@ public final class Models {
             a = b;
         }
         return l;
+    }
+
+    private static boolean turns(BlockState b) {
+        try { for (Rotation r : Rotation.values()) b.rotate(r).mirror(net.minecraft.world.level.block.Mirror.FRONT_BACK); return true; }
+        catch (RuntimeException e) { return false; }
     }
 
     private static boolean blank(Vox v, int x) {
