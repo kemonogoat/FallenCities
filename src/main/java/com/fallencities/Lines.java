@@ -260,7 +260,7 @@ final class Lines extends SavedData {
         com.fallencities.plan.Road r = null;
         for (com.fallencities.plan.Road o : plan.roadsNear(ChunkPos.getX(here) * 16 + 8, ChunkPos.getZ(here) * 16 + 8, 40)) if (Crossing.key(o) == q.road()) r = o;
         if (r == null) return;
-        for (long k : RailCross.chunks(r, q)) if (k != here && !todo.contains(k)) { again.add(k); READY.enqueue(k); }
+        for (long k : RailCross.chunks(plan, r, q)) if (k != here && !todo.contains(k)) { again.add(k); READY.enqueue(k); }
         int m = (q.i0() + q.i1()) / 2;
         if (LOG.size() < 400) LOG.add("cruce " + (int) r.x[m] + " " + q.t0() + " " + (int) r.z[m] + " " + q.mode() + " calzada " + r.h2[m] / 2 + " rampa 1:" + 2 * q.ramp() + " puntos " + q.i0() + ".." + q.i1() + " señales " + q.mast().length / 4);
     }

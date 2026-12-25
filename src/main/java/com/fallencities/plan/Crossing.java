@@ -53,6 +53,21 @@ public record Crossing(long road, int i0, int i1, int t0, int t1, Mode mode, int
         return h;
     }
 
+    /** Lo que baja o sube la boca de un acceso cuando la carretera en la que desemboca se mueve por un cruce cercano; null si no se mueve. No lleva señales. */
+    public static Crossing mouth(Road way, List<Crossing> main) {
+        int at = -1;
+        double best = 900;
+        for (int i = 0; i < way.into.n; i++) { double d = Math.pow(way.into.x[i] - way.x[way.n - 1], 2) + Math.pow(way.into.z[i] - way.z[way.n - 1], 2); if (d < best) { best = d; at = i; } }
+        if (at < 0) return null;
+        int j = at, was = way.into.h2[j], h = height(main.stream().filter(q -> q.far(j) <= REACH).sorted(Comparator.comparingInt(q -> q.far(j))).toList(), j, was);
+        return h == was ? null : new Crossing(key(way), way.n - 4, way.n - 1, Math.floorDiv(h, 2) + 1, Math.floorDiv(h, 2) + 1, Mode.LEVEL, 3, MOUTH, false, new int[0]);
+    }
+
+    private static final int MOUTH = 999;
+
+    /** ¿Hay vía de verdad, o es solo la boca de un acceso? */
+    public boolean real() { return off != MOUTH; }
+
     /** Hasta dónde llega la rampa por cada lado, o null si se topa antes con un túnel o con la ciudad. */
     private int[] span(Road r) {
         int[] o = new int[2];
@@ -128,7 +143,7 @@ public record Crossing(long road, int i0, int i1, int t0, int t1, Mode mode, int
             double[] n = normal(r, at);
             hit.add(new int[]{at, (int) Math.round((t[0] - r.x[at]) * n[0] + (t[2] - r.z[at]) * n[1]), t[1], k});
         }
-        List<int[]> on = new ArrayList<>(hit.stream().filter(h -> Math.abs(h[1]) <= Road.HW).toList());
+        List<int[]> on = new ArrayList<>(hit.stream().filter(h -> Math.abs(h[1]) <= r.hw).toList());
         on.sort(Comparator.comparingInt((int[] h) -> h[0]).thenComparingInt(h -> h[1]).thenComparingInt(h -> h[2]));
         for (int i = 0, j; i < on.size(); i = j) {
             j = i + 1;
@@ -136,7 +151,7 @@ public record Crossing(long road, int i0, int i1, int t0, int t1, Mode mode, int
             List<int[]> q = on.subList(i, j);
             int i0 = q.get(0)[0], i1 = q.get(q.size() - 1)[0], lo = 99, hi = -99;
             for (int[] h : q) { lo = Math.min(lo, h[1]); hi = Math.max(hi, h[1]); }
-            if (lo > 2 - Road.HW || hi < Road.HW - 2 || i1 - i0 > 60) continue; // no llega a cruzarla, o va a lo largo
+            if (lo > 2 - r.hw || hi < r.hw - 2 || i1 - i0 > 60) continue; // no llega a cruzarla, o va a lo largo
             Crossing c = cross(r, i0, i1, q, hit, rails, covered);
             if (c != null) o.add(c);
         }
