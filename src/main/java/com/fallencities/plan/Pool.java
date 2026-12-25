@@ -70,6 +70,7 @@ final class Pool {
             for (Object[] q : r) if (it.use((String) q[0]) > 0) { d0 = Math.min(d0, (double) q[1]); d1 = Math.max(d1, (double) q[2]); }
             if (d1 > 0) big.add(new Special(of(it, 1), d0, d1, ind, it.use("home") > 0 || it.use("shop") > 0 ? 2 : it.use("core") > 0 ? 1.4 : 1));
         }
+        if (com.fallencities.build.Buildings.printed("old_industrial_building")) big.add(new Special(new Choice("nbt:old_industrial_building", 67, 45, 1, 1, 1, 1, 28), .42, .97, true, 1));
         for (Object[] o : new Object[][]{{"hospital", 32, 48, .2, .6, 1.}, {"police", 32, 32, .15, .6, 1.6}, {"fire", 32, 32, .3, .8, 1.6}, {"mall", 48, 48, .3, .7, 1.2}, {"school", 48, 32, .3, .9, 2.}, {"church", 32, 48, .2, .85, 2.4}, {"library", 32, 32, .08, .5, 1.}, {"cinema", 32, 32, .1, .6, 1.4},
                 {"park", 48, 48, .1, .5, 2.}, {"park", 32, 32, .3, .95, 5.}, {"gas", 32, 32, .3, .95, 3.}, {"power", 48, 32, .5, .95, 1.}, {"camp", 32, 32, .4, .95, 2.}, {"checkpoint", 32, 32, .6, 1., 1.6}, {"plane", 32, 48, .3, 1., 1.}, {"heli", 32, 32, .15, .9, 1.4}, {"crater", 32, 32, .1, .8, 1.5},
                 {"cemetery", 32, 32, .5, .95, 1.4}, {"motel", 32, 32, .6, 1., 1.4}, {"trailers", 32, 32, .7, 1., 2.}, {"water_tower", 16, 16, .55, .98, 2.}, {"radio", 16, 16, .6, 1., 1.}, {"telecom", 32, 32, .25, .98, 2.4}, {"farm", 48, 32, .88, 1.1, 4.},

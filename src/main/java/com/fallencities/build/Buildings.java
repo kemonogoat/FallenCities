@@ -22,6 +22,7 @@ public final class Buildings {
     public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
         decay *= FCConfig.RUIN.get();
         if (type.startsWith("pack:")) return Pack.make(type.substring(5), seed, decay, th);
+        if (type.startsWith("nbt:")) { Vox v = print(type.substring(4), seed, th); return v == null ? new Vox(1, 1, 1, 0) : v.split(); }
         if (type.startsWith("pri_")) return PripyatBuild.make(type, w, d, height, seed, decay, th);
         Rand r = new Rand(seed);
         if (type.equals("garden") || type.equals("plaza") || type.equals("statue")) { // cuidados: ni desgaste ni maleza
@@ -82,6 +83,12 @@ public final class Buildings {
         Finish.last(v, r, decay, th, !WHOLE.contains(type), .45 + decay * .7, type.equals("telecom") || type.equals("radio") ? 0 : (.55 + decay * .8) * FCConfig.GREEN.get());
         return v.split();
     }
+
+    /** Edificio de otro autor que llega como .nbt suelto, por su nombre. Al unir con Blueprints: return com.fallencities.Blueprints.vox(name, seed, th); */
+    private static Vox print(String name, long seed, Theme th) { return null; }
+
+    /** ¿Está ese .nbt? Sin él, el edificio no entra en el plano. Al unir con Blueprints: return com.fallencities.Blueprints.has(name); */
+    public static boolean printed(String name) { return false; }
 
     /** Medidas mínimas (ancho, fondo) de cada tipo. */
     public static int[] min(String type) {
