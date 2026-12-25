@@ -323,6 +323,16 @@ public final class Landmarks {
         return r[0];
     }
 
+    /** El sitio elegido en esa celda, con sus suplentes; null si no hay. No planea nada. */
+    Spot first(Struct s, int gx, int gz) { return s.odds() == 0 ? null : spots.get(s).get(Memo.key(gx, gz)); }
+
+    /** Todos los sitios elegidos a menos de m, con sus suplentes. No planea nada. */
+    List<Spot> sites(int x, int z, int m) {
+        List<Spot> l = new ArrayList<>();
+        for (Struct s : TYPES) cells(s, x, z, m, (a, b, k) -> { for (Spot p = a.get(k); p != null; p = p.alt) if (p.dist(x, z) <= m * 1.5) l.add(p); return false; });
+        return l;
+    }
+
     /** ¿Hay alguna a menos de m? Barato: solo mira los sitios elegidos. Para que la eviten las estructuras inferiores. */
     public boolean near(int x, int z, int m) { for (Struct s : TYPES) if (nearSpot(s, x, z, m) != null) return true; return false; }
 

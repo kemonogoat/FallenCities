@@ -25,6 +25,7 @@ final class World {
         ServerLevel l = s.overworld();
         WorldPlan p = WorldPlan.of(l);
         switch (a[0]) {
+            case "conexion" -> Conexion.run(s, l, p, a);
             case "town" -> { Site b = null; int k = Integer.parseInt(a[1]); for (int i = -3; i <= 3 && k >= 0; i++) for (int j = -3; j <= 3 && k >= 0; j++) { Site q = p.siteAt(i, j); if (q != null && !q.mega() && k-- == 0) b = q; } run(s, new String[]{"city", "" + b.cx(), "" + b.cz()}); }
             case "big" -> { // la mayor ciudad de las celdas cercanas (opcional: clima)
                 Site b = null;

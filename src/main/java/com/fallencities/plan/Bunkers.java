@@ -104,7 +104,7 @@ public final class Bunkers {
 
     private boolean clear(Bunker b) {
         if (!w.quarries.near(b.x, b.z, 110).isEmpty()) return false;
-        for (Road o : w.highways(b.x, b.z, 200)) for (int i = 0; i < o.n; i += 8) if (Math.hypot(o.x[i] - b.x, o.z[i] - b.z) < 180) return false;
+        for (Road o : w.wayRoads(b.x, b.z, 200)) for (int i = 0; i < o.n; i += 8) if (Math.hypot(o.x[i] - b.x, o.z[i] - b.z) < 180) return false;
         return true;
     }
 
