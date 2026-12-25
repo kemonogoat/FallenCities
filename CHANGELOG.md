@@ -19,6 +19,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Nueve vehículos: coche policial, todoterreno, camión grúa, grúa torre, helicóptero, dos aeronaves, avión de pasajeros e hidroavión. El avión de pasajeros y la grúa torre son decorado fijo.
 - Sitios para ellos: helipuertos en aeropuertos y bases militares, grúas en los puertos y una dársena en las bases submarinas.
 - Tren de vapor abandonado en las vías perdidas del campo.
+- Semáforos, luces, aspas y barreras en los pasos a nivel, también en vías de otros mods.
 - Carreteras de acceso desde las estructuras grandes hasta la carretera o ciudad más cercana.
 - Bases submarinas enteras, dañadas o en ruinas, con una excavación de lava y magma debajo de la principal.
 
@@ -26,6 +27,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Las aldeas y demás estructuras de superficie de otros mods se apartan enteras de lo que genera Fallen Cities, no solo por su centro. Vale también para Luki's Grand Capitals.
 - Las carreteras cruzan las vías a su misma altura, con rampas, barreras y señales. Con mucho desnivel, pasan por debajo o por encima.
+- Los trenes abandonados de las líneas de superficie están en vías muertas y no cortan la principal.
 - Los ríos de Dynamic Waters pasan bajo puentes al cruzar calles, carreteras y vías.
 - Planear una zona nueva gasta menos de la mitad de procesador con Terralith, y entre un 38 y un 52 % menos con ReTerraForged y C2ME. El plano no cambia.
 
@@ -33,7 +35,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Bases submarinas: bloques de Create Deco superpuestos cuyas texturas parpadeaban.
 - Los barriles y generadores de los vagones ya no cortan el pasillo.
-- Los arcos de túnel atravesados en una curva o en diagonal invadían la vía. Se retira todo lo que estorbe al tren: árboles, muros y postes.
+- Los arcos de túnel atravesados en una curva o en diagonal invadían la vía. Se retira todo lo que estorbe al tren: árboles, muros, postes y coches.
 
 ## [2.6.0] - sin publicar
 

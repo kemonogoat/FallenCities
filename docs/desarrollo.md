@@ -182,9 +182,10 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `pisa salida apoyo\|torre\|pilar …`, `limpia [n]` | Pone una vía ajena sobre una torre nuestra y mira si se retira; qué queda encima de las vías de `n` estaciones |
 | `enganche salida`, `metro libre [n]` | Formaciones de tren unidas, con sus mandos; estorbos en el hueco del tren en `n` túneles |
 | `rmuertos [n] [salida]`, `rpaso salida [k]` | Trenes dañados en las vías de estación y si estorban; vista de un paso a nivel |
-| `red falsa n`, `red varados p`, `red vista … varado k` | Pone una vía recta ajena, cambia la frecuencia de trenes varados y los dibuja |
+| `red falsa n` | Pone una vía recta ajena |
 | `cruce salida k alto [terraplen\|puente] [0\|45\|curva] [acceso\|bocas]` | Pone una vía ajena sobre una carretera, recta, en diagonal o en curva, y dibuja el paso. `acceso`: sobre una carretera de acceso; `bocas`: con una portada de túnel atravesada |
-| `red galibo [salida]` | Bloques que estorban a un tren, en la vía ajena y en la propia |
+| `red galibo [salida]` | Bloques que estorban a un tren, en la vía ajena y en la propia, con vistas de los peores sitios |
+| `red rincones` | Barriles y generadores que quedan en el pasillo de cada vagón |
 | `conexion todas radio [mapa.png]`, `conexion lineas radio` | Cómo acaban el acceso y la línea eléctrica de cada estructura grande |
 | `conexion gen`, `conexion calzada`, `conexion vistas prefijo`, `conexion linea prefijo largo` | Con la estructura de `hito ir`: genera su acceso, busca escalones y estorbos, y lo dibuja; con `linea`, el principio de su línea eléctrica |
 | `mar busca 0\|1\|2`, `mar vivo` | Elige una base submarina entera, dañada o en ruinas; cuenta en la elegida la lava sin encerrar, las burbujas y el agua en movimiento |

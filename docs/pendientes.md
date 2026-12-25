@@ -33,7 +33,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto,
 | Baja | Ver dentro del juego el coliseo, el observatorio, las antenas y el campo solar con ReTerraForged y C2ME | Los chunks se generan sin errores y con sus barriles, también con Terralith; falta mirar cómo encajan en ese terreno |
 | Baja | Estación de lanzamiento y base submarina con ReTerraForged | Buscar una de cada con `hito ir` y mirar el terreno. Con Terralith y Tectonic juntos se generan bien |
 | Baja | Base submarina junto a un monumento oceánico | Vista una pegada a otro con Terralith y Tectonic: ver si se cortan entre sí |
-| Media | Trenes varados en la vía de Infinite Railways | Solo se han probado sobre una vía recta puesta a mano. Ver también si 3 de cada 100 tramos son pocos o demasiados |
+| Baja | Hueco del tren en vías de Infinite Railways trazadas por el propio mod | Repetir `red galibo` en varios recorridos: el arreglo solo está probado con vías puestas a mano |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
 | Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
 
@@ -55,6 +55,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto,
 - **Los barriles del vestíbulo del metro** pueden quedar en la zona de paso. Se colocan en `MetroStation`: deberían ir contra la pared y lejos de las escaleras.
 
 - **La cisterna de `camelus` se suelta** del camión unos 3 segundos después de colocarlo. `ats_hmwv2_armed` y `camelus` pierden además un par de palancas.
+- **Un paso a nivel puede caer dentro de una estación de Infinite Railways:** la carretera cruza el andén y alguna señal queda sobre un banco.
+- **Tirón al talar junto a nuestras vías** la primera vez que se carga la zona: hasta 53 ms en un tick en bosque denso. Se podría repartir más.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 
 ### Baja
