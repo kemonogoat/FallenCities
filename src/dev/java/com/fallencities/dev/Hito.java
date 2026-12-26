@@ -64,6 +64,7 @@ final class Hito {
                 System.out.println("DEV macizo: " + plan.size() + " celdas; faltan " + hole + ", agua " + wet + ", llenas " + full + ", abiertas " + open + b);
                 for (var c : q.all) System.out.println("DEV pieza a " + (c.y - s.g) + " de " + (c.x1 - c.x0 + 1) + "x" + (c.z1 - c.z0 + 1));
             }
+            case "derinkuyu" -> Antiguas.world(l, s, p, a.length > 2); // hito derinkuyu [fotos]: lo generado frente a su plano, y recorrido a pie
             case "cuenta" -> { // hito cuenta TIPO n: cuántas hay en n celdas a la redonda
                 Struct k = Struct.valueOf(a[2]); int n = Integer.parseInt(a[3]), c = 0; long t = System.nanoTime(); java.util.Set<Landmarks.Spot> q = new java.util.HashSet<>();
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(k, i, j); if (o != null) { c++; System.out.println("DEV   " + o.x + " " + o.g + " " + o.z); } }
