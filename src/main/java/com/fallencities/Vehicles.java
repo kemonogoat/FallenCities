@@ -413,6 +413,12 @@ public final class Vehicles {
         });
     }
 
+    /** Nombre del modelo de un marcador. */
+    public static String name(Entity e) { for (String k : e.getTags()) if (k.startsWith("fc_name:")) return k.substring(8); return ""; }
+
+    /** Esquina en la que se coloca el modelo de un marcador. */
+    public static BlockPos corner(Entity e, Spec s) { return e.blockPosition().above(s.lift - 1); }
+
     static void tick(ServerLevel l) {
         if (l.players().isEmpty() || all().isEmpty()) return;
         Map<Entity, Double> near = new HashMap<>();
@@ -427,15 +433,12 @@ public final class Vehicles {
      * Devuelve si ha hecho algo.
      */
     private static boolean wake(ServerLevel l, Entity e) {
-        String name = "";
+        String name = name(e);
         long seed = 0;
-        for (String k : e.getTags()) {
-            if (k.startsWith("fc_name:")) name = k.substring(8);
-            if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
-        }
+        for (String k : e.getTags()) if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
         Spec s = get(name);
         if (s == null || s.fixed || s.kinds.contains(SHIP)) return false; // falta su mod o su archivo: se queda esperando
-        BlockPos at = e.blockPosition().above(s.lift - 1);
+        BlockPos at = corner(e, s);
         for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return false;
         if (!e.getTags().contains(PLACED)) {
             boolean ok = false;
