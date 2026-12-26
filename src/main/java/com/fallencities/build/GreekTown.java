@@ -15,6 +15,7 @@ public final class GreekTown {
     public static List<Part> parts(Isles p) {
         List<Part> l = new ArrayList<>();
         for (Isles.Thing t : p.things) { // antes que las casas, que mandan donde se tocan
+            if (mill(p, t.u(), t.v()) && !t.what().equals("lamp") && !t.what().equals("bollard") && !t.what().equals("cargo") && !t.what().equals("fountain")) continue;
             int q = switch (t.what()) { case "tree", "olive" -> 4; case "cypress", "fountain", "cargo" -> 1; default -> 0; };
             l.add(new Part(t.u() - q, t.v() - q, t.y(), 2 * q + 1, 2 * q + 1, Direction.NORTH, () -> GreekPort.thing(t)));
         }
@@ -32,12 +33,12 @@ public final class GreekTown {
                 case LIGHTHOUSE -> l.add(part(o, () -> GreekPort.lighthouse(o)));
                 case MILL -> l.add(part(o, () -> GreekMill.body(o)));
                 default -> {
-                    boolean low = p.plots.stream().anyMatch(m -> m.lot() == Isles.Lot.MILL && Math.hypot(m.u() + 5 - o.u(), m.v() + 5 - o.v()) < 18);
+                    boolean low = mill(p, o.u() + o.w() / 2, o.v() + o.w() / 2);
                     l.add(part(o, () -> GreekHouse.make(o, (x, z) -> { int[] c = at(o, x, z); return p.kind(c[0], c[1]) == Isles.HOUSE ? 50 : p.y(c[0], c[1]) - o.y(); }, low)));
                 }
             }
         }
-        for (Isles.Plot o : p.plots) if (o.lot() == Isles.Lot.MILL) l.add(blades(o));
+        for (Isles.Plot o : p.plots) if (o.lot() == Isles.Lot.MILL) l.add(blades(p, o));
         return l;
     }
 
@@ -46,11 +47,31 @@ public final class GreekTown {
     /** Centro de las aspas de un molino en el plano: u, altura sobre la cota del sitio, v. El eje sigue la dirección {@link Isles.Plot#dir}. */
     public static int[] hub(Isles.Plot o) { int[] c = at(o, GreekMill.SIZE / 2, GreekMill.HUB_Z); return new int[]{c[0], o.y() + GreekMill.HUB_Y, c[1]}; }
 
-    /** Aspas fijas. Para que giren, cambiar esta pieza por el rotor con centro en {@link #hub}. */
-    private static Part blades(Isles.Plot o) {
-        int[] h = hub(o); int q = GreekMill.REACH; boolean x = (o.dir() & 1) == 0;
-        return new Part(h[0] - (x ? 0 : q), h[2] - (x ? q : 0), h[1] - q, x ? 1 : 2 * q + 1, x ? 2 * q + 1 : 1, GreekGround.dir(o.dir()), () -> GreekMill.blades(o));
+    /** Las aspas y, detrás, su eje. Giran si el molino está entero y nada se mete en el disco. */
+    private static Part blades(Isles p, Isles.Plot o) {
+        int c = GreekMill.SIZE / 2, q = GreekMill.REACH; int[] a = at(o, c - q, GreekMill.HUB_Z), b = at(o, c + q, GreekMill.HUB_Z + 1);
+        boolean turn = GreekMill.whole(o) && clear(p, o);
+        return new Part(Math.min(a[0], b[0]), Math.min(a[1], b[1]), o.y() + GreekMill.HUB_Y - q, Math.abs(a[0] - b[0]) + 1, Math.abs(a[1] - b[1]) + 1, GreekGround.dir(o.dir()), () -> GreekMill.blades(o, turn));
     }
+
+    private static boolean clear(Isles p, Isles.Plot o) {
+        int m = GreekHouse.FRONT;
+        for (int k = -GreekMill.REACH; k <= GreekMill.REACH; k++) {
+            int[] c = at(o, GreekMill.SIZE / 2 + k, GreekMill.HUB_Z);
+            double low = o.y() + GreekMill.HUB_Y - Math.sqrt(Math.max(0, GreekMill.REACH * GreekMill.REACH - k * k));
+            if (p.y(c[0], c[1]) + 1 >= low) return false;
+            for (Isles.Plot e : p.plots) {
+                boolean x = (e.dir() & 1) == 0; int w = x ? e.d() : e.w(), d = x ? e.w() : e.d();
+                if (e != o && c[0] >= e.u() - m && c[1] >= e.v() - m && c[0] < e.u() + w + m && c[1] < e.v() + d + m && e.y() + (tall(e) ? 40 : 6) >= low) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean tall(Isles.Plot e) { return switch (e.lot()) { case CHURCH, CHAPEL, BELL, MILL, LIGHTHOUSE -> true; default -> false; }; }
+
+    /** ¿Tiene tan cerca un molino que sus aspas podrían dar con un tejado alto o un árbol? */
+    private static boolean mill(Isles p, int u, int v) { return p.plots.stream().anyMatch(m -> m.lot() == Isles.Lot.MILL && Math.hypot(m.u() + 5 - u, m.v() + 5 - v) < 20); }
 
     /** Columna del plano que ocupa (x, z), en las medidas de la casa: x desde la izquierda de la fachada y z hacia el fondo. */
     public static int[] at(Isles.Plot o, int x, int z) {

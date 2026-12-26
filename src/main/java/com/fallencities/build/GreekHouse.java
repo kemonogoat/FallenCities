@@ -27,6 +27,7 @@ final class GreekHouse {
     private final String cloth, leaf;
     /** Suelo de la planta más alta: por encima se puede hundir. */
     private int last;
+    private boolean low;
 
     private GreekHouse(Isles.Plot p, Near n) {
         w = p.w(); d = p.d(); door = p.door(); this.n = n; s = p.seed(); r = new Rand(s);
@@ -38,7 +39,7 @@ final class GreekHouse {
 
     /** Volumen de la casa, mirando al norte. low = sin segunda planta, por las aspas de un molino. */
     static Vox make(Isles.Plot p, Near n, boolean low) {
-        GreekHouse h = new GreekHouse(p, n);
+        GreekHouse h = new GreekHouse(p, n); h.low = low;
         switch (low && p.lot() != Isles.Lot.SHOP && p.lot() != Isles.Lot.VAULT ? Isles.Lot.CUBE : p.lot()) {
             case TWO -> h.two();
             case TRIPLE -> h.triple();
@@ -95,7 +96,7 @@ final class GreekHouse {
     private void flat(int x0, int z0, int x1, int z1, int y) {
         boolean high = r.chance(.35);
         for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) if (x == x0 || x == x1 || z == z0 || z == z1) { if (high) { lime(x, y, z); if ((x + z) % 3 == 0) set(x, y + 1, z, "smooth_quartz_slab"); } else set(x, y, z, "smooth_quartz_slab"); }
-        double k = r.d();
+        double k = low ? 1 : r.d();
         int a = r.i(x0 + 1, x1 - 1), b = r.i(z0 + 1, z1 - 1);
         if (k < .3) { lime(a, y, b); lime(a, y + 1, b); set(a, y + 2, b, r.pick("diorite_wall", "smooth_quartz_slab", "brick_wall")); } // chimenea
         else if (k < .42 && x1 - x0 > 4) for (int x = x0 + 1; x < x1; x++) { boolean post = x == x0 + 1 || x == x1 - 1; for (int q = 0; q < 2; q++) if (post) set(x, y + q, b, "birch_fence"); if (!post) { set(x, y + 1, b, "chain[axis=x]"); if (r.chance(.6)) set(x, y, b, r.pick("white", "light_blue", "orange", "blue") + "_wall_banner[facing=north]"); } } // ropa tendida

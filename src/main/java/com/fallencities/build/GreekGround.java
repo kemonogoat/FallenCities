@@ -82,6 +82,7 @@ public final class GreekGround {
 
     /** Muro ondulado en los bordes con caída: sube y baja medio bloque cada vez. */
     private static boolean wall(Isles p, int u, int v, int y, int k, Put o) {
+        for (Isles.Bridge b : p.bridges) { int[] c = b.at(u, v); if (c != null && Math.abs(c[1]) < 2) return false; } // la boca de un puente queda abierta
         boolean drop = false, out = false;
         for (int d = 0; d < 4; d++) {
             int a = u + Isles.DX[d], b = v + Isles.DZ[d], e = p.kind(a, b), t = p.y(a, b);

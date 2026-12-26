@@ -25,7 +25,7 @@ final class Egeo {
                 long ground = (System.nanoTime() - t) / 1000000; t = System.nanoTime();
                 if (a.length < 4) for (GreekTown.Part o : GreekTown.parts(p)) { Vox q = o.make().get().facing(o.turn()); v.paste(q, o.u(), o.y() + Y - q.g, o.v()); }
                 var by = new TreeMap<String, Integer>(); for (var o : p.plots) by.merge(o.lot().name(), 1, Integer::sum);
-                System.out.println("DEV egeo " + a[2] + ": plano " + plan + " ms, suelo " + ground + " ms, piezas " + (System.nanoTime() - t) / 1000000 + " ms; " + p.isles.size() + " islas (" + p.isles.stream().filter(o -> !o.joined).count() + " sueltas), " + p.bridges.size() + " puentes, " + p.plots.size() + " solares " + by + ", peñón " + p.ky + ", muelle " + p.dockU + " " + p.dockV);
+                System.out.println("DEV egeo " + a[2] + ": plano " + plan + " ms, suelo " + ground + " ms, piezas " + (System.nanoTime() - t) / 1000000 + " ms; " + p.isles.size() + " islas (" + p.isles.stream().filter(o -> !o.joined).count() + " sueltas), " + p.bridges.size() + " puentes, " + p.plots.size() + " solares " + by + ", peñón " + p.ky + ", rotores " + v.tags.values().stream().filter(o -> o.contains("NeoForgeData")).count() + ", muelle " + p.dockU + " " + p.dockV);
             }
             case "cuenta" -> { // egeo cuenta n: qué sale en n semillas
                 for (int k = 0; k < Integer.parseInt(a[2]); k++) { long t = System.nanoTime(); Isles q = Isles.of(k * 7919L + 5); System.out.println("DEV egeo " + (k * 7919L + 5) + ": " + q.isles.size() + " islas, sueltas " + q.isles.stream().filter(o -> !o.joined).count() + " de " + q.isles.stream().map(o -> o.shape + "<" + o.side() + (o.joined ? "" : "!")).toList() + ", solares " + q.plots.size() + ", peñón " + q.ky + ", " + (System.nanoTime() - t) / 1000000 + " ms"); }
@@ -47,12 +47,25 @@ final class Egeo {
                 var g = im.createGraphics(); g.setColor(java.awt.Color.BLACK); for (var o : p.plots) g.drawString(o.lot().name().substring(0, 2), o.u() * k + 2, o.v() * k + 14);
                 javax.imageio.ImageIO.write(im, "png", new File(a[2]));
             }
+            case "corte" -> { // egeo corte u v u v y y: bloques columna a columna
+                for (int z = Integer.parseInt(a[3]); z <= Integer.parseInt(a[5]); z++) for (int x = Integer.parseInt(a[2]); x <= Integer.parseInt(a[4]); x++) {
+                    var l = new StringBuilder("DEV corte " + x + " " + z + " tipo " + p.kind(x, z) + " cota " + p.y(x, z));
+                    for (int y = Integer.parseInt(a[6]); y <= Integer.parseInt(a[7]); y++) { BlockState t = v.get(x, Y + y, z); l.append(' ').append(y).append(':').append(t == null || t.isAir() ? "" : t.getBlock().getDescriptionId().replaceAll(".*\\.", "")); }
+                    System.out.println(l);
+                }
+            }
             case "pie" -> { // egeo pie: desde la punta del muelle, a qué islas, puertas y lugares se llega andando
                 boolean[] ok = new boolean[(v.sx + 2) * (v.sz + 2) * (v.sy + 2)]; var q = new ArrayDeque<int[]>(); int[] c = {p.dockU, Y + 2, p.dockV};
                 q.add(c); ok[Access.at(v, c[0], c[1], c[2])] = true; var seen = new ArrayList<int[]>(); Access.spread(v, q, ok, seen);
                 int[] n = new int[p.isles.size()];
                 for (int[] s : seen) if (s[1] > Y + 3) for (int k = 0; k < n.length; k++) { var o = p.isles.get(k); if (Math.hypot(s[0] - o.cx, s[2] - o.cz) < o.r * .8) n[k]++; }
                 System.out.println("DEV egeo pie: " + seen.size() + " sitios; por isla " + Arrays.toString(n));
+                if (a.length > 4) for (int z = Integer.parseInt(a[3]); z <= Integer.parseInt(a[5]); z++) { // egeo pie u v u v: mapa de lo alcanzado, con la altura y el bloque a los pies donde no
+                    var l = new StringBuilder("DEV " + z + " ");
+                    for (int x = Integer.parseInt(a[2]); x <= Integer.parseInt(a[4]); x++) { int h = -1; for (int y = 1; y < v.sy; y++) if (ok[Access.at(v, x, y, z)]) h = y - Y; BlockState t = v.get(x, Y + p.y(x, z) + 1, z);
+                        l.append(h >= 0 ? String.format("%4d", h) : " " + (t == null || t.isAir() ? "..." : t.getBlock().getDescriptionId().replaceAll(".*\\.", "").substring(0, 3))); }
+                    System.out.println(l);
+                }
                 int doors = 0; var bad = new ArrayList<String>(); int barrels = 0; var far = new ArrayList<String>(); int spawners = 0;
                 for (var o : p.plots) {
                     int d = o.dir(), w = (d & 1) == 0 ? o.d() : o.w(), e = (d & 1) == 0 ? o.w() : o.d(); boolean in = false;

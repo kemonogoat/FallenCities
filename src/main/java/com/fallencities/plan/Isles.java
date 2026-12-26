@@ -542,8 +542,18 @@ public final class Isles {
             if (made.size() >= n) return;
             boolean ok = true; for (Plot p : made) ok &= Math.hypot(p.u - c[0], p.v - c[1]) > gap;
             if (!ok) continue;
-            for (int f = 0; f < 4; f++) if (place(t, c[0], c[1], f, w, d, door)) { made.add(plots.get(plots.size() - 1)); break; }
+            for (int f = 0; f < 4; f++) if ((t != Lot.MILL || sweep(c[0], c[1], f, false)) && place(t, c[0], c[1], f, w, d, door)) { made.add(plots.get(plots.size() - 1)); if (t == Lot.MILL) sweep(c[0], c[1], f, true); break; }
         }
+    }
+
+    /** El disco de las aspas de un molino con la puerta en (u, v): ¿está despejado? Con mark, deja de jardín lo que tendría una casa demasiado alta. */
+    private boolean sweep(int u, int v, int f, boolean mark) {
+        int y = lv[i(u, v)];
+        for (int k = -9; k <= 9; k++) for (int a = mark ? -1 : 1; a <= (mark ? 3 : 1); a++) {
+            int i = i(u + DX[f] * a - DZ[f] * k, v + DZ[f] * a + DX[f] * k); double low = y + 13 - Math.sqrt(Math.max(0, 64 - k * k));
+            if (mark) { if (kind[i] == TOWN && lv[i] + 8 >= low) kind[i] = GARDEN; } else if (lv[i] + 3 >= low || lv[i] + 8 >= low && kind[i] == HOUSE) return false;
+        }
+        return true;
     }
 
     /**
@@ -563,6 +573,7 @@ public final class Isles {
         }
         if (up > w * d * .45 || down > w * d * .3) return false;
         for (int k = 1; k < walk; k++) { int i = i(u + DX[f] * k, v + DZ[f] * k); kind[i] = YARD; kept[i] = true; }
+        kept[i(u + DX[f] * walk, v + DZ[f] * walk)] = true; // sin muro ante la puerta
         int u0 = 9999, v0 = 9999;
         for (int a = 0; a < d; a++) for (int b = 0; b < w; b++) {
             int x = u + bx * a + sx * (b - door), z = v + bz * a + sz * (b - door), i = i(x, z);
