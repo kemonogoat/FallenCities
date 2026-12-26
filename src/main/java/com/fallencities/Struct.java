@@ -33,7 +33,7 @@ public enum Struct {
     COLISEUM("coliseum", "Coliseos romanos en ruinas, solo en el desierto y muy raros.", 6400, .8, 92, 92, Place.LAND),
     OBSERVATORY("observatory", "Observatorios astronómicos, en sitios altos.", 3600, .6, 42, 42, Place.LAND),
     ANTENNA("antenna", "Campos de antenas gigantes: un radiotelescopio y sus parabólicas.", 4400, .6, 100, 84, Place.LAND),
-    SOLAR("solar", "Campos de paneles solares.", 3000, .6, 90, 72, Place.LAND),
+    SOLAR("solar", "Campos de paneles solares.", 3000, .6, 150, 130, Place.LAND),
     DISH("dish", "Antena parabólica gigante y orientable, en un claro.", 5600, .6, 70, 70, Place.LAND),
     DUGA("duga", "Radar ruso Duga: un muro de antenas de más de 200 bloques de largo, con su pueblo militar abandonado.", 6800, .6, 140, 60, Place.LAND),
     WINDFARM("windfarm", "Parques eólicos.", 3400, .65, 110, 90, Place.LAND),

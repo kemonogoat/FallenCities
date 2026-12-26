@@ -6,7 +6,7 @@ import net.minecraft.core.Direction;
 
 /** Edificios de un campo de paneles solares: centro de control, subestación, casetas de inversores y baterías. La capa G es el suelo del recinto. */
 public final class SolarField {
-    public static final int CTRL_W = 26, CTRL_D = 16, SUB_W = 34, SUB_D = 24, INV_W = 9, INV_D = 5, YARD = 14, TRACK_W = 11, TRACK_D = 11;
+    public static final int CTRL_W = 26, CTRL_D = 16, SUB_W = 34, SUB_D = 24, INV_W = 9, INV_D = 5, YARD = 14;
     private static final int G = 1;
     private static final String WALL = "white_concrete*18,light_gray_concrete", FLOOR = "smooth_stone*4,polished_andesite";
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST;
@@ -21,10 +21,10 @@ public final class SolarField {
     /** Losa que hace de panel: "top" o "bottom". */
     public static String panel(String type) { return "createdeco:tiled_blue_brick_slab[type=" + type + "]|deepslate_tile_slab[type=" + type + "]"; }
 
-    /** Pieza suelta, para mirarla sin mundo: la subestación, la salida de línea y los seguidores, según la semilla. */
+    /** Pieza suelta, para mirarla sin mundo: la subestación, el centro de control o la salida de línea, según la semilla. */
     public static Vox make(long seed, Theme th) {
-        int k = (int) Math.floorMod(seed, 10L);
-        return k == 2 ? control(seed, th) : k == 3 ? yard(seed, th) : k > 3 ? tracker(seed, (k - 4) / 2 + (k > 5 ? 1 : 0), 1 + k % 2) : substation(seed, th);
+        int k = (int) Math.floorMod(seed, 4L);
+        return k == 2 ? control(seed, th) : k == 3 ? yard(seed, th) : substation(seed, th);
     }
 
     private Vox finish(Theme th, double decay) {
@@ -124,32 +124,4 @@ public final class SolarField {
         return finish(th, .03);
     }
 
-    private static final String CELL = "createdeco:tiled_blue_brick_stairs|deepslate_tile_stairs";
-
-    /**
-     * Seguidor de dos ejes: un panel grande sobre un pilar, con su motor y su viga. state: 0 en marcha, 1 atascado (otra posición), 2 con placas rotas, 3 vencido en el suelo.
-     * tilt = 1, a media altura; 2, a 45 grados.
-     */
-    public static Vox tracker(long seed, int state, int tilt) { return new SolarField(seed, TRACK_W, 13, TRACK_D).tracker(state, tilt); }
-
-    private Vox tracker(int state, int tilt) {
-        int c = TRACK_W / 2, hub = state == 3 ? 2 : 5;
-        v.fill(c - 1, G, c - 1, c + 1, G, c + 1, "smooth_stone");
-        for (int y = 1; y < hub; y++) v.set(c, G + y, c, "light_gray_concrete");
-        v.set(c, G + hub, c, "create:andesite_casing|iron_block");
-        if (state != 3) v.fill(1, G + hub, c + 1, TRACK_W - 2, G + hub, c + 1, "polished_deepslate"); // viga
-        for (int k = -4; k <= 4; k++) for (int x = 0; x < TRACK_W; x++) {
-            double bad = Rand.at(s, x / 3, (k + 4) / 2);
-            if (x == c && k != 0 || bad < (state == 2 ? .4 : state == 3 ? .3 : .04)) continue; // ranura central del brazo
-            int z = c + k, up;
-            if (state == 3) up = Math.max(1, 1 + (k + 4) / 3);
-            else if (tilt == 2) up = hub + 1 + k; else up = hub + 1 + Math.floorDiv(k, 2);
-            if (up < 1 || !v.empty(x, G + up, z)) continue;
-            v.set(x, G + up, z, state != 3 && tilt == 2 ? B.f(CELL, SO) : B.s(panel(state == 3 || Math.floorMod(k, 2) == 0 ? "bottom" : "top")));
-            if (state != 3 && (x == 2 || x == TRACK_W - 3) && v.empty(x, G + up - 1, z) && Math.abs(k) < 4) v.set(x, G + up - 1, z, "polished_deepslate_slab[type=top]"); // costillas
-        }
-        for (int k = 0; k < (state > 1 ? 9 : 2); k++) Finish.drop(v, r.i(TRACK_W), G + 2, r.i(TRACK_D), B.s(r.chance(.6) ? panel("bottom") : "light_gray_carpet"));
-        Finish.settle(v, r, 0); Finish.connect(v);
-        return v;
-    }
 }
