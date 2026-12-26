@@ -179,6 +179,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Prints` | Dibuja en un chunk su parte de un modelo de `Blueprints` |
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
+| `ClimateGen` | Arena y nieve de las ciudades, tras su superficie. `ClimateMap` difumina el bioma por columna; `ClimateField` calcula el grosor solo con el plano, igual en chunks vecinos y con topes junto a lo que debe quedar libre; `ClimateIce` pone el hielo. La nieve se repone en `after`, al acabar la decoración del juego, que la dejaría en una capa |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
 | `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen`, `SolarGen`, `DishGen`, `DugaGen`, `WindfarmGen`, `RefineryGen`, `TruckstopGen`, `JunkyardGen` y `WaterworksGen`. `MillGen` va aparte: no allana la montaña |
 | `Grounds` | Suelo de un recinto en el campo, columna a columna: valla, calzadas, caminos y maleza |

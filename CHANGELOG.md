@@ -20,7 +20,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Grandes ciudades subterráneas casi desde la roca madre, con edificios caídos y variantes de sculk y de lava; algunas tienen una ciudad antigua en medio (`/locate fallencities:undercity`).
 - Grietas gigantes que cruzan algunas ciudades, con vacío o con lava (`/locate fallencities:rift`).
 - La ciudad desconocida, con edificios flotantes encadenados (`/locate fallencities:unknown_city`).
-- Arena acumulada en las ciudades del desierto, y montículos, picos y estacas en las de la nieve.
+- Las ciudades del desierto aparecen medio enterradas: dunas contra las fachadas según el viento de cada ciudad, y arena en azoteas, cornisas y plantas bajas, roja en badlands. Las de la nieve tienen montículos, picos y estacas de hielo, carámbanos, agua helada y algún edificio envuelto en hielo. Calles, puertas, vías y vehículos quedan libres.
 - En las minas a cielo abierto: cables trampa de lado a lado de la rampa, barriles que estallan al abrirlos y barrenos a la vista. La opción `minas_trampas` regula la cantidad.
 
 ### Cambiado
