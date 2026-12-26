@@ -76,6 +76,17 @@ public final class LandmarkGen {
         }
     }
 
+    /** Rellano alrededor de la entrada de lo que va bajo tierra: (u,v) y w x d son su caseta en el plano. La cuesta se come como mucho 9 bloques. */
+    static void mouth(W w, Outskirts.Land l, Landmarks.Spot s, WorldPlan p, int u, int v, int wide, int deep) {
+        int[] a = s.world(u, v), b = s.world(u + wide - 1, v + deep - 1);
+        int x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
+        for (int z = Math.max(w.z0, z0 - 11); z <= Math.min(w.z0 + 15, z1 + 11); z++) for (int x = Math.max(w.x0, x0 - 11); x <= Math.min(w.x0 + 15, x1 + 11); x++) {
+            double e = Math.hypot(Math.max(0, Math.max(x0 - x, x - x1)), Math.max(0, Math.max(z0 - z, z - z1))), f = Math.max(0, e - 2) * .8;
+            int t = l.top(x, z), y = (int) Math.round(Math.max(s.g - f, Math.min(s.g + f, t)));
+            if (e <= 11 && y != t) MastGen.level(w, l, x, z, y, e < 3, p.t.sea);
+        }
+    }
+
     /** Copia un volumen con su capa de suelo en g, sin reescribir el aire que ya lo es. */
     static void blit(W w, Vox v, int ox, int g, int oz) {
         for (int x = Math.max(w.x0, ox); x < Math.min(w.x0 + 16, ox + v.sx); x++) for (int z = Math.max(w.z0, oz); z < Math.min(w.z0 + 16, oz + v.sz); z++) for (int y = 0; y < v.sy; y++) {

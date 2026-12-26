@@ -17,5 +17,12 @@ public final class Under {
         return wet > 6 ? null : new double[]{Math.max(0, hi - lo - 2) + wet * .5, Math.round(sum / 9f)};
     }
 
+    /** Lo más bajo que llega el terreno sobre el plano: el techo debe quedar por debajo. */
+    public static int lowest(Terrain t, Landmarks.Spot s) {
+        int lo = s.g;
+        for (int x = s.x0; x <= s.x0 + s.sizeX(); x += 8) for (int z = s.z0; z <= s.z0 + s.sizeZ(); z += 8) lo = Math.min(lo, t.near(x, z));
+        return lo;
+    }
+
     private Under() {}
 }
