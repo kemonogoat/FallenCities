@@ -170,6 +170,7 @@ public class Dev {
             case "secretos", "minas", "mina", "refugio", "crater" -> Secret.run(s, a);
             case "pozo" -> Shaft.run(s.overworld(), a);
             case "red" -> Vias.run(s.overworld(), a);
+            case "molino" -> Molino.run(s.overworld(), a);
             case "aero" -> Aero.run(s.overworld(), a);
             case "vehiculo" -> Flota.run(s.overworld(), a);
             case "monta" -> { // monta prefijo : construye cada edificio importado de ese paquete; fallos y tiempos

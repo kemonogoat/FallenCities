@@ -63,6 +63,7 @@ public final class Events {
         ServerLevel l = e.getServer().overworld();
         if (++n % 10 == 5) Vehicles.tick(l);
         if (n % 10 == 0) Survivors.tick(l);
+        if (n % 20 == 7) Rotors.tick(l);
         RailLink.work(l);
         if (n % 20 != 0 || l.players().isEmpty()) return;
         WorldPlan plan = WorldPlan.of(l);

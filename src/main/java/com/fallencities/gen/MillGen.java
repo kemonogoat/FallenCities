@@ -2,6 +2,7 @@ package com.fallencities.gen;
 
 import com.fallencities.Blueprints;
 import com.fallencities.FCConfig;
+import com.fallencities.Rotors;
 import com.fallencities.build.*;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.Terrain;
@@ -177,14 +178,20 @@ final class MillGen {
                 if (fill || plain && old.is(Blocks.STONE)) w.set(x, at, z, plain && !b.is(BlockTags.ICE) && !b.is(Blocks.SNOW_BLOCK) ? b : fill ? rock : old);
                 continue;
             }
-            if (q == WORK && gone(s, v.state(k), x, at, z)) { if (!w.get(x, at, z).isAir()) w.set(x, at, z, B.AIR); continue; }
+            boolean sail = q == WORK && rotor(u, y, d);
+            if (q == WORK && !sail && gone(s, v.state(k), x, at, z)) { if (!w.get(x, at, z).isAir()) w.set(x, at, z, B.AIR); continue; }
             BlockState b = v.state(k);
             CompoundTag t = v.tag(k);
             if (b.is(Blocks.BARREL)) t = Blueprints.loot(Rand.at(s.seed ^ 31, x, at, z) < .5 ? "workshop" : "industrial", Rand.hash(s.seed, x, z, at));
             if (b.is(net.minecraft.tags.BlockTags.CAVE_VINES)) b = B.set(b, "berries", "false");
+            if (B.key(b).equals("windmill_bearing")) t = Rotors.tag(t, 18, 1, 0); // comparten ejes: todos como venían
+            if (sail) { w.set(x, at, z, B.key(b).endsWith("sail") && gone(s, b, x, at, z) ? Rotors.torn(b) : b, t); continue; }
             Rust.put(w, x, at, z, b, t, s.seed);
         }
     }
+
+    /** Los ocho rotores, delante de su eje: giran, así que no se les quita ninguna pieza que deje suelto el resto. */
+    private static boolean rotor(int u, int y, int d) { int z = d - MV - 42; return z >= 0 && z <= 70 && z % 10 == 0 && Math.hypot(u - AXIS, y - 27) < 18.9; }
 
     /** Lo que se ha perdido con los años: velas rasgadas, tablas caídas y faroles. */
     private static boolean gone(Landmarks.Spot s, BlockState b, int x, int y, int z) {
