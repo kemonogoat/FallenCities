@@ -8,6 +8,8 @@ import com.fallencities.build.Vox;
 import com.fallencities.util.Memo;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -68,7 +70,7 @@ public final class Floating {
         private Vox source() {
             if (lot != null) return lot.vox();
             Rand r = new Rand(seed);
-            return type.equals("bridge") ? r.chance(.5) ? Adrift.bridge(r, 38) : Adrift.bridge(r, 38).facing(net.minecraft.core.Direction.EAST) : com.fallencities.gen.FloatGen.street(r, theme);
+            return type.equals("bridge") ? r.chance(.5) ? Adrift.bridge(r, 38) : Adrift.bridge(r, 38).facing(Direction.EAST) : com.fallencities.gen.FloatGen.street(r, theme);
         }
 
         boolean hits(int a0, int b0, int c0, int a1, int b1, int c1) { return a0 <= x1 && a1 >= x0 && b0 <= y1 && b1 >= y0 && c0 <= z1 && c1 >= z0; }
@@ -91,6 +93,21 @@ public final class Floating {
 
     public record Anchor(Grip kind, int x, int y, int z, long seed) {}
 
+    /** Por dónde se sube a uno desde la calle. */
+    public enum Way { SCAFFOLD, CHAIN, VINES, BUBBLES }
+
+    /** (x, z) = columna por la que se trepa, de y0 a y1 (la altura del suelo de arriba); in = hacia el flotante. */
+    public record Climb(Way kind, int x, int z, int y0, int y1, Direction in, long seed) {}
+
+    /** Pasarela entre dos flotantes, de borde a borde. Las alturas son las de su suelo. */
+    public record Walk(int x0, int y0, int z0, int x1, int y1, int z1, long seed) {}
+
+    /** Cascote suspendido en el aire. */
+    public record Bit(int x, int y, int z, double r, int kind, long seed) {}
+
+    /** Anillo roto de pie sobre el cruce central, con un monolito dentro. (x, y, z) = centro; alongX = va a lo largo de la avenida este-oeste. */
+    public record Ring(int x, int y, int z, boolean alongX, long seed) { public static final int R = 30; }
+
     /** Los últimos dibujados: uno grande pesa un par de megas. */
     private static final int MAX = 40;
     private static final LinkedHashSet<Isle> RECENT = new LinkedHashSet<>();
@@ -109,6 +126,10 @@ public final class Floating {
     public final List<Isle> isles = new ArrayList<>();
     public final List<Chain> chains = new ArrayList<>();
     public final List<Anchor> anchors = new ArrayList<>();
+    public final List<Climb> climbs = new ArrayList<>();
+    public final List<Walk> walks = new ArrayList<>();
+    public final List<Bit> bits = new ArrayList<>();
+    public Ring ring;
     private final Set<Lot> torn = new HashSet<>();
     public final long seed;
 
@@ -133,7 +154,7 @@ public final class Floating {
         long t = System.nanoTime();
         seed = Fate.seed(w, c);
         new Maker(w, c, new Rand(seed)).run();
-        FallenCities.LOG.info("[FallenCities] {}: {} edificios flotando con {} cadenas en {} ms", c.name, isles.size(), chains.size(), (System.nanoTime() - t) / 1_000_000);
+        FallenCities.LOG.info("[FallenCities] {}: {} edificios flotando con {} cadenas, {} subidas y {} pasarelas en {} ms", c.name, isles.size(), chains.size(), climbs.size(), walks.size(), (System.nanoTime() - t) / 1_000_000);
     }
 
     /** Hasta dónde se cava en el hoyo de esa parcela: poco si pasa el metro por debajo. */
@@ -157,6 +178,8 @@ public final class Floating {
         final Map<Long, List<Lot>> at = new HashMap<>();
         final Map<Lot, short[]> tops = new IdentityHashMap<>();
         final Set<Lot> kept = new HashSet<>();
+        /** El anillo del centro va a lo largo de la avenida este-oeste. */
+        final boolean hoopX = (seed & 1) == 0;
 
         Maker(WorldPlan w, City c, Rand r) {
             this.w = w; this.c = c; this.r = r;
@@ -231,7 +254,11 @@ public final class Floating {
                 double a = q.d(0, Math.PI * 2), d = c.R * Math.sqrt(q.d()) * .7;
                 if (loose(b ? "bridge" : "street", c.cx + (int) (Math.cos(a) * d), c.cz + (int) (Math.sin(a) * d), new Rand(q.next()))) { if (b) bridges--; else streets--; }
             }
+            link();
+            for (Isle i : isles) climb(i, new Rand(i.seed ^ 0xC11B));
+            hoop(r.fork(3));
             for (Isle i : isles) tie(i, new Rand(i.seed ^ 0xC4A1));
+            bits(r.fork(4));
         }
 
         private int tall(Vox v) {
@@ -291,7 +318,7 @@ public final class Floating {
         }
 
         /** Alrededor del cruce central, el sitio del anillo. */
-        boolean ring(double x, double z, double m) { return Math.abs(x - c.cx) < 40 + m && Math.abs(z - c.cz) < 9 + m; }
+        boolean ring(double x, double z, double m) { return Math.abs(x - c.cx) < (hoopX ? 40 : 9) + m && Math.abs(z - c.cz) < (hoopX ? 9 : 40) + m; }
 
         /** Nada parado ahí, ni boca de metro, ni base de supervivientes a tiro. m = medio ancho. */
         boolean bare(int x, int z, int m) {
@@ -462,6 +489,108 @@ public final class Floating {
             return true;
         }
 
+        /* ---------- subidas y pasarelas ---------- */
+
+        private BlockState cell(Isle i, int x, int y, int z) { Adrift a = i.art(); return a.v.get(x - i.x - a.ox, y - i.y - a.oy, z - i.z - a.oz); }
+
+        private boolean air(Isle i, int x, int y, int z) { BlockState s = cell(i, x, y, z); return s == null || s.isAir() || s.canBeReplaced(); }
+
+        /** ¿Se puede estar de pie en ese borde? */
+        private boolean stand(Isle i, int x, int z) { return !air(i, x, i.y, z) && cell(i, x, i.y, z).blocksMotion() && air(i, x, i.y + 1, z) && air(i, x, i.y + 2, z); }
+
+        private void climb(Isle i, Rand s) {
+            int up = i.y - i.street;
+            if (i.pose != Adrift.Pose.STRAIGHT || up > 78 || !s.chance(.75)) return;
+            Direction d = i.lot != null ? i.lot.front : Direction.from2DDataValue(s.i(4));
+            Way k = up <= 38 && s.chance(.45) ? Way.SCAFFOLD : s.chance(.42) ? Way.CHAIN : s.chance(.5) && theme() ? Way.VINES : Way.BUBBLES;
+            int out = k == Way.CHAIN || k == Way.BUBBLES ? 2 : 1;
+            for (int n = 0; n < 4; n++, d = d.getClockWise()) for (int t = 0; t < 40; t++) {
+                int[] q = i.rim.get(s.i(i.rim.size()));
+                int dx = d.getStepX(), dz = d.getStepZ();
+                if (!stand(i, q[0], q[2]) || !stand(i, q[0] - dx, q[2] - dz) || !air(i, q[0], i.y + 3, q[2]) || !air(i, q[0] - dx, i.y + 3, q[2] - dz)) continue;
+                boolean ok = true;
+                for (int a = 1; a <= out + 1 && ok; a++) for (int b = -1; b <= 1 && ok; b++) for (int y = i.y0; y < i.y + 4 && ok; y++) ok = air(i, q[0] + dx * a + dz * b, y, q[2] + dz * a + dx * b);
+                int x = q[0] + dx * out, z = q[2] + dz * out;
+                if (!ok || lot(x, z) != null || lot(x + dx * 2, z + dz * 2) != null) continue;
+                int g = street(x, z, 1);
+                if (g == -999 || i.y - g < 8) continue;
+                for (int y = g + 1; y < i.y + 3 && ok; y += 3) { ok = open(x, y, z, 2.5); for (Isle o : isles) ok &= o == i || !o.hits(x - 2, y - 2, z - 2, x + 2, y + 2, z + 2); }
+                if (!ok) continue;
+                for (int y = g + 1; y < i.y + 4; y += 3) take(x, y, z, 2.5);
+                climbs.add(new Climb(k, x, z, g + 1, i.y, d.getOpposite(), s.next()));
+                return;
+            }
+        }
+
+        private boolean theme() { return c.theme != Theme.DRY; }
+
+        /** Pasarelas entre los que quedan cerca y a una altura parecida, para ir de uno a otro sin bajar. */
+        private void link() {
+            Map<Isle, Integer> has = new IdentityHashMap<>();
+            for (int a = 0; a < isles.size() && walks.size() < 12; a++) for (int b = a + 1; b < isles.size(); b++) {
+                Isle i = isles.get(a), o = isles.get(b);
+                if (i.pose != Adrift.Pose.STRAIGHT || o.pose != Adrift.Pose.STRAIGHT || has.getOrDefault(i, 0) > 1 || has.getOrDefault(o, 0) > 1 || !i.near(o.x0 - 64, o.z0 - 64, o.x1 + 64, o.z1 + 64)) continue;
+                int[] p = null, q = null;
+                double least = 66;
+                for (int[] u : i.rim) if (stand(i, u[0], u[2])) for (int[] v : o.rim) { double h = Math.hypot(u[0] - v[0], u[2] - v[2]); if (h < least && stand(o, v[0], v[2])) { least = h; p = u; q = v; } }
+                if (p == null || least < 7 || Math.abs(i.y - o.y) > least * .46) continue;
+                boolean ok = true;
+                for (int k = 0, n = (int) least; k <= n && ok; k++) {
+                    double f = k / (double) n, x = p[0] + (q[0] - p[0]) * f, y = i.y + (o.y - i.y) * f, z = p[2] + (q[2] - p[2]) * f;
+                    ok = open(x, y, z, 3) && !ring(x, z, 3) && Math.max(Math.max(top((int) x + 2, (int) z), top((int) x - 2, (int) z)), Math.max(top((int) x, (int) z + 2), top((int) x, (int) z - 2))) < y - 5;
+                    for (Isle e : isles) ok &= e == i || e == o || !e.hits((int) x - 3, (int) y - 5, (int) z - 3, (int) x + 3, (int) y + 4, (int) z + 3);
+                }
+                if (!ok) continue;
+                for (int k = 0, n = (int) least; k <= n; k++) { double f = k / (double) n; take(p[0] + (q[0] - p[0]) * f, i.y + (o.y - i.y) * f - 1, p[2] + (q[2] - p[2]) * f, 4); }
+                walks.add(new Walk(p[0], i.y, p[2], q[0], o.y, q[2], Rand.hash(seed, a, b)));
+                chains.add(Chain.of(Chains.hang(p[0], i.y - 3, p[2], q[0], o.y - 3, q[2], 0), Chains.Size.SMALL, .4, Rand.hash(seed, b, a)));
+                has.merge(i, 1, Integer::sum); has.merge(o, 1, Integer::sum);
+            }
+        }
+
+        /* ---------- lo que nadie explica ---------- */
+
+        /** El anillo, sujeto a la avenida con cuatro cadenas tensas. */
+        private void hoop(Rand s) {
+            boolean x = hoopX;
+            int g = (int) Math.round(c.surf(c.cx, c.cz)), y = g + Ring.R + 34;
+            if (y + Ring.R + 6 > w.roof) return;
+            if (max(c.cx - (x ? Ring.R + 4 : 4), c.cz - (x ? 4 : Ring.R + 4), c.cx + (x ? Ring.R + 4 : 4), c.cz + (x ? 4 : Ring.R + 4), 2) > y - Ring.R - 5) return;
+            ring = new Ring(c.cx, y, c.cz, x, s.next());
+            for (int k = 0; k < 4; k++) {
+                int a = k % 2 == 0 ? 1 : -1;
+                double t = k < 2 ? .15 : .95, hx = Math.cos(t) * Ring.R * a, hy = -Math.sin(t) * Ring.R; // dos de los costados y dos de abajo
+                for (int n = 0; n < 40; n++) {
+                    int out = a * (k < 2 ? s.i(42, 74) : s.i(14, 34)), off = s.i(-6, 6), X = c.cx + (x ? out : off), Z = c.cz + (x ? off : out), e = street(X, Z, 3);
+                    if (e == -999) continue;
+                    double[][] p = Chains.hang(c.cx + (x ? hx : 0), y + hy, c.cz + (x ? 0 : hx), X, e + 3, Z, .5);
+                    boolean ok = true;
+                    for (int q = 0; q < p.length - 6 && ok; q += 2) ok = open(p[q][0], p[q][1], p[q][2], 5) && top((int) p[q][0], (int) p[q][2]) < p[q][1] - 4;
+                    if (!ok) continue;
+                    chain(p, Chains.Size.LARGE, .1, s.next());
+                    anchors.add(new Anchor(Grip.GROUND, X, e, Z, s.next()));
+                    break;
+                }
+            }
+            chains.add(Chain.of(Chains.hang(c.cx, y + Ring.R - 2, c.cz, c.cx, y + 20, c.cz, 0), Chains.Size.MEDIUM, .1, s.next()));
+            chains.add(Chain.of(Chains.hang(c.cx, y - 20, c.cz, c.cx, y - Ring.R + 2, c.cz, 0), Chains.Size.MEDIUM, .1, s.next()));
+        }
+
+        /** Cascotes parados en el aire, sobre calles, patios y hoyos; más cuanto más cerca del centro. */
+        private void bits(Rand s) {
+            for (int x = c.cx - c.R; x < c.cx + c.R; x += 28) for (int z = c.cz - c.R; z < c.cz + c.R; z += 28) {
+                int X = x + s.i(28), Z = z + s.i(28), y = s.i(7, 70), kind = s.i(5);
+                double d = c.dist(X, Z), rad = s.d(.8, 3.2), luck = s.d();
+                long k = s.next();
+                Lot l = lot(X, Z);
+                if (d > 1 || luck > .55 * (1 - d) + .06 || ring(X, Z, 2) || l != null && !torn.contains(l)) continue;
+                y += (int) Math.round(c.surf(X, Z));
+                boolean ok = open(X, y, Z, rad + 1) && top(X, Z) < y - rad - 2 && bare(X, Z, 3);
+                for (Isle o : isles) ok &= !o.hits(X - 4, y - 4, Z - 4, X + 4, y + 4, Z + 4);
+                if (ok) bits.add(new Bit(X, y, Z, rad, kind, k));
+            }
+        }
+
         /* ---------- dónde ---------- */
 
         /** Solo si cabe: sin tocar nada de abajo ni a otro que flote. */
@@ -486,7 +615,7 @@ public final class Floating {
             int m = i.lot == null ? 14 : 7;
             for (Isle o : isles) if (o.hits(i.x0 - m, i.y0 - 6, i.z0 - m, i.x1 + m, i.y1 + 6, i.z1 + m) || i.lot != null && o.lot != null && Math.hypot(o.x0 + o.x1 - i.x0 - i.x1, o.z0 + o.z1 - i.z0 - i.z1) < 100) return false;
             // sobre el cruce central va el anillo
-            if (i.near(c.cx - 40, c.cz - 14, c.cx + 40, c.cz + 14)) return false;
+            if (i.near(c.cx - (hoopX ? 40 : 14), c.cz - (hoopX ? 14 : 40), c.cx + (hoopX ? 40 : 14), c.cz + (hoopX ? 14 : 40))) return false;
             i.rim = new ArrayList<>();
             for (int[] p : a.rim) i.rim.add(new int[]{i.x + p[0], i.y + p[1], i.z + p[2]});
             isles.add(i);
