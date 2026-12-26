@@ -27,7 +27,7 @@ public final class WaterPlant extends Plant {
         Rand r = new Rand(s);
         Direction n = Direction.NORTH;
         int k = 0, full = r.i(4), dead = r.i(4);
-        for (int[] c : new int[][]{{7, 49}, {39, 49}, {7, 78}, {39, 78}}) { long q = r.next(); boolean wet = k == full || k != (full + 1) % 4 && r.chance(.6); k++; add(c[0], c[1], Waterworks.CLAR, Waterworks.CLAR, n, () -> Waterworks.clarifier(q, th, wet)); }
+        for (int[] c : new int[][]{{7, 49}, {39, 49}, {7, 78}, {39, 78}}) { long q = r.next(); boolean wet = k == full || k != (full + 1) % 4 && r.chance(.8); k++; add(c[0], c[1], Waterworks.CLAR, Waterworks.CLAR, n, () -> Waterworks.clarifier(q, th, wet)); }
         k = 0;
         for (int[] c : new int[][]{{107, 50}, {151, 50}, {107, 81}, {151, 81}}) { long q = r.next(); int dry = k++ == dead ? 3 : r.i(5); add(c[0], c[1], Waterworks.BAS_W, Waterworks.BAS_D, n, () -> Waterworks.basin(q, th, dry == 3 && r(q) ? 4 : dry)); }
         long a = r.next(), b = r.next(), c = r.next(), d = r.next(), e = r.next(), f = r.next(), g = r.next(), h = r.next(), i = r.next(), j = r.next(), l = r.next(), o = r.next();
