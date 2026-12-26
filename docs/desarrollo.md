@@ -179,6 +179,10 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `red recintos k` | Tras `cmd railway export`: rutas de Infinite Railways que entran en una estructura, y lleva al jugador al k-ésimo cruce |
 | `cruza salida`, `cruza mira` | Atraviesa con una vía la estructura elegida con `hito ir`; después, qué vía queda y qué bloques han cambiado |
 | `giros` | Bloques que no vuelven a su estado tras cuatro cuartos de vuelta |
+| `puerto mundo celdas` | Con `tools/suelto.sh`: plano de cada ciudad costera en PNG y recorrido a pie |
+| `obra ir HARBOR mundo x z`, `obra gen 40`, `obra pie u alto v`, `obra vuelo n`, `obra ver salida …` | Con `tools/suelto.sh`: genera la ciudad costera sin servidor, dice adónde se llega andando y qué queda en el aire, y la dibuja |
+| `egeo haz semilla`, `egeo cuenta n`, `egeo foto salida …` | Con `tools/suelto.sh`: las islas griegas sin generar mundo. En servidor, tras `hito ir GREEK_ISLES`: `egeo anda`, `egeo vistas prefijo` y `egeo molino prefijo` |
+| `clase com.fallencities.dev.Ingravida` | Con `tools/suelto.sh`: la ciudad desconocida sin servidor. Las órdenes se leen del archivo de `-Dfc.orden` |
 | `sitios TIPO mundo celdas` | Con `tools/suelto.sh`: en cuántas celdas cabe una estructura, sin generar mundo |
 | `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
 | `grande cuenta n`, `grande ir TIPO [x z]`, `grande gen` | Recintos grandes (`STADIUM`, `MALL`, `EIFFEL`): cuántos hay, elegir uno y generarlo con sus tiempos |
@@ -226,6 +230,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `red mina pon x z`, `red mina ver salida` | Cruza una mina con una vía ajena sobre un muro; después dice cuánto muro queda y saca vistas |
 | `vehiculo lista`, `vehiculo siempre [p]`, `vehiculo plazas [pon]`, `vehiculo calles n`, `vehiculo barco muelle\|fondeado n` | Vehículos por categoría; cambia la proporción; plazas de la estructura elegida con `hito ir`; los primeros de la ciudad; busca un puerto con barco |
 | `vehiculo pon NOMBRE x y z`, `vehiculo ver salida k`, `vehiculo monta`, `vehiculo reparto TIPO n` | Coloca uno sobre una losa, lo dibuja y ensambla todos, con los bloques que queden sueltos; qué modelo toca en cada plaza de ese tipo de estructura, en n celdas. Lo que falle lleva `DEV FALLO` |
+| `vehiculo ciudad k`, `vehiculo plano` | Elige la k-ésima metrópolis que no es Prípiat; vehículos por tipo en su plano, sin generar |
+| `vehiculo censo NOMBRE [vistas]`, `vehiculo danos NOMBRE` | Monta los vehículos de lo generado, los compara con su esquema y saca fotos; coches de adorno enteros y con piezas de menos |
+| `vehiculo muestra n` | Coches de adorno de edificios sueltos y del desguace. Con `tools/suelto.sh`: `clase com.fallencities.dev.Danos` |
 | `vehiculo busca TIPO CATEGORIA`, `vehiculo marcadores [pon]` | Elige la estructura más cercana con una plaza ocupada de esa categoría; marcadores de vehículo que hay en ella |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |

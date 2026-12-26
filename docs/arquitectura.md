@@ -180,6 +180,11 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `PlantGen` | Allana el recinto de la central, coloca los edificios que tocan el chunk y traza su camino |
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `ClimateGen` | Arena y nieve de las ciudades, tras su superficie. `ClimateMap` difumina el bioma por columna; `ClimateField` calcula el grosor solo con el plano, igual en chunks vecinos y con topes junto a lo que debe quedar libre; `ClimateIce` pone el hielo. La nieve se repone en `after`, al acabar la decoración del juego, que la dejaría en una capa |
+| `RiftGen` | La grieta de `plan/Rift`: hunde los bordes, corta calles, edificios y subsuelo, sella la roca y pone pasos, lava y restos |
+| `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
+| `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
+| `HarborGen`, `CoastPlan` | Ciudad costera (`HARBOR`). `CoastPlan` traza calles, desniveles y parcelas; `build/CoastHomes` hace las casas y `build/CoastParts` la iglesia, la lonja y las piezas sueltas. La carretera llega a la cota `Spot.door`, no a `Spot.g` |
+| `plan/Isles`, `build/Greek*` | Islas griegas: `Isles` da relieve, calles, puentes y parcelas; `GreekGround` el terreno, `GreekTown` el reparto de piezas y las demás los edificios |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
 | `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen`, `SolarGen`, `DishGen`, `DugaGen`, `WindfarmGen`, `RefineryGen`, `TruckstopGen`, `JunkyardGen` y `WaterworksGen`. `MillGen` va aparte: no allana la montaña |
 | `Grounds` | Suelo de un recinto en el campo, columna a columna: valla, calzadas, caminos y maleza |
@@ -196,6 +201,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | --- | --- |
 | `Buildings` | Entrada única: `make(tipo, ancho, fondo, plantas, semilla, desgaste, clima)` |
 | `Urban`, `Civic`, `Homes`, `Wrecks` | Torres y tiendas; edificios públicos e industria; viviendas y árboles; vehículos y aeronaves siniestrados |
+| `Wrecks.parkAt`, `Wrecks.mend` | El primero deja, según `vehiculos_proporcion`, el sitio de un vehículo utilizable en lugar del de adorno. El segundo, al final de `Finish.last`, repone los enteros tras el desgaste y despeja esos sitios. `nombre#k` es un modelo girado k cuartos de vuelta |
 | `Arch` | Fachadas, forjados, escaleras, particiones, azoteas y carteles |
 | `Rooms` | Muebles, barriles y spawners por tipo de sala |
 | `Masts`, `Pen` | Torres de telecomunicaciones, su recinto y las antenas de azotea. `Pen` es el lienzo: un `Vox` o el terreno del chunk |

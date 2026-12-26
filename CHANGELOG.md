@@ -8,8 +8,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
-- Ciudades costeras: el puerto forma ahora parte de una ciudad junto al mar (`/locate fallencities:harbor`).
-- Islas griegas: varias islas con montañas, casas blancas, puentes y puerto (`/locate fallencities:greek_isles`).
+- Ciudades costeras: los puertos forman ahora parte de una ciudad de unas 200 casas escalonadas sobre el mar, con interior, calles con escalinatas, plaza con iglesia y reloj, paseo con arcos, playa, muelle de madera, acantilado y faro (`/locate fallencities:harbor`).
+- Islas griegas en el océano: varias islas unidas por puentes, con montañas, casas blancas, cúpulas azules, molinos que giran, puerto y faro (`/locate fallencities:greek_isles`).
 - Puentes colgantes rojos gigantes como el Golden Gate, sobre brazos de mar, valles y desiertos: unos enteros y gastados, que se cruzan a pie; otros derrumbados, y algunos sobre un cauce seco con un carguero varado. Tienen torres con escalera hasta arriba y un fuerte de ladrillo (`/locate fallencities:golden_gate`).
 - Parque de diversiones abandonado: dos montañas rusas, noria, sillas voladoras, torres de caída, carrusel, coches de choque, barco pirata, tazas, casa del terror, escenario, restaurante, avenida de tiendas y un lago con un faro al que se puede subir (`/locate fallencities:theme_park`).
 - Bajo tierra, cada uno con su entrada en la superficie:
@@ -19,14 +19,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   - Ciudad excavada en la roca, de hasta diez niveles de salas y túneles, con establos, bodegas, escuela, iglesia y puertas de piedra redondas (`/locate fallencities:derinkuyu`).
 - Grandes ciudades subterráneas casi desde la roca madre, con edificios caídos y variantes de sculk y de lava; algunas tienen una ciudad antigua en medio (`/locate fallencities:undercity`).
 - Grietas gigantes que cruzan algunas ciudades, con vacío o con lava (`/locate fallencities:rift`).
-- La ciudad desconocida, con edificios flotantes encadenados (`/locate fallencities:unknown_city`).
+- La ciudad desconocida: decenas de edificios arrancados del suelo que flotan, sujetos con cadenas gigantes a la calle y a otros edificios. A algunos se puede subir, y arriba hay mejor botín (`/locate fallencities:unknown_city`).
 - Las ciudades del desierto aparecen medio enterradas: dunas contra las fachadas según el viento de cada ciudad, y arena en azoteas, cornisas y plantas bajas, roja en badlands. Las de la nieve tienen montículos, picos y estacas de hielo, carámbanos, agua helada y algún edificio envuelto en hielo. Calles, puertas, vías y vehículos quedan libres.
 - En las minas a cielo abierto: cables trampa de lado a lado de la rampa, barriles que estallan al abrirlos y barrenos a la vista. La opción `minas_trampas` regula la cantidad.
 
 ### Cambiado
 
 - Los aerogeneradores enteros, el molino de velas y los ocho rotores del molino de la montaña giran de verdad, con ejes de molino de Create. Se ponen en marcha al acercarse un jugador y siguen al volver al mundo; si alguien los para, se quedan parados. La opción `molinos` los deja quietos.
-- La mayoría de los vehículos aparece sin daños.
+- La mayoría de los coches, autobuses y camiones abandonados están enteros; en el desguace casi todos siguen rotos.
+- Hay vehículos utilizables también en aparcamientos, garajes, estaciones y helipuertos, y un hidroavión en las plataformas petrolíferas. El barco del puerto ya no necesita otros mods aparte de Create Big Cannons.
 - Depuradora ampliada de 96×80 a 200×170: decantadores, balsas, filtros, digestores, laboratorio, depósito elevado y galerías subterráneas de tuberías.
 - Campo solar rehecho, de 300×260: bloques de paneles oscuros entre caminos de arena, dos campos redondos de espejos y dos torres solares a las que se puede subir.
 - El doble de trampas en las minas.

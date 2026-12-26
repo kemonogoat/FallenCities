@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.8.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -27,6 +27,9 @@ Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto,
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
 | Media | Conducir y pilotar los vehículos de la 2.7.0 | Coche policial, todoterreno, camión grúa, helicóptero, aeronaves e hidroavión. En servidor se ensamblan sin bloques sueltos; el avión de pasajeros y la grúa torre son decorado |
 | Media | Estructuras de la 2.7.0 en el juego | Antena, Duga, refinería, parque eólico, molino de montaña, área de servicio, desguace y depuradora: subir, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
+| Media | Estructuras y ciudades de la 2.8.0 en el juego | Costa, islas griegas, ciudades subterráneas, grietas, ciudad desconocida, puentes, parque, mina de sal, cristales, cisterna, ciudad excavada, dunas y nieve: recorrerlas a pie, abrir barriles y ver mobs y luz. En servidor se generan bien con ReTerraForged y Terralith |
+| Media | Molinos, aerogeneradores y carrusel en marcha | En servidor se montan y giran; falta verlos en un cliente y con varios jugadores |
+| Media | Subidas de la ciudad desconocida | Trepar por andamios, cadenas, lianas y burbujas, y cruzar las pasarelas |
 | Media | Excavación bajo la base submarina en el juego | Nadar entre el magma y la lava, y ver si las burbujas arrastran al jugador o al hidroavión |
 | Media | Pasos a nivel con trenes en marcha | Ver si se frena o se choca con lo que haya en la calzada, y cómo se ven barreras y señales |
 | Media | Coliseo, observatorio, antenas y campo solar en el juego | Subir al graderío, al plato y al mástil, ver los tirantes, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
@@ -61,8 +64,13 @@ Lo que falta por probar y por mejorar, a partir de la 2.7.0. Al cerrar un punto,
 
 - **Planear por primera vez una zona** cuesta entre el doble y el triple que sin carreteras de acceso ni líneas: `Access` busca estructuras a unos 3 km. Se nota solo al llegar a terreno nuevo. Acortar `Access.REACH` lo bajaría, a costa de dejar sitios sin carretera.
 
+- **La primera visita a una ciudad desconocida** espera a que se planee entera, varios segundos según el equipo. No para el servidor, pero los chunks de esa ciudad tardan.
+- **Puentes gigantes:** la carretera llega solo por el frente. Falta ver los vehículos del mod en sus plazas y uno entero sobre el mar.
+- **La carretera de una ciudad costera** se pierde en el campo si no hay otro destino cerca: 1 de 5.
+
 ### Baja
 
+- **Interiores de las casas costeras:** entre un 3 % y un 9 % de las plantas y entre un 6 % y un 13 % de los barriles no se alcanzan andando.
 - **Las estructuras en islas** pueden quedar sin carretera ni luz, y las represas no tienen carretera de acceso.
 - **A veces crece un árbol** en los parches rotos de una carretera.
 - **Con ReTerraForged y un solo continente puede no haber ningún coliseo en todo el mundo.** Hay poco desierto y con desnivel, y las carreteras tienen prioridad. De 7 semillas probadas, solo 2 (1004 y 1006) tenían uno al alcance de `/locate`.
