@@ -155,6 +155,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Crossing` | Cruce de una carretera con una vía: calzada a ras del carril, rampas, barreras y señales. Se mide a lo largo de la carretera, así que sirve en recta, diagonal y curva |
 | `Hold` | Qué edificio de una metrópolis ocupan los supervivientes. `gen/HoldGen` lo fortifica encima |
 | `Crater` | Cráter nuclear de una de cada doce metrópolis. Fórmulas sobre la semilla y el suelo: no guarda nada |
+| `Rift` | Grieta de algunas metrópolis: trazado, ramas, pasos y edificios vencidos. Quien ofrezca o monte algo en una ciudad pregunta antes a `Rift.of` (`at`, `hits`, `cuts`) |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Bunkers` | Refugios secretos en laderas |
 | `Farms` | Casas de campo aisladas, por piezas |

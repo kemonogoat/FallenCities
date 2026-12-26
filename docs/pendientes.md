@@ -29,6 +29,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.8.0. Al cerrar un punto,
 | Media | Estructuras de la 2.7.0 en el juego | Antena, Duga, refinería, parque eólico, molino de montaña, área de servicio, desguace y depuradora: subir, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
 | Media | Estructuras y ciudades de la 2.8.0 en el juego | Costa, islas griegas, ciudades subterráneas, grietas, ciudad desconocida, puentes, parque, mina de sal, cristales, cisterna, ciudad excavada, dunas y nieve: recorrerlas a pie, abrir barriles y ver mobs y luz. En servidor se generan bien con ReTerraForged y Terralith |
 | Baja | Islas griegas | Menos casas si se ven apiñadas (salen 97-171 solares); alguna puerta tapada (3 de unas 1.500) y hasta 9 barriles sin acceso por archipiélago; verlas en un océano helado |
+| Media | Grietas | Quedan algunos bloques y plantas sueltos junto al borde. Sin probar con trenes, bases ni mobs en una partida |
 | Media | Molinos, aerogeneradores y carrusel en marcha | En servidor se montan y giran; falta verlos en un cliente y con varios jugadores |
 | Media | Subidas de la ciudad desconocida | Trepar por andamios, cadenas, lianas y burbujas, y cruzar las pasarelas |
 | Media | Excavación bajo la base submarina en el juego | Nadar entre el magma y la lava, y ver si las burbujas arrastran al jugador o al hidroavión |
