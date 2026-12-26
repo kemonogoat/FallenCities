@@ -104,19 +104,33 @@ final class Egeo {
                 see(m, l, w, s + "_agua", u + 25, 6, v - 35, main.cx, 28, main.cz, 80); see(m, l, w, s + "_puerto", u, 4, v + 2, main.cx, 22, main.cz, 85);
                 for (var o : p.plots) if (o.lot() == Isles.Lot.CHURCH) { int[] c = GreekTown.at(o, 6, -30), d = GreekTown.at(o, 6, 5); see(m, l, w, s + "_iglesia", c[0], o.y() + 8, c[1], d[0], o.y() + 8, d[1], 80); }
                 var b = p.bridges.get(0); int n = b.n() / 2; see(m, l, w, s + "_puente", b.u() + Isles.DX[b.dir()] * n + 38 * Isles.DZ[b.dir()], 7, b.v() + Isles.DZ[b.dir()] * n - 38 * Math.abs(Isles.DX[b.dir()]), b.u() + Isles.DX[b.dir()] * n, 6, b.v() + Isles.DZ[b.dir()] * n, 85);
-                int k = 0; for (var o : p.plots) if (o.lot() == Isles.Lot.TAVERN && k++ < 2) { int[] c = GreekTown.at(o, o.door() - 5, -4), d = GreekTown.at(o, o.door() + 3, 2); see(m, l, w, s + "_calle" + k, c[0], o.y() + 3, c[1], d[0], o.y() + 3, d[1], 95); }
+            }
+            case "calles" -> { // egeo calles prefijo n: los n tramos de calle con más vista recta, separados
+                var made = new ArrayList<int[]>();
+                for (int k = 0; k < Integer.parseInt(a[3]); k++) {
+                    int[] best = null;
+                    for (int z = 5; z < Isles.N - 5; z++) for (int x = 5; x < Isles.N - 5; x++) for (int d = 0; d < 4; d++) {
+                        int n = 0; while (n < 40 && way(p.kind(x + Isles.DX[d] * n, z + Isles.DZ[d] * n)) && Math.abs(p.y(x + Isles.DX[d] * n, z + Isles.DZ[d] * n) - p.y(x, z)) <= n) n++;
+                        boolean far = n > 3; for (int[] o : made) far &= Math.hypot(o[0] - x, o[1] - z) > 40;
+                        if (far && (best == null || n > best[3])) best = new int[]{x, z, d, n};
+                    }
+                    if (best == null) return; made.add(best); int y = p.y(best[0], best[1]);
+                    see(m, l, w, a[2] + (k + 1), best[0], y + 2.6, best[1], best[0] + Isles.DX[best[2]] * 12, y + 3, best[1] + Isles.DZ[best[2]] * 12, 90);
+                }
             }
             case "molino" -> { // egeo molino salida: la persona de prueba y la cámara, delante del primero que gira
                 for (var o : p.plots) if (o.lot() == Isles.Lot.MILL && GreekTown.spins(p, o)) {
-                    int[] h = GreekTown.hub(o), c = GreekTown.at(o, 10, -16); Molino.run(l, new String[]{"molino", "cerca", "" + c[0], "" + (o.y() + 3), "" + c[1]});
-                    see(m, l, w, a[2], c[0], o.y() + 9, c[1], h[0], h[1], h[2], 75); return;
+                    int[] h = GreekTown.hub(o), c = GreekTown.at(o, 9, -20); Molino.run(l, new String[]{"molino", "cerca", "" + c[0], "" + (o.y() + 3), "" + c[1]});
+                    see(m, l, w, a[2], c[0], o.y() + 20, c[1], h[0], h[1], h[2], 75); return;
                 }
             }
         }
     }
 
+    private static boolean way(int k) { return k == Isles.STREET || k == Isles.PLAZA || k == Isles.STAIR; }
+
     private static void see(MinecraftServer m, ServerLevel l, WorldPlan w, String out, double... c) throws Exception {
-        var o = new ArrayList<String>(List.of("hito", "ver", out + ".png")); for (double d : c) o.add("" + (int) Math.round(d)); Hito.run(m, l, w, o.toArray(new String[0]));
+        var o = new ArrayList<String>(List.of("hito", "ver", out + ".png")); for (int k = 0; k < c.length; k++) o.add(k == 1 || k == 4 ? "" + c[k] : "" + (int) Math.round(c[k])); Hito.run(m, l, w, o.toArray(new String[0]));
     }
 
     private Egeo() {}
