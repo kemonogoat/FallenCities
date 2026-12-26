@@ -15,8 +15,18 @@ final class OilRigGen {
         }
         for (int[] q : OilRig.PILES) sink(w, s, l, q[0], q[1], 2, 0, OilRig.LEG_MIX);
         for (int[] q : OilRig.WELLS) sink(w, s, l, q[0], q[1], 2, 0, OilRig.WELL_MIX);
-        Pieces.of(s, q -> q.add(0, 0, OilRig.S, OilRig.S, 0, Direction.NORTH, () -> OilRig.make(s.seed, s.theme))).draw(w);
+        pieces(s).draw(w);
     }
+
+    /** La plataforma y, amarrado junto al embarcadero, el hidroavión de su relevo. */
+    private static Pieces pieces(Landmarks.Spot s) {
+        return Pieces.of(s, q -> {
+            q.add(0, 0, OilRig.S, OilRig.S, 0, Direction.NORTH, () -> OilRig.make(s.seed, s.theme));
+            Bays.add(q.bays, s, com.fallencities.Vehicles.SEA, 1, 106, 26, 138, 14, Direction.WEST, 6, false, s.sea - 1);
+        });
+    }
+
+    static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return pieces(s).bays; }
 
     /** Macizo cuadrado de n de lado desde 6 bajo el fondo; tall = cuánto sube sobre el fondo, 0 = hasta el volumen. */
     private static void sink(W w, Landmarks.Spot s, Outskirts.Land l, int u, int v, int n, int tall, String mix) {

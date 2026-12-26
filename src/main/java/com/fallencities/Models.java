@@ -343,7 +343,7 @@ public final class Models {
         for (Vox.Ent e : v.ents) {
             double ex = switch (r) { case CLOCKWISE_90 -> v.sz - e.z(); case CLOCKWISE_180 -> v.sx - e.x(); default -> e.z(); };
             double ez = switch (r) { case CLOCKWISE_90 -> e.x(); case CLOCKWISE_180 -> v.sz - e.z(); default -> v.sx - e.x(); };
-            o.ents.add(new Vox.Ent(ex, e.y(), ez, e.tag()));
+            o.ents.add(new Vox.Ent(ex, e.y(), ez, Vehicles.turn(e.tag(), r)));
         }
         return o;
     }

@@ -412,6 +412,7 @@ public final class Finish {
         if (hurt) scars(v, r, decay * r.d(.5, 1.6));
         weather(v, r, weather);
         if (green > 0) overgrow(v, r, green * r.d(.75, 1.5), t);
+        Wrecks.mend(v);
         connect(v);
     }
 

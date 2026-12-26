@@ -75,8 +75,10 @@ final class Flota {
                     m.merge(q.type(), 1, Integer::sum);
                     if (q.type().startsWith(com.fallencities.Vehicles.PREFIX)) at.append(' ').append((q.x() - World.city.cx) / 16).append(',').append((q.z() - World.city.cz) / 16);
                 }
-                System.out.println("DEV RECHAZOS " + com.fallencities.plan.City.DBG); System.out.println("DEV PLANO " + m + " chunks desde el centro:" + at);
+                System.out.println("DEV PLANO " + m + " chunks desde el centro:" + at);
             }
+            case "danos" -> Danos.world(a[2]); // vehiculo danos NOMBRE : coches de adorno de lo generado, enteros y con piezas de menos
+            case "muestra" -> Danos.sample(Integer.parseInt(a[2]), com.fallencities.build.Theme.TEMPERATE); // vehiculo muestra n : lo mismo en edificios sueltos
             case "censo" -> { try { Censo.start(l, a); } catch (Throwable t) { throw new RuntimeException(t); } } // vehiculo censo NOMBRE [vistas] : recorre lo generado como un jugador y apunta cómo queda cada uno
             case "reparto" -> { // vehiculo reparto TIPO n : qué toca en las plazas de todas las de ese tipo en n celdas
                 int n = Integer.parseInt(a[3]), at = 0;

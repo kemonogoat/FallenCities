@@ -265,8 +265,7 @@ public final class Stadium {
             a.rooms.color = c;
             a.rooms.loot(x + 4, G + 1, z + 8, k == 1 ? "hospital" : "medicine"); if (k == 1) a.rooms.spawner(x + 5, G + 1, z + 4, Mobs.Kind.WALKERS);
         }
-        Vox h = Wrecks.heli(r.fork(4), 24, 20);
-        v.paste(h, 40, G - h.g, 86);
+        Wrecks.helipad(v, r.fork(4), 52, G, 96, 8);
         for (int k = 0; k < 9; k++) { int x = r.i(30, 72), z = r.i(84, 104); if (v.empty(x, G + 1, z)) { v.set(x, G + 1, z, k < 5 ? "createdeco:green_shipping_container|smooth_stone" : "create:cardboard_block|composter"); if (k == 0) a.rooms.loot(x, G + 1, z, "military"); } }
     }
 

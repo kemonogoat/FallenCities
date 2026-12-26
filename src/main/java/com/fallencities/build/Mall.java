@@ -287,7 +287,7 @@ public final class Mall {
     private void garage() {
         for (int z = 8; z < 90; z++) for (int x = 8; x < 80; x++) if (x % 4 == 0 && (z - 8) % 20 < 13 && (z - 8) % 20 != 6 && r.chance(.8)) v.set(x, G - 6, z, "white_concrete");
         for (int z = 14; z < 90; z += 20) for (int x = 12; x < 80; x += 12) box(x, -5, z, x, -1, z, "light_gray_concrete");
-        for (int z = 8; z < 86; z += 20) for (int k = 0; k < 2; k++) for (int x = 9; x < 77; x += 4) if (r.chance(.3) && x % 12 != 0) Wrecks.parkAt(v, r, r.chance(.2) ? Wrecks.car(r, 4) : Wrecks.anyCar(r), x, G - 6, z + k * 7 + (k == 0 ? 0 : 1), r.pick(N, S));
+        for (int z = 8; z < 86; z += 20) for (int k = 0; k < 2; k++) for (int x = 9; x < 77; x += 4) if (r.chance(.3) && x % 12 != 0) Wrecks.parkAt(v, r, r.chance(.05) ? Wrecks.car(r, 4) : Wrecks.anyCar(r), x, G - 6, z + k * 7 + (k == 0 ? 0 : 1), r.pick(N, S));
         for (int z = 21; z < 90; z += 20) for (int x = 14; x < 80; x += 14) v.set(x, G - 1, z, "createdeco:yellow_iron_lamp[facing=down,lit=" + r.chance(.15) + "]|lantern[hanging=true]");
         for (int k = 0; k < 6; k++) { int x = 4 + 80 * (k % 2) + (k % 2 == 0 ? 2 : -2), z = 12 + 13 * k; if (v.empty(x, G - 5, z)) a.rooms.loot(x, G - 5, z, k % 3 == 0 ? "tools" : k % 3 == 1 ? "garage" : "vehicle"); }
     }

@@ -14,7 +14,7 @@ final class PropArt {
         Rand r = new Rand(p.seed());
         Vox v = switch (p.type()) {
             case "car" -> Wrecks.car(r, r.chance(.12) ? 3 : 0);
-            case "burnt" -> Wrecks.car(r, 4);
+            case "burnt" -> Wrecks.car(r, r.fork(5).chance(.45) ? 4 : 0); // el plano reparte más de los que deben verse quemados
             case "police" -> Wrecks.car(r, 1);
             case "ambulance" -> Wrecks.car(r, 2);
             case "bus" -> Wrecks.bus(r);

@@ -93,7 +93,7 @@ public final class Junkyard {
         m.spawner(56, y, 7, Mobs.Kind.WALKERS);
         v.fill(39, G, 6, 45, G, 17, Works.STEEL); for (int z : new int[]{6, 17}) v.fill(39, G, z, 45, G, z, "yellow_concrete");
         Works.lamp(v, 50, y, 15, 5, r.chance(.4));
-        if (r.chance(.7)) Wrecks.park(v, r, Wrecks.truck(r, 0), 41, 6, r.pick(N, SO));
+        if (r.chance(.7)) Wrecks.park(v, r, Wrecks.scrapTruck(r, 0), 41, 6, r.pick(N, SO));
     }
 
     /** Coche aplastado a un bloque de alto, con la chapa mordida. */
@@ -109,7 +109,7 @@ public final class Junkyard {
     /** Pila: aplastados y, a veces, un coche entero encima. */
     private void pile(int x, int z, int n, boolean along) {
         for (int k = 0; k < n; k++) flat(x, G + 1 + k, z, along);
-        if (n > 0 && r.chance(.4)) Wrecks.parkAt(v, r, Wrecks.anyCar(r), x, G + n, z, along ? r.pick(E, WE) : r.pick(N, SO));
+        if (n > 0 && r.chance(.4)) Wrecks.parkAt(v, r, Wrecks.scrap(r), x, G + n, z, along ? r.pick(E, WE) : r.pick(N, SO));
     }
 
     /** Tres calles de pilas a la izquierda y otra de coches enteros a la derecha. */
@@ -123,8 +123,8 @@ public final class Junkyard {
         }
         for (int k = 0; k < 4; k++) m.loot(r.i(4, 32), G + 1, new int[]{12, 24, 36, 13}[k], r.pick("vehicle", "junkyard"));
         m.spawner(8, G + 1, 13, Mobs.Kind.WALKERS); m.spawner(24, G + 1, 25, Mobs.Kind.WALKERS);
-        for (int x = 67; x < 80; x += 4) for (int z : new int[]{4, 12, 20}) if (r.chance(.8)) Wrecks.park(v, r, Wrecks.anyCar(r), x, z, r.pick(N, SO));
-        if (r.chance(.8)) Wrecks.park(v, r, Wrecks.bus(r), 54, 17, E);
+        for (int x = 67; x < 80; x += 4) for (int z : new int[]{4, 12, 20}) if (r.chance(.8)) Wrecks.park(v, r, Wrecks.scrap(r), x, z, r.pick(N, SO));
+        if (r.chance(.8)) Wrecks.park(v, r, Wrecks.scrapBus(r), 54, 17, E);
         if (r.chance(.7)) pile(53, 22, 3, true);
         m.loot(61, G + 1, 24, "junkyard");
     }
@@ -239,7 +239,7 @@ for (int w = 0; w < 2; w++) for (int h = 0; h < 5; h++) if (h % 4 == 0 || k % 6 
         m.workshop(x0 + 1, z1 - 1, x1 - 1, z1 - 1, y);
         m.spawner(x0 + 11, y, z0 + 2, Mobs.Kind.SPECIAL);
         Works.lamp(v, x1 - 1, y, z0 + 2, 0, r.chance(.5));
-        if (r.chance(.8)) Wrecks.park(v, r, Wrecks.car(r, 0), x0 + 5, z0 - 7, r.pick(N, SO));
+        if (r.chance(.8)) Wrecks.park(v, r, Wrecks.scrap(r), x0 + 5, z0 - 7, r.pick(N, SO));
         a.sign(x0 + 8, y + 3, z0 - 1, N, "white", false, "PIEZAS", "Y MOTORES");
     }
 }
