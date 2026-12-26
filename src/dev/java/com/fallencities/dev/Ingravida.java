@@ -70,6 +70,35 @@ public final class Ingravida {
                     for (int i = 8; i < q.length - 8; i++) { int x = (int) Math.floor(q[i][0]), y = (int) Math.floor(q[i][1]), z = (int) Math.floor(q[i][2]); for (Lot l : c.lots) if (l.has(x, z) && !l.empty() && !Floating.torn(p, c, l) && l.vox().solid(x - l.x0, y - l.level + l.vox().g, z - l.z0)) in = true; }
                     if (in) bad++; }
                 System.out.println("DEV cadenas que atraviesan edificios: " + bad + " de " + f.chains.size()); }
+            case "repasa" -> { // nada se superpone ni se sale del mundo; por cada subida se llega arriba y cada pasarela se cruza a pie
+                int over = 0, hit = 0, out = 0; var bad = new StringBuilder();
+                for (var i : f.isles) {
+                    if (i.y1 >= 318) out++;
+                    for (var o : f.isles) if (o != i && i.x0 <= o.x1 && i.x1 >= o.x0 && i.y0 <= o.y1 && i.y1 >= o.y0 && i.z0 <= o.z1 && i.z1 >= o.z0) over++;
+                    var a0 = i.art(); boolean in = false;
+                    for (Lot l : c.lots) if (!l.empty() && !Floating.torn(p, c, l) && l.x0 <= i.x1 && l.x1 >= i.x0 && l.z0 <= i.z1 && l.z1 >= i.z0) { var v = l.vox();
+                        for (int x = Math.max(l.x0, i.x0); x <= Math.min(l.x1, i.x1); x++) for (int z = Math.max(l.z0, i.z0); z <= Math.min(l.z1, i.z1); z++) if (l.has(x, z)) for (int y = i.y0; y <= i.y1; y++) if (v.solid(x - l.x0, y - l.level + v.g, z - l.z0) && a0.v.solid(x - i.x - a0.ox, y - i.y - a0.oy, z - i.z - a0.oz)) in = true; }
+                    if (in) hit++;
+                }
+                for (var k : f.climbs) {
+                    int up = 0; for (int y = k.y0(); y <= k.y1(); y++) { BlockState b = block(k.x(), y, k.z()); if (b.is(net.minecraft.tags.BlockTags.CLIMBABLE) || b.is(net.minecraft.world.level.block.Blocks.BUBBLE_COLUMN)) up++; else if (up < 9999) { bad.append(" ").append(k.kind()).append(k.x() - c.cx).append(",").append(k.z() - c.cz).append(" cortada en ").append(y - k.y0()).append(" por ").append(B.key(b)); up = 9999; } }
+                    int far = 0; for (int d = 1; d < 5; d++) if (free(k.x() + k.in().getStepX() * d, k.y1() + 1, k.z() + k.in().getStepZ() * d)) far++;
+                    if (far < 2) bad.append(" ").append(k.kind()).append(k.x() - c.cx).append(",").append(k.z() - c.cz).append(" sin paso arriba");
+                }
+                for (var k : f.walks) {
+                    double l = Math.hypot(k.x1() - k.x0(), k.z1() - k.z0()); int y = k.y0() + 1, stop = -1;
+                    for (int d = 0; d <= l && stop < 0; d++) { int x = (int) Math.round(k.x0() + (k.x1() - k.x0()) * d / l), z = (int) Math.round(k.z0() + (k.z1() - k.z0()) * d / l); boolean ok = false; for (int e = 1; e >= -1 && !ok; e--) if (block(x, y + e, z).getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty() && !block(x, y + e - 1, z).getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty()) { ok = true; y += e; } if (!ok) stop = d; }
+                    if (stop >= 0) bad.append(" pasarela ").append(k.x0() - c.cx).append(",").append(k.z0() - c.cz).append(" parada en ").append(stop).append(" de ").append((int) l);
+                }
+                System.out.println("DEV repaso: " + over / 2 + " cajas superpuestas, " + hit + " tocan un edificio, " + out + " se salen por arriba;" + bad);
+            }
+            case "desde" -> { // desde salida n : a la altura de los ojos, en el borde del n-ésimo flotante derecho, hacia el centro
+                int n = Integer.parseInt(a[2]);
+                for (var i : f.isles) if (i.pose.name().equals("STRAIGHT") && i.lot != null && n-- == 0) {
+                    int[] b = null; double least = 1e9; for (int[] q : i.rim) { double d = Math.hypot(q[0] - c.cx, q[2] - c.cz); if (d < least && free(q[0], i.y + 1, q[2])) { least = d; b = q; } }
+                    if (b != null) shoot(a[1], new double[]{b[0] + .5, i.y + 2.6, b[2] + .5}, new double[]{c.cx, i.y - 25, c.cz}, 85);
+                }
+            }
             case "sale" -> { for (var k : f.walks) {
                 double x = (k.x0() + k.x1()) / 2., y = (k.y0() + k.y1()) / 2., z = (k.z0() + k.z1()) / 2.;
                 shoot(a[1] + ".png", new double[]{x + (k.z1() - k.z0()) * .8, y + 16, z - (k.x1() - k.x0()) * .8}, new double[]{x, y, z}, 90); return; } }
@@ -78,6 +107,10 @@ public final class Ingravida {
     }
 
     private static double[] to(String[] a, int k) { int x = c.cx + Integer.parseInt(a[k]), z = c.cz + Integer.parseInt(a[k + 2]); return new double[]{x + .5, c.surf(x, z) + Double.parseDouble(a[k + 1]), z + .5}; }
+
+    private static BlockState block(int x, int y, int z) throws Exception { return at(x >> 4, z >> 4).getBlockState(new net.minecraft.core.BlockPos(x, y, z)); }
+
+    private static boolean free(int x, int y, int z) throws Exception { return !block(x, y - 1, z).isAir() && !block(x, y, z).blocksMotion() && !block(x, y + 1, z).blocksMotion(); }
 
     private static ChunkAccess at(int cx, int cz) throws Exception {
         long k = (long) cx << 32 ^ cz & 0xffffffffL;

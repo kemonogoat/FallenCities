@@ -48,7 +48,7 @@ public final class Floating {
         /** Lo que ocupa. */
         public int x0, y0, z0, x1, y1, z1;
         /** Contorno del que tiran las cadenas, en el mundo. */
-        List<int[]> rim;
+        public List<int[]> rim;
         private volatile SoftReference<Adrift> art;
 
         Isle(Lot lot, String type, int x, int y, int z, int street, long seed, Adrift.Pose pose, int[] room, double tilt, boolean alongX, Theme theme) {
@@ -505,7 +505,7 @@ public final class Floating {
             int up = i.y - i.street;
             if (i.pose != Adrift.Pose.STRAIGHT || up > 78 || !s.chance(.75)) return;
             Direction d = i.lot != null ? i.lot.front : Direction.from2DDataValue(s.i(4));
-            Way k = up <= 38 && s.chance(.45) ? Way.SCAFFOLD : s.chance(.42) ? Way.CHAIN : s.chance(.5) && theme() ? Way.VINES : Way.BUBBLES;
+            Way k = up <= 52 && s.chance(.5) ? Way.SCAFFOLD : s.chance(.42) ? Way.CHAIN : s.chance(.5) && theme() ? Way.VINES : Way.BUBBLES;
             int out = k == Way.CHAIN || k == Way.BUBBLES ? 2 : 1;
             for (int n = 0; n < 4; n++, d = d.getClockWise()) for (int t = 0; t < 40; t++) {
                 int[] q = i.rim.get(s.i(i.rim.size()));
