@@ -83,6 +83,7 @@ final class Tex {
     private static Box[] build(BlockState s) {
         var id = BuiltInRegistries.BLOCK.getKey(s.getBlock());
         if (s.isAir()) return new Box[0];
+        if (id.getPath().equals("lava")) return new Box[]{cube(img("minecraft:block/lava_still"))};
         if (id.getPath().equals("water")) { Box b = cube(img("minecraft:block/water_still")); b.b[1] = .89f; Arrays.fill(b.tint, 0x3f76e4); return new Box[]{b}; }
         if (id.getPath().equals("chain")) { // sus dos planos van girados 45 grados sobre el eje: aquí basta una varilla
             Img c = new Img(); c.w = c.h = 1; c.p = new int[]{0xff3d4456};

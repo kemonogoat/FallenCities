@@ -62,7 +62,7 @@ public final class Rift {
         Rand r = new Rand(seed ^ 0x21F7);
         g = (int) Math.round(c.surf(c.cx, c.cz)); level = Math.max(-50, g - r.i(50, 62));
         // en diagonal: así corta manzanas y no se queda en una avenida
-        double a = Math.toRadians(r.i(0, 3) * 90 + r.d(20, 70)), ux = Math.cos(a), uz = Math.sin(a), off = c.R * r.d(-.05, .05), wide = r.d(25, 55) / 2;
+        double a = Math.toRadians(r.i(0, 3) * 90 + r.d(20, 70)), ux = Math.cos(a), uz = Math.sin(a), off = c.R * r.d(-.05, .05), wide = r.d(36, 58) / 2;
         double ox = c.cx - uz * off, oz = c.cz + ux * off, lo = -reach(ox, oz, -ux, -uz, r.d(.82, .92)), hi = reach(ox, oz, ux, uz, r.d(.82, .92));
         List<double[]> l = new ArrayList<>();
         int turn = r.pick(-1, 1);
@@ -168,7 +168,7 @@ public final class Rift {
             int w = o.x1 - o.x0 + 1, d = o.z1 - o.z0 + 1;
             if (o.empty() || o.big != null || o.type.equals("rail") || o.type.startsWith("pri_") || Math.max(w, d) > 44 || Math.min(w, d) < 9 || o.height < 3) continue;
             double e = at((o.x0 + o.x1) / 2., (o.z0 + o.z1) / 2.), near = Math.min(Math.min(at(o.x0, o.z0), at(o.x1, o.z0)), Math.min(at(o.x0, o.z1), at(o.x1, o.z1)));
-            if (near > 1.5 && near < 15 && e < 38) l.add(o);
+            if (near > -3 && near < 18 && e > 5 && e < 40) l.add(o);
         }
         while (!l.isEmpty() && leans.size() < 16) {
             Lot o = l.remove(r.i(l.size()));

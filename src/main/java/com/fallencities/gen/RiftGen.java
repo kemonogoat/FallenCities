@@ -49,7 +49,7 @@ public final class RiftGen {
             CONCRETE = B.mix("light_gray_concrete*5,gray_concrete*3,smooth_stone*2,andesite*2,cracked_stone_bricks"),
             STEEL = B.mix("create:industrial_iron_block|iron_block*4,createdeco:industrial_iron_sheet_metal|iron_block");
     /** Capas de roca, de la calle hacia abajo. */
-    private static final String[] HIGH = {"stone*5,andesite", "andesite*5,stone", "tuff*5,stone", "stone*4,cobblestone", "granite*5,stone", "stone*5,tuff", "calcite*3,diorite*3", "dripstone_block*4,packed_mud", "stone*4,andesite*2", "brown_terracotta*4,granite"},
+    private static final String[] HIGH = {"stone*5,andesite", "andesite*5,stone", "tuff*5,stone", "stone*4,cobblestone", "tuff*3,granite,stone*2", "stone*5,tuff", "andesite*3,diorite,stone*2", "dripstone_block*4,packed_mud", "stone*4,andesite*2", "brown_terracotta*4,granite"},
             LOW = {"deepslate*5,cobbled_deepslate", "tuff*4,deepslate*2", "deepslate*4,smooth_basalt", "cobbled_deepslate*4,deepslate", "smooth_basalt*4,deepslate", "deepslate*5,tuff", "blackstone*3,deepslate*2"};
     private static final BlockState LAVA = Blocks.LAVA.defaultBlockState(), FALL = LAVA.setValue(LiquidBlock.LEVEL, 8);
     private static final int NEVER = Integer.MAX_VALUE;
@@ -226,8 +226,9 @@ public final class RiftGen {
                 if (!open) f = Math.max(f, bed - y + .5);
             }
             boolean bridge = y <= g + 1 && y >= arch[k];
-            if (f >= 4 && !bridge) continue;
+            if (f >= 4 && q.e > 3 && !bridge) continue;
             BlockState s = w.get(x, y, z);
+            if (f >= 4 && !bridge && (y > g - 2 || s.getFluidState().isEmpty() && !(s.isAir() && c.lava && y <= c.level + 2))) continue; // donde se juntan dos ramas la pared salta más de lo que se sella
             if (f < 0 && !bridge) {
                 boolean lake = c.lava && y <= c.level;
                 if (lake || !s.isAir()) put(x, y, z, lake ? LAVA : B.AIR);
@@ -265,11 +266,17 @@ public final class RiftGen {
         }
         int[] q = new int[Math.max(16, solid.cardinality())];
         int a = 0, b = 0;
+        Rift.Col[] beside = new Rift.Col[256];
         for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) {
             int k = v & 255, y = v >> 8, x = k & 15, z = k >> 4;
             // el borde del chunk solo sujeta lo que tiene pared debajo: así no quedan migas ni cornisas colgando entre dos chunks
             boolean side = (x == 0 || z == 0 || x == 15 || z == 15) && y > 0;
             for (int j = 1; j <= Math.min(y, 5) && side; j++) side = solid.get(v - j * 256);
+            if (side && lo + y < ground[k] - 3 && col[k].e < 8) { // bajo la calle se sabe si la pared sigue al otro lado
+                int nx = x(k) + (x == 0 ? -1 : x == 15 ? 1 : 0), nz = z(k) + (x == 0 || x == 15 ? 0 : z == 0 ? -1 : 1);
+                if (beside[k] == null) c.col(segs, nx, nz, beside[k] = new Rift.Col());
+                side = wall(beside[k], nx, lo + y, nz) > 1;
+            }
             if (y == 0 || side) { held.set(v); q[b++] = v; }
         }
         while (a < b) {
@@ -285,13 +292,16 @@ public final class RiftGen {
     /** Lo que se caería al tocarlo: arena sin suelo, plantas, nieve, puertas a medias, vías y lo que colgaba de una pared que ya no está. */
     private void tidy(int k) {
         int x = x(k), z = z(k);
-        for (int y = Math.max(w.min + 1, Math.max(floor[k], ground[k] - 24)); y <= high; y++) {
+        boolean inner = (x & 15) > 0 && (x & 15) < 15 && (z & 15) > 0 && (z & 15) < 15; // ahí se ve todo lo que sujeta al bloque
+        int hang = 0;
+        for (int y = Math.max(w.min + 1, floor[k]); y <= high; y++) {
             BlockState s = w.get(x, y, z);
-            if (s.isAir() || full(s) && !(s.getBlock() instanceof FallingBlock)) continue;
+            if (s.isAir() || s.getBlock() instanceof LiquidBlock || full(s) && !(s.getBlock() instanceof FallingBlock)) continue;
             Block b = s.getBlock();
             BlockState u = w.get(x, y - 1, z);
             if (b instanceof FallingBlock) { if (hollow(u)) put(x, y, z, B.s(s.is(BlockTags.SAND) ? "sandstone" : B.key(s).contains("concrete") ? "gray_concrete" : "coarse_dirt")); continue; }
             boolean gone = false;
+            if (b instanceof VineBlock || b instanceof CaveVinesBlock || b instanceof CaveVinesPlantBlock || b instanceof HangingRootsBlock || b instanceof PointedDripstoneBlock) { hang = y; continue; } // cuelgan: se miran de arriba abajo
             if (b instanceof DoorBlock || b instanceof DoublePlantBlock) { boolean up = s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER; gone = up ? u.getBlock() != b : u.isAir() || w.get(x, y + 1, z).getBlock() != b; }
             else if (b instanceof LanternBlock && s.getValue(LanternBlock.HANGING)) gone = w.get(x, y + 1, z).isAir();
             else if (b instanceof BushBlock || b instanceof SnowLayerBlock || b instanceof CarpetBlock || b instanceof LanternBlock || b instanceof BaseRailBlock || b instanceof FlowerPotBlock || b instanceof CandleBlock || b instanceof BasePressurePlateBlock || b instanceof TorchBlock && !(b instanceof WallTorchBlock) || B.key(s).endsWith("track")) gone = u.isAir() || !u.getFluidState().isEmpty();
@@ -299,7 +309,26 @@ public final class RiftGen {
                 Direction d = s.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
                 gone = w.in(x + d.getStepX(), z + d.getStepZ()) && w.get(x + d.getStepX(), y, z + d.getStepZ()).isAir();
             } else if (b instanceof BedBlock) { Direction d = BedBlock.getConnectedDirection(s); gone = u.isAir() || w.in(x + d.getStepX(), z + d.getStepZ()) && w.get(x + d.getStepX(), y, z + d.getStepZ()).getBlock() != b; }
+            else if (inner && !s.hasBlockEntity()) gone = !s.canSurvive(w.level, new BlockPos(x, y, z));
             if (gone) put(x, y, z, B.AIR);
+        }
+        for (int y = hang; hang != 0 && y > Math.max(w.min, floor[k] - 1); y--) {
+            BlockState s = w.get(x, y, z);
+            if (s.isAir() || full(s)) continue;
+            if (s.getBlock() instanceof VineBlock) {
+                BlockState u = w.get(x, y + 1, z), n = s;
+                boolean any = false;
+                for (var e : VineBlock.PROPERTY_BY_DIRECTION.entrySet()) {
+                    if (!s.getValue(e.getValue())) continue;
+                    int a = x + e.getKey().getStepX(), b = z + e.getKey().getStepZ();
+                    boolean on = !w.in(a, b) || full(w.get(a, y + e.getKey().getStepY(), b)) || e.getKey() != Direction.UP && u.getBlock() instanceof VineBlock && u.getValue(e.getValue());
+                    any |= on;
+                    if (!on) n = n.setValue(e.getValue(), false);
+                }
+                if (n != s) put(x, y, z, any ? n : B.AIR);
+            } else if (s.getBlock() instanceof CaveVinesBlock || s.getBlock() instanceof CaveVinesPlantBlock || s.getBlock() instanceof HangingRootsBlock || s.getBlock() instanceof PointedDripstoneBlock) {
+                if (w.get(x, y + 1, z).isAir() && (!(s.getBlock() instanceof PointedDripstoneBlock) || w.get(x, y - 1, z).isAir())) put(x, y, z, B.AIR);
+            }
         }
     }
 
@@ -361,7 +390,9 @@ public final class RiftGen {
     /* ---------- lo que sale de las paredes ---------- */
 
     /** Distancia con signo a la pared en un punto cualquiera, también de otro chunk. */
-    private double wall(Rift.Col q, List<Rift.Seg> l, int x, int y, int z) { c.col(l, x, z, q); return q.e + c.narrow(q, c.depth(q), Math.round(city.surf(x, z)) - y) + c.shelf(q, (int) Math.floor((y + c.strata(x, z)) / 6), x, z); }
+    private double wall(Rift.Col q, List<Rift.Seg> l, int x, int y, int z) { c.col(l, x, z, q); return wall(q, x, y, z); }
+
+    private double wall(Rift.Col q, int x, int y, int z) { return q.e + c.narrow(q, c.depth(q), Math.round(city.surf(x, z)) - y) + c.shelf(q, (int) Math.floor((y + c.strata(x, z)) / 6), x, z); }
 
     /** Tuberías y vigas partidas, y las caídas de lava. */
     private void broken() {
@@ -464,9 +495,10 @@ public final class RiftGen {
     /** Bloque de vivienda tumbado de orilla a orilla: se cruza por dentro, con los forjados de pie como tabiques rotos. */
     private void tower(Rift.Pass p, int x, int z, int u, int v, int y, int next, boolean land) {
         int a = Math.abs(v), end = Math.min(u + p.a() + 7, p.b() + 7 - u);
-        if (a > 5 || end < 5 && odd(x, 0, z, .75 - end * .15)) return;
+        if (a > 5) return;
+        int cut = end < 5 ? (int) (end * 1.7 + Noise.n2(p.seed() ^ 1, x / 2., z / 2.) * 3) : 8; // las puntas, rotas en cuesta: nada queda suelto
         boolean slab = Math.floorMod(u, 5) == 0;
-        for (int h = 0; h <= 8; h++) {
+        for (int h = 0; h <= cut; h++) {
             int j = y + h;
             boolean side = a == 5, lid = h == 8, base = h == 0;
             BlockState s = null;
@@ -477,6 +509,7 @@ public final class RiftGen {
             else s = B.AIR;
             if (s != null && !(land && base)) w.set(x, j, z, s);
         }
+        if (land && a == 5 && cut > 0) for (int j = y; j > y - 6 && w.get(x, j, z).isAir(); j--) w.set(x, j, z, CONCRETE.at(seed, x, j, z)); // hasta el suelo
         if (next != y && !land) { int hi = Math.max(y, next); w.set(x, a == 5 ? hi + 8 : hi, z, CONCRETE.at(seed, x, hi, z)); if (a < 5 && w.get(x, y + 8, z).blocksMotion()) w.set(x, hi + 8, z, CONCRETE.at(seed, x, hi + 8, z)); }
     }
 
