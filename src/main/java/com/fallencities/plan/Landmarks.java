@@ -86,7 +86,7 @@ public final class Landmarks {
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
         public int[] gate() { return world(W / 2, type.place == Struct.Place.COAST ? D : -1); }
@@ -126,19 +126,19 @@ public final class Landmarks {
     private Spot spot(Struct s, int gx, int gz) {
         if (!dice(s, gx, gz)) return null;
         if (s.place == Struct.Place.LAND) return land.get(s).get(Memo.key(gx, gz));
+        if (s.place == Struct.Place.STRAIT) return strait(s, gx, gz);
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Terrain t = w.t;
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), bx = 0, bz = 0, bg = 0;
         Direction bf = null;
         double best = 1e9;
-        for (int c = 0; c < (s == Struct.SEABASE || s.place == Struct.Place.STRAIT ? 300 : s.place == Struct.Place.COAST ? 160 : 60); c++) {
+        for (int c = 0; c < (s == Struct.SEABASE ? 300 : s.place == Struct.Place.COAST ? 160 : 60); c++) {
             int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
             Direction f = Direction.from2DDataValue(r.i(4));
             boolean wet = t.near(x, z) < t.sea - 1;
             if (s.place == Struct.Place.SEA && !wet) continue;
             double[] v = switch (s.place) {
                 case SEA -> s == Struct.SEABASE ? deep(s, x, z) : sea(s, x, z);
-                case STRAIT -> Strait.score(w.t, s, x, z, f);
                 case UNDER -> Under.score(w.t, s, x, z);
                 default -> coast(s, x, z, f);
             };
@@ -150,6 +150,25 @@ public final class Landmarks {
         Spot p = new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
         p.sea = t.sea;
         return p;
+    }
+
+    /** Los puentes: hasta ocho sitios de la celda, el mejor primero. */
+    private Spot strait(Struct s, int gx, int gz) {
+        Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
+        Spot first = null, last = null;
+        int c = 0;
+        for (double[] q : Strait.find(w.t, s, gx, gz, s.gap(), r.next())) {
+            int x = (int) q[2], z = (int) q[3], g = (int) q[1];
+            boolean near = false;
+            for (int k = -3; k <= 3 && !near; k++) { int a = q[4] % 2 == 0 ? 0 : k * s.hd / 3, b = q[4] % 2 == 0 ? k * s.hd / 3 : 0; near = w.inCity(x + a, z + b, 2 * s.hw + 60) || w.railBlocks(x + a, z + b, 2 * s.hw + 40); }
+            if (near) continue;
+            Spot p = new Spot(s, gx, gz, x, z, g, Direction.from2DDataValue((int) q[4]), r.next(), Terrain.theme(w.t.biome(x, g, z)));
+            p.sea = w.t.sea;
+            if (first == null) first = p; else last.alt = p;
+            last = p;
+            if (++c == 8) break;
+        }
+        return first;
     }
 
     /** Nota con la que un sitio de mar o costa ya es bueno y no se busca más. */
@@ -361,8 +380,12 @@ public final class Landmarks {
     private boolean clear(Spot p) {
         if (p.type.place == Struct.Place.UNDER) return below(p);
         int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
-        if (w.plants.near(p.x, p.z, m + 70 + more) || w.dams.near(p.x, p.z, m + 50 + more) != null) return false;
-        for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 60) != null) return false;
+        int n = p.type.place == Struct.Place.STRAIT ? 3 : 0, r = n > 0 ? 2 * p.type.hw : m; // los puentes son tan estrechos que se miran por tramos, no con un círculo de su largo
+        for (int k = -n; k <= n; k++) {
+            int[] c = n == 0 ? new int[]{p.x, p.z} : p.world(p.W / 2, p.D / 2 + k * p.type.hd / n);
+            if (w.plants.near(c[0], c[1], r + 70 + more) || w.dams.near(c[0], c[1], r + 50 + more) != null) return false;
+            for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, c[0], c[1], r + 60) != null) return false;
+        }
         for (Road o : w.mainRoads(p.x, p.z, m + 40 + more)) {
             for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26 + more) return false;
             for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 40 + more) return false;

@@ -43,7 +43,7 @@ public enum Struct {
     JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
     WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 100, 85, Place.LAND),
     GREEK_ISLES("greek_isles", "Archipiélago griego: varias islas con un pueblo blanco repartido entre ellas, unidas por puentes y con su puerto.", 6000, .8, 200, 200, Place.SEA),
-    GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados.", 5200, .75, 30, 230, Place.STRAIT),
+    GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados.", 5200, .75, 46, 290, Place.STRAIT),
     THEME_PARK("theme_park", "Parques de diversiones abandonados.", 4600, .65, 110, 90, Place.LAND),
     SALT_MINE("salt_mine", "Minas de sal con una catedral tallada bajo tierra.", 4800, .65, 60, 60, Place.UNDER),
     CRYSTAL_CAVE("crystal_cave", "Cuevas de cristales gigantes.", 4400, .65, 50, 50, Place.UNDER),
@@ -86,10 +86,10 @@ public enum Struct {
     public boolean on() { return on.get(); }
 
     /** ¿Le llega una carretera propia hasta {@link com.fallencities.plan.Landmarks.Spot#gate}? Las de mar no, y el pozo y los campamentos están perdidos a propósito. */
-    public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR; }
+    public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR || this == GOLDEN_GATE; }
 
     /** ¿Tiene su propia línea de alta tensión? Sale de {@link com.fallencities.plan.Landmarks.Spot#tap}. */
-    public boolean wired() { return road() && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
+    public boolean wired() { return road() && this != GOLDEN_GATE && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
 
     /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
     public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }

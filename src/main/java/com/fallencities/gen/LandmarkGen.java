@@ -18,7 +18,7 @@ public final class LandmarkGen {
             Struct old = w.struct;
             w.struct = s.type;
             Outskirts.Land l = new Outskirts.Land(w);
-            boolean wild = s.type == Struct.MOUNTAIN_MILL || s.type == Struct.WINDFARM; // siguen el terreno: ni se allanan ni pierden la vegetación
+            boolean wild = s.type == Struct.MOUNTAIN_MILL || s.type == Struct.WINDFARM || s.type == Struct.GOLDEN_GATE; // siguen el terreno: ni se allanan ni pierden la vegetación
             boolean under = s.type.place == Struct.Place.UNDER; // arriba solo tocan la entrada
             if (s.type.place == Struct.Place.LAND && !wild) level(w, l, s, p);
             boolean in = s.x0 < w.x0 + 16 && s.x0 + s.sizeX() > w.x0 && s.z0 < w.z0 + 16 && s.z0 + s.sizeZ() > w.z0;
