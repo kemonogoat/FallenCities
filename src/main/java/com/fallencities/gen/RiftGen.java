@@ -227,7 +227,7 @@ public final class RiftGen {
                 if (!open) f = Math.max(f, bed - y + .5);
             }
             boolean bridge = y <= g + 1 && y >= arch[k];
-            if (f >= 4 && q.e > 3 && !bridge) continue;
+            if (f >= 4 && q.e > 5 && !bridge) continue;
             BlockState s = w.get(x, y, z);
             if (f >= 4 && !bridge && (y > g - 2 || s.getFluidState().isEmpty() && !(s.isAir() && c.lava && y <= c.level + 2))) continue; // donde se juntan dos ramas la pared salta más de lo que se sella
             if (f < 0 && !bridge) {
@@ -239,6 +239,8 @@ public final class RiftGen {
             if (y > g - 2) { if (wet) put(x, y, z, s.getBlock() instanceof LiquidBlock || !s.hasProperty(BlockStateProperties.WATERLOGGED) ? B.AIR : s.setValue(BlockStateProperties.WATERLOGGED, false)); continue; }
             if (s.isAir() ? bridge || c.lava && y <= c.level + 2 || y <= bed : wet || kind(s) == 1 || s.getBlock() instanceof FallingBlock) put(x, y, z, rock(x, y, z, g, y > bed ? NEVER : bed, tilt));
         }
+        // bajo el fondo de una rama puede pasar la pared de la grieta grande: que tampoco suelte agua
+        if (q.e < 6) for (int y = Math.max(w.min, bed - 3) - 1, lo = c.lava ? c.level - 6 : w.min; y > lo; y--) if (!w.get(x, y, z).getFluidState().isEmpty()) put(x, y, z, rock(x, y, z, g, NEVER, tilt));
     }
 
     /** Lo que se aparta del borde el corte de esa planta: cuanto más arriba, más abierto. */
@@ -346,7 +348,7 @@ public final class RiftGen {
         int x = x(k), z = z(k);
         boolean inner = (x & 15) > 0 && (x & 15) < 15 && (z & 15) > 0 && (z & 15) < 15; // ahí se ve todo lo que sujeta al bloque
         int hang = 0;
-        for (int y = Math.max(w.min + 1, floor[k]); y <= high; y++) {
+        for (int y = c.lava ? Math.max(w.min + 1, floor[k]) : w.min + 1; y <= high; y++) {
             BlockState s = w.get(x, y, z);
             if (!c.lava && s.getBlock() instanceof LiquidBlock || s.getBlock() == Blocks.WATER) { // no puede empezar a caer
                 boolean run = w.get(x, y - 1, z).isAir();
@@ -535,6 +537,8 @@ public final class RiftGen {
             boolean land = u < -p.a() || u > p.b();
             int y = p.y(u), next = p.y(u + 1);
             if (Math.abs(v) <= 2) for (int j = y + (land ? 2 : 1); j <= y + 4; j++) { BlockState s = w.get(x, j, z); if (!s.isAir()) w.set(x, j, z, B.AIR); }
+            int out = Math.max(-p.a() - u, u - p.b()); // bloques desde la punta, ya en tierra
+            if (land && Math.abs(v) <= 2 && out < 6) for (int j = y - Math.max(0, out - 3), n = 0; n < 6 && hollow(w.get(x, j, z)); j--, n++) w.set(x, j, z, RUBBLE.at(seed, x, j, z)); // rampa si la calle queda más baja
             switch (p.way()) { case TOWER -> tower(p, x, z, u, v, y, next, land); case PLANKS -> { if (!land) planks(p, x, z, u, v, y, next); } case CRANE -> crane(p, x, z, u, v, y, next, land); default -> {} }
         }
         if (p.way() != Rift.Way.TOWER) return;

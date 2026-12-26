@@ -139,9 +139,9 @@ public final class Rift {
                 if (q < 46 && free(x, z, ew ? 1 : 0, ew ? 0 : 1, q)) all.add(new double[]{x, z, ew ? 1 : 0, ew ? 0 : 1, s, 70});
             }
         }
-        int n = r.i(3, 4) + 1;
-        for (int k = 0; k < n; k++) {
-            double want = end * (.14 + .72 * (k + .5) / n), far = 1e9;
+        for (double part : new double[]{.5, .3, .72, .18, .85, .4, .62}) { // de sobra: alguno puede no llegar a tierra firme
+            if (l.size() == 6) break;
+            double want = end * (part + r.d(-.04, .04)), far = 1e9;
             double[] best = null;
             for (double[] q : all) { double d = Math.abs(q[4] - want) + (q.length > 5 ? q[5] : 0); boolean ok = d < far; for (double[] o : l) ok &= Math.abs(o[4] - q[4]) > 80; if (ok) { far = d; best = q; } }
             if (best != null) l.add(best);
@@ -150,13 +150,13 @@ public final class Rift {
     }
 
     /** ¿Hay calle, y no un recinto, en las dos orillas? */
-    private boolean free(int x, int z, int dx, int dz, double half) { for (int k = -1; k <= 1; k += 2) for (int d = 0; d < 14; d += 6) { int u = (int) (half + d) * k; if (built(x + dx * u, z + dz * u) || Math.abs(city.surf(x + dx * u, z + dz * u) - city.surf(x, z)) > 6) return false; } return true; }
+    private boolean free(int x, int z, int dx, int dz, double half) { for (int k = -1; k <= 1; k += 2) for (int d = 0; d < 12; d += 6) { int u = (int) (half + d) * k; if (built(x + dx * u, z + dz * u) || Math.abs(city.surf(x + dx * u, z + dz * u) - city.surf(x, z)) > 6) return false; } return true; }
 
     private void passes(Rand r, List<double[]> spots) {
         List<Way> ways = new ArrayList<>(List.of(Way.values()));
         for (double[] q : spots) {
             int x = (int) q[0], z = (int) q[1], dx = (int) q[2], dz = (int) q[3], a = shore(x, z, -dx, -dz), b = shore(x, z, dx, dz);
-            if (a < 0 || b < 0 || a + b > 92 || passes.size() == 4) continue;
+            if (a < 0 || b < 0 || a + b > 74 || passes.size() == 4) continue;
             Way w = ways.remove(r.i(ways.size()));
             passes.add(new Pass(w, x, z, dx > 0 ? Direction.EAST : Direction.SOUTH, a, b, ground(x - dx * a, z - dz * a), ground(x + dx * b, z + dz * b), r.next()));
         }
@@ -268,8 +268,8 @@ public final class Rift {
         return false;
     }
 
-    /** El paso más cercano al centro; dentro del edificio caído no se ve la grieta. */
-    private Pass main() { Pass b = null; double far = 1e9; for (Pass p : passes) { double d = Math.hypot(p.x - city.cx, p.z - city.cz) + (p.way == Way.TOWER ? 1e4 : 0); if (d < far) { far = d; b = p; } } return b; }
+    /** El paso más cercano al centro; ni dentro del edificio caído ni en la calle que aguanta se ve bien la grieta. */
+    private Pass main() { Pass b = null; double far = 1e9; for (Pass p : passes) { double d = Math.hypot(p.x - city.cx, p.z - city.cz) + (p.way == Way.TOWER ? 1e4 : p.way == Way.STREET ? 5e3 : 0); if (d < far) { far = d; b = p; } } return b; }
 
     /** En la calle que se corta, a unos pasos del borde. */
     public BlockPos arrival() {
