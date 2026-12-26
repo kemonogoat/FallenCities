@@ -1,0 +1,96 @@
+package com.fallencities.dev;
+
+import com.fallencities.build.B;
+import com.fallencities.gen.FloatProbe;
+import com.fallencities.plan.*;
+import java.io.File;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.*;
+
+/**
+ * La ciudad desconocida sin servidor, con el terreno de vanilla: «clase com.fallencities.dev.Ingravida» en un guion suelto. Lee las órdenes del archivo
+ * de -Dfc.orden: semilla n | lista | mide radio | ver salida dx alto dz dx alto dz [fov] | tipo (tipo o postura) salida | sube salida | sale salida.
+ */
+public final class Ingravida {
+    private static WorldPlan p;
+    private static City c;
+    private static Floating f;
+    private static ChunkGenerator g;
+    private static final Map<Long, ChunkAccess> C = new HashMap<>();
+
+    public static void go() throws Exception {
+        for (String s : Files.readAllLines(Path.of(System.getProperty("fc.orden")))) if (!s.isBlank() && !s.startsWith("#")) run(s.trim().split("\\s+"));
+        System.out.printf(Locale.ROOT, "DEV ingravida: %d chunks, CityGen %.1f ms cada uno; de ellos, lo que flota %.1f%n", FloatProbe.n, FloatProbe.all / 1e6 / Math.max(1, FloatProbe.n - 40), FloatProbe.own / 1e6 / Math.max(1, FloatProbe.n - 40));
+    }
+
+    private static void run(String[] a) throws Exception {
+        switch (a[0]) {
+            case "semilla" -> {
+                C.clear();
+                p = Offline.plan(Long.parseLong(a[1]));
+                var o = WorldPlan.class.getDeclaredField("cur"); o.setAccessible(true); o.set(null, p);
+                var q = WorldPlan.class.getDeclaredField("gen"); q.setAccessible(true); g = (ChunkGenerator) q.get(p);
+                c = Fate.nearest(p, k -> k == Fate.UNKNOWN, 0, 0, 16);
+                long t = System.nanoTime();
+                f = Floating.of(p, c);
+                System.out.println("DEV ingravida " + c.name + " " + c.cx + " " + (int) c.surf(c.cx, c.cz) + " " + c.cz + " R" + c.R + " " + c.theme + ": " + f.isles.size() + " flotan, " + f.chains.size() + " cadenas, " + f.anchors.size() + " anclajes, " + f.climbs.size() + " subidas, " + f.walks.size() + " pasarelas, " + f.bits.size() + " cascotes, anillo " + f.ring + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "lista" -> {
+                for (var i : f.isles) System.out.println("DEV flota " + i.type + " " + i.pose + " en " + (i.x0 + i.x1 - 2 * c.cx) / 2 + " " + (i.z0 + i.z1 - 2 * c.cz) / 2 + ", " + (i.y - i.street) + " sobre la calle; y " + i.y0 + " a " + i.y1 + ", " + (i.x1 - i.x0 + 1) + "x" + (i.z1 - i.z0 + 1));
+                for (var k : f.climbs) System.out.println("DEV subida " + k.kind() + " " + (k.x() - c.cx) + " " + (k.z() - c.cz) + " de " + k.y0() + " a " + k.y1());
+                for (var k : f.walks) System.out.println("DEV pasarela " + k);
+                var n = new TreeMap<String, Integer>(); for (var k : f.anchors) n.merge(k.kind().name(), 1, Integer::sum); System.out.println("DEV anclajes " + n);
+            }
+            case "mide" -> { int r = Integer.parseInt(a[1]); for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) at((c.cx >> 4) + x, (c.cz >> 4) + z); }
+            case "ver" -> { double[] u = to(a, 2), v = to(a, 5); shoot(a[1], u, v, a.length > 8 ? Double.parseDouble(a[8]) : 75); }
+            case "tipo" -> {
+                for (var i : f.isles) if (i.type.equals(a[1]) || i.pose.name().equals(a[1])) {
+                    double x = (i.x0 + i.x1) / 2., z = (i.z0 + i.z1) / 2., m = Math.max(i.x1 - i.x0, i.z1 - i.z0);
+                    shoot(a[2] + "_lado.png", new double[]{x + m * .9 + 14, i.y + 14, z + m * .8 + 14}, new double[]{x, i.y, z}, 85);
+                    shoot(a[2] + "_calle.png", new double[]{x + m * .5 + 24, i.street + 3, z + m * .5 + 24}, new double[]{x, i.y - 6, z}, 95);
+                    return;
+                }
+                System.out.println("DEV ingravida: ninguno " + a[1]);
+            }
+            case "sube" -> {
+                var seen = new HashSet<Object>();
+                for (var k : f.climbs) if (seen.add(k.kind())) {
+                    int ox = -k.in().getStepX(), oz = -k.in().getStepZ();
+                    shoot(a[1] + "_" + k.kind() + ".png", new double[]{k.x() + ox * 9 + oz * 7 + .5, k.y0() + 4, k.z() + oz * 9 + ox * 7 + .5}, new double[]{k.x(), k.y0() + 8, k.z()}, 95);
+                    shoot(a[1] + "_" + k.kind() + "_arriba.png", new double[]{k.x() + ox * 9 + oz * 7 + .5, k.y1() + 7, k.z() + oz * 9 + ox * 7 + .5}, new double[]{k.x() - ox * 4, k.y1(), k.z() - oz * 4}, 80);
+                }
+            }
+            case "sale" -> { for (var k : f.walks) {
+                double x = (k.x0() + k.x1()) / 2., y = (k.y0() + k.y1()) / 2., z = (k.z0() + k.z1()) / 2.;
+                shoot(a[1] + ".png", new double[]{x + (k.z1() - k.z0()) * .8, y + 16, z - (k.x1() - k.x0()) * .8}, new double[]{x, y, z}, 90); return; } }
+            default -> throw new IllegalArgumentException(a[0]);
+        }
+    }
+
+    private static double[] to(String[] a, int k) { int x = c.cx + Integer.parseInt(a[k]), z = c.cz + Integer.parseInt(a[k + 2]); return new double[]{x + .5, c.surf(x, z) + Double.parseDouble(a[k + 1]), z + .5}; }
+
+    private static ChunkAccess at(int cx, int cz) throws Exception {
+        long k = (long) cx << 32 ^ cz & 0xffffffffL;
+        ChunkAccess q = C.get(k);
+        if (q == null) C.put(k, q = FloatProbe.chunk(p, g, cx, cz));
+        return q;
+    }
+
+    private static void shoot(String out, double[] a, double[] b, double fov) throws Exception {
+        int far = Integer.getInteger("fc.lejos", 9), x0 = ((int) Math.floor((a[0] + b[0]) / 2) >> 4) - far, z0 = ((int) Math.floor((a[2] + b[2]) / 2) >> 4) - far, n = 2 * far + 1;
+        var q = new ChunkAccess[n * n];
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) q[j * n + i] = at(x0 + i, z0 + j);
+        double x = b[0] - a[0], y = a[1] - b[1], z = b[2] - a[2];
+        Shot.render((bx, by, bz) -> {
+            int i = (bx >> 4) - x0, j = (bz >> 4) - z0;
+            if (i < 0 || j < 0 || i >= n || j >= n || by < -64 || by >= 320) return null;
+            var s = q[j * n + i].getSection(by + 64 >> 4);
+            BlockState e = s.hasOnlyAir() ? B.AIR : s.getBlockState(bx & 15, by & 15, bz & 15);
+            return e.isAir() ? null : e;
+        }, new int[]{x0 << 4, -64, z0 << 4}, new int[]{x0 + n << 4, 320, z0 + n << 4}, a, Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), fov, 960, 600, new File(out));
+    }
+
+    private Ingravida() {}
+}
