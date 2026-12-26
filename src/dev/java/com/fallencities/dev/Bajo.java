@@ -14,6 +14,7 @@ import net.minecraft.world.level.material.FluidState;
 /** Pruebas de las ciudades subterráneas, sobre la última elegida con «hito ir UNDERCITY». Coordenadas relativas al centro; alturas sobre el suelo de ese punto. */
 final class Bajo implements BlockGetter {
     static final int R = 12;
+    private static Bajo last;
     final Undercity u;
     final Landmarks.Spot s;
     final int x0, z0, min, max;
@@ -30,8 +31,19 @@ final class Bajo implements BlockGetter {
             for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(com.fallencities.Struct.UNDERCITY, i, j); if (o != null) { long t = System.nanoTime(); Undercity u = Undercity.of(o, p.t::near, l.getMinBuildHeight()); System.out.println("DEV   " + o.x + " " + o.g + " " + o.z + " " + u.kind + (u.ancient ? " ancestral" : "") + " alto " + u.high + " parcelas " + u.lots.size() + " plano " + (System.nanoTime() - t) / 1000000 + " ms"); } }
             return;
         }
+        if (a[1].equals("ir")) { // bajo ir NORMAL|SCULK|LAVA [ancestral|sin]: la más cercana al origen que sea así
+            Landmarks.Spot best = null;
+            for (int r = 0; r < 9 && best == null; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) {
+                if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+                var o = p.landmarks.at(com.fallencities.Struct.UNDERCITY, i, j); if (o == null) continue;
+                Undercity u = Undercity.of(o, p.t::near, l.getMinBuildHeight());
+                if (u.kind.name().equals(a[2]) && (a.length < 4 || u.ancient == a[3].equals("ancestral")) && best == null) best = o;
+            }
+            System.out.println("DEV bajo ir " + a[2] + ": " + (best == null ? "ninguna" : best.x + " " + best.g + " " + best.z)); last = null; Hito.s = best; return;
+        }
         if (Hito.s == null) return;
-        new Bajo(Undercity.of(Hito.s, p.t::near, l.getMinBuildHeight()), Hito.s, l.getMinBuildHeight(), l.getMaxBuildHeight(), l::getChunk).cmd(a);
+        if (last == null || last.s != Hito.s) { long t = System.nanoTime(); last = new Bajo(Undercity.of(Hito.s, p.t::near, l.getMinBuildHeight()), Hito.s, l.getMinBuildHeight(), l.getMaxBuildHeight(), l::getChunk); System.out.println("DEV bajo: chunks completos en " + (System.nanoTime() - t) / 1000000 + " ms, " + last.c.length); }
+        last.cmd(a);
     }
 
     @Override public BlockEntity getBlockEntity(BlockPos p) { return null; }
