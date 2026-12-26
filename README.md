@@ -126,6 +126,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
 | `vehiculos_proporcion` | 0.05 | 0 – 1 | Parte de los coches de la calle y de las plazas de bases, aeropuertos y puertos que son vehículos utilizables |
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
+| `molinos` | true | | Pone a girar los molinos y aerogeneradores enteros al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
 
 En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `alcantarillas` y `laboratorios`), con el formato `"mod:mob*peso"`. Los mobs de mods ausentes se ignoran.

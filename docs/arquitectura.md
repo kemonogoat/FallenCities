@@ -116,6 +116,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Survivors` | Supervivientes: aparecen desde un marcador guardado en el chunk, una sola vez. El bando va en los datos del mob y se hace cumplir con eventos, sin clases de TaCZ |
 | `RailLink` | Une la vía de una estación con la que otro mod ponga cerca de su final |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
+| `Rotors` | Molinos que giran. El generador deja un eje de molino de Create marcado (`fc_rotor` en sus datos: radio, fondo y sentido) y las aspas como bloques; al acercarse un jugador se pegan, se montan una vez y se borra la marca. Para poner uno: `Rotors.sails` o `Rotors.put` |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
 | `LoadOrder` | Hace que Create Deco espere a Create al arrancar |
 | `compat/TaczNpcs`, `compat/TaczNpcsClient` | Adaptan TaCZ NPCs al TaCZ oficial, sin compilar contra ninguno de los dos |

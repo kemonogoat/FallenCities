@@ -21,7 +21,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
-- Los aerogeneradores y molinos en pie giran, con piezas de Create.
+- Los aerogeneradores enteros, el molino de velas y los ocho rotores del molino de la montaña giran de verdad, con ejes de molino de Create. Se ponen en marcha al acercarse un jugador y siguen al volver al mundo; si alguien los para, se quedan parados. La opción `molinos` los deja quietos.
 - La mayoría de los vehículos aparece sin daños.
 - Depuradora más grande.
 - Paneles solares rehechos.
