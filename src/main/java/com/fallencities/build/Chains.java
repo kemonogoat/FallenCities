@@ -10,7 +10,7 @@ public final class Chains {
 
     /** len = largo del anillo entre los ejes de sus extremos, r = del eje del anillo al de sus costados, t = medio grueso del hierro, step = de un anillo al siguiente. */
     public enum Size {
-        SMALL(4, 1, .6, 3), MEDIUM(6, 2, .6, 5), LARGE(8, 3, 1.1, 6);
+        SMALL(4, 1, .6, 3), MEDIUM(6, 2, .6, 5), LARGE(9, 3, 1, 7);
 
         public final double len, r, t, step;
 
@@ -21,7 +21,7 @@ public final class Chains {
     }
 
     /** Los anillos de canto van algo más claros: así se distinguen de los otros desde lejos. */
-    private static final B.Mix[] DARK = {B.mix("create:industrial_iron_block|polished_deepslate*5,polished_deepslate*3,gray_concrete*2,createdeco:industrial_iron_sheet_metal|gray_concrete*2"), B.mix("polished_blackstone*4,black_concrete*3,polished_deepslate*2,netherite_block")};
+    private static final B.Mix[] DARK = {B.mix("create:industrial_iron_block|polished_deepslate*6,polished_deepslate*2,createdeco:industrial_iron_sheet_metal|gray_concrete"), B.mix("polished_blackstone*6,black_concrete*2,polished_blackstone_bricks")};
     private static final B.Mix[] RUSTY = {B.mix("create:weathered_iron_block|brown_terracotta*5,brown_terracotta*2,waxed_exposed_copper*2,granite"), B.mix("brown_terracotta*4,packed_mud*2,create:weathered_iron_block|terracotta*2,gray_terracotta*2")};
 
     public static BlockState iron(long seed, int k, double rust, int x, int y, int z) {

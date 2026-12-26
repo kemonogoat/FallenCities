@@ -2,10 +2,11 @@ package com.fallencities.plan;
 
 import com.fallencities.FallenCities;
 import com.fallencities.build.Adrift;
-import com.fallencities.build.Buildings;
+import com.fallencities.build.Chains;
 import com.fallencities.build.Theme;
 import com.fallencities.build.Vox;
 import com.fallencities.util.Memo;
+import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import java.lang.ref.SoftReference;
 import java.util.ArrayList;
@@ -75,6 +76,21 @@ public final class Floating {
         public boolean near(int a0, int c0, int a1, int c1) { return a0 <= x1 && a1 >= x0 && c0 <= z1 && c1 >= z0; }
     }
 
+    /** Una cadena por su recorrido (en build/Chains), con la caja que ocupa. */
+    public record Chain(double[][] path, Chains.Size size, double rust, long seed, int x0, int z0, int x1, int z1) {
+        static Chain of(double[][] p, Chains.Size s, double rust, long seed) {
+            double[] a = p[0], b = p[p.length - 1];
+            int m = (int) Math.ceil(s.wide() + s.len / 2) + 1;
+            return new Chain(p, s, rust, seed, (int) Math.min(a[0], b[0]) - m, (int) Math.min(a[2], b[2]) - m, (int) Math.max(a[0], b[0]) + m, (int) Math.max(a[2], b[2]) + m);
+        }
+        public boolean near(int a0, int c0, int a1, int c1) { return a0 <= x1 && a1 >= x0 && c0 <= z1 && c1 >= z0; }
+    }
+
+    /** A qué se sujeta una cadena: bloque de hormigón en el suelo, contrapeso en una azotea, garra clavada en el terrón o abrazadera en la esquina de un edificio. y = lo que pisa, o su centro en los dos últimos. */
+    public enum Grip { GROUND, ROOF, CLAW, CLAMP }
+
+    public record Anchor(Grip kind, int x, int y, int z, long seed) {}
+
     /** Los últimos dibujados: uno grande pesa un par de megas. */
     private static final int MAX = 40;
     private static final LinkedHashSet<Isle> RECENT = new LinkedHashSet<>();
@@ -91,6 +107,8 @@ public final class Floating {
     private static final Map<City, Floating> ALL = new WeakHashMap<>();
 
     public final List<Isle> isles = new ArrayList<>();
+    public final List<Chain> chains = new ArrayList<>();
+    public final List<Anchor> anchors = new ArrayList<>();
     private final Set<Lot> torn = new HashSet<>();
     public final long seed;
 
@@ -115,13 +133,20 @@ public final class Floating {
         long t = System.nanoTime();
         seed = Fate.seed(w, c);
         new Maker(w, c, new Rand(seed)).run();
-        FallenCities.LOG.info("[FallenCities] {}: {} edificios flotando en {} ms", c.name, isles.size(), (System.nanoTime() - t) / 1_000_000);
+        FallenCities.LOG.info("[FallenCities] {}: {} edificios flotando con {} cadenas en {} ms", c.name, isles.size(), chains.size(), (System.nanoTime() - t) / 1_000_000);
     }
 
     /** Hasta dónde se cava en el hoyo de esa parcela: poco si pasa el metro por debajo. */
     public static int dig(City c, Lot l) {
         for (int x = l.x0 >> 4; x <= l.x1 >> 4; x++) for (int z = l.z0 >> 4; z <= l.z1 >> 4; z++) if (c.metroNear(x, z)) return 5;
         return 12;
+    }
+
+    /** Cuánto baja el hoyo que dejó ese edificio en esa columna. most = lo que da {@link #dig}. */
+    public static int hole(Isle i, int most, int x, int z) {
+        Lot l = i.lot;
+        double d = Math.min(Math.min(x - l.x0, l.x1 - x), Math.min(z - l.z0, l.z1 - z)), n = Noise.fbm(i.seed ^ 0x31, x / 7., z / 7.);
+        return (int) Math.round(Math.max(0, Math.min(most - (1 - n) * 3, (d - 1.5) * .85 + (n - .5) * 5 * Math.min(1, d / 5))));
     }
 
     /** Lo que solo hace falta mientras se planea. */
@@ -202,10 +227,11 @@ public final class Floating {
                 switch (kind) { case 0 -> church--; case 1 -> towers--; case 2 -> small--; default -> mid--; }
             }
             for (int k = 0; k < 400 && streets + bridges > 0; k++) {
-                boolean b = bridges > 0;
+                boolean b = bridges > 0 && k % 2 == 0;
                 double a = q.d(0, Math.PI * 2), d = c.R * Math.sqrt(q.d()) * .7;
                 if (loose(b ? "bridge" : "street", c.cx + (int) (Math.cos(a) * d), c.cz + (int) (Math.sin(a) * d), new Rand(q.next()))) { if (b) bridges--; else streets--; }
             }
+            for (Isle i : isles) tie(i, new Rand(i.seed ^ 0xC4A1));
         }
 
         private int tall(Vox v) {
@@ -246,6 +272,197 @@ public final class Floating {
             double tilt = s.chance(.45) ? s.d(.1, .3) * (s.chance(.5) ? 1 : -1) : 0;
             return add(new Isle(null, type, x, g + up, z, g, s.next(), tilt == 0 ? Adrift.Pose.STRAIGHT : Adrift.Pose.TILTED, new int[]{2, 2, 2, 2}, tilt, s.chance(.5), c.theme));
         }
+
+        /* ---------- cadenas ---------- */
+
+        /** Puntos por los que ya pasa algo, por cubos de 8: {x, y, z, grueso}. */
+        final Map<Long, List<double[]>> used = new HashMap<>();
+        int hugs = 7;
+
+        private long cube(int x, int y, int z) { return ((long) (x >> 3) & 0x1fffff) << 42 | ((long) (y >> 3) & 0x1fffff) << 21 | (long) (z >> 3) & 0x1fffff; }
+
+        void take(double x, double y, double z, double r) { used.computeIfAbsent(cube((int) x, (int) y, (int) z), k -> new ArrayList<>()).add(new double[]{x, y, z, r}); }
+
+        /** ¿Está libre de lo ya puesto? */
+        boolean open(double x, double y, double z, double r) {
+            for (int a = -8; a <= 8; a += 8) for (int b = -8; b <= 8; b += 8) for (int d = -8; d <= 8; d += 8)
+                for (double[] p : used.getOrDefault(cube((int) x + a, (int) y + b, (int) z + d), List.of())) if (Math.hypot(Math.hypot(p[0] - x, p[1] - y), p[2] - z) < p[3] + r) return false;
+            return true;
+        }
+
+        /** Alrededor del cruce central, el sitio del anillo. */
+        boolean ring(double x, double z, double m) { return Math.abs(x - c.cx) < 40 + m && Math.abs(z - c.cz) < 9 + m; }
+
+        /** Nada parado ahí, ni boca de metro, ni base de supervivientes a tiro. m = medio ancho. */
+        boolean bare(int x, int z, int m) {
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+                for (Prop p : c.propsAt((x >> 4) + a, (z >> 4) + b)) if (p.x() <= x + m && p.x() + p.w() > x - m && p.z() <= z + m && p.z() + p.d() > z - m) return false;
+                Lot l = lot(x + a * 9, z + b * 9);
+                if (l != null && l.type.equals("metro")) return false;
+                l = lot(x + a * 14, z + b * 14);
+                if (l != null && kept.contains(l)) return false;
+            }
+            Viaduct v = c.viaduct;
+            return v == null || Math.abs((v.alongX ? z : x) - v.line) > Viaduct.W + m + 1 || (v.alongX ? x : z) < v.u0 || (v.alongX ? x : z) > v.u1;
+        }
+
+        /** Suelo de la calle, un patio o un hoyo donde quepa algo de medio ancho m, o -999. */
+        int street(int x, int z, int m) {
+            int g = -999;
+            for (int a = -m; a <= m; a += m) for (int b = -m; b <= m; b += m) {
+                Lot l = lot(x + a, z + b);
+                int h;
+                if (l != null) {
+                    Isle i = null;
+                    for (Isle o : isles) if (o.lot == l) i = o;
+                    if (i == null && !l.type.equals("green")) return -999;
+                    h = i == null ? l.level : l.level - hole(i, dig(c, l), x + a, z + b);
+                } else {
+                    int[] q = c.look(x + a, z + b);
+                    if (q[0] != Cols.LANE && q[0] != Cols.WALK && q[0] != Cols.PLAZA && q[0] != Cols.GREEN && q[0] != Cols.LAWN) return -999;
+                    h = q[1] >> 1;
+                }
+                if (g != -999 && Math.abs(h - g) > 3) return -999;
+                g = Math.max(g, h);
+            }
+            return bare(x, z, m + 1) ? g : -999;
+        }
+
+        /** Azotea llana de 5x5 en un edificio que sigue en su sitio, o -999. */
+        int roof(int x, int z) {
+            Lot l = lot(x, z);
+            if (l == null || l.empty() || kept.contains(l) || torn.contains(l) || BAD.matcher(l.type).find()) return -999;
+            int g = top(x, z);
+            if (g - l.level < 7) return -999;
+            for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (!l.has(x + a, z + b) || top(x + a, z + b) != g) return -999;
+            Vox v = l.vox();
+            return v.solid(x - l.x0, g - l.level + v.g, z - l.z0) ? g : -999;
+        }
+
+        /** ¿Pasa la cadena sin tocar edificios, otras cadenas ni a nadie más que flote? Junto a su final, por donde se apoya, no se mira el suelo. */
+        private boolean clear(double[][] p, double r, Isle own) {
+            double[] e = p[p.length - 1];
+            for (int k = 0; k < p.length; k += 2) {
+                double x = p[k][0], y = p[k][1], z = p[k][2], left = Math.max(Math.hypot(e[0] - x, e[2] - z), Math.abs(e[1] - y));
+                if (ring(x, z, r)) return false;
+                if (left > 5) for (int q = 0; q < 5; q++) if (top((int) Math.round(x + (q == 1 ? r : q == 2 ? -r : 0)), (int) Math.round(z + (q == 3 ? r : q == 4 ? -r : 0))) > y - r - 1) return false;
+                for (Isle o : isles) if (o != own && o.hits((int) (x - r - 1), (int) (y - r - 1), (int) (z - r - 1), (int) (x + r + 2), (int) (y + r + 2), (int) (z + r + 2))) return false;
+                if (!open(x, y, z, r + 1)) return false;
+            }
+            return true;
+        }
+
+        private void chain(double[][] p, Chains.Size s, double rust, long seed) {
+            for (int k = 0; k < p.length; k += 2) take(p[k][0], p[k][1], p[k][2], s.wide());
+            chains.add(Chain.of(p, s, rust, seed));
+        }
+
+        private void tie(Isle i, Rand s) {
+            int area = (i.x1 - i.x0) * (i.z1 - i.z0), want = Math.max(2, Math.min(6, 2 + area / 520 + s.i(2)));
+            Chains.Size z = area < 420 ? Chains.Size.SMALL : area < 1250 ? Chains.Size.MEDIUM : Chains.Size.LARGE;
+            double a0 = s.d(0, Math.PI * 2), rust = s.chance(.3) ? s.d(.6, .85) : s.d(.15, .5);
+            int done = 0;
+            for (int k = 0; k < want; k++) {
+                double a = a0 + Math.PI * 2 * k / want;
+                if (pull(i, z, a, rust, s, 30, .2, 1)) done++;
+            }
+            for (int k = 0; k < 24 && done < 2; k++) if (pull(i, z, a0 + k, rust, s, 6, 0, .4) || drop(i, z, rust, s)) done++;
+            if (s.chance(.3) || done == 0) broken(i, z, a0 + Math.PI / want, rust, s);
+        }
+
+        private int[] hook(Isle i, double a) {
+            int[] b = null;
+            double most = -1e9;
+            for (int[] q : i.rim) { double d = (q[0] - (i.x0 + i.x1) / 2.) * Math.cos(a) + (q[2] - (i.z0 + i.z1) / 2.) * Math.sin(a); if (d > most) { most = d; b = q; } }
+            return b;
+        }
+
+        /** Una cadena desde el borde hacia fuera: a la calle, a un patio o a la azotea de otro edificio. near y far = cuánto se aparta, en partes de lo que baja. */
+        private boolean pull(Isle i, Chains.Size z, double a, double rust, Rand s, int tries, double near, double far) {
+            int[] h = hook(i, a);
+            for (int k = 0; k < tries; k++) {
+                double b = a + s.d(-.7, .7), out = Math.min(80, (h[1] - i.street) * s.d(near, far) + (near == 0 ? 2 : 6));
+                int x = h[0] + (int) Math.round(Math.cos(b) * out), y = h[2] + (int) Math.round(Math.sin(b) * out);
+                Lot l = lot(x, y);
+                boolean stands = l != null && !l.empty() && !torn.contains(l);
+                if (stands && hugs > 0 && hug(i, z, h, l, rust, s)) { hugs--; return true; }
+                int g = stands ? roof(x, y) : street(x, y, 3);
+                if (g == -999 || h[1] - g < 12) continue;
+                double[][] p = Chains.hang(h[0], h[1], h[2], x, g + 3, y, s.chance(.5) ? s.d(0, 1) : Math.min((h[1] - g) / 6., out * s.d(.05, .22)));
+                if (!clear(p, z.wide(), i)) continue;
+                chain(p, z, rust, s.next());
+                anchors.add(new Anchor(stands ? Grip.ROOF : Grip.GROUND, x, g, y, s.next()));
+                anchors.add(new Anchor(Grip.CLAW, h[0], h[1], h[2], s.next()));
+                return true;
+            }
+            return false;
+        }
+
+        /** Una cadena a plomo desde la panza del terrón hasta su propio hoyo. */
+        private boolean drop(Isle i, Chains.Size z, double rust, Rand s) {
+            if (i.lot == null || i.pose == Adrift.Pose.FLIPPED) return false;
+            int x = s.i(i.lot.x0 + 5, i.lot.x1 - 5), y = s.i(i.lot.z0 + 5, i.lot.z1 - 5), g = street(x, y, 3);
+            if (g == -999) return false;
+            Adrift a = i.art();
+            int vx = x - i.x - a.ox, vz = y - i.z - a.oz, t = 0;
+            while (t < a.v.sy && !a.v.solid(vx, t, vz)) t++;
+            int top = i.y + a.oy + t + 2;
+            if (t == a.v.sy || top - g < 12) return false;
+            double[][] p = Chains.hang(x, top, y, x, g + 3, y, 0);
+            for (double[] q : p) if (!open(q[0], q[1], q[2], z.wide() + 1)) return false;
+            chain(p, z, rust, s.next());
+            anchors.add(new Anchor(Grip.GROUND, x, g, y, s.next()));
+            return true;
+        }
+
+        /** Una cadena partida que cuelga, con el bloque al que iba en la calle si cabe. */
+        private void broken(Isle i, Chains.Size z, double a, double rust, Rand s) {
+            for (int k = 0; k < 8; k++) {
+                int[] h = hook(i, a + k * .8);
+                double len = Math.min(h[1] - i.street - 9, s.d(14, 46));
+                if (len < 10) return;
+                double[][] p = Chains.hang(h[0], h[1], h[2], h[0] + s.d(-2, 2), h[1] - len, h[2] + s.d(-2, 2), 0);
+                if (!clear(p, z.wide(), i) || top(h[0], h[2]) > h[1] - len - 6) continue;
+                chain(p, z, Math.min(1, rust + .3), s.next());
+                anchors.add(new Anchor(Grip.CLAW, h[0], h[1], h[2], s.next()));
+                return;
+            }
+        }
+
+        /** Abraza un edificio que sobresale de sus vecinos: una vuelta de cadena bajo la azotea, con abrazaderas en las esquinas. */
+        private boolean hug(Isle i, Chains.Size z, int[] h, Lot l, double rust, Rand s) {
+            if (kept.contains(l) || BAD.matcher(l.type).find() || l.big != null) return false;
+            top(l.x0, l.z0);
+            short[] t = tops.get(l);
+            int W = l.x1 - l.x0 + 1, m = 0, most = 0;
+            int[] n = new int[400];
+            for (short q : t) if (q > 13 && q < 400 && ++n[q] > most) { most = n[q]; m = q; }
+            if (most < t.length / 4) return false;
+            int y = l.level + m - 6, x0 = 999, x1 = -1, z0 = 999, z1 = -1, r = (int) Math.ceil(z.wide()) + 1;
+            for (int k = 0; k < t.length; k++) if (t[k] >= m - 1) { x0 = Math.min(x0, k % W); x1 = Math.max(x1, k % W); z0 = Math.min(z0, k / W); z1 = Math.max(z1, k / W); }
+            x0 += l.x0 - r; x1 += l.x0 + r; z0 += l.z0 - r; z1 += l.z0 + r;
+            if (h[1] - y < 10) return false;
+            for (int q = 0; q < 4; q++) { // la vuelta entera, libre
+                int ax = q == 1 ? x1 : x0, az = q == 2 ? z1 : z0, bx = q == 3 ? x0 : x1, bz = q == 0 ? z0 : z1;
+                for (int u = 0, len = Math.max(bx - ax, bz - az); u <= len; u += 2) for (int d = -r + 1; d < r; d += r - 1) {
+                    int X = bx > ax ? ax + u : ax + d, Z = bx > ax ? az + d : az + u;
+                    if (top(X, Z) > y - r - 2 || ring(X, Z, 3) || !open(X, y, Z, z.wide() + 1)) return false;
+                    for (Isle o : isles) if (o.hits(X - 3, y - 4, Z - 3, X + 3, y + 4, Z + 3)) return false;
+                }
+            }
+            int ex = Math.abs(h[0] - x0) < Math.abs(h[0] - x1) ? x0 : x1, ez = Math.abs(h[2] - z0) < Math.abs(h[2] - z1) ? z0 : z1;
+            if (Math.hypot(ex - h[0], ez - h[2]) > 90) return false;
+            double[][] p = Chains.hang(h[0], h[1], h[2], ex, y + 1, ez, s.d(0, 3));
+            if (!clear(p, z.wide(), i)) return false;
+            chain(p, z, rust, s.next());
+            chain(Chains.hang(x0, y, z0, x1, y, z0, 0), z, rust, s.next()); chain(Chains.hang(x1, y, z0, x1, y, z1, 0), z, rust, s.next());
+            chain(Chains.hang(x1, y, z1, x0, y, z1, 0), z, rust, s.next()); chain(Chains.hang(x0, y, z1, x0, y, z0, 0), z, rust, s.next());
+            for (int k = 0; k < 4; k++) anchors.add(new Anchor(Grip.CLAMP, k % 2 == 0 ? x0 : x1, y, k < 2 ? z0 : z1, s.next()));
+            anchors.add(new Anchor(Grip.CLAW, h[0], h[1], h[2], s.next()));
+            return true;
+        }
+
+        /* ---------- dónde ---------- */
 
         /** Solo si cabe: sin tocar nada de abajo ni a otro que flote. */
         private boolean add(Isle i) {

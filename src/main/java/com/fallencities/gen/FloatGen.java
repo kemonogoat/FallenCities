@@ -23,6 +23,34 @@ public final class FloatGen {
             if (i.lot != null && i.lot.x0 <= w.x0 + 15 && i.lot.x1 >= w.x0 && i.lot.z0 <= w.z0 + 15 && i.lot.z1 >= w.z0) hole(w, i, Floating.dig(city, i.lot));
             if (i.near(w.x0, w.z0, w.x0 + 15, w.z0 + 15)) blit(w, i);
         }
+        for (Floating.Anchor a : f.anchors) if (a.x() + 3 >= w.x0 && a.x() - 3 <= w.x0 + 15 && a.z() + 3 >= w.z0 && a.z() - 3 <= w.z0 + 15) anchor(w, a);
+        for (Floating.Chain c : f.chains) if (c.near(w.x0, w.z0, w.x0 + 15, w.z0 + 15)) Chains.draw(c.path(), c.size(), c.rust(), c.seed(), (x, y, z, s) -> w.set(x, y, z, s));
+    }
+
+    private static final B.Mix CONCRETE = B.mix("light_gray_concrete*5,gray_concrete*2,stone*2,andesite,cracked_stone_bricks"), PLATE = B.mix("create:industrial_iron_block|polished_deepslate*3,polished_deepslate*2,createdeco:industrial_iron_sheet_metal|gray_concrete");
+
+    /** A lo que se agarra una cadena. */
+    private static void anchor(W w, Floating.Anchor a) {
+        int X = a.x(), Y = a.y(), Z = a.z();
+        for (int x = Math.max(w.x0, X - 3); x <= Math.min(w.x0 + 15, X + 3); x++) for (int z = Math.max(w.z0, Z - 3); z <= Math.min(w.z0 + 15, Z + 3); z++) {
+            int dx = Math.abs(x - X), dz = Math.abs(z - Z), d = Math.max(dx, dz);
+            double fine = Rand.at(a.seed(), x, z);
+            switch (a.kind()) {
+                case GROUND -> { // el suelo de alrededor, levantado y agrietado
+                    if (d == 3) { if (fine < .3) w.set(x, Y + 1, z, fine < .15 ? "cobblestone_slab" : "stone_slab"); continue; }
+                    for (int y = Y - 4; y <= Y + (d == 2 ? 2 : 3); y++) if (!(d == 2 && y == Y + 2 && fine < .25)) w.set(x, y, z, d == 0 && y > Y ? PLATE.at(a.seed(), x, y, z) : CONCRETE.at(a.seed(), x, y, z));
+                    if (d == 2 && dx == dz && fine > .3) w.set(x, Y + 3, z, "polished_deepslate_wall");
+                }
+                case ROOF -> {
+                    if (d > 2) continue;
+                    w.set(x, Y + 1, z, dx == 2 || dz == 2 ? PLATE.at(a.seed(), x, Y, z) : CONCRETE.at(a.seed(), x, Y, z));
+                    if (d < 2) w.set(x, Y + 2, z, CONCRETE.at(a.seed(), x, Y + 1, z));
+                    if (d == 0) w.set(x, Y + 3, z, PLATE.first());
+                }
+                case CLAW -> { if (dx + dz < 3 && d < 3) for (int y = Y - 1; y <= Y + 1; y++) if (d < 2 && (dx + dz < 2 || y == Y)) w.set(x, y, z, PLATE.at(a.seed(), x, y, z)); }
+                case CLAMP -> { if (d < 3 && dx + dz < 4) for (int y = Y - 2; y <= Y + 2; y++) if (d < 2 || Math.abs(y - Y) < 2) w.set(x, y, z, PLATE.at(a.seed(), x, y, z)); }
+            }
+        }
     }
 
     private static void blit(W w, Floating.Isle i) {
@@ -41,7 +69,7 @@ public final class FloatGen {
         Lot l = i.lot;
         for (int x = Math.max(w.x0, l.x0); x <= Math.min(w.x0 + 15, l.x1); x++) for (int z = Math.max(w.z0, l.z0); z <= Math.min(w.z0 + 15, l.z1); z++) {
             double d = Math.min(Math.min(x - l.x0, l.x1 - x), Math.min(z - l.z0, l.z1 - z)), n = Noise.fbm(i.seed ^ 0x31, x / 7., z / 7.);
-            int h = (int) Math.round(Math.max(0, Math.min(most - (1 - n) * 3, (d - 1.5) * .85 + (n - .5) * 5 * Math.min(1, d / 5))));
+            int h = Floating.hole(i, most, x, z);
             double fine = Rand.at(i.seed ^ 0x32, x, z);
             for (int y = l.level + 3; y > l.level - h; y--) if (!w.get(x, y, z).isAir()) w.set(x, y, z, B.AIR);
             int y = l.level - h;
