@@ -120,8 +120,7 @@ public final class Undercity {
         core = ancient ? 54 : 22;
         blocks = ancient ? WIDE : SMALL;
         base = min + 9;
-        int lo = s.g;
-        for (int i = -HALF; i <= HALF; i += 17) for (int j = -HALF; j <= HALF; j += 17) lo = Math.min(lo, top.applyAsInt(cx + i, cz + j));
+        for (int i = 0; i < 21; i++) for (int j = 0; j < 21; j++) land[j * 21 + i] = top.applyAsInt(cx - HALF + i * 17, cz - HALF + j * 17);
         fluid = kind == Kind.LAVA ? base + 8 : kind == Kind.NORMAL ? base + 7 : min - 99;
         plaza = kind == Kind.LAVA ? base + 11 : kind == Kind.NORMAL ? base + 9 : base + 3;
         int lat = ancient ? 30 : 0, far = ancient ? 86 : 54;
@@ -130,12 +129,31 @@ public final class Undercity {
         sx = fx * far + lx * lat; sz = fz * far + lz * lat;
         route = new int[][]{{sx, sz}, {sx - fx * 27, sz - fz * 27}, {fx * (far - 27), fz * (far - 27)}, {0, 0}};
         foot = (int) Math.floor(level(route[1][0], route[1][1]));
-        int y = Math.min(base + r.i(88, 94), Math.min(lo, s.g) - 14);
+        // la galería y sus escaleras van por debajo de lo más bajo que tengan encima; el resto de la bóveda baja solo donde baja el terreno
+        int lo = s.g;
+        for (int i = 0; i < 21; i++) for (int j = 0; j < 21; j++) if (way(i * 17 - HALF, j * 17 - HALF) < 30) lo = Math.min(lo, land[j * 21 + i]);
+        int y = Math.min(base + r.i(88, 94), lo - 14);
         while (Math.floorMod(y - foot, 20) < 11 || Math.floorMod(y - foot, 20) > 16) y--; // así el hueco de la escalera no cae delante de la galería
         gallery = y; high = y - 6 - base;
         layout(r);
         maps(r);
         after(r);
+    }
+
+    /** Terreno de encima, cada 17 bloques. */
+    private final int[] land = new int[441];
+
+    /** El punto más bajo del terreno alrededor de esa columna, suavizado. */
+    private double lid(double dx, double dz) {
+        double x = Math.max(0, Math.min(19.999, (dx + HALF) / 17)), z = Math.max(0, Math.min(19.999, (dz + HALF) / 17));
+        int i = (int) x, j = (int) z; x -= i; z -= j;
+        return (low(i, j) * (1 - x) + low(i + 1, j) * x) * (1 - z) + (low(i, j + 1) * (1 - x) + low(i + 1, j + 1) * x) * z;
+    }
+
+    private int low(int i, int j) {
+        int m = 999;
+        for (int b = Math.max(0, j - 1); b <= Math.min(20, j + 1); b++) for (int a = Math.max(0, i - 1); a <= Math.min(20, i + 1); a++) m = Math.min(m, land[b * 21 + a]);
+        return m;
     }
 
     /** Distancia al camino de la escalera a la plaza. */
@@ -179,7 +197,7 @@ public final class Undercity {
     private double vault(int dx, int dz) {
         double t = out(dx, dz);
         if (t >= 1) return -999;
-        return base + high * Math.sqrt(1 - Math.pow(t, 2.7)) - 9 * Noise.fbm(seed + 4, dx * .035, dz * .035) - 4 * Noise.n2(seed + 5, dx * .13, dz * .13);
+        return Math.min(lid(dx, dz) - 18, base + high * Math.sqrt(1 - Math.pow(t, 2.7))) - 9 * Noise.fbm(seed + 4, dx * .035, dz * .035) - 4 * Noise.n2(seed + 5, dx * .13, dz * .13);
     }
 
     private void maps(Rand r) {

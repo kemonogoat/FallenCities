@@ -31,13 +31,13 @@ final class Bajo implements BlockGetter {
             for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(com.fallencities.Struct.UNDERCITY, i, j); if (o != null) { long t = System.nanoTime(); Undercity u = Undercity.of(o, p.t::near, l.getMinBuildHeight()); System.out.println("DEV   " + o.x + " " + o.g + " " + o.z + " " + u.kind + (u.ancient ? " ancestral" : "") + " alto " + u.high + " parcelas " + u.lots.size() + " plano " + (System.nanoTime() - t) / 1000000 + " ms"); } }
             return;
         }
-        if (a[1].equals("ir")) { // bajo ir NORMAL|SCULK|LAVA [ancestral|sin]: la más cercana al origen que sea así
-            Landmarks.Spot best = null;
+        if (a[1].equals("ir")) { // bajo ir NORMAL|SCULK|LAVA [ancestral|sin] [n]: la n-ésima más cercana al origen que sea así
+            Landmarks.Spot best = null; int skip = a.length > 4 ? Integer.parseInt(a[4]) : 0;
             for (int r = 0; r < 9 && best == null; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) {
                 if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
                 var o = p.landmarks.at(com.fallencities.Struct.UNDERCITY, i, j); if (o == null) continue;
                 Undercity u = Undercity.of(o, p.t::near, l.getMinBuildHeight());
-                if (u.kind.name().equals(a[2]) && (a.length < 4 || u.ancient == a[3].equals("ancestral")) && best == null) best = o;
+                if (u.kind.name().equals(a[2]) && (a.length < 4 || u.ancient == a[3].equals("ancestral")) && best == null && skip-- == 0) best = o;
             }
             System.out.println("DEV bajo ir " + a[2] + ": " + (best == null ? "ninguna" : best.x + " " + best.g + " " + best.z)); last = null; Hito.s = best; return;
         }
