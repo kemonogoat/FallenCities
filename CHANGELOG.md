@@ -10,7 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Ciudades costeras: el puerto forma ahora parte de una ciudad junto al mar (`/locate fallencities:harbor`).
 - Islas griegas: varias islas con montañas, casas blancas, puentes y puerto (`/locate fallencities:greek_isles`).
-- Puentes colgantes rojos como el Golden Gate, enteros y envejecidos o rotos (`/locate fallencities:golden_gate`).
+- Puentes colgantes rojos gigantes como el Golden Gate, sobre brazos de mar, valles y desiertos: unos enteros y gastados, que se cruzan a pie; otros derrumbados, y algunos sobre un cauce seco con un carguero varado. Tienen torres con escalera hasta arriba y un fuerte de ladrillo (`/locate fallencities:golden_gate`).
 - Parque de diversiones abandonado: dos montañas rusas, noria, sillas voladoras, torres de caída, carrusel, coches de choque, barco pirata, tazas, casa del terror, escenario, restaurante, avenida de tiendas y un lago con un faro al que se puede subir (`/locate fallencities:theme_park`).
 - Bajo tierra, cada uno con su entrada en la superficie:
   - Mina de sal: capilla con lámparas de araña, relieves y altar, sala con estatuas de mineros, lago con puente y galerías con raíles (`/locate fallencities:salt_mine`).
