@@ -1170,6 +1170,9 @@ public final class City {
         }
     }
 
+    /** {clase de Cols, altura en medios bloques} de una columna suelta, para quien pregunta por pocas. */
+    public int[] look(int x, int z) { Cell c = new Cell(); cell(c, x, z); return new int[]{c.k, c.h2}; }
+
     private void cell(Cell c, int x, int z) {
         grid(c, x, z);
         int o = ways.at(x, z);

@@ -37,8 +37,26 @@ final class Destino {
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega()) continue; Fate f = Fate.at(p, i, j); k.merge(f, 1, Integer::sum); if (f != Fate.NONE) s.append(String.format(Locale.ROOT, "%nDEV   %s %d %d R%d", f, q.cx(), q.cz(), q.R())); }
                 System.out.println("DEV destino " + k + s);
             }
-            default -> System.out.println("DEV destino: ir, gen, ver, cuenta");
+            case "flota" -> { // destino flota: lista lo que flota; destino flota tipo salida: el primero de ese tipo (o postura), generado y visto desde la calle, de lado y desde su propio suelo
+                Floating f = c == null ? null : Floating.of(p, c);
+                if (f == null) return;
+                if (a.length < 4) { for (Floating.Isle i : f.isles) System.out.println("DEV flota " + i.type + " " + i.pose + " en " + (i.x0 + i.x1 - 2 * c.cx) / 2 + " " + (i.z0 + i.z1 - 2 * c.cz) / 2 + ", " + (i.y - i.street) + " sobre la calle; de " + i.y0 + " a " + i.y1 + "; " + (i.x1 - i.x0 + 1) + "x" + (i.z1 - i.z0 + 1)); return; }
+                for (Floating.Isle i : f.isles) if (i.type.contains(a[2]) || i.pose.name().equals(a[2])) {
+                    int x = (i.x0 + i.x1) / 2, z = (i.z0 + i.z1) / 2; double d = Math.max(i.x1 - i.x0, i.z1 - i.z0) / 2. + 12, h = (i.y0 + i.y1) / 2.;
+                    World.run(m, new String[]{"gen", "" + x, "" + z, "5"});
+                    shoot(l, p, a[3] + "_lado.png", x - d - 35, h + 8, z - d - 25, x, h - 10, z, 80);
+                    shoot(l, p, a[3] + "_calle.png", x + d, i.street + 4, z + d * .6, x, i.y0 + 6, z, 95);
+                    shoot(l, p, a[3] + "_encima.png", x - d, i.y1 + 14, z + d, x + 20, i.y - 12, z - 20, 90);
+                    return;
+                }
+                System.out.println("DEV flota: ninguno es " + a[2]);
+            }
+            default -> System.out.println("DEV destino: ir, gen, ver, cuenta, flota");
         }
+    }
+
+    private static void shoot(ServerLevel l, WorldPlan p, String out, double x, double y, double z, double tx, double ty, double tz, double fov) throws Exception {
+        World.shotAt(l, out, x, y, z, Math.toDegrees(Math.atan2(x - tx, tz - z)), Math.toDegrees(Math.atan2(y - ty, Math.hypot(tx - x, tz - z))), fov, p);
     }
 
     private static double[] at(String[] a, int k) { int x = c.cx + Integer.parseInt(a[k]), z = c.cz + Integer.parseInt(a[k + 2]); return new double[]{x + .5, c.surf(x, z) + Double.parseDouble(a[k + 1]), z + .5}; }
