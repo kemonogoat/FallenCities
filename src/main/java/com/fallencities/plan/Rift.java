@@ -131,12 +131,17 @@ public final class Rift {
             if (s < end * .1 || s > end * .9 || h[i] < 5) continue;
             if (a >= 0 && b < 0 && Math.abs(x - city.centerX(a)) <= 1 && h[i] * d / Math.abs(dx) < 34 && free(city.centerX(a), z, 0, 1, h[i] * d / Math.abs(dx))) all.add(new double[]{city.centerX(a), z, 0, 1, s});
             else if (b >= 0 && a < 0 && Math.abs(z - city.centerZ(b)) <= 1 && h[i] * d / Math.abs(dz) < 34 && free(x, city.centerZ(b), 1, 0, h[i] * d / Math.abs(dz))) all.add(new double[]{x, city.centerZ(b), 1, 0, s});
+            else if (k % 2 == 0) { // o entre dos solares sin edificar: vale, pero cuenta como más lejos
+                boolean ew = Math.abs(dz) > Math.abs(dx);
+                double q = h[i] * d / Math.max(Math.abs(dx), Math.abs(dz));
+                if (q < 34 && free(x, z, ew ? 1 : 0, ew ? 0 : 1, q)) all.add(new double[]{x, z, ew ? 1 : 0, ew ? 0 : 1, s, 70});
+            }
         }
         int n = r.i(3, 4) + 1;
         for (int k = 0; k < n; k++) {
             double want = end * (.14 + .72 * (k + .5) / n), far = 1e9;
             double[] best = null;
-            for (double[] q : all) { double d = Math.abs(q[4] - want); boolean ok = d < far; for (double[] o : l) ok &= Math.abs(o[4] - q[4]) > 80; if (ok) { far = d; best = q; } }
+            for (double[] q : all) { double d = Math.abs(q[4] - want) + (q.length > 5 ? q[5] : 0); boolean ok = d < far; for (double[] o : l) ok &= Math.abs(o[4] - q[4]) > 80; if (ok) { far = d; best = q; } }
             if (best != null) l.add(best);
         }
         return l;
@@ -149,7 +154,7 @@ public final class Rift {
         List<Way> ways = new ArrayList<>(List.of(Way.values()));
         for (double[] q : spots) {
             int x = (int) q[0], z = (int) q[1], dx = (int) q[2], dz = (int) q[3], a = shore(x, z, -dx, -dz), b = shore(x, z, dx, dz);
-            if (a < 0 || b < 0 || a + b > 84 || passes.size() == 4) continue;
+            if (a < 0 || b < 0 || a + b > 92 || passes.size() == 4) continue;
             Way w = ways.remove(r.i(ways.size()));
             passes.add(new Pass(w, x, z, dx > 0 ? Direction.EAST : Direction.SOUTH, a, b, ground(x - dx * a, z - dz * a), ground(x + dx * b, z + dz * b), r.next()));
         }

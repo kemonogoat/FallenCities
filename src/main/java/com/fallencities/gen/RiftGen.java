@@ -433,7 +433,7 @@ public final class RiftGen {
         for (int u = -4; u <= len; u++) for (int v = -thick; v <= thick; v++) for (int h = -thick; h <= thick; h++) {
             int a = x + d.getStepX() * u + d.getStepZ() * v, b = z + d.getStepZ() * u + d.getStepX() * v;
             if (!w.in(a, b) || u > len - 2 && thick > 0 && Rand.at(seed ^ 33, a, y + h, b) < .4) continue;
-            if (thick > 0 && v == 0 && h == 0) { if (u > -3) put(a, y, b, B.AIR); } else if (u > 0 ? w.get(a, y + h, b).isAir() : full(w.get(a, y + h, b))) put(a, y + h, b, B.s(s));
+            if (thick > 0 && v == 0 && h == 0) { if (u > -3) put(a, y, b, B.AIR); } else if (u <= 0 || w.get(a, y + h, b).isAir()) put(a, y + h, b, B.s(s));
         }
     }
 
