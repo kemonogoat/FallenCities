@@ -63,8 +63,9 @@ public final class Hold {
         Hold home = of(c);
         WorldPlan w = WorldPlan.current();
         Crater k = w == null ? null : Crater.of(w, c);
+        Rift g = Rift.of(w, c);
         List<Lot> q = new ArrayList<>(c.lots);
-        q.removeIf(o -> o.empty() || o.height < 4 || (o.x1 - o.x0 + 1) * (o.z1 - o.z0 + 1) < 180 || home != null && home.lot == o || k != null && k.at((o.x0 + o.x1) / 2., (o.z0 + o.z1) / 2.) < Crater.FAR);
+        q.removeIf(o -> o.empty() || o.height < 4 || (o.x1 - o.x0 + 1) * (o.z1 - o.z0 + 1) < 180 || home != null && home.lot == o || k != null && k.at((o.x0 + o.x1) / 2., (o.z0 + o.z1) / 2.) < Crater.FAR || g != null && g.hits(o.x0, o.z0, o.x1, o.z1, 16));
         q.sort(Comparator.comparingInt((Lot o) -> -o.height).thenComparingInt(o -> o.x0).thenComparingInt(o -> o.z0));
         next:
         for (Lot o : q) {
@@ -91,8 +92,10 @@ public final class Hold {
         List<Lot> l = new ArrayList<>();
         WorldPlan w = WorldPlan.current();
         Crater k = w == null ? null : Crater.of(w, c);
+        Rift g = Rift.of(w, c);
         for (Lot q : c.lots) {
             if (k != null && k.at((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.) < Crater.FAR) continue; // derribado por la bomba
+            if (g != null && g.hits(q.x0, q.z0, q.x1, q.z1, 16)) continue; // partido por la grieta, o a punto de caer
             if (q.big != null || !FIT.contains(q.type) && (!q.type.startsWith("pack:") || BAD.matcher(q.type).find()) || (q.x1 - q.x0 + 1) * (q.z1 - q.z0 + 1) < 1000) continue;
             double d = c.dist((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.);
             if (d > .12 && d < .85) l.add(q);

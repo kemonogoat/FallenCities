@@ -80,8 +80,8 @@ abstract class ChunkGeneratorMixin {
         WorldPlan p = WorldPlan.of((ChunkGenerator) (Object) this);
         if (p == null || !p.reserved(pos.x, pos.z)) return;
         String id = e.structure().unwrapKey().map(k -> k.location().toString()).orElse("");
-        // en una mina o en un pozo sin fondo, ni siquiera las permitidas: el hueco llega casi al fondo del mundo y las dejaría colgando
-        if ((!FCConfig.STRUCTURES.get().contains(id) || p.quarries.keepsOut((pos.x << 4) + 8, (pos.z << 4) + 8) || p.landmarks.pit((pos.x << 4) + 8, (pos.z << 4) + 8)) && !id.equals("fallencities:train_station")) cir.setReturnValue(false);
+        // en una mina, en un pozo sin fondo o en una grieta, ni siquiera las permitidas: el hueco llega casi al fondo del mundo y las dejaría colgando
+        if ((!FCConfig.STRUCTURES.get().contains(id) || p.quarries.keepsOut((pos.x << 4) + 8, (pos.z << 4) + 8) || p.landmarks.pit((pos.x << 4) + 8, (pos.z << 4) + 8) || com.fallencities.plan.Rift.keepsOut(p, (pos.x << 4) + 8, (pos.z << 4) + 8)) && !id.equals("fallencities:train_station")) cir.setReturnValue(false);
     }
 
     /** Y las que empiezan fuera pero no caben: se mira la caja de cada pieza, no solo el centro. */

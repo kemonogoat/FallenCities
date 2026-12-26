@@ -109,6 +109,8 @@ public final class Events {
         if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || c.dist(x, z) > 1.05 || com.fallencities.plan.Hold.guards(c, x, z)) return false;
         int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (Math.abs(y - c.surf(x, z)) > 5) return false; // azoteas no
+        com.fallencities.plan.Rift g = com.fallencities.plan.Rift.of(WorldPlan.of(l), c);
+        if (g != null && g.at(x, z) < 3) return false; // ni en el filo de una grieta
         BlockPos at = new BlockPos(x, y, z);
         if (!l.getBlockState(at).getCollisionShape(l, at).isEmpty() || !l.getFluidState(at).isEmpty() || l.getNearestPlayer(x, y, z, 22, false) != null) return false;
         Rand q = new Rand(l.random.nextLong());

@@ -250,6 +250,9 @@ public final class Rift {
         for (double a = x0; ; a = Math.min(x1, a + 6)) { for (double b = z0; ; b = Math.min(z1, b + 6)) { if (at(a, b) < m) return true; if (b >= z1) break; } if (a >= x1) return false; }
     }
 
+    /** ¿Quedaría colgando de la grieta una estructura subterránea que empiece ahí? Puede planear la ciudad: fuera del hilo del servidor. */
+    public static boolean keepsOut(WorldPlan w, int x, int z) { Rift r = of(w, w.cityNear(x, z, 0)); return r != null && r.at(x, z) < 80; }
+
     /** ¿Corta la vía por la que circularía el tren de ese tramo? */
     public boolean cuts(Metro m) {
         for (long[] c : m.rails) if (at(c[0] * 16 + 8, c[1] * 16 + 8) < 13) return true;
