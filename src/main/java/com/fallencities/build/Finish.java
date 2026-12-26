@@ -429,7 +429,14 @@ public final class Finish {
         return v.solid(x, y, z) && !(b instanceof LeavesBlock);
     }
 
-    /** Une rejas, paneles, vallas y muros con sus vecinos y da forma a las esquinas de escalera. */
+    /** Versión maciza de lo que se cae si no tiene nada debajo; lo demás, igual. */
+    public static BlockState firm(BlockState s) {
+        if (!(s.getBlock() instanceof FallingBlock) || s.getBlock() instanceof AnvilBlock) return s;
+        String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        return B.s(n.endsWith("_concrete_powder") ? n.substring(0, n.length() - 7) : n.equals("red_sand") ? "red_sandstone" : n.contains("sand") ? "sandstone" : "tuff");
+    }
+
+    /** Une rejas, paneles, vallas y muros con sus vecinos, da forma a las esquinas de escalera y afirma la grava y la arena sin apoyo. */
     public static void connect(Vox v) {
         for (int y = 0; y < v.sy; y++)
             for (int z = 0; z < v.sz; z++)
@@ -449,6 +456,9 @@ public final class Finish {
                             s = B.set(s, d.getName(), j ? up && v.solid(x, y + 1, z) ? WallSide.TALL.getSerializedName() : WallSide.LOW.getSerializedName() : WallSide.NONE.getSerializedName());
                         }
                         v.put(x, y, z, B.set(s, "up", String.valueOf(up || n != 5 && n != 10)));
+                    } else if (b instanceof FallingBlock) {
+                        BlockState o = y == 0 ? null : v.get(x, y - 1, z);
+                        if (y > v.g ? o == null || o.isAir() : o != null && o.isAir()) v.put(x, y, z, firm(s));
                     } else if (b instanceof StairBlock) v.put(x, y, z, s.setValue(StairBlock.SHAPE, shape(v, x, y, z, s)));
                 }
     }

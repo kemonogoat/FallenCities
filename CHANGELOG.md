@@ -32,6 +32,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Campo solar rehecho, de 300×260: bloques de paneles oscuros entre caminos de arena, dos campos redondos de espejos y dos torres solares a las que se puede subir.
 - El doble de trampas en las minas.
 
+### Corregido
+
+- La grava y la arena sin apoyo de los edificios en ruinas ya no caen al tocarlas.
+
 ## [2.7.0] - 2026-12-25
 
 **Hay que empezar un mundo nuevo.** Hay edificios nuevos en las ciudades y carreteras nuevas en el campo.
