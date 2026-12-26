@@ -93,8 +93,8 @@ public final class FloatGen {
                 }
             }
             case VINES -> { // lianas luminosas que cuelgan de una viga
-                for (int y = b + 1; y < b + 4; y++) w.set(x + ix * 2, y, z + iz * 2, "stripped_dark_oak_log");
-                for (int q = 0; q < 2; q++) w.set(x + ix * q, b + 3, z + iz * q, "stripped_dark_oak_log[axis=" + in.getAxis().getName() + "]");
+                for (int y = b - 1; y < b + 4; y++) w.set(x + ix * 2 + sx, y, z + iz * 2 + sz, "stripped_dark_oak_log"); // el poste, a un lado: de la liana se sale de frente
+                for (int q = 0; q < 3; q++) w.set(x + ix * q, b + 3, z + iz * q, "stripped_dark_oak_log[axis=" + in.getAxis().getName() + "]");
                 for (int y = b + 2; y >= a; y--) w.set(x, y, z, y == a ? "cave_vines[age=25,berries=true]" : Rand.at(k.seed(), x, y, z) < .3 ? "cave_vines_plant[berries=true]" : "cave_vines_plant");
             }
             case BUBBLES -> { // tubo de cristal con agua que empuja hacia arriba; se entra por la puerta
@@ -120,7 +120,7 @@ public final class FloatGen {
             if (!at.isAir() && !at.canBeReplaced()) continue;
             boolean half = (s & 1) != 0;
             if (o > 1.5) { w.set(x, y, z, "polished_blackstone_brick_slab[type=" + (half ? "bottom" : "double") + "]"); if (u > 1 && u < l - 1) w.set(x, y + 1, z, "createdeco:industrial_iron_bars|iron_bars"); continue; }
-            if (Rand.at(k.seed(), x, z) < .05 && o > .5) continue; // alguna tabla perdida
+            if (Rand.at(k.seed(), x, z) < .06 && o > .9) continue; // alguna tabla perdida
             w.set(x, y, z, B.set(B.mix("spruce_slab*5,dark_oak_slab*2,polished_blackstone_brick_slab").at(k.seed(), x, y, z), "type", half ? "bottom" : "top"));
         }
     }
