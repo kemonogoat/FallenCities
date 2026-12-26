@@ -138,7 +138,6 @@ public final class SaltMine {
         String log = SaltKit.POST;
         for (int h = 1; h <= 15; h++) { int o = 5 - h / 5; for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) { v.set(c + a * o, g + h, c + b * o, log); if (h % 5 == 0) v.set(c + a * (o + 1), g + h, c + b * (o + 1), log); } }
         for (int h : new int[]{5, 10, 15}) { int o = 5 - h / 5; for (int i = -o; i <= o; i++) for (int a = -1; a <= 1; a += 2) { v.set(c + i, g + h, c + a * o, log + "[axis=x]"); v.set(c + a * o, g + h, c + i, log + "[axis=z]"); } }
-        for (int h = 6; h < 15; h++) { int o = 5 - h / 5, w = 2 * o - 1, t = (h - 6) % 5, i = -o + 1 + t * w / 5; for (int a = -1; a <= 1; a += 2) { for (int u = i, f = h < 11 ? 1 : -1; u <= Math.min(o - 1, -o + 1 + (t + 1) * w / 5); u++) { v.set(c + a * o, g + h, c + f * u, "spruce_fence"); v.set(c + f * u, g + h, c + a * o, "spruce_fence"); } } }
         v.fill(c - 3, g + 16, c - 3, c + 3, g + 16, c + 3, "spruce_planks"); v.fill(c - 1, g + 16, c - 1, c + 1, g + 16, c + 1, B.AIR);
         for (int i = -1; i <= 1; i += 2) { // dos poleas de radios
             for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { double d = Math.hypot(a, b); if (d > 1.6 && d < 2.6) v.set(c + i, g + 19 + b, c + a, "createdeco:industrial_iron_hull|polished_deepslate"); else if (a == 0 || b == 0) v.set(c + i, g + 19 + b, c + a, a == 0 && b == 0 ? "iron_block" : "createdeco:industrial_iron_bars|iron_bars"); }
