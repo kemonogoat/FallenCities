@@ -27,8 +27,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Los aerogeneradores enteros, el molino de velas y los ocho rotores del molino de la montaña giran de verdad, con ejes de molino de Create. Se ponen en marcha al acercarse un jugador y siguen al volver al mundo; si alguien los para, se quedan parados. La opción `molinos` los deja quietos.
 - La mayoría de los vehículos aparece sin daños.
-- Depuradora más grande.
-- Paneles solares rehechos.
+- Depuradora ampliada de 96×80 a 200×170: decantadores, balsas, filtros, digestores, laboratorio, depósito elevado y galerías subterráneas de tuberías.
+- Campo solar rehecho, de 300×260: bloques de paneles oscuros entre caminos de arena, dos campos redondos de espejos y dos torres solares a las que se puede subir.
 - El doble de trampas en las minas.
 
 ## [2.7.0] - 2026-12-25

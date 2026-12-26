@@ -217,7 +217,9 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Colosseum` | Coliseo y arco de triunfo |
 | `Observatory` | Observatorio entero, con su plaza y su mirador |
 | `Antennas` | Radiotelescopio, parabólicas, mástil y centro de control |
-| `SolarField` | Centro de control, subestación, inversores y baterías. Los paneles los pone `SolarGen` |
+| `Plant` | Plano de un recinto grande: el suelo va por columnas y los edificios son piezas. Lo usan `SolarPlant` y `WaterPlant` |
+| `SolarPlant`, `SolarTower`, `SolarField` | Campo solar: plano y paneles, las dos torres y los edificios de servicio |
+| `WaterPlant`, `Waterworks` | Depuradora: plano y piezas. Las galerías van 8 bloques por debajo de las calles |
 | `Dish`, `Duga` | Antena gigante orientable y radar Duga con su guarnición |
 | `Turbine` | Aerogenerador de tres palas |
 | `Descent` | Caseta y escalera cuadrada hasta una sala honda; la usan la cisterna y la cueva de cristales |
@@ -225,7 +227,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `SaltMine`, `SaltKit`, `SaltStatues` | Mina de sal, sus piezas y sus estatuas. `SaltKit.shell` forra de roca los huecos para que no entren cuevas ni agua |
 | `Derinkuyu` | Planea cada nivel (salas, túneles en árbol con lazos y escaleras al siguiente) y luego talla un bloque macizo |
 | `Park`, `ParkCoaster`, `ParkRides`, `ParkShops` | Parque de diversiones: plano y lista de piezas, montañas rusas como curvas 3D, atracciones y edificios |
-| `Truckstop`, `Junkyard`, `Waterworks` | Área de servicio, desguace y depuradora, cada una en una sola pieza |
+| `Truckstop`, `Junkyard` | Área de servicio y desguace, cada uno en una sola pieza |
 | `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
 | `Finish` | Pasadas finales: derrumbe, pilares, desgaste, vegetación y conexión de rejas y escaleras |
