@@ -110,6 +110,8 @@ public final class Events {
         if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || c.dist(x, z) > 1.05 || com.fallencities.plan.Hold.guards(c, x, z)) return false;
         int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (Math.abs(y - c.surf(x, z)) > 5) return false; // azoteas no
+        com.fallencities.plan.Rift g = com.fallencities.plan.Rift.of(WorldPlan.of(l), c);
+        if (g != null && g.at(x, z) < 3) return false; // ni en el filo de una grieta
         BlockPos at = new BlockPos(x, y, z);
         if (!l.getBlockState(at).getCollisionShape(l, at).isEmpty() || !l.getFluidState(at).isEmpty() || l.getNearestPlayer(x, y, z, 22, false) != null) return false;
         Rand q = new Rand(l.random.nextLong());
@@ -147,7 +149,7 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":pripyat").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Pripyat.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.literal(k.name), k.arrival(), -90); })));
         root.then(Commands.literal(FallenCities.ID + ":survivor_base").executes(c -> search(c.getSource(), "_place", (p, at) -> { var h = com.fallencities.plan.Hold.nearest(p, at.getX(), at.getZ(), 5); return h == null ? null : new Found(Component.translatable("fallencities.survivor_base"), h.arrival(), (int) h.lot.front.getOpposite().toYRot()); })));
         root.then(Commands.literal(FallenCities.ID + ":crater").executes(c -> search(c.getSource(), "_place", (p, at) -> { var k = com.fallencities.plan.Crater.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.crater"), k.arrival(), k.yaw()); })));
-        root.then(Commands.literal(FallenCities.ID + ":rift").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Fate.nearest(p, com.fallencities.plan.Fate::rift, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.rift"), k.arrival(), -90); })));
+        root.then(Commands.literal(FallenCities.ID + ":rift").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Fate.nearest(p, com.fallencities.plan.Fate::rift, at.getX(), at.getZ(), 14); var q = com.fallencities.plan.Rift.of(p, k); return q == null ? null : new Found(Component.translatable("fallencities.rift"), q.arrival(), q.yaw()); })));
         root.then(Commands.literal(FallenCities.ID + ":unknown_city").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Fate.nearest(p, com.fallencities.plan.Fate::unknown, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.unknown_city"), k.arrival(), -90); })));
         root.then(Commands.literal(FallenCities.ID + ":stadium").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = com.fallencities.plan.Big.nearest(p, Struct.STADIUM, at.getX(), at.getZ(), 6); return q == null ? null : new Found(Component.translatable("fallencities.stadium"), q.arrival(), q.yaw()); })));
         root.then(Commands.literal(FallenCities.ID + ":mall").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = com.fallencities.plan.Big.nearest(p, Struct.MALL, at.getX(), at.getZ(), 6); return q == null ? null : new Found(Component.translatable("fallencities.mall"), q.arrival(), q.yaw()); })));
