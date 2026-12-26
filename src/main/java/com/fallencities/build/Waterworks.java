@@ -41,12 +41,17 @@ public final class Waterworks {
 
     static Vox clarifier(long seed, Theme th, boolean wet) { Waterworks w = new Waterworks(seed, th, CLAR, 7, CLAR, G); w.clarifier(RAD + 1, RAD + 1, wet, w.r.pick(N, E, SO, WE)); return w.done(.08); }
 
+    /** Fondo de una columna con agua: en las manchas de lodo y algas sube hasta casi la superficie, que es lo que la tiñe de verde, o asoma. */
+    private int scum(int x, int z, int bed) { double n = Noise.fbm(s ^ 12, x * .13, z * .13) + Rand.at(s ^ 13, x, z) * .08; return n > .64 ? G - 1 : n > .4 ? Math.max(bed, G - 2) : bed; }
+
     /** Agua con algas: el fondo verde y poca profundidad le dan el color. */
     private void pool(int x, int z, int bed) {
+        bed = scum(x, z, bed);
         v.set(x, bed, z, B.mix(BED).at(s, x, bed, z));
         for (int y = bed + 1; y < G; y++) v.set(x, y, z, "water");
         v.set(x, G, z, B.AIR);
         double k = Rand.at(s ^ 5, x, z), n = Noise.n2(s ^ 9, x * .2, z * .2);
+        if (bed == G - 1) return;
         if (n > .62 && k < .55) { if (k < .4) v.set(x, G, z, "lily_pad"); } else if (k < .1 && bed < G - 2) v.set(x, bed + 1, z, "seagrass");
     }
 
@@ -110,8 +115,8 @@ public final class Waterworks {
             for (int x = 2; x < x1; x++) for (int z = z0; z < z0 + 6; z++) {
                 v.set(x, 2, z, B.mix(empty ? SLUDGE : BED).at(s, x, 2, z));
                 if (empty) { if (z % 2 == 0 && x % 9 != 0 && v.empty(x, 3, z)) v.set(x, 3, z, "create:fluid_pipe[east=true,west=true]|iron_bars"); continue; }
-                for (int y = 3; y < G; y++) if (v.empty(x, y, z)) v.set(x, y, z, "water");
-                if (Rand.at(s ^ 5, x, z) < .12 && v.empty(x, G, z)) v.set(x, G, z, "lily_pad");
+                for (int y = 3, bed = scum(x, z, 2); y < G; y++) if (v.empty(x, y, z)) v.set(x, y, z, y <= bed ? B.mix(BED).at(s, x, y, z) : B.s("water"));
+                if (Rand.at(s ^ 5, x, z) < .12 && scum(x, z, 2) < G - 1 && v.empty(x, G, z)) v.set(x, G, z, "lily_pad");
             }
             if (empty) {
                 for (int y = 3; y <= G + 1; y++) v.set(2, y, z0 + 2, B.f("ladder", E));
@@ -134,7 +139,7 @@ public final class Waterworks {
             for (int x = 2; x < x1; x++) for (int z = z0; z < z0 + 4; z++) {
                 v.fill(x, 3, z, x, G + 1, z, B.AIR);
                 v.set(x, 2, z, B.mix(k == dry ? "sand*4,gravel*3,mud*2" : "sand*3,green_terracotta*2,gravel,moss_block").at(s, x, 2, z));
-                if (k != dry) { for (int y = 3; y < G; y++) v.set(x, y, z, "water"); if (Rand.at(s ^ 5, x, z) < .07) v.set(x, G, z, "lily_pad"); }
+                if (k != dry) { for (int y = 3, bed = scum(x, z, 2); y < G; y++) v.set(x, y, z, y <= bed ? B.mix(BED).at(s, x, y, z) : B.s("water")); if (Rand.at(s ^ 5, x, z) < .07 && scum(x, z, 2) < G - 1) v.set(x, G, z, "lily_pad"); }
                 else if (Noise.n2(s, x * .3, z * .5) > .6) v.set(x, 3, z, "sand");
             }
         }
@@ -163,11 +168,15 @@ public final class Waterworks {
         v.fill(1, G, 1, w - 2, G, d - 2, B.mix(FLOOR), s); a.air(2, G + 1, 2, w - 3, G + h - 1, d - 3);
         a.slab(1, 1, w - 2, d - 2, G + h); a.parapet(1, 1, w - 2, d - 2, G + h + 1); a.roof(2, 2, w - 3, d - 3, G + h + 1);
         v.fill(1, G + 1, gate - 2, 1, G + 4, gate + 1, B.AIR); if (r.chance(.5)) v.fill(1, G + 4, gate - 2, 1, G + 4, gate + 1, Works.STEEL);
+        ladder(0, d - 4, G + h);
         for (int x = 6; x < w - 4; x += 7) for (int z = 5; z < d - 3; z += 6) v.set(x, G + h - 1, z, "redstone_lamp");
     }
 
-    /** Hueco para una boca de galería dentro de una nave: se deja libre, la escalera es otra pieza. */
-    private void clear(int x0, int z0, int x1, int z1) { for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) m.keepOpen(x, z); }
+    /** Escala exterior hasta la azotea, sobre el muro que queda al este o, en x > 0, al oeste. */
+    private void ladder(int x, int z, int roof) {
+        int in = x == 0 ? 1 : x - 1;
+        for (int y = G + 1; y <= roof + 1; y++) { if (y <= roof) v.set(in, y, z, "smooth_stone"); else v.fill(in, y, z, in, y + 1, z, B.AIR); v.set(x, y, z, B.f("ladder", x == 0 ? WE : E)); }
+    }
 
     /** Sala de bombas: grupos en fila, tuberías bajo el techo y cuarto de mando. La boca de la galería va en el lado oeste, junto al portón. */
     static Vox pumps(long seed, Theme th) { Waterworks w = new Waterworks(seed, th, PUMP_W, 15, PUMP_D, G); w.pumps(); return w.done(.1); }
@@ -270,6 +279,7 @@ public final class Waterworks {
         for (int[] d : new int[][]{{14, z1, 1}, {5, z0, 0}}) { Direction o = d[2] == 1 ? SO : N; v.door(d[0], G + 1, d[1], "create:framed_glass_door|spruce_door", o, true, false); v.fill(d[0], G + 1, d[1] - o.getStepZ(), d[0], G + 2, d[1] - o.getStepZ(), B.AIR); }
         v.fill(11, G + 4, z1 + 1, 17, G + 4, z1 + 2, "smooth_quartz_slab");
         a.parapet(x0, z0, x1, z1, G + n * h + 1); a.roof(x0 + 1, z0 + 1, x1 - 1, z1 - 1, G + n * h + 1);
+        ladder(LAB_W - 1, 13, G + n * h);
         a.sign(17, G + 3, z1 + 1, SO, "blue", true, "", "CONTROL Y", "LABORATORIO");
         if (r.chance(.5 * FCConfig.RUIN.get())) Finish.blast(v, r, r.chance(.5) ? 3 : 38, G + 14, 5, r.d(3, 4.5));
     }
@@ -412,7 +422,7 @@ public final class Waterworks {
             if (hut && z > 4) for (int h = 1; h < 5; h++) v.set(x, DEEP + h, z, h == 4 ? B.s("smooth_stone") : side || z == 5 ? wall.at(w.s, x, h, z) : z == 12 && (x != 2 || h > 2) ? wall.at(w.s, x, h, z) : B.AIR);
         }
         if (hut) { v.door(2, DEEP + 1, 12, "iron_door|spruce_door", SO, true, false); v.set(2, DEEP + 3, 8, B.AIR); w.a.sign(3, DEEP + 3, 13 - 1, SO, "yellow", true, "GALERIA"); }
-        else for (int z = 5; z < 11; z++) { v.set(0, DEEP + 1, z, B.set(B.s(Works.RAIL), "east", "true")); v.set(4, DEEP + 1, z, B.set(B.s(Works.RAIL), "west", "true")); if (z == 5) for (int x = 1; x < 4; x++) v.set(x, DEEP + 1, z, B.set(B.s(Works.RAIL), "south", "true")); }
+        else for (int z = 5; z < 10; z++) { if (z > 5) { v.set(0, DEEP + 1, z, B.set(B.s(Works.RAIL), "east", "true")); v.set(4, DEEP + 1, z, B.set(B.s(Works.RAIL), "west", "true")); } if (z == 5) for (int x = 1; x < 4; x++) v.set(x, DEEP + 1, z, B.set(B.s(Works.RAIL), "south", "true")); }
         v.set(1, DEEP - 4, 1, "redstone_lamp"); Finish.connect(v);
         return v;
     }
