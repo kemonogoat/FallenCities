@@ -133,7 +133,8 @@ public final class ClimateGen {
 
     static BlockState layer(int n) { return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, n); }
 
-    static boolean holds(BlockState s) { return s.getFluidState().isEmpty() && LotShape.height(s) > .9f; }
+    /** También el barro, que se hunde un poco. Losas y capas de nieve, no. */
+    static boolean holds(BlockState s) { return s.getFluidState().isEmpty() && LotShape.height(s) > .85f; }
 
     /** Se quita sin más al llegar la arena. */
     private static boolean soft(BlockState b) { return b.isAir() || b.is(Blocks.SNOW) || b.getBlock() instanceof BushBlock || b.getBlock() instanceof CarpetBlock || b.getFluidState().isEmpty() && b.canBeReplaced(); }
