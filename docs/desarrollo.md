@@ -173,7 +173,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `clima [detalle]`, `clima si\|no`, `clima busca arena\|roja\|nieve\|mezcla` | Arena y nieve de la ciudad generada con `destino gen`: tiempo, bloques sin apoyo, calzada pisable y puertas a las que se llega; la enciende o apaga; elige una ciudad |
 | `destino gen dx dz radio`, `destino ver salida dx alto dz dx alto dz [fov]` | Genera chunks y mira entre dos puntos, en bloques desde el centro de esa ciudad y sobre la calle |
 | `bajo lista n`, `bajo ir NORMAL\|SCULK\|LAVA [ancestral\|sin] [n]`, `bajo que` | Ciudades subterráneas: qué variante sale en cada sitio y elegir una |
-| `bajo obras`, `bajo estanco`, `bajo camino`, `bajo bloques [n]` | La genera entera; fluidos abiertos al aire; recorrido a pie de la entrada a la plaza; bloques más usados |
+| `bajo obras`, `bajo estanco`, `bajo camino`, `bajo bloques [n]` | Edificios caídos y puentes de la elegida; fluidos abiertos al aire; recorrido a pie de la entrada a la plaza; bloques que hay dentro |
 | `bajo vista salida x alto z x alto z [fov]`, `bajo mapa salida`, `bajo corte x z` | Imagen, plano y corte. Coordenadas desde el centro y alturas sobre el suelo. `dev.Cueva` la dibuja sin servidor, con las órdenes del archivo de `-Dfc.bajo` |
 | `fondo`, `rampa` | Pozo elegido con `hito ir ABYSS`: que esté vacío hasta el final y sin líquidos. En cuatro pozos sueltos, que se baje a pie |
 | `campamentos x z`, `azotea salida k [jugador]` | Azoteas ocupadas de la metrópolis más cercana; genera y dibuja una |
