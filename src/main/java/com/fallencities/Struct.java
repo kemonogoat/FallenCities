@@ -41,7 +41,7 @@ public enum Struct {
     REFINERY("refinery", "Refinerías con su planta química.", 4600, .65, 92, 80, Place.LAND),
     TRUCKSTOP("truckstop", "Áreas de servicio de carretera.", 2600, .6, 36, 28, Place.LAND),
     JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
-    WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 48, 40, Place.LAND),
+    WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 100, 85, Place.LAND),
     GREEK_ISLES("greek_isles", "Archipiélago griego: varias islas con un pueblo blanco repartido entre ellas, unidas por puentes y con su puerto.", 6000, .8, 200, 200, Place.SEA),
     GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados.", 5200, .75, 30, 230, Place.STRAIT),
     THEME_PARK("theme_park", "Parques de diversiones abandonados.", 4600, .65, 110, 90, Place.LAND),
