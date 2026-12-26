@@ -121,9 +121,15 @@ final class HarborGen {
     /* ---------- suelo ---------- */
 
     private static final B.Mix ROCK = B.mix("stone*4,andesite*2,cobblestone*2,mossy_cobblestone,gravel"), WALL = B.mix("light_gray_concrete*5,stone*2,andesite,gray_concrete"), SLAB = B.mix("light_gray_concrete*14,light_gray_concrete_powder*2,andesite*2,stone,gravel"),
-            ROAD = B.mix("gray_concrete*6,cyan_terracotta*2,gray_concrete_powder,gravel"), CLIFF = B.mix("stone*7,andesite*3,cobblestone*2,mossy_cobblestone"), MASON = B.mix("cobblestone*4,stone_bricks*4,andesite*2,mossy_cobblestone,mossy_stone_bricks"),
+            ROAD = B.mix("gray_concrete*6,cyan_terracotta*2,gray_concrete_powder,gravel"), MASON = B.mix("cobblestone*4,stone_bricks*4,andesite*2,mossy_cobblestone,mossy_stone_bricks"),
             PAVE = B.mix("cobblestone*5,stone_bricks*3,andesite*3,mossy_cobblestone,cracked_stone_bricks"), STEP = B.mix("stone_brick_stairs*3,cobblestone_stairs*2,andesite_stairs,mossy_cobblestone_stairs"), PROM = B.mix("smooth_sandstone*6,cut_sandstone*2,sandstone"),
             SQUARE = B.mix("polished_andesite*3,stone_bricks*2,andesite,cracked_stone_bricks"), SAND = B.mix("sand*24,sandstone"), WOOD = B.mix("spruce_planks*5,stripped_spruce_wood,oak_planks"), VINE = B.mix("cherry_leaves[persistent=true]*3,flowering_azalea_leaves[persistent=true]*2,oak_leaves[persistent=true]");
+
+    /** Roca del acantilado, en vetas tumbadas. */
+    private static BlockState cliff(long sd, int x, int y, int z) {
+        double n = Noise.n2(sd ^ 0x21, (x + z) / 7., y / 2.2 + (x - z) / 19.), h = Rand.at(sd ^ 0x22, x, y, z);
+        return B.s(h < .05 ? "mossy_cobblestone" : h < .1 ? "cobblestone" : n < .36 ? "andesite" : n > .7 ? "tuff" : "stone");
+    }
 
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
         if (s.dist(w.x0 + 8, w.z0 + 8) > s.apron() + 12) return;
@@ -146,10 +152,10 @@ final class HarborGen {
             if (k == CoastPlan.WATER && t < g && !(u > 178 && v > 70)) g = t;
             l.clear(x, z, Math.max(g + 1, wet ? sea : 0));
             if (wet) for (int y = g + 1; y < sea; y++) if (y <= t || u > 178) w.set(x, y, z, "water");
-            for (int y = Math.min(t, g - 1) + 1; y < g; y++) w.set(x, y, z, (k == CoastPlan.ROCK ? CLIFF : k <= CoastPlan.SAND ? B.mix("sandstone*3,stone") : MASON).at(sd, x, y, z));
+            for (int y = Math.min(t, g - 1) + 1; y < g; y++) w.set(x, y, z, k == CoastPlan.ROCK ? cliff(sd, x, y, z) : (k <= CoastPlan.SAND ? B.mix("sandstone*3,stone") : MASON).at(sd, x, y, z));
             // cara vista de los desniveles
             int low = Math.min(c.near(u - 1, v), Math.min(c.near(u + 1, v), Math.min(c.near(u, v - 1), c.near(u, v + 1))));
-            if (k != CoastPlan.WATER) for (int y = Math.max(low, g - 40); y < g; y++) w.set(x, y, z, (k == CoastPlan.ROCK ? CLIFF : k == CoastPlan.SAND ? B.mix("sand") : MASON).at(sd, x, y, z));
+            if (k != CoastPlan.WATER) for (int y = Math.max(low, g - 40); y < g; y++) w.set(x, y, z, k == CoastPlan.ROCK ? cliff(sd, x, y, z) : (k == CoastPlan.SAND ? B.mix("sand") : MASON).at(sd, x, y, z));
             l.top[(z & 15) << 4 | x & 15] = g;
             top(w, c, s, x, z, u, v, g, k, low, sd);
             if (bank && u >= 20 && u < 98 && v >= 4 && v < 25) for (int y = g + 1; y <= sea - 19 + (u - 20) / 6; y++) w.set(x, y, z, "gravel"); // banco de arena bajo el barco hundido
@@ -180,7 +186,7 @@ final class HarborGen {
         if (e > s.apron()) return;
         if (t < sea - 2) { // al agua, roca
             int y = (int) Math.round(g - e * 1.3 + Noise.n2(s.seed, x / 3., z / 3.) * 3 - 1);
-            for (int k = t + 1; k <= y; k++) w.set(x, k, z, CLIFF.at(s.seed, x, k, z));
+            for (int k = t + 1; k <= y; k++) w.set(x, k, z, cliff(s.seed, x, k, z));
             return;
         }
         double f = s.fall(e), wob = (Noise.n2(s.seed, x / 9., z / 9.) - .5) * 3 * Math.min(1, e / 8);
@@ -220,7 +226,7 @@ final class HarborGen {
             case CoastPlan.SAND -> w.set(x, g, z, SAND.at(sd, x, 0, z));
             case CoastPlan.ROCK -> {
                 boolean soil = g > c.sea + 2 && g - low < 2;
-                w.set(x, g, z, soil ? B.s(h < .75 ? "grass_block" : "coarse_dirt") : CLIFF.at(sd, x, g, z));
+                w.set(x, g, z, soil ? B.s(h < .75 ? "grass_block" : "coarse_dirt") : cliff(sd, x, g, z));
                 if (soil && h < .3) w.set(x, g + 1, z, h < .2 ? "short_grass" : h < .25 ? "fern" : "azure_bluet");
             }
             case CoastPlan.YARD -> {
@@ -258,7 +264,7 @@ final class HarborGen {
     private static void deck(W w, CoastPlan c, Landmarks.Spot s, int x, int z, int u, int v, int g, long sd) {
         int i = CoastPlan.i(u, v), y = c.deck[i];
         if (u < 290) {
-            if (g >= y || Rand.at(sd ^ 0x61, x, z) < .07) return;
+            if (g >= y || u != 215 && v != 67 && Rand.at(sd ^ 0x61, x, z) < .08) return; // faltan tablas, nunca las del medio
             w.set(x, y, z, WOOD.at(sd, x, 0, z));
             boolean post = (u == 214 || u == 216 || v == 66 && (u == 205 || u == 225 || u == 210 || u == 220)) && (v % 6 == 0);
             if (post) for (int k = g + 1; k <= y + (v % 12 == 6 ? 2 : 0); k++) w.set(x, k, z, k > y ? "spruce_fence" : "stripped_spruce_log");
@@ -291,9 +297,9 @@ final class HarborGen {
     private static void hang(W w, CoastPlan c, Landmarks.Spot s, int x, int z, int u, int v) {
         if (!CoastPlan.in(u, v)) return;
         byte k = c.k[CoastPlan.i(u, v)];
-        if (k == CoastPlan.HOUSE || k == CoastPlan.PORT || k == CoastPlan.WATER || k == CoastPlan.ALLEY) return;
-        int g = c.g[CoastPlan.i(u, v)], best = g;
-        for (int d = 0; d < 4; d++) { int a = u + (d == 0 ? 1 : d == 1 ? -1 : 0), b = v + (d == 2 ? 1 : d == 3 ? -1 : 0); if (CoastPlan.in(a, b) && c.k[CoastPlan.i(a, b)] != CoastPlan.HOUSE && c.k[CoastPlan.i(a, b)] != CoastPlan.ROCK) best = Math.max(best, c.near(a, b)); }
+        if (k == CoastPlan.HOUSE || k == CoastPlan.PORT || k == CoastPlan.ALLEY) return;
+        int g = Math.max(c.g[CoastPlan.i(u, v)], c.sea), best = g;
+        for (int d = 0; d < 4; d++) { int a = u + (d == 0 ? 1 : d == 1 ? -1 : 0), b = v + (d == 2 ? 1 : d == 3 ? -1 : 0); if (CoastPlan.in(a, b) && c.k[CoastPlan.i(a, b)] != CoastPlan.HOUSE && (c.k[CoastPlan.i(a, b)] != CoastPlan.ROCK || u > 184 && v < 110)) best = Math.max(best, c.near(a, b)); }
         if (best < g + 5 || Noise.fbm(s.seed ^ 0x71, (u + v) / 5., (u - v) / 30.) < .56) return;
         int n = 1 + (int) (Rand.at(s.seed ^ 0x72, x, z) * Math.min(5, best - g - 3));
         for (int y = best + 1; y > best + 1 - n; y--) if (w.get(x, y, z).isAir()) w.set(x, y, z, VINE.at(s.seed ^ 0x73, x >> 2, 0, z >> 2)); else break;
