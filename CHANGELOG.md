@@ -11,8 +11,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Ciudades costeras: el puerto forma ahora parte de una ciudad junto al mar (`/locate fallencities:harbor`).
 - Islas griegas: varias islas con montañas, casas blancas, puentes y puerto (`/locate fallencities:greek_isles`).
 - Puentes colgantes rojos como el Golden Gate, enteros y envejecidos o rotos (`/locate fallencities:golden_gate`).
-- Parque de diversiones abandonado (`/locate fallencities:theme_park`).
-- Bajo tierra: mina de sal, cueva de cristales gigantes, cisterna de columnas y ciudad excavada en la roca (`/locate fallencities:salt_mine`, `crystal_cave`, `cistern` y `derinkuyu`).
+- Parque de diversiones abandonado: dos montañas rusas, noria, sillas voladoras, torres de caída, carrusel, coches de choque, barco pirata, tazas, casa del terror, escenario, restaurante, avenida de tiendas y un lago con un faro al que se puede subir (`/locate fallencities:theme_park`).
+- Bajo tierra, cada uno con su entrada en la superficie:
+  - Mina de sal: capilla con lámparas de araña, relieves y altar, sala con estatuas de mineros, lago con puente y galerías con raíles (`/locate fallencities:salt_mine`).
+  - Cueva de cristales gigantes, con un campamento de exploración y una poza (`/locate fallencities:crystal_cave`).
+  - Cisterna de columnas con pasarelas sobre el agua y dos cabezas de Medusa (`/locate fallencities:cistern`).
+  - Ciudad excavada en la roca, de hasta diez niveles de salas y túneles, con establos, bodegas, escuela, iglesia y puertas de piedra redondas (`/locate fallencities:derinkuyu`).
 - Grandes ciudades subterráneas casi desde la roca madre, con edificios caídos y variantes de sculk y de lava; algunas tienen una ciudad antigua en medio (`/locate fallencities:undercity`).
 - Grietas gigantes que cruzan algunas ciudades, con vacío o con lava (`/locate fallencities:rift`).
 - La ciudad desconocida, con edificios flotantes encadenados (`/locate fallencities:unknown_city`).

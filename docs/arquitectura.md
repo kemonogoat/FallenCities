@@ -220,6 +220,11 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `SolarField` | Centro de control, subestación, inversores y baterías. Los paneles los pone `SolarGen` |
 | `Dish`, `Duga` | Antena gigante orientable y radar Duga con su guarnición |
 | `Turbine` | Aerogenerador de tres palas |
+| `Descent` | Caseta y escalera cuadrada hasta una sala honda; la usan la cisterna y la cueva de cristales |
+| `Cistern`, `Crystals` | Cisterna de columnas y cueva de cristales gigantes |
+| `SaltMine`, `SaltKit`, `SaltStatues` | Mina de sal, sus piezas y sus estatuas. `SaltKit.shell` forra de roca los huecos para que no entren cuevas ni agua |
+| `Derinkuyu` | Planea cada nivel (salas, túneles en árbol con lazos y escaleras al siguiente) y luego talla un bloque macizo |
+| `Park`, `ParkCoaster`, `ParkRides`, `ParkShops` | Parque de diversiones: plano y lista de piezas, montañas rusas como curvas 3D, atracciones y edificios |
 | `Truckstop`, `Junkyard`, `Waterworks` | Área de servicio, desguace y depuradora, cada una en una sola pieza |
 | `Port`, `Ship`, `Liberty` | Piezas del puerto, barcos y Estatua de la Libertad |
 | `Works` | Vigas, tubos, escaleras y barandillas para estructuras de obra |
@@ -411,6 +416,8 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`SolarGen`**: los paneles son losas que suben medio bloque por fila. No se usan sensores de luz: cada uno es un bloque con entidad y cientos frenan el servidor.
 - **`MillGen`**: del modelo solo se dibuja la montaña que al terreno le falta para cubrir el túnel. De la del mundo se vacían los huecos del modelo y nada más.
 - **`RefineryGen`** y **`WindfarmGen`**: usan modelos de `Blueprints`. El parque se apoya en el terreno tal como es, sin allanarlo.
+- **`CisternGen`**, **`CrystalGen`**, **`SaltMineGen`** y **`DerinkuyuGen`**: bajo tierra. La profundidad sale del terreno más bajo de encima, y `LandmarkGen.mouth` allana solo alrededor de la caseta.
+- **`ThemeParkGen`**: lleva al mundo el plano de `Park`.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
 
 `Finish.settle` borra lo que solo se toca en diagonal. Las vigas inclinadas y las escaleras de estas piezas se dibujan unidas por las caras.
