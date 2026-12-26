@@ -133,7 +133,8 @@ public final class ClimateGen {
 
     static BlockState layer(int n) { return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, n); }
 
-    static boolean holds(BlockState s) { return s.getFluidState().isEmpty() && LotShape.height(s) > .9f; }
+    /** También el barro, que se hunde un poco. Losas y capas de nieve, no. */
+    static boolean holds(BlockState s) { return s.getFluidState().isEmpty() && LotShape.height(s) > .85f; }
 
     /** Se quita sin más al llegar la arena. */
     private static boolean soft(BlockState b) { return b.isAir() || b.is(Blocks.SNOW) || b.getBlock() instanceof BushBlock || b.getBlock() instanceof CarpetBlock || b.getFluidState().isEmpty() && b.canBeReplaced(); }
@@ -144,6 +145,8 @@ public final class ClimateGen {
      */
     private void fill(int x, int z, int h2, double t, boolean roofed, boolean red, boolean low) {
         int y0 = Math.floorDiv(h2, 2), top = h2 * 4 + 8 + (snow ? (int) Math.round(t * 8) : (int) Math.round(t * 2) * 4), n = 0;
+        // solares con el suelo algo más bajo que su cota: se rellena desde el fondo, que si no queda un hoyo de paredes rectas
+        if (!roofed) for (int d = 1; d <= 3 && soft(w.get(x, y0, z)); d++) if (holds(w.get(x, y0 - d, z))) y0 -= d;
         BlockState under = w.get(x, y0, z);
         for (int y = y0 + 1; y * 8 < top; y++) {
             BlockState b = w.get(x, y, z);
