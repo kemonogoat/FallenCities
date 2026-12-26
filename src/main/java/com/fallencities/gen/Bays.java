@@ -53,7 +53,7 @@ public final class Bays {
 
     /** Las plazas de una estructura, para dibujarlas y para las pruebas. */
     public static List<Bay> of(Landmarks.Spot s) {
-        return switch (s.type) { case MILITARY -> MilitaryGen.bays(s); case AIRPORT -> AirportGen.bays(s); case HARBOR -> HarborGen.bays(s); case LAUNCH -> LaunchGen.bays(s); case OIL_RIG -> OilRigGen.bays(s);
+        return switch (s.type) { case MILITARY -> MilitaryGen.bays(s); case AIRPORT -> AirportGen.bays(s); case HARBOR -> HarborGen.bays(s); case LAUNCH -> LaunchGen.bays(s); case OIL_RIG -> OilRigGen.bays(s); case THEME_PARK -> ThemeParkGen.bays(s);
             case SEABASE -> { Prop c = SeaBaseGen.car(s, SeaBaseGen.plan(s)); yield c == null ? List.of() : List.of(new Bay(c.x(), c.z(), c.w(), c.d(), com.fallencities.build.SeaPodsBerth.TALL, Vehicles.SEA, c)); }
             default -> List.of(); };
     }
