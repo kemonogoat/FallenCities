@@ -25,9 +25,9 @@ final class Puente {
     }
 
     static void gen(ServerLevel l, Landmarks.Spot s) {
-        long t = System.nanoTime(); int n = 0, k = s.type.ordinal();
+        World.C.clear(); long t = System.nanoTime(); int n = 0, k = s.type.ordinal();
         LandmarkGen.NANOS.set(k, 0); LandmarkGen.CHUNKS.set(k, 0);
-        for (int x = s.x0 - 20 >> 4; x <= s.x0 + s.sizeX() + 20 >> 4; x++) for (int z = s.z0 - 20 >> 4; z <= s.z0 + s.sizeZ() + 20 >> 4; z++) { l.getChunk(x, z); n++; }
+        for (int x = s.x0 - 20 >> 4; x <= s.x0 + s.sizeX() + 20 >> 4; x++) for (int z = s.z0 - 20 >> 4; z <= s.z0 + s.sizeZ() + 20 >> 4; z++) { World.C.put(com.fallencities.util.Memo.key(x, z), l.getChunk(x, z)); n++; }
         System.out.printf(Locale.ROOT, "DEV puente: %d chunks en %d ms; lo suyo, %.2f ms por chunk%n", n, (System.nanoTime() - t) / 1000000, LandmarkGen.NANOS.get(k) / 1e6 / Math.max(1, LandmarkGen.CHUNKS.get(k)));
     }
 

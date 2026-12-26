@@ -380,8 +380,12 @@ public final class Landmarks {
     private boolean clear(Spot p) {
         if (p.type.place == Struct.Place.UNDER) return below(p);
         int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
-        if (w.plants.near(p.x, p.z, m + 70 + more) || w.dams.near(p.x, p.z, m + 50 + more) != null) return false;
-        for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 60) != null) return false;
+        int n = p.type.place == Struct.Place.STRAIT ? 3 : 0, r = n > 0 ? 2 * p.type.hw : m; // los puentes son tan estrechos que se miran por tramos, no con un círculo de su largo
+        for (int k = -n; k <= n; k++) {
+            int[] c = n == 0 ? new int[]{p.x, p.z} : p.world(p.W / 2, p.D / 2 + k * p.type.hd / n);
+            if (w.plants.near(c[0], c[1], r + 70 + more) || w.dams.near(c[0], c[1], r + 50 + more) != null) return false;
+            for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, c[0], c[1], r + 60) != null) return false;
+        }
         for (Road o : w.mainRoads(p.x, p.z, m + 40 + more)) {
             for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26 + more) return false;
             for (Lot l : o.lots) if (p.dist((l.x0 + l.x1) / 2., (l.z0 + l.z1) / 2.) < 40 + more) return false;
