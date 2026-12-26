@@ -50,11 +50,13 @@ public final class Landmarks {
         public Object cache;
         /** Nivel del mar: en las bases submarinas la cota g es la del suelo de la base, muy por debajo. */
         public int sea;
+        /** Cota de la entrada: la del suelo, salvo en la ciudad costera, que sube tierra adentro. */
+        public int door;
         /** Otro sitio de la misma celda, por si este no queda libre de carreteras. Las estructuras inferiores se apartan de todos. */
         Spot alt;
 
         Spot(Struct type, int gx, int gz, int x, int z, int g, Direction front, long seed, Theme theme) {
-            this.type = type; this.gx = gx; this.gz = gz; this.x = x; this.z = z; this.g = g; this.front = front; this.seed = seed; this.theme = theme;
+            this.type = type; this.gx = gx; this.gz = gz; this.x = x; this.z = z; this.g = g; this.front = front; this.seed = seed; this.theme = theme; door = g;
             W = type.hw * 2; D = type.hd * 2;
             boolean swap = front.getAxis() == Direction.Axis.X;
             x0 = x - (swap ? type.hd : type.hw); z0 = z - (swap ? type.hw : type.hd);
@@ -86,7 +88,7 @@ public final class Landmarks {
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : g) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
         public int[] gate() { return world(W / 2, type.place == Struct.Place.COAST ? D : -1); }
@@ -149,6 +151,7 @@ public final class Landmarks {
         if (bf == null) return null;
         Spot p = new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
         p.sea = t.sea;
+        if (s == Struct.HARBOR) p.door = door(p);
         return p;
     }
 
@@ -363,17 +366,26 @@ public final class Landmarks {
         return new double[]{hi - mean + Math.max(0, 9 - (g - mean)) * 2, g};
     }
 
-    /** Delante agua navegable y detrás tierra baja. */
+    /** Ciudad costera: agua navegable delante, la orilla hacia el centro y tierra detrás, que puede subir. {nota, cota}. */
     private double[] coast(Struct s, int x, int z, Direction f) {
         Direction q = f.getClockWise();
+        int sea = w.t.sea;
         double bad = 0;
-        for (int i = -2; i <= 2; i++) for (int j = -3; j <= 3; j++) {
+        for (int j = 3; j >= -3; j--) for (int i = -2; i <= 2; i++) { // j > 0, hacia el mar
             int a = i * s.hw / 2, b = j * s.hd / 3, y = w.t.near(x + q.getStepX() * a + f.getStepX() * b, z + q.getStepZ() * a + f.getStepZ() * b);
-            if (j > 0) { if (y > w.t.sea - 3) bad += j == 1 ? 1 : 3; }
-            else if (j < -1) { if (y < w.t.sea) bad += 3; else if (y > w.t.sea + 12) bad += 2 + (y - w.t.sea - 12) * .3; }
+            if (j > 0) { if (y > sea - 3) bad += (j == 1 ? 1 : 3) + Math.max(0, y - sea - 10) * .1; }
+            else if (y < sea) bad += j == 0 ? .5 : 3;
+            else bad += Math.max(0, y - sea - 20 + j * 6) * .15;
             if (bad > 16) return null;
         }
-        return new double[]{bad, w.t.sea + 1};
+        return new double[]{bad, sea + 1};
+    }
+
+    /** Cota de la entrada de la ciudad costera, por detrás: la del terreno, sin pasarse de lo que sus calles pueden subir. */
+    private int door(Spot p) {
+        double y = 0;
+        for (int k = 0; k < 9; k++) { int[] a = p.world(p.W / 2 + (k % 3 - 1) * 14, p.D + (k / 3 - 1) * 14); y += w.t.at(a[0], a[1]) / 9; }
+        return Math.max(p.g + 2, Math.min(p.g + 34, (int) Math.round(y)));
     }
 
     /** ¿Lejos de carreteras, centrales, represas y estructuras superiores? Puede planear carreteras. */

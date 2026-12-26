@@ -30,7 +30,10 @@ public final class Pieces {
     final List<Bays.Bay> bays = new ArrayList<>();
     private final Landmarks.Spot s;
 
-    private Pieces(Landmarks.Spot s) { this.s = s; }
+    /** Lo que el dibujo quiera guardar junto a sus piezas. */
+    Object extra;
+
+    Pieces(Landmarks.Spot s) { this.s = s; }
 
     static Pieces of(Landmarks.Spot s, Consumer<Pieces> f) {
         synchronized (s) {

@@ -23,6 +23,8 @@ final class Offline {
         @Override public int getMaxBuildHeight() { return 320; }
         @Override public int getMinBuildHeight() { return -64; }
         @Override public int getHeight() { return 384; }
+        @Override public void scheduleTick(net.minecraft.core.BlockPos p, net.minecraft.world.level.material.Fluid f, int n) {}
+        @Override public void scheduleTick(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.Block f, int n) {}
     }
 
     private static final class Source extends ServerChunkCache {
@@ -31,6 +33,9 @@ final class Offline {
         @Override public ChunkGenerator getGenerator() { return gen; }
         @Override public RandomState randomState() { return rs; }
     }
+
+    /** Mundo imitado del último plan. */
+    static ServerLevel last;
 
     static WorldPlan plan(long seed) throws Exception {
         if (all == null) {
@@ -46,7 +51,7 @@ final class Offline {
         Level l = (Level) un.allocateInstance(Level.class); Source c = (Source) un.allocateInstance(Source.class);
         c.gen = all.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
         c.rs = RandomState.create(((NoiseBasedChunkGenerator) c.gen).generatorSettings().value(), all.lookupOrThrow(Registries.NOISE), seed);
-        l.seed = seed; l.src = c;
+        l.seed = seed; l.src = c; last = l;
         var k = WorldPlan.class.getDeclaredConstructor(ServerLevel.class); k.setAccessible(true);
         return k.newInstance(l);
     }

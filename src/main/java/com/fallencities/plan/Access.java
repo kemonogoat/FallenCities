@@ -263,12 +263,12 @@ public final class Access {
         final Road.Ground land = new Road.Ground() {
             @Override public double at(double x, double z) {
                 double v = ground(x, z), e = s.dist(x, z);
-                return e > s.apron() ? v : Math.max(s.g - s.fall(e), Math.min(s.g + s.fall(e), v));
+                return e > s.apron() ? v : Math.max(s.door - s.fall(e), Math.min(s.door + s.fall(e), v));
             }
 
             @Override public double keep(double v, double x, double z) {
                 double e = s.dist(x, z), f = Math.max(0, s.fall(e) - 2.2);
-                return e > s.apron() ? v : Math.max(s.g - f, Math.min(s.g + f, v));
+                return e > s.apron() ? v : Math.max(s.door - f, Math.min(s.door + f, v));
             }
         };
 
@@ -433,8 +433,8 @@ public final class Access {
             if (g.city != null) { // se traza desde la ciudad, que es la que ensancha la salida
                 List<double[]> q = new ArrayList<>(p);
                 java.util.Collections.reverse(q);
-                r = Road.way(t, g.city, g.exit, null, q, g.y, s.g, o.hw, seed, land, false);
-            } else r = Road.way(t, null, null, g.road, p, s.g, g.y, o.hw, seed, land, false);
+                r = Road.way(t, g.city, g.exit, null, q, g.y, s.door, o.hw, seed, land, false);
+            } else r = Road.way(t, null, null, g.road, p, s.door, g.y, o.hw, seed, land, false);
             if (!fits(r, g)) return null;
             r.litter(g.city != null ? 40 : 24, r.n - 30);
             o.end = g.city != null ? "hasta " + g.city.name : "enlaza en " + (int) g.x + " " + (int) g.z;
@@ -444,7 +444,7 @@ public final class Access {
         private boolean fits(Road r, Goal g) {
             now = r; at = -1;
             int n = r.n, wet = 0;
-            if (n > LONG || r.h2[0] != 2 * (g.city != null ? g.y : s.g) || r.h2[n - 1] != 2 * (g.city != null ? s.g : g.y)) return no(n > LONG ? "largo" : "cota", n);
+            if (n > LONG || r.h2[0] != 2 * (g.city != null ? g.y : s.door) || r.h2[n - 1] != 2 * (g.city != null ? s.door : g.y)) return no(n > LONG ? "largo" : "cota", n);
             for (int i = 0; i < n; i += 3) {
                 int gate = g.city != null ? n - 1 - i : i, end = n - 1 - gate;
                 double x = r.x[i], z = r.z[i];
@@ -475,7 +475,7 @@ public final class Access {
                 double mx = o.gx + o.dx * 40 + Math.cos(a) * (len - 40) / 2, mz = o.gz + o.dz * 40 + Math.sin(a) * (len - 40) / 2, ex = mx + Math.cos(b) * (len - 40) / 2, ez = mz + Math.sin(b) * (len - 40) / 2;
                 List<double[]> p = List.of(new double[]{o.gx, o.gz}, new double[]{o.gx + o.dx * 20, o.gz + o.dz * 20}, new double[]{o.gx + o.dx * 40, o.gz + o.dz * 40}, new double[]{mx, mz}, new double[]{ex, ez});
                 int y = Math.max(t.sea + 1, (int) Math.round(land.at(ex, ez)));
-                Road q = Road.way(t, null, null, null, p, s.g, y, o.hw, Rand.hash(s.seed, 0xACCE, 1), land, true);
+                Road q = Road.way(t, null, null, null, p, s.door, y, o.hw, Rand.hash(s.seed, 0xACCE, 1), land, true);
                 if (fits(q, new Goal(ex, ez, 0, 0, q.h2[q.n - 1] >> 1, null, null, null, 0))) { o.end = "se pierde"; return q; }
             }
             o.end = "sin salida";
