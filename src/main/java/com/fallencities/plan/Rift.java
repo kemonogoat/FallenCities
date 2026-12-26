@@ -25,6 +25,8 @@ public final class Rift {
     /** Pasos para cruzar a pie y edificios vencidos hacia el hueco. */
     public final List<Pass> passes = new ArrayList<>();
     public final List<Lean> leans = new ArrayList<>();
+    /** Trozos de cada edificio cortado que se quedarían en el aire; los calcula y los usa gen/RiftGen. */
+    public final Map<Lot, java.util.BitSet> scraps = new ConcurrentHashMap<>();
     private final List<Seg> segs = new ArrayList<>();
     private double[] mx, mz, ms;
 
@@ -129,12 +131,12 @@ public final class Rift {
             int x = (int) Math.floor(mx[i] + dx * t), z = (int) Math.floor(mz[i] + dz * t);
             short a = city.ix(x), b = city.iz(z);
             if (s < end * .1 || s > end * .9 || h[i] < 5) continue;
-            if (a >= 0 && b < 0 && Math.abs(x - city.centerX(a)) <= 1 && h[i] * d / Math.abs(dx) < 34 && free(city.centerX(a), z, 0, 1, h[i] * d / Math.abs(dx))) all.add(new double[]{city.centerX(a), z, 0, 1, s});
-            else if (b >= 0 && a < 0 && Math.abs(z - city.centerZ(b)) <= 1 && h[i] * d / Math.abs(dz) < 34 && free(x, city.centerZ(b), 1, 0, h[i] * d / Math.abs(dz))) all.add(new double[]{x, city.centerZ(b), 1, 0, s});
+            if (a >= 0 && b < 0 && Math.abs(x - city.centerX(a)) <= 1 && h[i] * d / Math.abs(dx) < 46 && free(city.centerX(a), z, 0, 1, h[i] * d / Math.abs(dx))) all.add(new double[]{city.centerX(a), z, 0, 1, s});
+            else if (b >= 0 && a < 0 && Math.abs(z - city.centerZ(b)) <= 1 && h[i] * d / Math.abs(dz) < 46 && free(x, city.centerZ(b), 1, 0, h[i] * d / Math.abs(dz))) all.add(new double[]{x, city.centerZ(b), 1, 0, s});
             else if (k % 2 == 0) { // o entre dos solares sin edificar: vale, pero cuenta como más lejos
                 boolean ew = Math.abs(dz) > Math.abs(dx);
                 double q = h[i] * d / Math.max(Math.abs(dx), Math.abs(dz));
-                if (q < 34 && free(x, z, ew ? 1 : 0, ew ? 0 : 1, q)) all.add(new double[]{x, z, ew ? 1 : 0, ew ? 0 : 1, s, 70});
+                if (q < 46 && free(x, z, ew ? 1 : 0, ew ? 0 : 1, q)) all.add(new double[]{x, z, ew ? 1 : 0, ew ? 0 : 1, s, 70});
             }
         }
         int n = r.i(3, 4) + 1;
@@ -179,6 +181,7 @@ public final class Rift {
             Lot o = l.remove(r.i(l.size()));
             double x = (o.x0 + o.x1) / 2., z = (o.z0 + o.z1) / 2., dx = at(x - 6, z) - at(x + 6, z), dz = at(x, z - 6) - at(x, z + 6), d = Math.hypot(dx, dz), k = r.d(.16, .4);
             if (d < 2 || passes.stream().anyMatch(p -> Math.abs(p.v((int) x, (int) z)) < 28 && Math.abs(p.u((int) x, (int) z)) < 70)) continue; // que no caiga sobre un paso
+            k = Math.min(k, 24. / (o.height * 4 + 8)); // las torres altas se irían demasiado lejos
             leans.add(new Lean(o, dx / d * k, dz / d * k));
         }
     }
@@ -265,8 +268,8 @@ public final class Rift {
         return false;
     }
 
-    /** El paso más cercano al centro. */
-    private Pass main() { Pass b = null; double far = 1e9; for (Pass p : passes) { double d = Math.hypot(p.x - city.cx, p.z - city.cz); if (d < far) { far = d; b = p; } } return b; }
+    /** El paso más cercano al centro; dentro del edificio caído no se ve la grieta. */
+    private Pass main() { Pass b = null; double far = 1e9; for (Pass p : passes) { double d = Math.hypot(p.x - city.cx, p.z - city.cz) + (p.way == Way.TOWER ? 1e4 : 0); if (d < far) { far = d; b = p; } } return b; }
 
     /** En la calle que se corta, a unos pasos del borde. */
     public BlockPos arrival() {
@@ -276,9 +279,8 @@ public final class Rift {
             while (at(x, z) < 5) x++;
             return new BlockPos(x, ground(x, z) + 2, z);
         }
-        int u = -p.a - 3, x = p.x + p.out.getStepX() * u - p.out.getStepZ() * 5, z = p.z + p.out.getStepZ() * u + p.out.getStepX() * 5;
-        while (at(x, z) < 3 && u-- > -p.a - 14) { x -= p.out.getStepX(); z -= p.out.getStepZ(); }
-        return new BlockPos(x, ground(x, z) + 2, z);
+        int u = -p.a - 3, x = p.x + p.out.getStepX() * u, z = p.z + p.out.getStepZ() * u; // en el eje del paso, que queda siempre despejado
+        return new BlockPos(x, p.y(u) + 1, z);
     }
 
     /** Mirando al hueco. */
