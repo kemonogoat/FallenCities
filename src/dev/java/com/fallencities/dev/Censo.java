@@ -71,12 +71,13 @@ final class Censo {
                 for (var e : poses(level).entrySet()) if (KNOWN.add(e.getKey())) { double[] p = e.getValue(); if (Math.abs(p[0] - o.at.getX()) < 40 && Math.abs(p[2] - o.at.getZ()) < 40) { o.sub = e.getKey(); o.x0 = p[0]; o.y0 = p[1]; o.z0 = p[2]; o.ok = true; } }
                 if (!o.ok) o.why = "sin ensamblar";
             }
-            if (o.ok && o.sub != null && t - o.when == 100) { double[] p = poses(level).get(o.sub); if (p == null) o.why = "desaparecido"; else { o.y1 = p[1]; o.tilt = p[3]; o.far = Math.hypot(p[0] - o.x0, p[2] - o.z0); } o.sub = null; }
+            if (o.ok && o.sub != null && t - o.when == 100) { double[] p = poses(level).get(o.sub); if (p == null) o.why = "desaparecido"; else { o.y1 = p[1]; o.tilt = p[3]; o.far = Math.hypot(p[0] - o.x0, p[2] - o.z0); System.out.printf(Locale.ROOT, "DEV quieto %s en %s: baja %.2f, se mueve %.1f, inclinado %.0f%n", o.name, o.at.toShortString(), o.y0 - o.y1, o.far, o.tilt); } o.sub = null; }
         }
         if (now != null) {
             boolean wait = t - since < (now[2] == 0 ? 60 : 30);
             for (One o : SEEN.values()) if (Math.hypot(o.at.getX() - now[0], o.at.getZ() - now[1]) < 40 && (!o.done || o.sub != null)) wait = true;
-            if (wait && t - since < 700) return;
+            if (wait && t - since < 400) return;
+            if (wait) for (One o : SEEN.values()) if (Math.hypot(o.at.getX() - now[0], o.at.getZ() - now[1]) < 40 && (!o.done || o.sub != null)) System.out.println("DEV espera de más: " + o.name + " en " + o.at.toShortString() + (o.placed ? ", colocado" : ", sin colocar") + (o.done ? ", ensamblado" : "") + "; " + Vehicles.why);
             now = null;
         }
         now = SEEN.values().stream().filter(o -> !o.done && !TRIED.contains(o)).findFirst().map(o -> { TRIED.add(o); return new int[]{o.at.getX() + o.s.w() / 2, o.at.getZ() + o.s.d() / 2, o.at.getY() + o.s.h() + 8}; }).orElseGet(stops::poll);

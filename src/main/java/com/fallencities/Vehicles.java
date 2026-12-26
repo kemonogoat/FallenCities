@@ -377,12 +377,13 @@ public final class Vehicles {
         return t;
     }
 
-    /** Listos para arrancar: carbón en el motor, depósitos y baterías por encima de la mitad, y botín en los barriles. flies: con hélice de rodamiento. */
+    /** Listos para arrancar: carbón en el motor, depósitos y baterías por encima de la mitad, y botín en los barriles. flies: con hélice de rodamiento, que espera sin combustible para no irse. */
     private static void stock(CompoundTag n, Rand r, boolean flies) {
         switch (n.getString("id")) {
             case "minecraft:barrel" -> { n.remove("Items"); n.putString("LootTable", "fallencities:chests/" + r.pick("vehicle", "garage")); n.putLong("LootTableSeed", r.next()); }
             case "simulated:portable_engine" -> {
                 n.putInt("BurnTime", 0);
+                if (flies) { n.remove("Inventory"); return; } // con carbón gira la hélice y el avión rueda solo
                 CompoundTag inv = new CompoundTag();
                 inv.putInt("index", 0);
                 CompoundTag it = new CompoundTag();
@@ -392,7 +393,7 @@ public final class Vehicles {
                 n.put("Inventory", inv);
             }
             case "create:fluid_tank" -> { CompoundTag f = n.getCompound("TankContent").getCompound("Fluid"); if (f.contains("amount")) f.putInt("amount", Math.max(250, (int) (f.getInt("amount") * r.d(.5, 1)))); }
-            // con el depósito del motor cebado arranca solo; después hay que bombear con la manivela. Lo que vuela espera vacío: si no, despega sin nadie
+            // con el depósito del motor cebado arranca solo; después hay que bombear con la manivela. Lo que vuela espera vacío: si no, despega solo
             case "createdieselgenerators:large_diesel_engine_tile_entity" -> { if (flies) { n.remove("TankContent"); return; } CompoundTag f = new CompoundTag(), k = new CompoundTag(); f.putString("id", "createdieselgenerators:diesel"); f.putInt("amount", r.i(600, 1000)); k.put("Fluid", f); n.put("TankContent", k); }
             case "createaddition:modular_accumulator" -> { CompoundTag e = n.getCompound("EnergyContent"); if (e.contains("energy")) e.putInt("energy", (int) (e.getInt("energy") * r.d(.5, 1))); }
             default -> { }
@@ -407,7 +408,19 @@ public final class Vehicles {
     /** Tick en que se colocó, o se volvió a cargar, cada uno de los que esperan. */
     private static final Map<UUID, Long> PLACED_AT = new HashMap<>();
 
-    static void clear() { PLACED_AT.clear(); }
+    /** Huecos de los ya ensamblados desde que se abrió el mundo. */
+    private static final List<net.minecraft.world.phys.AABB> USED = new ArrayList<>();
+
+    static void clear() { PLACED_AT.clear(); USED.clear(); }
+
+    private static net.minecraft.world.phys.AABB box(BlockPos at, Spec s) { return new net.minecraft.world.phys.AABB(at.getX(), at.getY(), at.getZ(), at.getX() + s.w, at.getY() + s.h, at.getZ() + s.d); }
+
+    /** Si otro vehículo ya ocupa parte del hueco: al ensamblarse se empujarían. Las plazas de edificios, recintos y carreteras no se conocen entre sí. */
+    private static boolean crowded(ServerLevel l, Entity e, net.minecraft.world.phys.AABB b) {
+        for (var u : USED) if (u.intersects(b)) return true;
+        for (Entity o : l.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, b.inflate(48), q -> q != e && q.getTags().contains(MARK) && q.getTags().contains(PLACED))) { Spec s = get(name(o)); if (s != null && box(corner(o, s), s).intersects(b)) return true; }
+        return false;
+    }
 
     /** Marcador que se guarda con el chunk en el sitio del vehículo: aparece una sola vez y no depende de volver a planear la ciudad. */
     public static CompoundTag marker(Prop q) {
@@ -484,7 +497,7 @@ public final class Vehicles {
         for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return false;
         if (!e.getTags().contains(PLACED)) {
             boolean ok = false;
-            try { why = "error"; ok = place(l, s, at, seed); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] no se pudo colocar {} en {}", name, at.toShortString(), x); }
+            try { why = "error"; if (crowded(l, e, box(at, s))) why = "otro vehículo"; else ok = place(l, s, at, seed); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] no se pudo colocar {} en {}", name, at.toShortString(), x); }
             if (ok) { e.addTag(PLACED); if (top != Integer.MIN_VALUE) e.addTag(WET + top); } else { e.discard(); FallenCities.LOG.info("[FallenCities] vehículo {} en {}: sin sitio ({})", name, at.toShortString(), why); }
             PLACED_AT.put(e.getUUID(), l.getGameTime());
             return true;
@@ -493,6 +506,7 @@ public final class Vehicles {
         PLACED_AT.remove(e.getUUID());
         e.discard(); // pase lo que pase no se repite
         boolean done = assemble(l, s, at) != null;
+        if (done) USED.add(box(at, s));
         if (done) for (String k : e.getTags()) if (k.startsWith(WET)) refill(l, s, at, Integer.parseInt(k.substring(WET.length())));
         FallenCities.LOG.info("[FallenCities] vehículo {} en {}: {}", name, at.toShortString(), done ? "ensamblado" : "sin ensamblar");
         return true;

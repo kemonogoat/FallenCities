@@ -34,8 +34,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- Dos vehículos ya no aparecen en el mismo hueco del aparcamiento, donde uno volcaba al otro.
 - La grava y la arena sin apoyo de los edificios en ruinas ya no caen al tocarlas.
-- Los helicópteros con motor diésel ya no despegan solos: esperan con el depósito vacío, y en garajes, vehículos y aeropuertos puede haber cubos de combustible.
+- Los helicópteros con motor diésel ya no despegan solos y los aviones ya no ruedan solos: esperan sin combustible, y en garajes, vehículos y aeropuertos puede haber cubos de combustible.
 
 ## [2.7.0] - 2026-12-25
 
