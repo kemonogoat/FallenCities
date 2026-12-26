@@ -137,6 +137,7 @@ public final class Floating {
     public static Floating of(WorldPlan w, City c) {
         if (!Fate.of(w, c).unknown()) return null;
         synchronized (ALL) { Floating f = ALL.get(c); if (f != null) return f; }
+        Hold.of(c); Hold.roofs(c); // antes del cerrojo: quien solo pregunta por las bases no espera a todo lo demás
         synchronized (c.lots) { // el mismo cerrojo que plan/Hold, a quien se pregunta aquí
             synchronized (ALL) { Floating f = ALL.get(c); if (f != null) return f; }
             Floating f = new Floating(w, c);
@@ -233,10 +234,15 @@ public final class Floating {
             l.sort(Comparator.comparingDouble((Lot o) -> -luck.get(o)).thenComparingInt(o -> o.x0).thenComparingInt(o -> o.z0));
             int towers = Math.max(3, want / 11), church = 1, small = want * 3 / 10, streets = Math.max(3, want / 9), bridges = 2, mid = want - towers - church - small - streets - bridges;
             int flips = 4, tilts = 6;
+            int ahead = 0, at = -1;
             for (Lot o : l) {
                 if (towers + church + small + mid == 0) break;
-                boolean ch = o.type.contains("church") || o.type.contains("iglesia") || o.type.contains("catedral");
-                int area = (o.x1 - o.x0 + 1) * (o.z1 - o.z0 + 1);
+                if (++at == ahead) { // construirlos es casi todo el tiempo: los siguientes, entre varios hilos
+                    boolean wee = small > 0, big = towers + mid > 0;
+                    l.subList(at, ahead = Math.min(l.size(), at + 32)).parallelStream().filter(o2 -> church(o2) || (area(o2) <= 512 ? wee : big)).forEach(Lot::vox);
+                }
+                boolean ch = church(o);
+                int area = area(o);
                 if (ch ? church == 0 : area <= 512 ? small == 0 : towers + mid == 0) continue;
                 Vox v = o.vox();
                 int tall = tall(v);
@@ -260,6 +266,10 @@ public final class Floating {
             for (Isle i : isles) tie(i, new Rand(i.seed ^ 0xC4A1));
             bits(r.fork(4));
         }
+
+        private static boolean church(Lot o) { return o.type.contains("church") || o.type.contains("iglesia") || o.type.contains("catedral"); }
+
+        private static int area(Lot o) { return (o.x1 - o.x0 + 1) * (o.z1 - o.z0 + 1); }
 
         private int tall(Vox v) {
             for (int y = v.sy - 1; y > v.g; y--) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) if (!v.empty(x, y, z)) return y - v.g;
