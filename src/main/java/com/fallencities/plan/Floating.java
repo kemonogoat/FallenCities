@@ -304,7 +304,7 @@ public final class Floating {
 
         /** Puntos por los que ya pasa algo, por cubos de 8: {x, y, z, grueso}. */
         final Map<Long, List<double[]>> used = new HashMap<>();
-        int hugs = 7;
+        int hugs = 9;
 
         private long cube(int x, int y, int z) { return ((long) (x >> 3) & 0x1fffff) << 42 | ((long) (y >> 3) & 0x1fffff) << 21 | (long) (z >> 3) & 0x1fffff; }
 
@@ -391,9 +391,9 @@ public final class Floating {
             int done = 0;
             for (int k = 0; k < want; k++) {
                 double a = a0 + Math.PI * 2 * k / want;
-                if (pull(i, z, a, rust, s, 30, .2, 1)) done++;
+                if (k % 5 < 3 && pull(i, z, a, rust, s, 30, .15, 1.3, true) || pull(i, z, a, rust, s, 30, .2, 1, false)) done++; // primero, a otro edificio
             }
-            for (int k = 0; k < 24 && done < 2; k++) if (pull(i, z, a0 + k, rust, s, 6, 0, .4) || drop(i, z, rust, s)) done++;
+            for (int k = 0; k < 24 && done < 2; k++) if (pull(i, z, a0 + k, rust, s, 6, 0, .4, false) || drop(i, z, rust, s)) done++;
             if (s.chance(.3) || done == 0) broken(i, z, a0 + Math.PI / want, rust, s);
         }
 
@@ -405,16 +405,19 @@ public final class Floating {
         }
 
         /** Una cadena desde el borde hacia fuera: a la calle, a un patio o a la azotea de otro edificio. near y far = cuánto se aparta, en partes de lo que baja. */
-        private boolean pull(Isle i, Chains.Size z, double a, double rust, Rand s, int tries, double near, double far) {
+        private boolean pull(Isle i, Chains.Size z, double a, double rust, Rand s, int tries, double near, double far, boolean roofs) {
             int[] h = hook(i, a);
             for (int k = 0; k < tries; k++) {
                 double b = a + s.d(-.7, .7), out = Math.min(80, (h[1] - i.street) * s.d(near, far) + (near == 0 ? 2 : 6));
                 int x = h[0] + (int) Math.round(Math.cos(b) * out), y = h[2] + (int) Math.round(Math.sin(b) * out);
                 Lot l = lot(x, y);
                 boolean stands = l != null && !l.empty() && !torn.contains(l);
+                if (roofs && !stands) continue;
                 if (stands && hugs > 0 && hug(i, z, h, l, rust, s)) { hugs--; return true; }
                 int g = stands ? roof(x, y) : street(x, y, 3);
-                if (g == -999 || h[1] - g < 12) continue;
+                for (int q = 0; q < 14 && stands && g == -999; q++) { x = s.i(l.x0 + 2, l.x1 - 1); y = s.i(l.z0 + 2, l.z1 - 1); g = roof(x, y); }
+                out = Math.hypot(x - h[0], y - h[2]);
+                if (g == -999 || out > 85 || Math.cos(a) * (x - h[0]) + Math.sin(a) * (y - h[2]) < 0 || h[1] - g < 12) continue;
                 double[][] p = Chains.hang(h[0], h[1], h[2], x, g + 3, y, s.chance(.5) ? s.d(0, 1) : Math.min((h[1] - g) / 6., out * s.d(.05, .22)));
                 if (!clear(p, z.wide(), i)) continue;
                 chain(p, z, rust, s.next());

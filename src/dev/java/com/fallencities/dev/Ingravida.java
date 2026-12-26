@@ -62,6 +62,14 @@ public final class Ingravida {
                     shoot(a[1] + "_" + k.kind() + "_arriba.png", new double[]{k.x() + ox * 9 + oz * 7 + .5, k.y1() + 7, k.z() + oz * 9 + ox * 7 + .5}, new double[]{k.x() - ox * 4, k.y1(), k.z() - oz * 4}, 80);
                 }
             }
+            case "ancla" -> { int n = 0; for (var k : f.anchors) if (k.kind().name().equals(a[1]) && n++ < Integer.parseInt(a[3])) { // ancla clase salida n: el n-ésimo anclaje de esa clase, con su cadena
+                if (n < Integer.parseInt(a[3])) continue;
+                shoot(a[2] + ".png", new double[]{k.x() + 21, k.y() + 13, k.z() + 17}, new double[]{k.x(), k.y() + 5, k.z()}, 85); } }
+            case "limpio" -> { // cadenas que cruzan algo macizo de la ciudad: se mira la columna de alturas de los edificios que siguen en pie
+                int bad = 0; for (var k : f.chains) { double[][] q = k.path(); boolean in = false;
+                    for (int i = 8; i < q.length - 8; i++) { int x = (int) Math.floor(q[i][0]), y = (int) Math.floor(q[i][1]), z = (int) Math.floor(q[i][2]); for (Lot l : c.lots) if (l.has(x, z) && !l.empty() && !Floating.torn(p, c, l) && l.vox().solid(x - l.x0, y - l.level + l.vox().g, z - l.z0)) in = true; }
+                    if (in) bad++; }
+                System.out.println("DEV cadenas que atraviesan edificios: " + bad + " de " + f.chains.size()); }
             case "sale" -> { for (var k : f.walks) {
                 double x = (k.x0() + k.x1()) / 2., y = (k.y0() + k.y1()) / 2., z = (k.z0() + k.z1()) / 2.;
                 shoot(a[1] + ".png", new double[]{x + (k.z1() - k.z0()) * .8, y + 16, z - (k.x1() - k.x0()) * .8}, new double[]{x, y, z}, 90); return; } }
