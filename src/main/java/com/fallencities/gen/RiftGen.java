@@ -82,7 +82,7 @@ public final class RiftGen {
     }
 
     /** Lo que puede ocupar un edificio vencido. */
-    private static boolean near(Lot o, W w) { return o.x0 - 50 < w.x0 + 16 && o.x1 + 50 > w.x0 && o.z0 - 50 < w.z0 + 16 && o.z1 + 50 > w.z0; }
+    private static boolean near(Lot o, W w) { return o.x0 - 30 < w.x0 + 16 && o.x1 + 30 > w.x0 && o.z0 - 30 < w.z0 + 16 && o.z1 + 30 > w.z0; }
 
     private void all() {
         for (int k = w.chunk.getSectionsCount() - 1; k >= 0 && high == 0; k--) if (!w.chunk.getSection(k).hasOnlyAir()) high = w.chunk.getMinBuildHeight() + k * 16 + 15;
@@ -102,6 +102,7 @@ public final class RiftGen {
             for (int k = 0; k < 256; k++) if (street[k] > ground[k]) sink(k);
             for (Rift.Pass p : c.passes) if (p.way() == Rift.Way.STREET) neck(p);
             for (int k = 0; k < 256; k++) if (col[k].e < 8) carve(k);
+            sweep();
             loose();
             for (int k = 0; k < 256; k++) if (col[k].e < Rift.RIM + 2) tidy(k);
             for (int k = 0; k < 256; k++) rim(k);
@@ -216,7 +217,7 @@ public final class RiftGen {
             double f;
             if (y > g + 1) { // edificios: cada planta se rompe por un sitio
                 int b = Math.floorDiv(y - g, 4) + 5000;
-                if (b != last) { last = b; shelf = ((Noise.n2(seed ^ 14 + b * 17L, x / 6., z / 6.) - .4) * 5 - Math.min(4, (y - g) * .05)) * size; }
+                if (b != last) { last = b; shelf = storey(q, b, x, z); }
                 f = q.e + shelf;
             } else if (y >= top) f = q.e + over; // la calzada vuela sobre el hueco
             else {
@@ -237,6 +238,57 @@ public final class RiftGen {
             boolean wet = !s.getFluidState().isEmpty();
             if (y > g - 2) { if (wet) put(x, y, z, s.getBlock() instanceof LiquidBlock || !s.hasProperty(BlockStateProperties.WATERLOGGED) ? B.AIR : s.setValue(BlockStateProperties.WATERLOGGED, false)); continue; }
             if (s.isAir() ? bridge || c.lava && y <= c.level + 2 || y <= bed : wet || kind(s) == 1 || s.getBlock() instanceof FallingBlock) put(x, y, z, rock(x, y, z, g, y > bed ? NEVER : bed, tilt));
+        }
+    }
+
+    /** Lo que se aparta del borde el corte de esa planta: cuanto más arriba, más abierto. */
+    private double storey(Rift.Col q, int b, int x, int z) { return ((Noise.n2(seed ^ 14 + b * 17L, x / 6., z / 6.) - .4) * 5 - Math.min(4, (b - 5000) * .2)) * Math.min(1, q.half / 10); }
+
+    /** Lo que queda en el aire de un edificio cortado, mirado entero: un chunk solo no puede saberlo. */
+    private BitSet scraps(Lot l) {
+        Vox v = l.vox();
+        int sx = v.sx, sz = v.sz, n = sx * sz, h = v.sy - v.g - 1, a = 0, b = 0;
+        if (h < 1) return new BitSet();
+        BitSet solid = new BitSet(n * h);
+        List<Rift.Seg> near = c.near(l.x0 + sx / 2., l.z0 + sz / 2., Math.hypot(sx, sz) / 2 + 20);
+        Rift.Col q = new Rift.Col();
+        for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            int wx = l.x0 + x, wz = l.z0 + z, street = (int) Math.round(city.surf(wx, wz)), last = NEVER;
+            c.col(near, wx, wz, q);
+            double shelf = 0;
+            for (int y = 0; y < h; y++) {
+                int up = l.level + 1 + y - street, k = Math.floorDiv(up, 4) + 5000;
+                if (up > 1 && k != last) { last = k; shelf = storey(q, k, wx, wz); }
+                if (q.e + (up > 1 ? shelf : 0) < 0) continue;
+                BlockState s = v.get(x, v.g + 1 + y, z);
+                if (s != null && !s.isAir() && !(s.getBlock() instanceof LiquidBlock)) solid.set(y * n + z * sx + x);
+            }
+        }
+        BitSet loose = (BitSet) solid.clone();
+        int[] list = new int[Math.max(1, solid.cardinality())];
+        for (int i = loose.nextSetBit(0); i >= 0 && i < n; i = loose.nextSetBit(i + 1)) list[b++] = i;
+        loose.clear(0, n);
+        while (a < b) {
+            int i = list[a++], x = i % n % sx, z = i % n / sx;
+            for (int d = 0; d < 6; d++) {
+                int m = switch (d) { case 0 -> x > 0 ? i - 1 : -1; case 1 -> x < sx - 1 ? i + 1 : -1; case 2 -> z > 0 ? i - sx : -1; case 3 -> z < sz - 1 ? i + sx : -1; case 4 -> i - n; default -> i + n; };
+                if (m >= 0 && loose.get(m)) { loose.clear(m); list[b++] = m; }
+            }
+        }
+        return loose;
+    }
+
+    private void sweep() {
+        for (Lot l : city.lots) {
+            if (l.empty() || l.x1 < w.x0 || l.x0 > w.x0 + 15 || l.z1 < w.z0 || l.z0 > w.z0 + 15 || own(l.x0, l.z0) || !c.hits(l.x0, l.z0, l.x1, l.z1, 5)) continue;
+            BitSet s = c.scraps.computeIfAbsent(l, this::scraps);
+            if (s.isEmpty()) continue;
+            Vox v = l.vox();
+            int n = v.sx * v.sz;
+            for (int i = s.nextSetBit(0); i >= 0; i = s.nextSetBit(i + 1)) {
+                int x = l.x0 + i % n % v.sx, z = l.z0 + i % n / v.sx;
+                if (w.in(x, z)) put(x, l.level + 1 + i / n - street[i(x, z)] + ground[i(x, z)], z, B.AIR);
+            }
         }
     }
 
@@ -286,7 +338,7 @@ public final class RiftGen {
                 if (m >= 0 && solid.get(m) && !held.get(m)) { held.set(m); q[b++] = m; }
             }
         }
-        for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) if (!held.get(v) && col[v & 255].e < Rift.RIM + 2) { int y = lo + (v >> 8); put(x(v & 255), y, z(v & 255), c.lava && y <= c.level ? LAVA : B.AIR); }
+        for (int v = solid.nextSetBit(0); v >= 0; v = solid.nextSetBit(v + 1)) if (!held.get(v) && col[v & 255].e < Rift.RIM + 2 && !(c.lava && lo + (v >> 8) <= c.level + 2)) put(x(v & 255), lo + (v >> 8), z(v & 255), B.AIR); // junto a la lava es lo que la contiene
     }
 
     /** Lo que se caería al tocarlo: arena sin suelo, plantas, nieve, puertas a medias, vías y lo que colgaba de una pared que ya no está. */
@@ -296,6 +348,12 @@ public final class RiftGen {
         int hang = 0;
         for (int y = Math.max(w.min + 1, floor[k]); y <= high; y++) {
             BlockState s = w.get(x, y, z);
+            if (!c.lava && s.getBlock() instanceof LiquidBlock || s.getBlock() == Blocks.WATER) { // no puede empezar a caer
+                boolean run = w.get(x, y - 1, z).isAir();
+                for (Direction d : Direction.Plane.HORIZONTAL) run |= w.in(x + d.getStepX(), z + d.getStepZ()) && w.get(x + d.getStepX(), y, z + d.getStepZ()).isAir();
+                if (run) put(x, y, z, B.s("packed_mud"));
+                continue;
+            }
             if (s.isAir() || s.getBlock() instanceof LiquidBlock || full(s) && !(s.getBlock() instanceof FallingBlock)) continue;
             Block b = s.getBlock();
             BlockState u = w.get(x, y - 1, z);
@@ -451,11 +509,12 @@ public final class RiftGen {
         int ox = l.x0, oz = l.z0;
         for (int y = v.g + 1, px = 0, pz = 0; y < v.sy; y++) {
             int h = y - v.g, dx = (int) Math.round(o.dx() * h), dz = (int) Math.round(o.dz() * h);
-            for (int pass = dx == px && dz == pz ? 1 : 0; pass < 2; pass++) {
-                int ax = pass == 0 ? px : dx, az = pass == 0 ? pz : dz;
+            for (int pass = dx == px && dz == pz ? 2 : 0; pass < 3; pass++) {
+                if (pass == 1 && (dx == px || dz == pz)) continue;
+                int ax = pass == 0 ? px : dx, az = pass == 2 ? dz : pz;
                 for (int x = Math.max(w.x0, ox + ax); x < Math.min(w.x0 + 16, ox + ax + v.sx); x++) for (int z = Math.max(w.z0, oz + az); z < Math.min(w.z0 + 16, oz + az + v.sz); z++) {
                     BlockState s = v.get(x - ox - ax, y, z - oz - az);
-                    if (s == null || s.isAir() || pass == 0 && !full(s) || !s.getFluidState().isEmpty()) continue;
+                    if (s == null || s.isAir() || pass < 2 && (s.hasBlockEntity() || !s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) || s.getBlock() instanceof CaveVinesBlock || s.getBlock() instanceof CaveVinesPlantBlock || !s.getFluidState().isEmpty()) continue;
                     if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && (dx != px || dz != pz || (int) Math.round(o.dx() * (h + 1)) != dx || (int) Math.round(o.dz() * (h + 1)) != dz)) continue;
                     BlockState was = w.get(x, l.level + h, z);
                     if (!l.has(x, z) && !was.isAir() && !was.canBeReplaced()) continue;
