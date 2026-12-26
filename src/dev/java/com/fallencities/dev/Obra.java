@@ -66,7 +66,7 @@ final class Obra {
     private static void pie(int u, double h, int v) {
         double[] o = at(new String[]{"" + u, "" + h, "" + v}, 0); int x = (int) Math.floor(o[0]), y = (int) o[1], z = (int) Math.floor(o[2]);
         ok = new boolean[g.at.length]; var q = new ArrayDeque<int[]>();
-        for (int k = 6; k > -30; k--) if (stand(x, y + k, z)) { q.add(new int[]{x, y + k, z}); ok[g.i(x, y + k, z)] = true; break; }
+        for (int k = 6; k > -80; k--) if (stand(x, y + k, z)) { q.add(new int[]{x, y + k, z}); ok[g.i(x, y + k, z)] = true; break; }
         int n = 0;
         while (!q.isEmpty()) {
             int[] c = q.poll(); n++;
