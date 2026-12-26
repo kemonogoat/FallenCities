@@ -152,19 +152,21 @@ public final class Landmarks {
         return p;
     }
 
-    /** Los puentes: hasta tres sitios de la celda, el mejor primero. */
+    /** Los puentes: hasta ocho sitios de la celda, el mejor primero. */
     private Spot strait(Struct s, int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Spot first = null, last = null;
         int c = 0;
         for (double[] q : Strait.find(w.t, s, gx, gz, s.gap(), r.next())) {
             int x = (int) q[2], z = (int) q[3], g = (int) q[1];
-            if (w.inCity(x, z, s.hd + s.away()) || w.railBlocks(x, z, s.hd + 50)) continue;
+            boolean near = false;
+            for (int k = -3; k <= 3 && !near; k++) { int a = q[4] % 2 == 0 ? 0 : k * s.hd / 3, b = q[4] % 2 == 0 ? k * s.hd / 3 : 0; near = w.inCity(x + a, z + b, 2 * s.hw + 60) || w.railBlocks(x + a, z + b, 2 * s.hw + 40); }
+            if (near) continue;
             Spot p = new Spot(s, gx, gz, x, z, g, Direction.from2DDataValue((int) q[4]), r.next(), Terrain.theme(w.t.biome(x, g, z)));
             p.sea = w.t.sea;
             if (first == null) first = p; else last.alt = p;
             last = p;
-            if (++c == 3) break;
+            if (++c == 8) break;
         }
         return first;
     }

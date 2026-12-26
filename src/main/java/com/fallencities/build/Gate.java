@@ -420,6 +420,11 @@ public final class Gate {
     /** Barco varado, tumbado de costado y con la arena por media borda. */
     private boolean ship(int s, int a, Pen p) {
         int x = a + ship.sx / 2 - 6, z = s - shipS + ship.sz / 2;
+        double far = Math.hypot(Math.max(0, Math.max(-x, x - ship.sx + 1)), Math.max(0, Math.max(-z, z - ship.sz + 1)));
+        if (far < 18) { // duna que lo va tapando, más alta por un costado
+            int n = (int) ((z < ship.sz / 2 ? 12 : 7) * Math.pow(1 - far / 18, 1.3) * Math.min(1, Noise.fbm(seed ^ 61, s * .05, a * .05) * 1.7));
+            for (int y = p.top() + 1, m = y + n; y < m; y++) p.set(y, y < m - 3 ? "sandstone" : "sand");
+        }
         if (x < 0 || x >= ship.sx || z < -12 || z >= ship.sz + 12) return false;
         double pitch = .05, list = .3;
         boolean any = false;

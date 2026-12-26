@@ -99,7 +99,7 @@ public final class Strait {
         look.sort(Comparator.comparingDouble(q -> q[0]));
         for (double[] q : look) {
             int x = (int) q[1], z = (int) q[2];
-            if (good.stream().anyMatch(o -> Math.hypot(o[2] - x, o[3] - z) < D)) continue;
+            if (good.stream().anyMatch(o -> Math.hypot(o[2] - x, o[3] - z) < 260)) continue;
             Direction f = q[3] == 0 ? r.chance(.5) ? Direction.EAST : Direction.WEST : r.chance(.5) ? Direction.SOUTH : Direction.NORTH;
             for (int k = 0; k < 2; k++, f = f.getOpposite()) {
                 Shape s = shape(t, new Landmarks.Spot(type, gx, gz, x, z, 0, f, 0, null), 0);
@@ -107,7 +107,7 @@ public final class Strait {
                 good.add(new double[]{q[0], s.e0 - 1, x, z, f.get2DDataValue()});
                 break;
             }
-            if (good.size() == 10) break;
+            if (good.size() == 24) break;
         }
         return good;
     }

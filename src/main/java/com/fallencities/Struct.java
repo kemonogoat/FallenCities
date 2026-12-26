@@ -86,10 +86,10 @@ public enum Struct {
     public boolean on() { return on.get(); }
 
     /** ¿Le llega una carretera propia hasta {@link com.fallencities.plan.Landmarks.Spot#gate}? Las de mar no, y el pozo y los campamentos están perdidos a propósito. */
-    public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR; }
+    public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR || this == GOLDEN_GATE; }
 
     /** ¿Tiene su propia línea de alta tensión? Sale de {@link com.fallencities.plan.Landmarks.Spot#tap}. */
-    public boolean wired() { return road() && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
+    public boolean wired() { return road() && this != GOLDEN_GATE && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
 
     /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
     public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }

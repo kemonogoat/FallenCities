@@ -36,9 +36,11 @@ final class GateGen {
         Built b = built(s, p.t);
         Rotation r = switch (s.front) { case EAST -> Rotation.CLOCKWISE_90; case SOUTH -> Rotation.CLOCKWISE_180; case WEST -> Rotation.COUNTERCLOCKWISE_90; default -> Rotation.NONE; };
         Column c = new Column(w, l, r, p.t.sea);
+        com.fallencities.plan.Road way = p.access.road(s);
         int own = 0;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] q = s.local(x, z);
+            if (way != null && s.dist(x, z) > 0 && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
             c.x = x; c.z = z;
             if (b.gate.column(q[0], q[1], c)) own++;
         }
