@@ -156,8 +156,15 @@ public final class FloatGen {
         Vox v = a.v;
         int ox = i.x + a.ox, oy = i.y + a.oy, oz = i.z + a.oz;
         for (int x = Math.max(w.x0, ox); x < Math.min(w.x0 + 16, ox + v.sx); x++) for (int z = Math.max(w.z0, oz); z < Math.min(w.z0 + 16, oz + v.sz); z++) for (int y = 0; y < v.sy; y++)
-            if (!v.empty(x - ox, y, z - oz)) { CompoundTag t = v.tagAt(x - ox, y, z - oz); w.set(x, oy + y, z, v.get(x - ox, y, z - oz), t == null ? null : better(t, i.seed, x, y, z)); }
+            if (!v.empty(x - ox, y, z - oz)) { CompoundTag t = v.tagAt(x - ox, y, z - oz); w.set(x, oy + y, z, firm(v.get(x - ox, y, z - oz)), t == null ? null : better(t, i.seed, x, y, z)); }
         for (Vox.Ent e : v.ents) w.entity(ox + e.x(), oy + e.y(), oz + e.z(), e.tag());
+    }
+
+    /** Aquí no hay suelo debajo: lo que se caería al tocarlo pasa a su versión maciza. */
+    private static BlockState firm(BlockState s) {
+        if (!(s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) || s.getBlock() instanceof net.minecraft.world.level.block.AnvilBlock) return s;
+        String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        return B.s(n.endsWith("_concrete_powder") ? n.substring(0, n.length() - 7) : n.equals("red_sand") ? "red_sandstone" : n.contains("sand") ? "sandstone" : "tuff");
     }
 
     private static final B.Mix WALL = B.mix("dirt*3,coarse_dirt*3,stone*3,rooted_dirt,cobblestone,tuff"), BED = B.mix("gravel*2,cobblestone*3,coarse_dirt*3,cobbled_deepslate*2,stone_bricks,tuff"), PILE = B.mix("light_gray_concrete*4,stone_bricks*2,cracked_stone_bricks*2,andesite");
