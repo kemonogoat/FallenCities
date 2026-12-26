@@ -103,7 +103,7 @@ public final class CoastParts {
             v.set(x, 2, z, k < .2 ? "light_weighted_pressure_plate" : k < .4 ? "snow[layers=2]" : k < .5 ? "blue_carpet" : k < .6 ? "sea_pickle[waterlogged=false]" : "air");
         }
         for (int k = 0; k < 9; k++) { int x = r.i(1, MW - 2), z = r.pick(3, 7, 11); if (v.empty(x, 1, z)) { if (k < 5) m.loot(x, 1, z, k < 3 ? "harbor" : "food"); else v.set(x, 1, z, r.pick("composter", "cauldron", "create:cardboard_block|composter", "cobweb")); } }
-        for (int x = 3; x < MW; x += 6) { v.set(x, 5, 7, "chain"); v.set(x, 6, 7, "chain"); v.set(x, 7, 7, "chain"); v.set(x, 4, 7, "lantern[hanging=true]"); }
+        for (int x = 3; x < MW; x += 6) { v.set(x, 5, 7, "chain"); v.set(x, 6, 7, "chain"); v.set(x, 7, 7, "chain"); v.set(x, 8, 7, "chain"); v.set(x, 9, 7, "chain"); v.set(x, 4, 7, "lantern[hanging=true]"); if (v.empty(x, 10, 7)) v.set(x, 10, 7, "brick_slab"); }
         m.spawner(9, 1, 3, Mobs.Kind.WALKERS);
         Finish.last(v, r, .3, th, false, .4, .8);
         return v;

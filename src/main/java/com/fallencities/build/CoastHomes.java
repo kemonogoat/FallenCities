@@ -210,12 +210,28 @@ public final class CoastHomes {
                 front = switch (p.kind) { case SHOP -> r.pick("shop_food", "storage", "storage"); case BAR -> "diner"; case PORCH -> r.pick("workshop", "living", "storage"); default -> "living"; };
                 rear = r.pick("kitchen", "storage");
             } else if (i < p.down) { front = r.pick("storage", "workshop", "living", "storage"); rear = "storage"; }
-            if (split - z0 >= 1) m.furnish(front, 1, z0, w - 2, split, y, H - 1);
+            if (front.equals("diner")) { bar(y, z0, split); front = ""; }
+            if (!front.isEmpty() && split - z0 >= 1) m.furnish(front, 1, z0, w - 2, split, y, H - 1);
             m.furnish(rear, 1, st, bx, z1 - 1, y, H - 1);
         }
         if (r.chance(.2)) m.spawner(1, r.i(n) * H + 1, z1 - 1, r.chance(.8) ? Mobs.Kind.WALKERS : Mobs.Kind.SPECIAL);
         if (r.chance(.3)) m.loot(1, p.down * H + 1, z1 - 2, r.pick("kitchen", "food", "tools", "harbor", "home"));
         if (r.chance(.12)) a.graffiti(Math.max(1, Math.min(w - 2, p.door > 2 ? p.door - 2 : p.door + 2)), p.down * H + 2, M - 1, N);
+    }
+
+    /** Taberna: barra junto a la pared de la izquierda si la puerta la deja libre, y mesas en el resto. */
+    private void bar(int y, int z0, int z9) {
+        Rooms m = a.rooms;
+        int c = Math.max(1, Math.min(w - 2, p.door)), x0 = 1;
+        if (c >= 4) {
+            for (int z = z0; z <= z9; z++) {
+                if (z < z9) v.set(2, y, z, r.chance(.8) ? "smooth_quartz" : "stripped_spruce_wood");
+                if ((z & 1) == 0) m.loot(1, y, z, r.chance(.5) ? "kitchen" : "food"); else v.set(1, y, z, B.f("smoker", E));
+                v.set(1, y + 1, z, r.pick("decorated_pot", "flower_pot", "candle[candles=3]", "air", "air"));
+            }
+            x0 = 4;
+        }
+        for (int x = x0; x <= w - 4; x += 3) for (int z = z0 + 1; z <= z9; z += 3) if (Math.abs(x - c) > 1) { m.table(x, y, z); if (Math.abs(x + 1 - c) > 0 && x + 1 < w - 3) m.chair(x + 1, y, z, W); }
     }
 
     /* ---------- cubiertas ---------- */

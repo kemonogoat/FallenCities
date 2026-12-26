@@ -52,7 +52,7 @@ final class HarborGen {
         q.add(137, 45, 3, 2, 0, N, Port::plank);
         q.add(137, 77, 3, 2, 0, N, Port::plank);
         int[][] at = {{108, 146}, {113, 172}, {104, 88}};
-        for (int[] t : at) { long z = r.next(); com.fallencities.build.Vox v = Wrecks.truck(new Rand(z), (int) (z & 1)); q.add(t[0], t[1], v.sx, v.sz, 1, N, () -> Wrecks.truck(new Rand(z), (int) (z & 1))); }
+        for (int[] t : at) { long z = r.next(); com.fallencities.build.Vox v = Wrecks.truck(new Rand(z), (int) (z & 1)); q.add(t[0], t[1], v.sx, v.sz, 0, N, () -> Wrecks.truck(new Rand(z), (int) (z & 1))); }
         // en la calle de acceso y detrás de la oficina
         Bays.add(q.bays, s, Vehicles.STREET, 107, 144, 119, 163, 10);
         Bays.add(q.bays, s, Vehicles.STREET, 107, 168, 119, 186, 10);
@@ -121,9 +121,9 @@ final class HarborGen {
     /* ---------- suelo ---------- */
 
     private static final B.Mix ROCK = B.mix("stone*4,andesite*2,cobblestone*2,mossy_cobblestone,gravel"), WALL = B.mix("light_gray_concrete*5,stone*2,andesite,gray_concrete"), SLAB = B.mix("light_gray_concrete*14,light_gray_concrete_powder*2,andesite*2,stone,gravel"),
-            ROAD = B.mix("gray_concrete*6,cyan_terracotta*2,gray_concrete_powder,gravel"), CLIFF = B.mix("stone*5,andesite*3,tuff*2,dripstone_block*2,cobblestone"), MASON = B.mix("cobblestone*4,stone_bricks*4,andesite*2,mossy_cobblestone,stone,mossy_stone_bricks"),
-            PAVE = B.mix("cobblestone*5,stone_bricks*3,andesite*3,mossy_cobblestone,stone*2,cracked_stone_bricks"), STEP = B.mix("stone_brick_stairs*3,cobblestone_stairs*2,andesite_stairs,mossy_cobblestone_stairs"), PROM = B.mix("smooth_sandstone*4,cut_sandstone*2,sandstone,polished_diorite"),
-            SQUARE = B.mix("polished_andesite*3,stone_bricks*2,andesite,cracked_stone_bricks"), SAND = B.mix("sand*9,sandstone,coarse_dirt"), WOOD = B.mix("spruce_planks*5,stripped_spruce_wood,oak_planks"), VINE = B.mix("cherry_leaves[persistent=true]*3,flowering_azalea_leaves[persistent=true]*2,oak_leaves[persistent=true]");
+            ROAD = B.mix("gray_concrete*6,cyan_terracotta*2,gray_concrete_powder,gravel"), CLIFF = B.mix("stone*7,andesite*3,cobblestone*2,mossy_cobblestone"), MASON = B.mix("cobblestone*4,stone_bricks*4,andesite*2,mossy_cobblestone,mossy_stone_bricks"),
+            PAVE = B.mix("cobblestone*5,stone_bricks*3,andesite*3,mossy_cobblestone,cracked_stone_bricks"), STEP = B.mix("stone_brick_stairs*3,cobblestone_stairs*2,andesite_stairs,mossy_cobblestone_stairs"), PROM = B.mix("smooth_sandstone*6,cut_sandstone*2,sandstone"),
+            SQUARE = B.mix("polished_andesite*3,stone_bricks*2,andesite,cracked_stone_bricks"), SAND = B.mix("sand*24,sandstone"), WOOD = B.mix("spruce_planks*5,stripped_spruce_wood,oak_planks"), VINE = B.mix("cherry_leaves[persistent=true]*3,flowering_azalea_leaves[persistent=true]*2,oak_leaves[persistent=true]");
 
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
         if (s.dist(w.x0 + 8, w.z0 + 8) > s.apron() + 12) return;
