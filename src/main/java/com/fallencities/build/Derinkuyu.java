@@ -20,7 +20,7 @@ public final class Derinkuyu {
     /** Alto de un nivel; el último es algo más alto por la iglesia. */
     private static final int STEP = 8, LAST = 10, C = S / 2, RING = 9;
     private static final Direction N = Direction.NORTH, SO = Direction.SOUTH, E = Direction.EAST, O = Direction.WEST;
-    private static final B.Mix SKIN = B.mix("smooth_sandstone*3,create:limestone|sandstone*4,sandstone*2"), DARK = B.mix("create:ochrum|sandstone*6,sandstone"), FLOOR = B.mix("smooth_sandstone*4,create:limestone|sandstone*2,sandstone"), DIRT = B.mix("create:ochrum|sandstone*5,packed_mud"),
+    private static final B.Mix SKIN = B.mix("smooth_sandstone*5,sandstone*4"), DARK = B.mix("create:ochrum|sandstone*7,packed_mud*2,sandstone"), FLOOR = B.mix("smooth_sandstone*6,sandstone"), DIRT = B.mix("create:ochrum|sandstone*5,packed_mud"),
             SOOT = B.mix("black_terracotta*3,coal_block,blackstone*2,brown_terracotta*2"), WALL = B.mix("smooth_sandstone*4,cut_sandstone*3,sandstone*3,calcite*2");
 
     enum Kind { HOME, KITCHEN, STABLE, CELLAR, STORE, HALL, TOMB, VENT, ENTRY, SCHOOL, CHAPEL }
@@ -329,7 +329,7 @@ public final class Derinkuyu {
             boolean floor = air(x, y + 1, z);
             if (!floor && !air(x, y - 1, z) && !air(x - 1, y, z) && !air(x + 1, y, z) && !air(x, y, z - 1) && !air(x, y, z + 1)) { v.set(x, y, z, plain); continue; }
             double q = y * .21 + Noise.fbm(seed ^ 0x99, x * .03, z * .03) * 3, band = q - Math.floor(q);
-            v.set(x, y, z, (floor ? Noise.n2(seed ^ 0x9b, x / 5., z / 5.) > .52 ? DIRT : FLOOR : band < .2 ? DARK : SKIN).at(seed, x, y, z));
+            v.set(x, y, z, (floor ? Noise.n2(seed ^ 0x9b, x / 5., z / 5.) > .52 ? DIRT : FLOOR : band < .42 ? DARK : SKIN).at(seed, x, y, z));
         }
     }
 
@@ -451,8 +451,9 @@ public final class Derinkuyu {
             int h = 0; while (h < 8 && v.get(x, q.y + h, z) == B.AIR) h++;
             for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int y = 0; y < h; y++) {
                 double e = Math.hypot(a, b), w = 1.05 + (y >= h - 2 ? (y - h + 3) * .55 : 0);
-                if (e <= w && v.get(x + a, q.y + y, z + b) == B.AIR && !lane[o.k][i(x + a, z + b)]) v.set(x + a, q.y + y, z + b, (y == 0 ? DARK : SKIN).at(seed, x + a, y, z + b));
+                if (e <= w && v.get(x + a, q.y + y, z + b) == B.AIR && !lane[o.k][i(x + a, z + b)]) v.set(x + a, q.y + y, z + b, (y == 0 || y >= h - 2 ? DARK : SKIN).at(seed, x + a, y, z + b));
             }
+            candle(x + (x < o.x ? 1 : -1), q.y, z + (z < o.z ? 1 : -1), 4); // luz al pie
         }
     }
 
@@ -572,7 +573,7 @@ public final class Derinkuyu {
     private void town() {
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
             var s = v.get(C + x, g, C + z);
-            if (s != B.AIR && (s == null || !(s.getBlock() instanceof net.minecraft.world.level.block.StairBlock))) v.set(C + x, g, C + z, B.mix("sandstone*3,smooth_sandstone*2,coarse_dirt*2,packed_mud*2").at(seed, x, 0, z));
+            if (s != B.AIR && (s == null || !(s.getBlock() instanceof net.minecraft.world.level.block.StairBlock))) v.set(C + x, g, C + z, (Noise.n2(seed ^ 0x9d, x / 4., z / 4.) > .5 ? B.mix("coarse_dirt*4,packed_mud") : B.mix("sandstone*3,smooth_sandstone*2")).at(seed, x, 0, z));
         }
         // brocal, con reja: por ahí se cae hasta el agua del fondo
         for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {

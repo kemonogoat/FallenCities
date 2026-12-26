@@ -36,18 +36,45 @@ public final class Antiguas {
     public static final class Dentro {
         public static void go() throws Exception {
             long s = Long.parseLong(System.getenv().getOrDefault("SEMILLA", "1")); Vox v = Derinkuyu.make(s, Theme.TEMPERATE); String dir = System.getenv("CARPETA");
-            var seen = new HashMap<String, Integer>(); int most = Integer.parseInt(System.getenv().getOrDefault("CADA", "1"));
-            for (var o : Derinkuyu.places(s, 12, 200)) {
+            rooms(v, Derinkuyu.places(s, 12, 200), dir, Integer.parseInt(System.getenv().getOrDefault("CADA", "1")));
+        }
+    }
+
+    private static void rooms(Vox v, List<Map.Entry<String, int[]>> places, String dir, int most) throws Exception {
+            var seen = new HashMap<String, Integer>();
+            for (var o : places) {
                 String kind = o.getKey().split("_")[0]; int n = seen.merge(kind, 1, Integer::sum); if (n > most) continue;
                 int[] c = o.getValue(); int y = c[2] + v.g, bx = c[1], bz = c[3]; double best = -1;
                 for (int x = c[1] - 12; x <= c[1] + 12; x++) for (int z = c[3] - 12; z <= c[3] + 12; z++) { // se ve el centro en línea recta
-                    double d = Math.hypot(x - c[1], z - c[3]); if (d <= best || d > 11 || !v.in(x, y, z)) continue;
+                    double d = Math.hypot(x - c[1], z - c[3]); if (d <= best || d > 6.5 || !v.in(x, y, z)) continue;
                     boolean ok = true; for (int t = 0; t <= 24 && ok; t++) { int a = (int) Math.floor(x + .5 + (c[1] - x) * t / 24.), b = (int) Math.floor(z + .5 + (c[3] - z) * t / 24.); ok = Access.pass(v, a, y + 1, b) && v.get(a, y + 1, b) != null; }
                     if (ok) { best = d; bx = x; bz = z; }
                 }
                 Shot.render(v::get, new int[]{0, 0, 0}, new int[]{v.sx, v.sy, v.sz}, new double[]{bx + .5, y + 1.7, bz + .5}, Math.toDegrees(Math.atan2(-(c[1] - bx + .01), c[3] - bz)), 6, 85, 900, 600, new File(dir, "sala_" + kind + "_" + n + ".png"));
             }
-        }
+    }
+
+    /** En el mundo ya generado: agua o bloques ajenos dentro, piedra que falta y si se llega a pie desde la plaza. */
+    static void world(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Landmarks.Spot s, com.fallencities.plan.WorldPlan p, boolean shots) throws Exception {
+        if (s == null || !(s.cache instanceof Vox m)) { System.out.println("DEV derinkuyu: sin generar"); return; }
+        Vox v = new Vox(m.sx, m.sy, m.sz, m.g); var c = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int wet = 0, odd = 0, gone = 0, air = 0; var what = new TreeMap<String, Integer>(); int top = 0, high = 0;
+        for (int x = 0; x < m.sx; x++) for (int z = 0; z < m.sz; z++) { for (int y = 0; y < m.sy; y++) {
+            var q = l.getBlockState(c.set(s.x0 + x, s.g - m.g + y, s.z0 + z)); var o = m.get(x, y, z); v.set(x, y, z, q);
+            if (o == null || y > m.g) continue;
+            if (o.isAir()) { air++; if (!q.getFluidState().isEmpty()) wet++; else if (!q.isAir()) { odd++; what.merge("+" + B.key(q), 1, Integer::sum); } }
+            else if (!q.is(o.getBlock())) { gone++; what.merge(B.key(o) + ">" + B.key(q), 1, Integer::sum); }
+        } }
+        var ok = new boolean[(v.sx + 2) * (v.sz + 2) * (v.sy + 2)]; var q = new ArrayDeque<int[]>();
+        for (int k = 3; k < 8 && q.isEmpty(); k++) for (int e = -k; e <= k && q.isEmpty(); e++) if (v.get(60 + e, v.g + 1, 60 + k).isAir() && v.get(60 + e, v.g + 2, 60 + k).isAir()) q.add(new int[]{60 + e, v.g + 1, 60 + k});
+        if (!q.isEmpty()) { int[] o = q.peek(); ok[Access.at(v, o[0], o[1], o[2])] = true; Access.spread(v, q, ok, null); }
+        int all = 0, got = 0; for (int y = 1; y < v.g; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) if (m.get(x, y, z) == B.AIR && m.solid(x, y - 1, z) && Access.pass(m, x, y + 1, z)) { all++; if (ok[Access.at(v, x, y, z)]) got++; }
+        System.out.println("DEV derinkuyu: calle " + s.g + ", fondo " + (s.g - m.g) + ", aire " + air + ", con agua " + wet + ", con otra cosa " + odd + ", cambiado " + gone + " " + what + "; a pie se llega a " + got + " de " + all);
+        if (!shots) return;
+        int[] d = com.fallencities.gen.DerinkuyuGen.room(s, p.t, l.getMinBuildHeight()); var at = new ArrayList<Map.Entry<String, int[]>>();
+        for (var o : Derinkuyu.places(s.seed, d[0], d[1])) { int[] a = o.getValue().clone(), w = s.world(a[1], a[3]); a[1] = w[0] - s.x0; a[3] = w[1] - s.z0; at.add(Map.entry(o.getKey(), a)); }
+        rooms(v, at, ".", 2);
+        for (int cut : new int[]{40, 62}) Shot.render((x, y, z) -> z < cut ? null : v.get(x, y, z), new int[]{0, 0, 0}, new int[]{v.sx, v.sy, v.sz}, new double[]{v.sx / 2., v.sy * .5, cut - 150}, 0, 0, 42, 1500, 1100, new File("corte_" + cut + ".png"));
     }
 
     /** La plaza, la bajada, una puerta redonda, una escalera y un pozo de ventilación. */

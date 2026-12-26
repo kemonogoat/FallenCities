@@ -8,17 +8,20 @@ import com.fallencities.plan.Under;
 import com.fallencities.plan.WorldPlan;
 
 /** {@link com.fallencities.Struct#DERINKUYU}: allana la plaza de la entrada y copia la ciudad, que es un bloque macizo tallado. */
-final class DerinkuyuGen {
+public final class DerinkuyuGen {
     static void run(W w, Landmarks.Spot s, Outskirts.Land l, WorldPlan p) {
         if (!keep(w, s)) return;
         Vox v;
         synchronized (s) {
-            if (s.cache == null) s.cache = Derinkuyu.make(s.seed, s.theme, s.g - low(s, p.t) + 10, s.g - w.min - 6).facing(s.front);
+            if (s.cache == null) { int[] q = room(s, p.t, w.min); s.cache = Derinkuyu.make(s.seed, s.theme, q[0], q[1]).facing(s.front); }
             v = (Vox) s.cache;
         }
         mouth(w, s, l, p.t.sea);
         LandmarkGen.blit(w, v, s.x0, s.g, s.z0);
     }
+
+    /** Tierra que hay que dejar encima del primer nivel y bloques que quedan hasta el fondo del mundo, desde la calle. */
+    public static int[] room(Landmarks.Spot s, Terrain t, int min) { return new int[]{s.g - low(s, t) + 10, s.g - min - 6}; }
 
     /** ¿Toca el recinto? Junto a él tampoco se dejan geodas, fósiles, lagos ni menas, que se meterían desde el chunk vecino. */
     static boolean keep(W w, Landmarks.Spot s) {
