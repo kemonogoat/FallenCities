@@ -69,6 +69,7 @@ final class Suelto {
             if (q[0].equals("sitios")) { Sitios.run(q); continue; }
             if (q[0].equals("obra")) { Obra.run(q); continue; }
             if (q[0].equals("puerto")) { Puerto.run(q); continue; }
+            if (q[0].equals("egeo")) { Egeo.run(q); continue; }
             if (q[0].equals("recinto")) { for (int i = 0; i < Integer.parseInt(q[1]); i++) System.out.println("DEV recinto " + i + " " + com.fallencities.build.Yard.clashes(i * 31 + 3)); continue; }
             if (q[0].equals("pripiat")) Pripiat.run(null, null, null, q); else if (q[0].equals("cherno")) Cherno.run(null, null, null, q); else if (q[0].equals("grande")) Grande.run(null, null, null, q); else Mar.run(null, null, null, q);
         }

@@ -88,7 +88,7 @@ public final class Landmarks {
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.GREEK_ISLES ? world(Isles.of(seed).dockU, Isles.of(seed).dockV) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
         public int[] gate() { return world(W / 2, type.place == Struct.Place.COAST ? D : -1); }
