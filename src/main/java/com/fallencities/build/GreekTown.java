@@ -50,9 +50,11 @@ public final class GreekTown {
     /** Las aspas y, detrás, su eje. Giran si el molino está entero y nada se mete en el disco. */
     private static Part blades(Isles p, Isles.Plot o) {
         int c = GreekMill.SIZE / 2, q = GreekMill.REACH; int[] a = at(o, c - q, GreekMill.HUB_Z), b = at(o, c + q, GreekMill.HUB_Z + 1);
-        boolean turn = GreekMill.whole(o) && clear(p, o);
+        boolean turn = spins(p, o);
         return new Part(Math.min(a[0], b[0]), Math.min(a[1], b[1]), o.y() + GreekMill.HUB_Y - q, Math.abs(a[0] - b[0]) + 1, Math.abs(a[1] - b[1]) + 1, GreekGround.dir(o.dir()), () -> GreekMill.blades(o, turn));
     }
+
+    public static boolean spins(Isles p, Isles.Plot o) { return GreekMill.whole(o) && clear(p, o); }
 
     private static boolean clear(Isles p, Isles.Plot o) {
         int m = GreekHouse.FRONT;

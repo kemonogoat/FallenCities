@@ -2,10 +2,12 @@ package com.fallencities.dev;
 
 import com.fallencities.build.*;
 import com.fallencities.plan.Isles;
+import com.fallencities.plan.WorldPlan;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.*;
-import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -84,6 +86,37 @@ final class Egeo {
                 System.out.println("DEV egeo pie: solares con entrada " + doors + " de " + p.plots.size() + " " + bad + "; barriles " + barrels + ", sin llegar " + far.size() + " " + far.subList(0, Math.min(12, far.size())) + "; generadores " + spawners);
             }
         }
+    }
+
+    /** Sobre el mundo generado, después de hito ir y hito gen. */
+    static void run(MinecraftServer m, ServerLevel l, WorldPlan w, String[] a) throws Exception {
+        p = Isles.of(Hito.s.seed); var main = p.isles.get(0);
+        switch (a[1]) {
+            case "anda" -> { // egeo anda: del muelle a la puerta de la iglesia y a un solar de cada isla
+                var q = new StringBuilder("costa anda " + p.dockU + " 1 " + p.dockV); var what = new ArrayList<String>();
+                for (var o : p.plots) if (o.lot() == Isles.Lot.CHURCH) { int[] c = GreekTown.at(o, o.door(), -1); q.append(" " + c[0] + " " + o.y() + " " + c[1]); what.add("iglesia"); }
+                for (var i : p.isles) { Isles.Plot n = null; double d = 1e9; for (var o : p.plots) { double e = Math.hypot(o.u() + 4 - i.cx, o.v() + 4 - i.cz); if (e < d && o.y() < p.ky) { d = e; n = o; } } int[] c = GreekTown.at(n, n.door(), -1); q.append(" " + c[0] + " " + n.y() + " " + c[1]); what.add("" + i.shape); }
+                System.out.println("DEV egeo mundo, semilla " + Hito.s.seed + ": destinos " + what); Costa.run(l, w, q.toString().split(" "));
+            }
+            case "vistas" -> { // egeo vistas prefijo: desde el aire, desde el agua, la iglesia, un puente y un par de calles
+                String s = a[2]; double u = p.dockU, v = p.dockV;
+                see(m, l, w, s + "_aire1", u - 150, 110, v - 90, 200, 5, 190, 80); see(m, l, w, s + "_aire2", 390, 90, 330, 190, 10, 190, 80);
+                see(m, l, w, s + "_agua", u + 25, 6, v - 35, main.cx, 28, main.cz, 80); see(m, l, w, s + "_puerto", u, 4, v + 2, main.cx, 22, main.cz, 85);
+                for (var o : p.plots) if (o.lot() == Isles.Lot.CHURCH) { int[] c = GreekTown.at(o, 6, -30), d = GreekTown.at(o, 6, 5); see(m, l, w, s + "_iglesia", c[0], o.y() + 8, c[1], d[0], o.y() + 8, d[1], 80); }
+                var b = p.bridges.get(0); int n = b.n() / 2; see(m, l, w, s + "_puente", b.u() + Isles.DX[b.dir()] * n + 38 * Isles.DZ[b.dir()], 7, b.v() + Isles.DZ[b.dir()] * n - 38 * Math.abs(Isles.DX[b.dir()]), b.u() + Isles.DX[b.dir()] * n, 6, b.v() + Isles.DZ[b.dir()] * n, 85);
+                int k = 0; for (var o : p.plots) if (o.lot() == Isles.Lot.TAVERN && k++ < 2) { int[] c = GreekTown.at(o, o.door() - 5, -4), d = GreekTown.at(o, o.door() + 3, 2); see(m, l, w, s + "_calle" + k, c[0], o.y() + 3, c[1], d[0], o.y() + 3, d[1], 95); }
+            }
+            case "molino" -> { // egeo molino salida: la persona de prueba y la cámara, delante del primero que gira
+                for (var o : p.plots) if (o.lot() == Isles.Lot.MILL && GreekTown.spins(p, o)) {
+                    int[] h = GreekTown.hub(o), c = GreekTown.at(o, 10, -16); Molino.run(l, new String[]{"molino", "cerca", "" + c[0], "" + (o.y() + 3), "" + c[1]});
+                    see(m, l, w, a[2], c[0], o.y() + 9, c[1], h[0], h[1], h[2], 75); return;
+                }
+            }
+        }
+    }
+
+    private static void see(MinecraftServer m, ServerLevel l, WorldPlan w, String out, double... c) throws Exception {
+        var o = new ArrayList<String>(List.of("hito", "ver", out + ".png")); for (double d : c) o.add("" + (int) Math.round(d)); Hito.run(m, l, w, o.toArray(new String[0]));
     }
 
     private Egeo() {}
