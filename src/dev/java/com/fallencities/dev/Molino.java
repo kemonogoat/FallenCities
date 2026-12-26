@@ -2,6 +2,7 @@ package com.fallencities.dev;
 
 import com.fallencities.DevHook;
 import com.fallencities.FCConfig;
+import com.fallencities.build.Vox;
 import com.simibubi.create.content.contraptions.bearing.BearingBlock;
 import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import com.simibubi.create.content.contraptions.bearing.WindmillBearingBlockEntity;
@@ -11,7 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
-/** Molinos que giran, sobre la estructura de hito: molino cerca u alto v | lista [corto] | tiempo | si | no | para n | guarda. */
+/** Molinos que giran, sobre la estructura de hito: molino cerca u alto v | lista [corto] | aspas | coste | tiempo | si | no | para n | guarda. */
 final class Molino {
     private static final Map<BlockPos, float[]> LAST = new HashMap<>();
 
@@ -22,9 +23,34 @@ final class Molino {
             case "tiempo" -> { double[] r = DevHook.rotors(); System.out.printf(Locale.ROOT, "DEV molino: tick medio %.3f ms; esperan %.0f, montados %.0f, gastado %.3f ms, peor pasada %.2f ms%n", l.getServer().getAverageTickTimeNanos() / 1e6, r[0], r[1], r[2], r[3]); }
             case "si", "no" -> FCConfig.ROTORS.set(a[1].equals("si"));
             case "para" -> { var b = all(l).get(Integer.parseInt(a[2])); b.disassemble(); System.out.println("DEV molino parado a mano " + b.getBlockPos().toShortString()); }
+            case "coste" -> { // lo que tarda un tick de cada molino en marcha: su eje y su entidad
+                var o = all(l); o.removeIf(b -> b.getMovedContraption() == null);
+                for (int r = 0; r < 3; r++) {
+                    long t = System.nanoTime();
+                    for (int k = 0; k < 400; k++) for (var b : o) { b.tick(); b.getMovedContraption().tick(); }
+                    System.out.printf(Locale.ROOT, "DEV molino coste: %d en marcha, %.4f ms por tick cada uno%n", o.size(), (System.nanoTime() - t) / 4e8 / Math.max(1, o.size()));
+                }
+            }
+            case "aspas" -> { // cuatro rotores de Rotors.sails, uno hacia cada lado, 90 bloques sobre el centro del sitio
+                int k = 0;
+                for (Direction f : Direction.Plane.HORIZONTAL) {
+                    Vox v = sails(f, 7);
+                    int x0 = Hito.s.x - 45 + 24 * k++, y0 = Hito.s.g + 90, z0 = Hito.s.z;
+                    for (int x = 0; x < v.sx; x++) for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) if (!v.empty(x, y, z)) l.setBlock(new BlockPos(x0 + x, y0 + y, z0 + z), v.get(x, y, z), 18);
+                    BlockPos p = new BlockPos(x0 + 9, y0 + 9, z0 + 9);
+                    l.getBlockEntity(p).loadWithComponents(v.tagAt(9, 9, 9), l.registryAccess());
+                    DevHook.reload(l.getChunkAt(p));
+                }
+            }
             case "guarda" -> l.getServer().saveEverything(true, true, true);
             default -> System.out.println("DEV molino: cerca, lista, tiempo, si, no, para, guarda");
         }
+    }
+
+    static Vox sails(Direction f, int len) {
+        Vox v = new Vox(19, 19, 19, 0);
+        com.fallencities.Rotors.sails(v, 9, 9, 9, f, len, 4, 2, 20, "stripped_spruce_log", "white_wool");
+        return v;
     }
 
     private static List<WindmillBearingBlockEntity> all(ServerLevel l) {

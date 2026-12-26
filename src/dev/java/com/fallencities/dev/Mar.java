@@ -32,6 +32,7 @@ final class Mar {
         else if (p[0].equals("Antennas") && p.length > 1) q = switch (p[1]) { case "mast" -> Antennas.mast(seed); case "control" -> Antennas.control(seed, th); default -> Antennas.dish(seed, th, Integer.parseInt(p[1]), 20, 50); };
         else if (p[0].equals("SolarField") && p.length > 1) q = p[1].equals("control") ? SolarField.control(seed, th) : SolarField.cabin(seed, p[1].equals("battery"));
         else if (p[0].equals("Buildings")) q = Buildings.make(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), p.length > 4 ? Integer.parseInt(p[4]) : 1, seed, .3, th); // Buildings/tipo/ancho/fondo[/plantas]
+        else if (p[0].equals("Aspas")) q = Molino.sails(net.minecraft.core.Direction.valueOf(p[1]), 8);
         else if (p[0].equals("Turbine")) q = Turbine.make(seed, Turbine.State.valueOf(p[1]), 50, 24, Integer.parseInt(p[2]), th); // Turbine/estado/giro
         else if (p[0].equals("Colosseum") && p.length > 1) q = Colosseum.arch(seed);
         else q = (Vox) Class.forName("com.fallencities.build." + p[0]).getMethod("make", long.class, Theme.class).invoke(null, seed, th);

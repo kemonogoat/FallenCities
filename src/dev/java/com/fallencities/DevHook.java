@@ -234,4 +234,7 @@ public class DevHook {
 
     /** Molinos: los que esperan, los montados, lo gastado en total y en la peor pasada (ms). */
     public static double[] rotors() { return new double[]{Rotors.waiting(), Rotors.made, Rotors.nanos / 1e6, Rotors.worst / 1e6}; }
+
+    /** Da por cargado de nuevo el chunk: sus molinos marcados pasan a esperar. */
+    public static void reload(net.minecraft.world.level.chunk.LevelChunk c) { Rotors.loaded(new net.neoforged.neoforge.event.level.ChunkEvent.Load(c, false)); }
 }
