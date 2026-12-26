@@ -361,6 +361,7 @@ public final class Vehicles {
             });
         }
         String seat = r.pick(DYE);
+        boolean flies = t.getList("palette", Tag.TAG_COMPOUND).stream().anyMatch(p -> ((CompoundTag) p).getString("Name").endsWith("propeller_bearing"));
         for (Tag p : t.getList("palette", Tag.TAG_COMPOUND)) { CompoundTag c = (CompoundTag) p; if (c.getString("Name").endsWith("_seat")) c.putString("Name", "create:" + seat + "_seat"); }
         for (Tag b : t.getList("blocks", Tag.TAG_COMPOUND)) {
             CompoundTag n = ((CompoundTag) b).getCompound("nbt");
@@ -371,13 +372,13 @@ public final class Vehicles {
                 String nid = id.replace(f, q);
                 return known(nid) ? nid : id;
             });
-            stock(n, r);
+            stock(n, r, flies);
         }
         return t;
     }
 
-    /** Listos para arrancar: carbón en el motor, depósitos y baterías por encima de la mitad, y botín en los barriles. */
-    private static void stock(CompoundTag n, Rand r) {
+    /** Listos para arrancar: carbón en el motor, depósitos y baterías por encima de la mitad, y botín en los barriles. flies: con hélice de rodamiento. */
+    private static void stock(CompoundTag n, Rand r, boolean flies) {
         switch (n.getString("id")) {
             case "minecraft:barrel" -> { n.remove("Items"); n.putString("LootTable", "fallencities:chests/" + r.pick("vehicle", "garage")); n.putLong("LootTableSeed", r.next()); }
             case "simulated:portable_engine" -> {
@@ -391,8 +392,8 @@ public final class Vehicles {
                 n.put("Inventory", inv);
             }
             case "create:fluid_tank" -> { CompoundTag f = n.getCompound("TankContent").getCompound("Fluid"); if (f.contains("amount")) f.putInt("amount", Math.max(250, (int) (f.getInt("amount") * r.d(.5, 1)))); }
-            // con el depósito del motor cebado arranca solo; después hay que bombear con la manivela
-            case "createdieselgenerators:large_diesel_engine_tile_entity" -> { CompoundTag f = new CompoundTag(), k = new CompoundTag(); f.putString("id", "createdieselgenerators:diesel"); f.putInt("amount", r.i(600, 1000)); k.put("Fluid", f); n.put("TankContent", k); }
+            // con el depósito del motor cebado arranca solo; después hay que bombear con la manivela. Lo que vuela espera vacío: si no, despega sin nadie
+            case "createdieselgenerators:large_diesel_engine_tile_entity" -> { if (flies) { n.remove("TankContent"); return; } CompoundTag f = new CompoundTag(), k = new CompoundTag(); f.putString("id", "createdieselgenerators:diesel"); f.putInt("amount", r.i(600, 1000)); k.put("Fluid", f); n.put("TankContent", k); }
             case "createaddition:modular_accumulator" -> { CompoundTag e = n.getCompound("EnergyContent"); if (e.contains("energy")) e.putInt("energy", (int) (e.getInt("energy") * r.d(.5, 1))); }
             default -> { }
         }

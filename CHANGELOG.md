@@ -35,6 +35,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Corregido
 
 - La grava y la arena sin apoyo de los edificios en ruinas ya no caen al tocarlas.
+- Los helicópteros con motor diésel ya no despegan solos: esperan con el depósito vacío, y en garajes, vehículos y aeropuertos puede haber cubos de combustible.
 
 ## [2.7.0] - 2026-12-25
 
