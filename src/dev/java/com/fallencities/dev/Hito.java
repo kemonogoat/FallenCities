@@ -49,6 +49,21 @@ final class Hito {
                 }
                 System.out.println("DEV estanco: aire " + dry + ", con agua al lado o encima " + n + b);
             }
+            case "macizo" -> { // hito macizo: compara lo generado con las piezas del sitio y busca huecos sin pared definida
+                if (s == null || !(s.cache instanceof com.fallencities.gen.Pieces q)) return;
+                java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> plan = new java.util.HashMap<>();
+                for (var c : q.all) { var v = c.vox(); for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) { var b = v.get(x, y, z); if (b != null) plan.put(new net.minecraft.core.BlockPos(c.x0 + x, c.y - v.g + y, c.z0 + z), b); } }
+                int hole = 0, wet = 0, full = 0, open = 0; var b = new StringBuilder();
+                for (var e : plan.entrySet()) {
+                    var o = e.getKey(); var want = e.getValue(); var is = l.getBlockState(o); String bad = null;
+                    if (want.isAir()) { if (!is.getFluidState().isEmpty()) { wet++; bad = "agua"; } else if (is.isSolidRender(l, o)) { full++; bad = "lleno"; } }
+                    else if (want.getFluidState().isEmpty() && (is.isAir() || !is.getFluidState().isEmpty() && is.liquid())) { hole++; bad = "falta"; }
+                    if (bad == null && !want.isSolid() && o.getY() < s.g - 2) for (var d : net.minecraft.core.Direction.values()) if (!plan.containsKey(o.relative(d)) && !l.getBlockState(o.relative(d)).isSolidRender(l, o.relative(d))) { open++; bad = "abierto"; break; }
+                    if (bad != null && b.length() < 900) { int[] u = s.local(o.getX(), o.getZ()); b.append(' ').append(bad).append(' ').append(u[0]).append(',').append(o.getY() - s.g).append(',').append(u[1]).append(want.isAir() ? "" : ":" + com.fallencities.build.B.key(want)); }
+                }
+                System.out.println("DEV macizo: " + plan.size() + " celdas; faltan " + hole + ", agua " + wet + ", llenas " + full + ", abiertas " + open + b);
+                for (var c : q.all) System.out.println("DEV pieza a " + (c.y - s.g) + " de " + (c.x1 - c.x0 + 1) + "x" + (c.z1 - c.z0 + 1));
+            }
             case "cuenta" -> { // hito cuenta TIPO n: cuántas hay en n celdas a la redonda
                 Struct k = Struct.valueOf(a[2]); int n = Integer.parseInt(a[3]), c = 0; long t = System.nanoTime(); java.util.Set<Landmarks.Spot> q = new java.util.HashSet<>();
                 for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.landmarks.at(k, i, j); if (o != null) { c++; System.out.println("DEV   " + o.x + " " + o.g + " " + o.z); } }
