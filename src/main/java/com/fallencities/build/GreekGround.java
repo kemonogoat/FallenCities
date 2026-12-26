@@ -14,9 +14,9 @@ public final class GreekGround {
     private static final B.Mix ROCK = B.mix("stone*5,andesite*4,tuff"), PALE = B.mix("diorite*3,calcite*3,stone*2,andesite"), DARK = B.mix("andesite*3,cobblestone*3,stone*2,tuff"),
         WET = B.mix("cobblestone*3,mossy_cobblestone*2,andesite*2,gravel"), BED = B.mix("stone*2,gravel*3,sand*2,andesite"), SAND = B.mix("sand*7,gravel,sandstone"),
         TURF = B.mix("grass_block*9,coarse_dirt,moss_block"), DRY = B.mix("coarse_dirt*3,grass_block*3,gravel,stone,rooted_dirt"),
-        WHITE = B.mix("white_concrete*15,calcite"), WORN = B.mix("calcite*4,diorite*2,light_gray_concrete*2,white_concrete*3,stone"),
-        FLAG = B.mix("polished_diorite*5,calcite*3,smooth_stone*2,andesite*2,white_concrete*2,polished_andesite"), ROAD = B.mix("polished_andesite*4,andesite*3,smooth_stone*3,polished_diorite*2,gravel,cobblestone"),
-        QUAY = B.mix("smooth_stone*5,stone_bricks*3,polished_andesite*3,cracked_stone_bricks,andesite"), WALL = B.mix("stone_bricks*5,cobblestone*2,mossy_stone_bricks*2,cracked_stone_bricks"),
+        WHITE = B.mix("white_concrete*15,calcite"), WORN = B.mix("calcite*4,white_concrete*5,light_gray_concrete,diorite"),
+        FLAG = B.mix("polished_diorite*7,calcite*5,smooth_stone,white_concrete*2"), ROAD = B.mix("polished_andesite*5,andesite*4,smooth_stone*3,cobblestone"),
+        QUAY = B.mix("stone_bricks*5,polished_andesite*4,cracked_stone_bricks,andesite*2"), WALL = B.mix("stone_bricks*5,cobblestone*2,mossy_stone_bricks*2,cracked_stone_bricks"),
         FLOWER = B.mix("short_grass*8,fern,oxeye_daisy,poppy,azure_bluet,cornflower,dandelion"), SCRUB = B.mix("short_grass*5,dead_bush*2,fern");
 
     /** Cal, con desconchones por manchas. */

@@ -573,5 +573,21 @@ public final class Isles {
             if (!ok || t.size() > 60) continue;
             t.add(c); things.add(new Thing(r.pick("tree", "tree", "olive", "cypress"), c[0], c[1], lv[i(c[0], c[1])], r.next()));
         }
+        // faroles junto a las calles, y en el muelle bultos y norays
+        List<int[]> l = new ArrayList<>();
+        for (byte k : new byte[]{YARD, GARDEN}) for (int[] c : cells(k)) {
+            int i = i(c[0], c[1]); boolean by = false, ok = !kept[i];
+            for (int d = 0; d < 4; d++) { int e = i(c[0] + DX[d], c[1] + DZ[d]); by |= kind[e] == STREET && lv[e] == lv[i]; ok &= kind[e] != STAIR && kind[e] != HOUSE; }
+            for (int[] o : l) ok &= Math.hypot(o[0] - c[0], o[1] - c[1]) > 17;
+            if (by && ok) { l.add(c); kept[i] = true; things.add(new Thing("lamp", c[0], c[1], lv[i], r.next())); }
+        }
+        l.clear();
+        for (int[] c : cells(QUAY)) {
+            boolean ok = l.size() < 16, edge = false;
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { byte e = kind[i(c[0] + a, c[1] + b)]; ok &= e == QUAY || e == WILD && b < 0; edge |= e == WILD; }
+            for (int[] o : l) ok &= Math.hypot(o[0] - c[0], o[1] - c[1]) > 7;
+            for (Pier o : piers) ok &= Math.abs(o.u - c[0]) > 4;
+            if (ok) { l.add(c); things.add(new Thing(edge ? r.pick("bollard", "lamp", "bollard") : "cargo", c[0], c[1], 1, r.next())); }
+        }
     }
 }
