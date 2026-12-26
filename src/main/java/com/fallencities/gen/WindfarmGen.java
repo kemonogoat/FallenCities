@@ -1,6 +1,7 @@
 package com.fallencities.gen;
 
 import com.fallencities.Blueprints;
+import com.fallencities.Rotors;
 import com.fallencities.build.*;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.Terrain;
@@ -59,7 +60,7 @@ final class WindfarmGen {
             int h = r.i(46, 60), len = r.i(20, 26);
             double q = r.d(), turn = wind + r.d(0, 120);
             if (k == gone && k != odd) continue;
-            Turbine.State st = k == stump ? Turbine.State.STUMP : q < .55 ? Turbine.State.WHOLE : q < .85 ? Turbine.State.TORN : Turbine.State.BURNT;
+            Turbine.State st = k == stump ? Turbine.State.STUMP : q < .8 ? Turbine.State.WHOLE : q < .93 ? Turbine.State.TORN : Turbine.State.BURNT;
             int[] a = s.world(u, v);
             Mill m = new Mill(u, v, a[0], a[1], ground(s, t, u, v), h, len, turn, st, k == odd, seed);
             f.mills.add(m);
@@ -130,8 +131,9 @@ final class WindfarmGen {
             if (B.key(b).endsWith("sail")) { // cada vela, rota por la punta
                 int c = v.sx > v.sz ? x - m.x : z - m.z, h = y - m.g - 1 - HUB, arm = Math.abs(c) > Math.abs(h) ? c > 0 ? 0 : 1 : h > 0 ? 2 : 3;
                 double cut = 5 + 14 * Rand.at(m.seed ^ 2, arm, 0);
-                if (Math.max(Math.abs(c), Math.abs(h)) > cut || Rand.at(m.seed ^ 3, x, y, z) < .06) return;
-            }
+                if (Math.max(Math.abs(c), Math.abs(h)) > cut) return;
+                if (Rand.at(m.seed ^ 3, x, y, z) < .06) b = Rotors.torn(b); // el bastidor sigue, y une lo que queda
+            } else if (B.key(b).equals("windmill_bearing")) t = Rotors.tag(t, 21, 2, 1);
             if (b.is(Blocks.SMOOTH_QUARTZ) && Noise.n3(m.seed ^ 1, x * .5, y * .1, z * .5) > .7) b = B.mix("calcite*2,diorite,white_concrete").at(m.seed, x, y, z);
             w.set(x, y, z, b, t);
         });
