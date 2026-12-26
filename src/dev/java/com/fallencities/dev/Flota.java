@@ -60,6 +60,26 @@ final class Flota {
                 }
                 WAIT.clear();
             }
+            case "ciudad" -> { // vehiculo ciudad k : elige la metrópolis k-ésima de los alrededores que no sea Prípiat
+                Hito.s = null; int k = Integer.parseInt(a[2]);
+                for (int q = 0; q < 12; q++) for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != q) continue;
+                    var o = p.siteAt(i, j);
+                    if (o == null || !o.mega() || o.pripyat() || k-- != 0) continue;
+                    World.run(l.getServer(), new String[]{"city", "" + o.cx(), "" + o.cz()}); return;
+                }
+            }
+            case "plano" -> { // vehiculo plano : lo que hay en el plano de la última ciudad, por tipo, y dónde acaban los utilizables
+                var m = new java.util.TreeMap<String, Integer>(); var at = new StringBuilder();
+                for (var q : World.city.props) if (q.type().startsWith(com.fallencities.Vehicles.PREFIX) || q.type().matches("car|burnt|police|ambulance|bus|truck|tank|collapse|barricade")) {
+                    m.merge(q.type(), 1, Integer::sum);
+                    if (q.type().startsWith(com.fallencities.Vehicles.PREFIX)) at.append(' ').append((q.x() - World.city.cx) / 16).append(',').append((q.z() - World.city.cz) / 16);
+                }
+                System.out.println("DEV PLANO " + m + " chunks desde el centro:" + at);
+            }
+            case "danos" -> Danos.world(a[2]); // vehiculo danos NOMBRE : coches de adorno de lo generado, enteros y con piezas de menos
+            case "muestra" -> Danos.sample(Integer.parseInt(a[2]), com.fallencities.build.Theme.TEMPERATE); // vehiculo muestra n : lo mismo en edificios sueltos
+            case "censo" -> { try { Censo.start(l, a); } catch (Throwable t) { throw new RuntimeException(t); } } // vehiculo censo NOMBRE [vistas] : recorre lo generado como un jugador y apunta cómo queda cada uno
             case "reparto" -> { // vehiculo reparto TIPO n : qué toca en las plazas de todas las de ese tipo en n celdas
                 int n = Integer.parseInt(a[3]), at = 0;
                 Map<String, Map<String, Integer>> m = new TreeMap<>();

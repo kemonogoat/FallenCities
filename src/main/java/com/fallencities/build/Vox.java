@@ -25,6 +25,10 @@ public final class Vox {
     public final Map<Integer, CompoundTag> tags = new HashMap<>();
     /** Entidades: posición local y NBT. */
     public final List<Ent> ents = new ArrayList<>();
+    /** Vehículos aparcados que el desgaste no debe tocar (ver Wrecks.mend). */
+    final List<Wrecks.Parked> cars = new ArrayList<>();
+    /** Si este volumen es un vehículo entero. */
+    boolean sound;
     /** Rasgos de cada estado de la paleta: las pasadas miran un byte y no el bloque. */
     static final int EMPTY = 1, SOLID = 2, GLASS = 4, KEEP = 8, DOOR = 16, HANG = 32;
     private byte[] traits = new byte[64];
@@ -73,6 +77,7 @@ public final class Vox {
             CompoundTag t = tagAt(x, y, z);
             if (t != null) q.tag(x, y, z < ahead ? z : z - ahead, t);
         }
+        for (Ent e : ents) (e.z < ahead ? f : o).ents.add(new Ent(e.x, e.y, e.z < ahead ? e.z : e.z - ahead, e.tag));
         o.over = f;
         return o;
     }
@@ -170,7 +175,7 @@ public final class Vox {
         for (Ent e : ents) {
             double ex = switch (r) { case CLOCKWISE_90 -> sz - e.z; case CLOCKWISE_180 -> sx - e.x; default -> e.z; };
             double ez = switch (r) { case CLOCKWISE_90 -> e.x; case CLOCKWISE_180 -> sz - e.z; default -> sx - e.x; };
-            o.ents.add(new Ent(ex, e.y, ez, e.tag));
+            o.ents.add(new Ent(ex, e.y, ez, com.fallencities.Vehicles.turn(e.tag, r)));
         }
         if (over != null) o.over = over.facing(f);
         return o;
@@ -182,7 +187,7 @@ public final class Vox {
         for (int k = 1; k < pal.size(); k++) o.id(pal.get(k));
         System.arraycopy(a, 0, o.a, 0, a.length);
         o.tags.putAll(tags);
-        o.ents.addAll(ents);
+        o.ents.addAll(ents); o.cars.addAll(cars);
         return o;
     }
 
@@ -205,6 +210,10 @@ public final class Vox {
                     CompoundTag t = o.tagAt(x, y, z);
                     if (t != null) tag(px + x, py + y, pz + z, t);
                 }
-        for (Ent e : o.ents) ents.add(new Ent(e.x + px, e.y + py, e.z + pz, e.tag));
+        List<Ent> own = new ArrayList<>();
+        for (Ent e : o.ents) own.add(new Ent(e.x + px, e.y + py, e.z + pz, e.tag));
+        ents.addAll(own);
+        if (o.sound) cars.add(new Wrecks.Parked(o, px, py, pz, o.sx, o.sy, o.sz, null));
+        for (Wrecks.Parked c : o.cars) cars.add(new Wrecks.Parked(c.vox(), c.x() + px, c.y() + py, c.z() + pz, c.w(), c.h(), c.d(), c.mark() == null ? null : own.get(o.ents.indexOf(c.mark()))));
     }
 }

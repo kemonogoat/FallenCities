@@ -358,8 +358,7 @@ public final class OilRig {
             for (int z : new int[]{34, 40, 46}) if (!v.empty(x, y, z)) v.fill(x, roof + 1, z, x, y - 1, z, IRON);
             line(x, roof - 16, Z0 + 2, x, y - 2, (int) Math.round(cz - Math.sqrt(256 - (x - cx) * (x - cx))) + 1, iron);
         }
-        Vox h = Wrecks.heli(r.fork(7), 15, 15);
-        for (int x = 0; x < 15; x++) for (int z = 0; z < 15; z++) for (int k = h.g + 1; k < h.sy; k++) if (!h.empty(x, k, z)) { v.set(cx - 7 + x, y + k - h.g, cz - 7 + z, h.get(x, k, z)); if (h.tagAt(x, k, z) != null) v.tag(cx - 7 + x, y + k - h.g, cz - 7 + z, h.tagAt(x, k, z)); }
+        Wrecks.helipad(v, r.fork(7), cx, y, cz, 11);
         for (int k = 0; k < 12; k++) { int x = cx + (int) Math.round(16.8 * Math.cos(k * Math.PI / 6)), z = cz + (int) Math.round(16.8 * Math.sin(k * Math.PI / 6)); if (k != 3 && v.solid(x, y, z) && v.empty(x, y + 1, z)) v.set(x, y + 1, z, "createdeco:yellow_iron_lamp[facing=up,lit=true]|lantern"); }
         // escalera de la azotea al helipuerto
         v.fill(cx - 1, y, cz + 16, cx + 1, y, 50, "yellow_concrete");

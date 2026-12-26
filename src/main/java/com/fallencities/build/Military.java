@@ -194,8 +194,7 @@ public final class Military {
         for (int[] c : new int[][]{{13, 22}, {37, 24}}) {
             for (int x = c[0] - 11; x <= c[0] + 11; x++) for (int z = c[1] - 11; z <= c[1] + 11; z++) { double d = Math.hypot(x - c[0], z - c[1]); if (d < 11.4) v.set(x, G, z, d > 10.3 ? "yellow_concrete" : d > 7.6 && d < 8.6 ? "white_concrete" : "gray_concrete"); }
             for (int k = -3; k <= 3; k++) { v.set(c[0] - 3, G, c[1] + k, "white_concrete"); v.set(c[0] + 3, G, c[1] + k, "white_concrete"); v.set(c[0] + k, G, c[1], "white_concrete"); }
-            Vox h = Wrecks.heli(r.fork(c[0]), 15, 15);
-            for (int x = 0; x < 15; x++) for (int z = 0; z < 15; z++) for (int y = h.g + 1; y < h.sy; y++) if (!h.empty(x, y, z)) { int a = c[0] - 7 + x, b = c[1] - 7 + z, q = G + y - h.g; v.set(a, q, b, h.get(x, y, z)); if (h.tagAt(x, y, z) != null) v.tag(a, q, b, h.tagAt(x, y, z)); }
+            Wrecks.helipad(v, r.fork(c[0]), c[0], G, c[1], 10);
             for (int k = 0; k < 8; k++) { int x = c[0] + (int) Math.round(10.8 * Math.cos(k * Math.PI / 4)), z = c[1] + (int) Math.round(10.8 * Math.sin(k * Math.PI / 4)); if (v.empty(x, G + 1, z)) v.set(x, G + 1, z, "createdeco:yellow_iron_lamp[facing=up,lit=" + r.chance(.6) + "]|lantern"); }
         }
         // torre de vuelo: dos salas, escala y cabina acristalada

@@ -70,6 +70,8 @@ public final class Vehicles {
 
     /** El de ese nombre, también si lleva detrás hacia dónde se giró («kf5s@east»). Null si falta. */
     public static Spec get(String name) {
+        int g = name.indexOf('#');
+        if (g >= 0) return quarter(get(name.substring(0, g)), name.charAt(g + 1) - '0');
         int k = name.indexOf('@');
         Spec s = all().get(k < 0 ? name : name.substring(0, k));
         Direction to = k < 0 ? null : Direction.byName(name.substring(k + 1));
@@ -89,6 +91,16 @@ public final class Vehicles {
         });
     }
 
+    /** Copia girada k cuartos de vuelta hacia la derecha, se sepa o no su frente («truck_1#1»). */
+    private static Spec quarter(Spec s, int k) {
+        if (s == null || (k & 3) == 0) return s;
+        return TURNED.computeIfAbsent(s.name + "#" + (k & 3), n -> {
+            var r = net.minecraft.world.level.block.Rotation.values()[k & 3];
+            boolean side = (k & 1) == 1;
+            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.flip, s.lift, s.kinds, s.nose == null ? null : r.rotate(s.nose), s.fixed, Models.turn(s.tag, r));
+        });
+    }
+
     private static Spec pick(Rand r, java.util.function.Predicate<Spec> ok) { return pick(r, false, ok); }
 
     private static Spec pick(Rand r, boolean fixed, java.util.function.Predicate<Spec> ok) {
@@ -103,7 +115,7 @@ public final class Vehicles {
 
     private static Map<String, Spec> load() {
         Map<String, Spec> m = new TreeMap<>();
-        if (!FCConfig.VEHICLES.get() || !ModList.get().isLoaded("sable") || !ModList.get().isLoaded("simulated")) return m;
+        if (!FCConfig.VEHICLES.get() || ModList.get() == null || !ModList.get().isLoaded("sable") || !ModList.get().isLoaded("simulated")) return m;
         JsonObject cfg = new JsonObject();
         // el de config cambia campos sueltos: uno antiguo, sin categorías, no manda los tanques a la calle
         try { for (Path f : Incluido.layers("vehicles", "vehicles.json")) for (var e : JsonParser.parseString(Files.readString(f)).getAsJsonObject().entrySet()) {
@@ -153,25 +165,29 @@ public final class Vehicles {
             {"aerocockpit:f110_engine", "minecraft:polished_deepslate"}, {"aeroengineering:engine_exhaust_cone", "minecraft:blackstone"}, {"aerocockpit:seat", "create:gray_seat"}, {"aerocockpit:cockpit", "minecraft:lectern"}, {"aerocockpit:fuel_port", "minecraft:light_gray_concrete"}, {"aero_no_horizon:simple_wheel", "minecraft:black_concrete"},
             {"createendertransmission:", "create:andesite_casing"}, {"altitude_limiter:", "create:andesite_casing"},
             // grúas
-            {"dndesires:omni_speed_controller", "create:gearbox"}, {"dndesires:fluid_hatch", "-"}, {"sable_kardanwelle:", "create:shaft"}, {"aeroworks:control_desk", "minecraft:lectern"},
+            {"dndesires:omni_speed_controller", "create:gearbox"}, {"dndesires:fluid_hatch", "create:andesite_casing"}, {"sable_kardanwelle:", "create:shaft"}, {"aeroworks:control_desk", "minecraft:lectern"},
             {"dndecor:andesite_sheet_metal", "createdeco:andesite_sheet_metal|minecraft:polished_andesite"}, {"dndecor:industrial_plating_block", "create:industrial_iron_block"}, {"dndecor:diagonal_metal_support", "createdeco:industrial_iron_support|create:metal_girder"}, {"dndecor:orange_industrial_cogwheel", "minecraft:orange_concrete"},
             {"tfmg:brass_truss", "createdeco:brass_support|create:brass_casing"}, {"tfmg:brass_frame", "createdeco:brass_support|create:brass_casing"}, {"tfmg:steel_encased_steel_cogwheel", "create:andesite_encased_cogwheel"}, {"tfmg:steel_casing", "create:industrial_iron_block"}, {"tfmg:large_steel_cogwheel", "create:large_cogwheel"}, {"tfmg:regular_engine", "create:industrial_iron_block"}, {"tfmg:steel_mechanical_pump", "create:mechanical_pump"},
             {"bits_n_bobs:girder_strut", "create:metal_girder"}, {"createthrusters:physics_gantry_shaft", "create:gantry_shaft"}, {"createthrusters:physics_gantry_belt_wheel", "create:cogwheel"},
             // aeronaves e hidroavión
             {"createcasing:industrial_iron_gearbox", "create:gearbox"}, {"createcasing:industrial_iron_encased_shaft", "create:andesite_encased_shaft"}, {"createcasing:industrial_iron_encased_andesite_cogwheel", "create:andesite_encased_cogwheel"}, {"createcasing:industrial_iron_encased_andesite_large_cogwheel", "create:andesite_encased_large_cogwheel"},
             {"createcasing:industrial_iron_encased_chain_drive", "create:encased_chain_drive"}, {"createcasing:andesite_cogwheel", "create:cogwheel"}, {"createcasing:andesite_large_cogwheel", "create:large_cogwheel"}, {"createcasing:industrial_iron_gearshift", "create:gearshift"},
-            {"dndecor:stone_metal", "minecraft:smooth_stone"}, {"dndecor:industrial_sheet_metal", "createdeco:industrial_iron_sheet_metal|create:industrial_iron_block"}, {"dndecor:diagonal_girder", "create:metal_girder"}, {"dndecor:blue_large_metal_girder", "minecraft:blue_concrete"}, {"dndecor:breaker_switch", "-"},
-            {"farmersdelight:oak_cabinet", "minecraft:barrel"}, {"createpropulsion:redstone_converter", "-"}, {"createpropulsion:redstone_transmission", "create:gearshift"},
+            {"dndecor:stone_metal", "minecraft:smooth_stone"}, {"dndecor:industrial_sheet_metal", "createdeco:industrial_iron_sheet_metal|create:industrial_iron_block"}, {"dndecor:diagonal_girder", "create:metal_girder"}, {"dndecor:blue_large_metal_girder", "minecraft:blue_concrete"}, {"dndecor:breaker_switch", "minecraft:lever"},
+            {"farmersdelight:oak_cabinet", "minecraft:barrel"}, {"createpropulsion:redstone_converter", "minecraft:light_gray_carpet"}, {"createpropulsion:redstone_transmission", "create:gearshift"},
             {"bits_n_bobs:blue_chair", "create:blue_seat"}, {"interiors:kelp_", "create:green_seat"}, {"interiors:white_floor_chair", "create:white_seat"}, {"interiors:blue_floor_chair", "create:blue_seat"},
             {"create_submarine:floater", "minecraft:white_concrete"}, {"create_submarine:ballast_tank", "minecraft:light_gray_concrete"},
             {"s_a_b:graysteelblock", "create:industrial_iron_block"}, {"s_a_b:greensteelblock", "minecraft:green_concrete"}, {"s_a_b:whitelightsteelblock", "minecraft:sea_lantern"},
             {"s_a_b:whitesteelblock", "minecraft:white_concrete"}, {"s_a_b:steelblockcoloredparade", "minecraft:yellow_concrete"}, {"s_a_b:", "minecraft:light_gray_concrete"},
-            {"dndecor:brass_frontlight", "-"}, {"dndecor:copper_cross_bolt", "-"}, {"dndecor:", "minecraft:green_concrete"},
+            {"dndecor:brass_frontlight", "createdeco:yellow_brass_lamp|minecraft:end_rod"}, {"dndecor:copper_cross_bolt", "minecraft:polished_blackstone_button"}, {"dndecor:", "minecraft:green_concrete"},
             {"chipped:small_gray_stained_glass", "minecraft:gray_stained_glass"}, {"chipped:woven_gray_stained_glass", "minecraft:gray_stained_glass"}, {"chipped:woven_white_stained_glass", "minecraft:white_stained_glass"}, {"chipped:", "minecraft:white_concrete"},
-            {"interiors:red_floor_chair", "create:red_seat"}, {"interiors:", "-"}, {"bits_n_bobs:light_blue_chair", "create:light_blue_seat"}, {"bits_n_bobs:", "-"}, {"railways:black_", "minecraft:black_concrete"}, {"railways:", "create:industrial_iron_block"},
+            {"interiors:red_floor_chair", "create:red_seat"}, {"interiors:red_cushion", "minecraft:red_carpet"}, {"interiors:", "-"}, {"bits_n_bobs:light_blue_chair", "create:light_blue_seat"}, {"bits_n_bobs:", "-"}, {"railways:black_", "minecraft:black_concrete"}, {"railways:", "create:industrial_iron_block"},
             {"createcasing:andesite_encased_fluid_pipe", "create:encased_fluid_pipe"}, {"createcasing:", "create:andesite_casing"}, {"createdieselgenerators:huge_diesel_engine", "create:industrial_iron_block"}, {"createdieselgenerators:powered_engine_shaft", "create:shaft"},
-            {"createframed:", "minecraft:black_stained_glass"}, {"aeronautics_utility_objects:", "create:shaft"}, {"create_dragons_plus:", "-"}, {"tfmg:cast_iron_mechanical_pump", "create:mechanical_pump"},
-            {"tfmg:", "create:fluid_pipe"}, {"drivebywiretypewriter:", "simulated:linked_typewriter"}, {"framedblocks:", "-"}, {"create_lnl:", "-"}, {"createbigcannons:", "-"},
+            {"createframed:", "minecraft:black_stained_glass"}, {"aeronautics_utility_objects:", "create:shaft"}, {"create_dragons_plus:fluid_hatch", "minecraft:iron_trapdoor"}, {"create_dragons_plus:", "-"}, {"tfmg:cast_iron_mechanical_pump", "create:mechanical_pump"},
+            // barco: es decorado, basta con que se parezca
+            {"tfmg:white_concrete_stairs", "minecraft:smooth_quartz_stairs"}, {"tfmg:white_concrete", "minecraft:white_concrete"}, {"tfmg:green_concrete", "minecraft:green_concrete"}, {"tfmg:cable_tube", "minecraft:chain"}, {"tfmg:diagonal_cable_block", "minecraft:chain"},
+            {"tfmg:steel_casing_cable_hub", "create:industrial_iron_block"}, {"tfmg:aluminum_cable_hub", "minecraft:light_gray_concrete"}, {"tfmg:heavy_casing_door", "minecraft:iron_door"}, {"tfmg:heavy_plated_door", "minecraft:iron_door"}, {"tfmg:stator", "create:andesite_casing"}, {"tfmg:rotor", "create:shaft"},
+            {"tfmg:heavy_casing_encased_shaft", "create:andesite_encased_shaft"}, {"tfmg:aluminum_lamp", "minecraft:end_rod"}, {"tfmg:light_bulb", "minecraft:end_rod"}, {"tfmg:steel_trapdoor", "minecraft:iron_trapdoor"}, {"create_submarine:submarine_propeller", "create:industrial_iron_block"},
+            {"tfmg:", "create:fluid_pipe"}, {"drivebywiretypewriter:", "simulated:linked_typewriter"}, {"framedblocks:", "-"}, {"create_lnl:wheel", "minecraft:black_concrete"}, {"create_lnl:", "-"}, {"createbigcannons:", "-"},
             {"createdeco:brown_placard", "create:placard"}, {"createdeco:decal_", "-"}, {"createdeco:", "minecraft:iron_block"}, {"drivebywire:", "-"}, {"createdieselgenerators:canister", "-"}, {"createdieselgenerators:pumpjack_head", "-"}, {"create_connected:dashboard", "-"}};
 
     private static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
@@ -384,7 +400,7 @@ public final class Vehicles {
 
     /* ---------- aparición ---------- */
 
-    private static final String MARK = "fc_vehicle", PLACED = "fc_placed", WET = "fc_wet:";
+    private static final String MARK = "fc_vehicle", PLACED = "fc_placed", WET = "fc_wet:", TURN = "fc_giro:";
     /** Bloques hasta el costado del vehículo a los que se ensambla. */
     private static final int NEAR = 24;
     /** Tick en que se colocó, o se volvió a cargar, cada uno de los que esperan. */
@@ -402,6 +418,24 @@ public final class Vehicles {
         return t;
     }
 
+    /** El de un aparcamiento, dentro de un volumen que después se gira: va en el centro de su hueco y guarda cuántos cuartos de vuelta lleva. */
+    public static CompoundTag centred(Spec s, int k, long seed) {
+        CompoundTag t = marker(new Prop(s.type(), 0, 0, s.w, s.d, Direction.NORTH, 0, seed));
+        t.getList("Tags", Tag.TAG_STRING).add(net.minecraft.nbt.StringTag.valueOf(TURN + (k & 3)));
+        return t;
+    }
+
+    /** Los datos de una entidad de un volumen que se gira: solo cambian los de un marcador puesto por su centro. */
+    public static CompoundTag turn(CompoundTag t, net.minecraft.world.level.block.Rotation r) {
+        ListTag l = t.getList("Tags", Tag.TAG_STRING);
+        for (int i = 0; i < l.size(); i++) if (l.getString(i).startsWith(TURN)) {
+            CompoundTag c = t.copy();
+            c.getList("Tags", Tag.TAG_STRING).set(i, net.minecraft.nbt.StringTag.valueOf(TURN + (l.getString(i).charAt(TURN.length()) - '0' + r.ordinal() & 3)));
+            return c;
+        }
+        return t;
+    }
+
     /** Quita del plano los objetos que asoman al hueco de un vehículo: una farola a medias no serviría. */
     public static void reserve(List<Prop> l) {
         List<Prop> own = l.stream().filter(p -> p.type().startsWith(PREFIX)).toList();
@@ -411,6 +445,19 @@ public final class Vehicles {
             for (Prop q : own) if (p.x() < q.x() + q.w() + m && p.x() + p.w() + m > q.x() && p.z() < q.z() + q.d() + m && p.z() + p.d() + m > q.z()) return true;
             return false;
         });
+    }
+
+    /** Nombre del modelo de un marcador. */
+    public static String name(Entity e) {
+        String n = "", t = "";
+        for (String k : e.getTags()) if (k.startsWith("fc_name:")) n = k.substring(8); else if (k.startsWith(TURN) && !k.endsWith("0")) t = "#" + k.substring(TURN.length());
+        return n + t;
+    }
+
+    /** Esquina en la que se coloca el modelo de un marcador. */
+    public static BlockPos corner(Entity e, Spec s) {
+        for (String k : e.getTags()) if (k.startsWith(TURN)) return new BlockPos((int) Math.round(e.getX() - s.w / 2.0), e.getBlockY() + s.lift - 1, (int) Math.round(e.getZ() - s.d / 2.0));
+        return e.blockPosition().above(s.lift - 1);
     }
 
     static void tick(ServerLevel l) {
@@ -427,15 +474,12 @@ public final class Vehicles {
      * Devuelve si ha hecho algo.
      */
     private static boolean wake(ServerLevel l, Entity e) {
-        String name = "";
+        String name = name(e);
         long seed = 0;
-        for (String k : e.getTags()) {
-            if (k.startsWith("fc_name:")) name = k.substring(8);
-            if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
-        }
+        for (String k : e.getTags()) if (k.startsWith("fc_seed:")) try { seed = Long.parseLong(k.substring(8)); } catch (NumberFormatException x) { seed = 0; }
         Spec s = get(name);
         if (s == null || s.fixed || s.kinds.contains(SHIP)) return false; // falta su mod o su archivo: se queda esperando
-        BlockPos at = e.blockPosition().above(s.lift - 1);
+        BlockPos at = corner(e, s);
         for (int i = 0; i < 4; i++) if (!l.isPositionEntityTicking(at.offset(i % 2 * (s.w - 1), 0, i / 2 * (s.d - 1)))) return false;
         if (!e.getTags().contains(PLACED)) {
             boolean ok = false;
