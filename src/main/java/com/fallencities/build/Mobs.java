@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Qué sale de cada spawner. Los zombies de mods solo entran si el mod está instalado. */
 public final class Mobs {
-    public enum Kind { WALKERS, SPECIAL, SEWER, INFECTED_LAB }
+    public enum Kind { WALKERS, SPECIAL, SEWER, INFECTED_LAB, STRANGE }
 
     private record W(String id, int w) {}
 
@@ -54,6 +54,7 @@ public final class Mobs {
                 case SPECIAL -> FCConfig.SPECIALS.get();
                 case SEWER -> FCConfig.SEWER.get();
                 case INFECTED_LAB -> FCConfig.LAB.get();
+                case STRANGE -> List.of("minecraft:enderman*4", "minecraft:phantom*3", "minecraft:endermite*2", "minecraft:silverfish*2", "minecraft:zombie*2"); // la ciudad desconocida; se cambian en su apartado de la configuración
             });
             if (l.isEmpty()) l.add(new W("minecraft:zombie", 1));
             return l;

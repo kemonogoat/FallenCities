@@ -37,8 +37,37 @@ final class Destino {
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega()) continue; Fate f = Fate.at(p, i, j); k.merge(f, 1, Integer::sum); if (f != Fate.NONE) s.append(String.format(Locale.ROOT, "%nDEV   %s %d %d R%d", f, q.cx(), q.cz(), q.R())); }
                 System.out.println("DEV destino " + k + s);
             }
-            default -> System.out.println("DEV destino: ir, gen, ver, cuenta");
+            case "flota" -> { // destino flota: lista lo que flota; destino flota tipo salida: el primero de ese tipo (o postura), generado y visto desde la calle, de lado y desde su propio suelo
+                Floating f = c == null ? null : Floating.of(p, c);
+                if (f == null) return;
+                if (a.length < 4) { for (Floating.Isle i : f.isles) System.out.println("DEV flota " + i.type + " " + i.pose + " en " + (i.x0 + i.x1 - 2 * c.cx) / 2 + " " + (i.z0 + i.z1 - 2 * c.cz) / 2 + ", " + (i.y - i.street) + " sobre la calle; de " + i.y0 + " a " + i.y1 + "; " + (i.x1 - i.x0 + 1) + "x" + (i.z1 - i.z0 + 1)); for (Floating.Climb k : f.climbs) System.out.println("DEV subida " + k + " a " + (k.x() - c.cx) + " " + (k.z() - c.cz)); for (Floating.Walk k : f.walks) System.out.println("DEV pasarela " + k); return; }
+                if (a[2].equals("sube")) { // una subida de cada clase, vista desde la calle, y la primera pasarela
+                    var seen = new java.util.HashSet<Object>();
+                    for (Floating.Climb k : f.climbs) if (seen.add(k.kind())) {
+                        World.run(m, new String[]{"gen", "" + k.x(), "" + k.z(), "3"});
+                        int ox = -k.in().getStepX(), oz = -k.in().getStepZ();
+                        shoot(l, p, a[3] + "_" + k.kind() + ".png", k.x() + ox * 9 + oz * 7 + .5, k.y0() + 4, k.z() + oz * 9 + ox * 7 + .5, k.x(), k.y0() + 9, k.z(), 95);
+                        shoot(l, p, a[3] + "_" + k.kind() + "_arriba.png", k.x() + ox * 9 + oz * 7 + .5, k.y1() + 8, k.z() + oz * 9 + ox * 7 + .5, k.x() - ox * 4, k.y1(), k.z() - oz * 4, 80);
+                    }
+                    for (Floating.Walk k : f.walks) { World.run(m, new String[]{"gen", "" + (k.x0() + k.x1()) / 2, "" + (k.z0() + k.z1()) / 2, "4"}); shoot(l, p, a[3] + "_pasarela.png", (k.x0() + k.x1()) / 2. + (k.z1() - k.z0()) * .7, Math.max(k.y0(), k.y1()) + 14, (k.z0() + k.z1()) / 2. - (k.x1() - k.x0()) * .7, (k.x0() + k.x1()) / 2., (k.y0() + k.y1()) / 2., (k.z0() + k.z1()) / 2., 90); break; }
+                    return;
+                }
+                for (Floating.Isle i : f.isles) if (i.type.contains(a[2]) || i.pose.name().equals(a[2])) {
+                    int x = (i.x0 + i.x1) / 2, z = (i.z0 + i.z1) / 2; double d = Math.max(i.x1 - i.x0, i.z1 - i.z0) / 2. + 12, h = (i.y0 + i.y1) / 2.;
+                    World.run(m, new String[]{"gen", "" + x, "" + z, "5"});
+                    shoot(l, p, a[3] + "_lado.png", x - d - 35, h + 8, z - d - 25, x, h - 10, z, 80);
+                    shoot(l, p, a[3] + "_calle.png", x + d, i.street + 4, z + d * .6, x, i.y0 + 6, z, 95);
+                    shoot(l, p, a[3] + "_encima.png", x - d, i.y1 + 14, z + d, x + 20, i.y - 12, z - 20, 90);
+                    return;
+                }
+                System.out.println("DEV flota: ninguno es " + a[2]);
+            }
+            default -> System.out.println("DEV destino: ir, gen, ver, cuenta, flota");
         }
+    }
+
+    private static void shoot(ServerLevel l, WorldPlan p, String out, double x, double y, double z, double tx, double ty, double tz, double fov) throws Exception {
+        World.shotAt(l, out, x, y, z, Math.toDegrees(Math.atan2(x - tx, tz - z)), Math.toDegrees(Math.atan2(y - ty, Math.hypot(tx - x, tz - z))), fov, p);
     }
 
     private static double[] at(String[] a, int k) { int x = c.cx + Integer.parseInt(a[k]), z = c.cz + Integer.parseInt(a[k + 2]); return new double[]{x + .5, c.surf(x, z) + Double.parseDouble(a[k + 1]), z + .5}; }

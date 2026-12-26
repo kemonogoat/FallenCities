@@ -478,7 +478,7 @@ public final class CityGen {
             prev = (Lot) c.ref[k];
             if (!seen.add(prev)) continue;
             if (prev.big != null) BigGen.run(w, prev.big);
-            if (prev.empty()) continue;
+            if (prev.empty() || Floating.torn(plan, city, prev)) continue;
             Vox v = prev.vox();
             w.blit(v, prev.x0, prev.level - v.g, prev.z0, prev.type.equals("mill"));
         }
