@@ -205,7 +205,7 @@ final class GreekHouse {
     private void cube() {
         int h = r.chance(.3) ? 4 : 3;
         box(0, 0, w - 1, d - 1, 0, h); entrance(door, 0, 0); windows(0, 0, w - 1, d - 1, 0); furnish(room(), 0, 0, w - 1, d - 1, 0); flat(0, 0, w - 1, d - 1, h + 2);
-        if (r.chance(.35)) awning(door - 1, door + 1, 3, cloth);
+        if (r.chance(.35)) awning(door - 1, door + 1, 4, cloth);
     }
 
     private void two() {
@@ -229,7 +229,7 @@ final class GreekHouse {
         else if (k < .8) { open(x0 + 1, z0 + 1, x1 - 1, z1 - 1, 8); curve(x0, z0, x1, z1, 8, 2.4, r.i(2), null); }
         else { flat(x0, z0, x1, z1, 9); cupola((x0 + x1) / 2., (z0 + z1) / 2., Math.min(x1 - x0, z1 - z0) / 2. - .5, 9); }
         if (whole && n.at(door, -1) < 4 && r.chance(.6)) balcony(door - 1, door + 1, 4);
-        else if (r.chance(.3)) awning(door - 1, door + 1, 3, cloth);
+        else if (r.chance(.3)) awning(door - 1, door + 1, 4, cloth);
     }
 
     /** Balcón volado de un bloque con su puerta. */
@@ -248,7 +248,7 @@ final class GreekHouse {
         curve(0, 0, w - 1, d - 1, 4, Math.min(3.4, q * .95), along ? 0 : 1, null);
         if (along) { int c = (w - 1) / 2; if (get(c, 5, 0) != null) { set(c, 5, 0, "blue_stained_glass_pane"); if (w % 2 == 0) set(c + 1, 5, 0, "blue_stained_glass_pane"); } }
         entrance(door, 0, 0); windows(0, 0, w - 1, d - 1, 0); furnish(room(), 0, 0, w - 1, d - 1, 0);
-        if (r.chance(.25)) awning(door - 1, door + 1, 3, cloth);
+        if (r.chance(.25)) awning(door - 1, door + 1, 4, cloth);
     }
 
     private void domed() {
@@ -258,7 +258,7 @@ final class GreekHouse {
         for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) if (Math.hypot(x - (x0 + (q - 1) / 2.), z - (d - 1) / 2.) < e / 2. + .45) { for (int y = 5; y < 7; y++) set(x, y, z, B.AIR); if (Math.hypot(x - (x0 + (q - 1) / 2.), z - (d - 1) / 2.) < e / 2. - .6) set(x, 4, z, B.AIR); lime(x, 5, z); if (Math.hypot(x - (x0 + (q - 1) / 2.), z - (d - 1) / 2.) < e / 2. - .6) set(x, 5, z, B.AIR); }
         curve(x0 + 1, (d - q) / 2. + 1, x0 + q - 2, (d - q) / 2. + q - 2, 6, e / 2. + .2, 2, r.chance(.5) ? dome : null);
         entrance(door, 0, 0); windows(0, 0, w - 1, d - 1, 0); furnish(room(), 0, 0, w - 1, d - 1, 0);
-        if (r.chance(.25)) awning(door - 1, door + 1, 3, cloth);
+        if (r.chance(.25)) awning(door - 1, door + 1, 4, cloth);
     }
 
     /** Torre redonda con cúpula; si el solar es más ancho, sobre una base cuadrada. */
@@ -296,7 +296,7 @@ final class GreekHouse {
         windows(0, 0, a, d - 1, 0); windows(a, 0, w - 1, d - 1, 0); windows(a, 1, w - 1, d - 1, 4);
         furnish(flip ? "living" : "kitchen", 0, 0, a, d - 1, 0); furnish(flip ? "kitchen" : "living", a, 0, w - 1, d - 1, 0); furnish("bedroom", a, 1, w - 1, d - 1, 4);
         if (r.chance(.5)) flat(a, 1, w - 1, d - 1, 9); else { open(a + 1, 2, w - 2, d - 2, 8); curve(a, 1, w - 1, d - 1, 8, 2.4, 0, null); }
-        if (r.chance(.4)) awning(door - 1, door + 1, 3, cloth);
+        if (r.chance(.4)) awning(door - 1, door + 1, 4, cloth);
     }
 
     private void patio() {

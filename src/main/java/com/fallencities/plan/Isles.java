@@ -34,6 +34,7 @@ public final class Isles {
         /** Hacia dónde queda, vista desde {@link #parent}: 0 = +u, 1 = +v, 2 = -u, 3 = -v. */
         int side;
         public boolean joined;
+        public int side() { return side; }
 
         Isle(Shape shape, double cx, double cz, double r, double up, double mid, double tilt, Isle parent, int side, Rand q) {
             this.shape = shape; this.cx = cx; this.cz = cz; this.r = r; ux = Math.cos(up); uz = Math.sin(up); this.mid = mid; this.tilt = tilt; this.parent = parent; this.side = side; s = q.next();
@@ -95,7 +96,9 @@ public final class Isles {
         synchronized (ALL) {
             r = ALL.get(seed); p = r == null ? null : r.get();
             if (p == null) {
-                for (int k = 0; k < 12 && (p == null || !p.good); k++) { Isles q = new Isles(Rand.hash(seed, k, 0x15E5)); if (p == null || q.score > p.score) p = q; }
+                for (int k = 0; k < 9 && (p == null || !p.good); k++) { Isles q = new Isles(Rand.hash(seed, k, 0x15E5), null); if (p == null || q.score > p.score) p = q; }
+                if (p.isles.stream().anyMatch(o -> !o.joined)) { Isles q = new Isles(p.seed, p); if (q.score >= p.score) p = q; } // sin las islas a las que no se llega
+                p.build();
                 ALL.put(seed, new SoftReference<>(p));
             }
             return p;
@@ -122,6 +125,9 @@ public final class Isles {
     public int dockU, dockV;
     private int score;
     private boolean good;
+    /** Calle de la que sale la escalinata de la iglesia y si se llega a ella. */
+    private int foot;
+    private boolean summit;
     private final Rand r;
 
     private static double ramp(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
@@ -146,17 +152,23 @@ public final class Isles {
     /** ¿Hay que dejar libre lo de encima? Pasa un puente o es el paso de una puerta. */
     public boolean kept(int u, int v) { return in(u, v) && kept[i(u, v)]; }
 
-    private Isles(long seed) {
+    /** Con from, el mismo trazado sin las islas que en él quedaron sueltas. */
+    private Isles(long seed, Isles from) {
         this.seed = seed;
         r = new Rand(seed);
         layout();
+        if (from != null) for (int k = isles.size() - 1; k > 0; k--) if (!from.isles.get(k).joined) isles.remove(k);
         relief();
         terraces();
         harbour();
         if (!church()) { score = -100; return; }
         join();
-        good = isles.stream().allMatch(o -> o.joined) && isles.size() >= 5;
-        score = (int) isles.stream().filter(o -> o.joined).count() * 10;
+        good = isles.get(0).joined && isles.stream().filter(o -> o.joined).count() >= 5 && summit;
+        score = (int) isles.stream().filter(o -> o.joined).count() * 10 + (summit ? 100 : 0) - (isles.stream().allMatch(o -> o.joined) ? 0 : 5);
+    }
+
+    /** Lo que no decide si el trazado vale: plazas, solares y árboles. */
+    private void build() {
         squares();
         lots();
         finish();
@@ -175,12 +187,11 @@ public final class Isles {
             Shape s = r.chance(.5) ? Shape.SLOPE : Shape.TABLE;
             wing[k] = child(s, clamp(main.cx + e * (main.r * .98 + gap + q), q), main.cz + r.d(-20, 24), q, main, k == 0 ? 0 : 2);
         }
-        double q = r.d(31, 37);
-        if (r.chance(.85)) child(r.chance(.7) ? Shape.TABLE : Shape.SLOPE, main.cx + r.d(-26, 26), clamp(main.cz + main.r + r.d(12, 22) + q, q), q, main, 1);
+        double q;
         for (int k = 0; k < 4 && isles.size() < 8; k++) { // en las esquinas, colgando de las de los lados
             Isle o = wing[k & 1];
             boolean south = k > 1;
-            if (r.chance(k == 0 ? .0 : k == 1 ? .15 : .35)) continue;
+            if (r.chance(k < 2 ? 0 : .2)) continue;
             q = r.d(28, 36);
             child(south ? r.pick(Shape.TABLE, Shape.SLOPE, Shape.LOW) : r.pick(Shape.LOW, Shape.SLOPE, Shape.LOW), clamp(o.cx + r.d(-10, 10), q), clamp(o.cz + (south ? 1 : -1) * (o.r + r.d(12, 20) + q), q), q, o, south ? 1 : 3);
         }
@@ -189,7 +200,7 @@ public final class Isles {
     private static double clamp(double c, double q) { return Math.max(q + 12, Math.min(N - q - 12, c)); }
 
     private Isle child(Shape s, double x, double z, double q, Isle parent, int side) {
-        double up = s == Shape.LOW ? r.d(0, 6.28) : Math.PI / 2 + r.d(-.9, .9);
+        double up = side * Math.PI / 2 + r.d(-.7, .7); // da la espalda a la isla de la que cuelga: el pueblo queda del lado del puente
         int k = s == Shape.TABLE ? r.i(3, 4) : s == Shape.SLOPE ? r.i(2, 3) : 1;
         Isle o = new Isle(s, x, z, q, up, 1 + STEP * k + r.d(-1, 1.5), s == Shape.LOW ? .1 : r.d(.26, .32), parent, side, r);
         isles.add(o);
@@ -208,9 +219,14 @@ public final class Isles {
                 int i = i(u, v);
                 if (a <= soft[i]) continue;
                 soft[i] = (float) a; shore[i] = (float) d; own[i] = (byte) n;
+            }
+        }
+        for (int v = -M; v < N + M; v++) for (int u = -M; u < N + M; u++) { // detalle, una vez se sabe de qué isla es cada columna
+                int i = i(u, v);
+                if (own[i] < 0) continue;
+                Isle o = isles.get(own[i]); double d = shore[i];
                 double k = o.steep(u, v), rib = (Noise.n2(seed ^ 11, u / 5., v / 5.) - .5) * 4.5 * k + (Noise.n2(seed ^ 12, u / 13., v / 13.) - .5) * 7 * k; // costillas de la roca
                 h[i] = (float) (o.soft(u, v, d + rib) + (Noise.n2(seed ^ 13, u / 7., v / 7.) - .5) * 2.2 + (Noise.n2(seed ^ 14, u / 19., v / 19.) - .5) * 3 * Math.min(1, Math.abs(d) / 12));
-            }
         }
         // el peñón, hacia el lado del acantilado
         Isle o = isles.get(0);
@@ -223,7 +239,7 @@ public final class Isles {
             double x = u - kx, z = v - kz, e = Math.hypot(x, z), side = e < 1 ? 0 : (x * o.ux + z * o.uz) / e;
             double far = e + (Noise.n2(seed ^ 21, u / 9., v / 9.) - .5) * 6 * Math.min(1, e / kr) + (Noise.n2(seed ^ 22, u / 4., v / 4.) - .5) * 2.5, slope = 2.1 + ramp((side + .5) / .8) * .8;
             double c = ky - slope * Math.max(0, far - kr - 1.5);
-            if (shore[i] < 3) c = Math.min(c, soft[i] + Math.max(0, shore[i]) * 5);
+            if (far > kr + 1.5) c -= Math.max(0, 3 - shore[i]) * 2 * Math.min(1, (far - kr - 1.5) / 5);
             if (c > h[i]) { h[i] = (float) c; if (c > soft[i] + 2.5) kept[i] = true; }
         }
     }
@@ -311,6 +327,7 @@ public final class Isles {
             if (c < best) { best = c; b = new int[]{u, v, d, n, lv[i(u, v)]}; }
         }
         if (b == null) return false;
+        foot = i(b[0], b[1]);
         // de la calle hacia arriba: primero llano y luego un peldaño por bloque
         int d = b[2] + 2 & 3, flat = b[3] - (ky - b[4]);
         for (int k = 1; k <= b[3]; k++) for (int j = -3; j <= 3; j++) {
@@ -367,7 +384,7 @@ public final class Isles {
         for (int i = 0; i < part.length; i++) if (part[i] >= 0) sum[find(part[i])]++;
         int home = find(part[near(dockU, dockV + 27)]);
         for (int i = 0; i < part.length; i++) if (part[i] >= 0) { if (find(part[i]) == home) isles.get(own[i]).joined = true; else kind[i] = TOWN; }
-        isles.get(0).joined &= sum[home] > 500;
+        isles.get(0).joined &= sum[home] > 500; summit = find(part[foot]) == home;
         lonely();
     }
 

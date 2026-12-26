@@ -58,7 +58,7 @@ public final class GreekMill {
                 double c = Math.cos(k * Math.PI / 4), s = Math.sin(k * Math.PI / 4), l = a * c + b * s, q = -a * s + b * c;
                 if (l < .4) continue;
                 if (Math.abs(q) < .5) v.set(x, y, 0, k % 4 == 0 ? "stripped_spruce_log[axis=x]" : k % 4 == 2 ? "stripped_spruce_log" : "spruce_planks");
-                else if (q > 0 && q < .3 + l * .24 && l > 2 && !torn[k] && r.chance(.93)) v.set(x, y, 0, "create:white_sail[facing=north]|white_wool");
+                else if (q > 0 && q < .5 + l * .3 && l > 1.8 && !torn[k] && r.chance(.93)) v.set(x, y, 0, "create:white_sail[facing=north]|white_wool");
             }
         }
         v.set(REACH, REACH, 0, "stripped_spruce_wood");

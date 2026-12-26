@@ -53,7 +53,7 @@ public final class GreekTown {
     }
 
     /** Columna del plano que ocupa (x, z), en las medidas de la casa: x desde la izquierda de la fachada y z hacia el fondo. */
-    static int[] at(Isles.Plot o, int x, int z) {
+    public static int[] at(Isles.Plot o, int x, int z) {
         return switch (o.dir()) {
             case 0 -> new int[]{o.u() + o.d() - 1 - z, o.v() + x};
             case 1 -> new int[]{o.u() + o.w() - 1 - x, o.v() + o.d() - 1 - z};

@@ -28,7 +28,7 @@ final class Egeo {
                 System.out.println("DEV egeo " + a[2] + ": plano " + plan + " ms, suelo " + ground + " ms, piezas " + (System.nanoTime() - t) / 1000000 + " ms; " + p.isles.size() + " islas (" + p.isles.stream().filter(o -> !o.joined).count() + " sueltas), " + p.bridges.size() + " puentes, " + p.plots.size() + " solares " + by + ", peñón " + p.ky + ", muelle " + p.dockU + " " + p.dockV);
             }
             case "cuenta" -> { // egeo cuenta n: qué sale en n semillas
-                for (int k = 0; k < Integer.parseInt(a[2]); k++) { long t = System.nanoTime(); Isles q = Isles.of(k * 7919L + 5); System.out.println("DEV egeo " + (k * 7919L + 5) + ": " + q.isles.size() + " islas, sueltas " + q.isles.stream().filter(o -> !o.joined).count() + ", solares " + q.plots.size() + ", peñón " + q.ky + ", " + (System.nanoTime() - t) / 1000000 + " ms"); }
+                for (int k = 0; k < Integer.parseInt(a[2]); k++) { long t = System.nanoTime(); Isles q = Isles.of(k * 7919L + 5); System.out.println("DEV egeo " + (k * 7919L + 5) + ": " + q.isles.size() + " islas, sueltas " + q.isles.stream().filter(o -> !o.joined).count() + " de " + q.isles.stream().map(o -> o.shape + "<" + o.side() + (o.joined ? "" : "!")).toList() + ", solares " + q.plots.size() + ", peñón " + q.ky + ", " + (System.nanoTime() - t) / 1000000 + " ms"); }
             }
             case "foto" -> { // egeo foto salida u alto v  u alto v [fov]
                 double[] c = new double[6]; for (int k = 0; k < 6; k++) c[k] = Double.parseDouble(a[3 + k]) + (k % 3 == 1 ? Y : .5);
@@ -57,7 +57,11 @@ final class Egeo {
                 for (var o : p.plots) {
                     int d = o.dir(), w = (d & 1) == 0 ? o.d() : o.w(), e = (d & 1) == 0 ? o.w() : o.d(); boolean in = false;
                     for (int x = o.u(); x < o.u() + w; x++) for (int z = o.v(); z < o.v() + e; z++) for (int y = 1; y < 3; y++) in |= ok[Access.at(v, x, Y + o.y() + y, z)];
-                    if (in) doors++; else bad.add(o.lot() + "@" + o.u() + "," + o.y() + "," + o.v());
+                    if (in) doors++; else {
+                        var l = new StringBuilder(); // delante y detrás de la puerta: sitio alcanzado y bloque a los pies y a la cabeza
+                        for (int z = -3; z < 3; z++) { int[] f = GreekTown.at(o, o.door(), z); l.append(' ').append(ok[Access.at(v, f[0], Y + o.y() + 1, f[1])] ? "SI" : "no"); for (int y = 1; y < 3; y++) { BlockState t = v.get(f[0], Y + o.y() + y, f[1]); l.append(':').append(t == null || t.isAir() ? "" : t.getBlock().getDescriptionId().replaceAll(".*\\.", "")); } }
+                        bad.add("\n   " + o.lot() + "@" + o.u() + "," + o.y() + "," + o.v() + l);
+                    }
                 }
                 for (int y = 1; y < v.sy - 2; y++) for (int z = 1; z < v.sz - 1; z++) for (int x = 1; x < v.sx - 1; x++) {
                     BlockState b = v.get(x, y, z); if (b == null) continue;

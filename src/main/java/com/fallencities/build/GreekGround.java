@@ -36,8 +36,8 @@ public final class GreekGround {
             int low = 999, high = -999;
             for (int d = 0; d < 4; d++) { int a = p.y(u + Isles.DX[d], v + Isles.DZ[d]); low = Math.min(low, a); high = Math.max(high, a); }
             int land = Math.min(p.land(u, v), y);
-            for (int q = bed + 1; q < y; q++) o.set(u, q, v, q > land && town ? k == Isles.QUAY || y == 1 && q < 0 ? WALL.at(s, u, q, v) : white(s, u, q, v) : q <= low - 1 && q < y - 3 ? STONE : town && q > low && q > y - 7 ? white(s, u, q, v) : rock(s, u, q, v));
-            surface(p, u, v, y, k, low, o);
+            for (int q = bed + 1; q < y; q++) o.set(u, q, v, q > land && town && (y < p.ky || q > y - 6) ? k == Isles.QUAY || y == 1 && q < 0 ? WALL.at(s, u, q, v) : white(s, u, q, v) : q <= low - 1 && q < y - 3 ? STONE : town && q > low && q > y - 7 ? white(s, u, q, v) : rock(s, u, q, v));
+            surface(p, u, v, y, k, low, high, o);
         }
         for (Isles.Bridge b : p.bridges) { int[] c = b.at(u, v); if (c != null) bridge(p, b, c[0], c[1], u, v, Math.max(y, bed), o); }
         for (Isles.Pier b : p.piers) if (Math.abs(u - b.u()) <= 1 && v <= b.v() && v > b.v() - b.n()) pier(p, b, u, v, bed, o);
@@ -45,7 +45,7 @@ public final class GreekGround {
 
     private static final BlockState STONE = B.s("stone");
 
-    private static void surface(Isles p, int u, int v, int y, int k, int low, Put o) {
+    private static void surface(Isles p, int u, int v, int y, int k, int low, int high, Put o) {
         long s = p.seed;
         double n = Noise.fbm(s ^ 0x5C, u / 9., v / 9.), q = Rand.at(s ^ 0x5D, u, v);
         switch (k) {
@@ -54,7 +54,7 @@ public final class GreekGround {
                 if (y < 0) { o.set(u, y, v, fall > 2 ? rock(s, u, y, v) : p.shore(u, v) > -9 && n > .3 ? SAND.at(s, u, y, v) : BED.at(s, u, y, v)); return; }
                 boolean beach = y <= 1 && fall < 2;
                 if (beach) { o.set(u, y, v, SAND.at(s, u, y, v)); return; }
-                if (fall > 2 || n > .68) { o.set(u, y, v, rock(s, u, y, v)); if (fall < 5 && q < .06) o.set(u, y + 1, v, B.s("mossy_cobblestone_slab")); return; }
+                if (fall > 2 || high - low > 3 || n > .68) { o.set(u, y, v, rock(s, u, y, v)); if (fall < 5 && q < .06) o.set(u, y + 1, v, B.s("mossy_cobblestone_slab")); return; }
                 BlockState t = (fall == 2 || n > .56 ? DRY : TURF).at(s, u, y, v);
                 o.set(u, y, v, t);
                 if (t.is(net.minecraft.tags.BlockTags.DIRT)) {
@@ -87,6 +87,7 @@ public final class GreekGround {
             int a = u + Isles.DX[d], b = v + Isles.DZ[d], e = p.kind(a, b), t = p.y(a, b);
             if (e == Isles.STAIR || e == Isles.FLANK) { if (Math.abs(t - y) <= 1 && e == Isles.STAIR) return false; }
             if (e == Isles.HOUSE) t += 4;
+            if (k == Isles.TOP && e == Isles.WILD) t = y - 2;
             if (y - t >= 2) { drop = true; out |= e == Isles.WILD; }
         }
         if (!drop) return false;
