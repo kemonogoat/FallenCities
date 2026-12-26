@@ -145,6 +145,8 @@ public final class ClimateGen {
      */
     private void fill(int x, int z, int h2, double t, boolean roofed, boolean red, boolean low) {
         int y0 = Math.floorDiv(h2, 2), top = h2 * 4 + 8 + (snow ? (int) Math.round(t * 8) : (int) Math.round(t * 2) * 4), n = 0;
+        // solares con el suelo algo más bajo que su cota: se rellena desde el fondo, que si no queda un hoyo de paredes rectas
+        if (!roofed) for (int d = 1; d <= 3 && soft(w.get(x, y0, z)); d++) if (holds(w.get(x, y0 - d, z))) y0 -= d;
         BlockState under = w.get(x, y0, z);
         for (int y = y0 + 1; y * 8 < top; y++) {
             BlockState b = w.get(x, y, z);
