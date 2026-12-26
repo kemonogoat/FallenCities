@@ -107,7 +107,7 @@ public final class Park {
     /** Banderines de lado a lado de la avenida. */
     private static Vox bunting(long seed) {
         Rand r = new Rand(seed); Vox v = new Vox(17, 9, 1, 0); int cut = r.chance(.4) ? r.i(5, 11) : 99; String[] c = {"red", "yellow", "light_blue", "lime", "orange"};
-        for (int x = 0; x < 17; x++) { if (x == cut || x == cut + 1) continue; int y = 7 - (int) Math.round(1.6 * Math.sin((x + .5) / 17 * Math.PI)); v.set(x, y, 0, "chain[axis=x]"); if (x % 2 == 1 && !r.chance(.2)) v.set(x, y - 1, 0, c[x / 2 % 5] + "_carpet".replace("carpet", "stained_glass_pane")); }
+        for (int x = 0; x < 17; x++) { if (x == cut || x == cut + 1) continue; int y = 7 - (int) Math.round(1.6 * Math.sin((x + .5) / 17 * Math.PI)); v.set(x, y, 0, "chain[axis=x]"); if (x % 2 == 1 && !r.chance(.2)) v.set(x, y - 1, 0, c[x / 2 % 5] + "_wool"); }
         return v;
     }
 

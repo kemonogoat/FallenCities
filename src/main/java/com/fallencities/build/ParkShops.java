@@ -65,7 +65,7 @@ public final class ParkShops {
         String c = GAY[Math.floorMod((int) (seed >> 8), 8)], c2 = GAY[Math.floorMod((int) (seed >> 8) + 3, 8)];
         B.Mix a = B.mix(c + "_concrete*14," + c + "_terracotta"), b = B.mix(c2 + "_concrete*12," + c2 + "_terracotta");
         v.fill(0, 0, 0, w, g, d, B.mix("smooth_stone*4,andesite"), s); v.fill(1, g, 2, w - 1, g, d - 1, B.mix("spruce_planks*4,oak_planks"), s);
-        v.fill(0, g + 1, 1, w, g + 6, d, B.mix("white_concrete*10,white_terracotta"), s); v.fill(1, g + 1, 2, w - 1, g + 5, d - 1, B.AIR);
+        v.fill(0, g + 1, 1, w, g + 6, d, a, s); v.fill(1, g + 1, 2, w - 1, g + 5, d - 1, B.AIR);
         v.fill(0, g + 1, 1, w, g + 7, 1, a, s); v.fill(0, g + 6, 1, w, g + 6, 1, b, s);
         for (int x = 0; x <= w; x++) { // remate: cuadrado, escalonado o redondo
             int q = Math.abs(x - w / 2), h = switch (kind % 3) { case 0 -> q < 3 ? 5 : q < 5 ? 3 : 1; case 1 -> (int) (5.5 - q * .8); default -> (int) Math.round(Math.sqrt(Math.max(0, 40 - q * q)) - 1.5); };
