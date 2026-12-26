@@ -121,7 +121,7 @@ public final class SaltMine {
 
     /** Castillete, casa del torno y un montón de sal. Capa g = suelo. */
     public static Vox head(long seed, int rise) {
-        Rand r = new Rand(seed ^ 0x4EAD); Vox v = new Vox(HEAD, 24, HEAD, 1); int c = 12, g = 1;
+        Rand r = new Rand(seed ^ 0x4EAD); Vox v = new Vox(HEAD, 26, HEAD, 1); int c = 12, g = 1;
         for (int x = 0; x < HEAD; x++) for (int z = 0; z < HEAD; z++) {
             int e = Math.max(Math.abs(x - c), Math.abs(z - c));
             if (e == 4 || e == 5) v.set(x, g, z, "polished_andesite");
@@ -138,13 +138,13 @@ public final class SaltMine {
         String log = SaltKit.POST;
         for (int h = 1; h <= 15; h++) { int o = 5 - h / 5; for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) { v.set(c + a * o, g + h, c + b * o, log); if (h % 5 == 0) v.set(c + a * (o + 1), g + h, c + b * (o + 1), log); } }
         for (int h : new int[]{5, 10, 15}) { int o = 5 - h / 5; for (int i = -o; i <= o; i++) for (int a = -1; a <= 1; a += 2) { v.set(c + i, g + h, c + a * o, log + "[axis=x]"); v.set(c + a * o, g + h, c + i, log + "[axis=z]"); } }
-        for (int h = 6; h < 15; h++) { int o = 5 - h / 5, w = 2 * o - 1, t = (h - 6) % 5, i = -o + 1 + t * w / 5; for (int a = -1; a <= 1; a += 2) { for (int u = i; u <= Math.min(o - 1, i + (w + 4) / 5); u++) for (int f = -1; f <= 1; f += 2) { v.set(c + a * o, g + h, c + f * u, "spruce_fence"); v.set(c + f * u, g + h, c + a * o, "spruce_fence"); } } }
+        for (int h = 6; h < 15; h++) { int o = 5 - h / 5, w = 2 * o - 1, t = (h - 6) % 5, i = -o + 1 + t * w / 5; for (int a = -1; a <= 1; a += 2) { for (int u = i, f = h < 11 ? 1 : -1; u <= Math.min(o - 1, -o + 1 + (t + 1) * w / 5); u++) { v.set(c + a * o, g + h, c + f * u, "spruce_fence"); v.set(c + f * u, g + h, c + a * o, "spruce_fence"); } } }
         v.fill(c - 3, g + 16, c - 3, c + 3, g + 16, c + 3, "spruce_planks"); v.fill(c - 1, g + 16, c - 1, c + 1, g + 16, c + 1, B.AIR);
         for (int i = -1; i <= 1; i += 2) { // dos poleas de radios
             for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { double d = Math.hypot(a, b); if (d > 1.6 && d < 2.6) v.set(c + i, g + 19 + b, c + a, "createdeco:industrial_iron_hull|polished_deepslate"); else if (a == 0 || b == 0) v.set(c + i, g + 19 + b, c + a, a == 0 && b == 0 ? "iron_block" : "createdeco:industrial_iron_bars|iron_bars"); }
             v.fill(c + 2 * i, g + 17, c, c + 2 * i, g + 19, c, log); v.fill(c + 3 * i, g + 17, c - 3, c + 3 * i, g + 17, c + 3, "spruce_fence");
         }
-        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { int h = g + 23 - Math.abs(i) / 2; if (h < 24) v.set(c + i, h, c + j, "spruce_slab[type=" + (i % 2 == 0 ? "bottom" : "top") + "]"); }
+        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { int h = g + 23 - Math.abs(i) / 2; v.set(c + i, h, c + j, "spruce_slab[type=" + (i % 2 == 0 ? "bottom" : "top") + "]"); }
         for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) v.fill(c + a * 3, g + 17, c + b * 3, c + a * 3, g + 21, c + b * 3, log);
         v.fill(c, g + 5, c, c, g + 21, c, "chain[axis=y]"); v.fill(c - 1, g + 22, c, c + 1, g + 22, c, log + "[axis=x]");
         // casa del torno, detrás, con el tirante del castillete y el cable que entra por el tejado
@@ -368,7 +368,7 @@ public final class SaltMine {
         for (int z = 44; z <= 58; z++) for (int i = -1; i <= 1; i++) plank(24 + i, z, i != 0, z % 5 == 0);
         // templete en el cruce
         for (int x = 20; x <= 28; x++) for (int z = 56; z <= 64; z++) { set(x, 0, z, "spruce_planks"); boolean e = x == 20 || x == 28 || z == 56 || z == 64, way = Math.abs(z - 60) < 2 || Math.abs(x - 24) < 2 && z == 56; if (e && !way) set(x, 1, z, "spruce_fence"); else air(x, 1, z, x, 2, z); }
-        for (int x = 20; x <= 28; x += 8) for (int z = 56; z <= 64; z += 8) { fill(x, 1, z, x, 4, z, POST); fill(x, -5, z, x, -1, z, POST); }
+        for (int x = 20; x <= 28; x += 8) for (int z = 56; z <= 64; z += 8) { fill(x, 1, z, x, 5, z, POST); fill(x, -5, z, x, -1, z, POST); }
         for (int k = 0; k < 5; k++) for (int x = 19 + k; x <= 29 - k; x++) for (int z = 55 + k; z <= 65 - k; z++) if (Math.max(Math.abs(x - 24), Math.abs(z - 60)) == 5 - k && free(x, 5 + k, z)) set(x, 5 + k, z, k == 4 ? "spruce_planks" : "spruce_slab[type=" + (k % 2 == 0 ? "bottom" : "top") + "]");
         set(24, 8, 60, "spruce_planks"); set(24, 7, 60, "lantern[hanging=true]");
         // barca y cristales de sal en la orilla
@@ -424,7 +424,7 @@ public final class SaltMine {
 
     /** Todo junto, para verlo suelto: g = suelo de la capilla. */
     public static Vox make(long seed, Theme t) {
-        int rise = 40 + (int) (Math.abs(seed) % 9); Vox a = below(seed, rise), v = new Vox(SIDE, G + rise + 24, SIDE, G);
+        int rise = 40 + (int) (Math.abs(seed) % 9); Vox a = below(seed, rise), v = new Vox(SIDE, G + rise + 27, SIDE, G);
         v.paste(a, 0, 0, 0); v.paste(shaft(seed, rise), 54, SY, 54); v.paste(head(seed, rise), 48, G + rise - 1, 48);
         for (int x = 0; x < SIDE; x++) for (int z = 0; z < SIDE; z++) for (int y = SY; y <= G + rise; y++) if (v.get(x, y, z) == null) v.set(x, y, z, y == G + rise ? "grass_block" : "stone");
         return v;

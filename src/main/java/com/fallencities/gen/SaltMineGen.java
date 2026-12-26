@@ -37,8 +37,9 @@ final class SaltMineGen {
         if (d < 1.5 || y < t) l.clear(x, z, y + 1);
         if (y == t) return;
         BlockState skin = w.get(x, t, z);
-        if (!skin.getFluidState().isEmpty() || y > t && skin.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) skin = B.s("grass_block");
-        for (int k = t; k < y; k++) w.set(x, k, z, y - k > 3 ? "stone" : "dirt");
+        if (!skin.getFluidState().isEmpty()) skin = B.s("grass_block");
+        boolean soil = skin.is(net.minecraft.tags.BlockTags.DIRT);
+        for (int k = t; k < y; k++) w.set(x, k, z, soil && y - k <= 3 ? "dirt" : "stone");
         w.set(x, y, z, skin);
         l.top[(z & 15) << 4 | x & 15] = y;
     }
