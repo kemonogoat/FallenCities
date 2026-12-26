@@ -17,7 +17,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   - Cueva de cristales gigantes, con un campamento de exploración y una poza (`/locate fallencities:crystal_cave`).
   - Cisterna de columnas con pasarelas sobre el agua y dos cabezas de Medusa (`/locate fallencities:cistern`).
   - Ciudad excavada en la roca, de hasta diez niveles de salas y túneles, con establos, bodegas, escuela, iglesia y puertas de piedra redondas (`/locate fallencities:derinkuyu`).
-- Grandes ciudades subterráneas casi desde la roca madre, con edificios caídos y variantes de sculk y de lava; algunas tienen una ciudad antigua en medio (`/locate fallencities:undercity`).
+- Grandes ciudades subterráneas casi desde la roca madre, con edificios en pie, caídos y apoyados unos en otros, viaducto, puentes y plaza. Se baja a pie desde un templete en la superficie. Hay tres variantes: normal, cubierta de sculk y llena de lava; muchas tienen una ciudad antigua en el centro (`/locate fallencities:undercity`).
 - Grietas gigantes que cruzan algunas ciudades, con vacío o con lava (`/locate fallencities:rift`).
 - La ciudad desconocida: decenas de edificios arrancados del suelo que flotan, sujetos con cadenas gigantes a la calle y a otros edificios. A algunos se puede subir, y arriba hay mejor botín (`/locate fallencities:unknown_city`).
 - Las ciudades del desierto aparecen medio enterradas: dunas contra las fachadas según el viento de cada ciudad, y arena en azoteas, cornisas y plantas bajas, roja en badlands. Las de la nieve tienen montículos, picos y estacas de hielo, carámbanos, agua helada y algún edificio envuelto en hielo. Calles, puertas, vías y vehículos quedan libres.
