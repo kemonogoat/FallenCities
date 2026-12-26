@@ -159,6 +159,7 @@ final class World {
             }
             case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
             case "olvida" -> C.clear();
+            case "clima" -> Clima.run(l, p, city, C.values(), a); // clima [no|si] : apaga o enciende la arena y la nieve; sin nada, bloques sin apoyo, calles y puertas a las que se llega, y tiempo
             case "pisa" -> Pisa.run(l, p, city, a); // pisa salida apoyo MODELO ESTADO [k] | torre MODELO | pilar i : pone una vía ajena sobre una torre nuestra y mira si se retira entera
             case "paso" -> Paso.run(p, city, a); // paso [salida.png] : calles por las que puede pasar un coche entre los objetos
             case "tuneles" -> Tunel.run(l, p, city, a); // tuneles [n] [salida k] : túneles de carretera que no siguen bien su camino, y vistas de uno
