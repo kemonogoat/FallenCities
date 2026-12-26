@@ -51,6 +51,7 @@ final class Bajo implements BlockGetter {
             case "que" -> System.out.println("DEV bajo " + u.kind + (u.ancient ? " ancestral" : "") + " base " + u.base + " alto " + u.high + " plaza " + u.plaza + " galeria " + u.gallery + " pie " + u.foot + " escalera " + u.sx + " " + u.sz + " frente " + u.front + " boca " + s.g + " parcelas " + u.lots.size() + " obras " + u.works.size() + " edificios " + Lot.BUILT + " en " + Lot.NANOS.sum() / 1000000 + " ms");
             case "vista" -> { // bajo vista salida x alto z  x alto z [fov]
                 double[] c = at(a, 3), d = at(a, 6);
+                for (int k = 0; k < 40 && !at((int) Math.floor(c[0]), (int) Math.floor(c[1]), (int) Math.floor(c[2])).isAir(); k++) c[1]++;
                 double x = d[0] - c[0], y = c[1] - d[1], z = d[2] - c[2];
                 Shot.render((bx, by, bz) -> { if (by >= max) return null; BlockState b = at(bx, by, bz); return b.isAir() ? null : b; }, new int[]{x0 << 4, min, z0 << 4}, new int[]{x0 + 2 * R << 4, Math.min(max, 200), z0 + 2 * R << 4}, c,
                     Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), a.length > 9 ? Double.parseDouble(a[9]) : 80, Integer.getInteger("fc.w", 900), Integer.getInteger("fc.h", 560), new java.io.File(a[2]));

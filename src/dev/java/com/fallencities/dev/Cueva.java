@@ -46,16 +46,16 @@ public final class Cueva {
         }
         System.out.println("DEV semilla " + seed + " plano en " + (System.nanoTime() - t0) / 1000000 + " ms");
         LevelHeightAccessor h = LevelHeightAccessor.create(-64, 384);
-        final Undercity fu = u;
+        final Undercity fu = u; final int fg = s.g;
         var W = Class.forName("com.fallencities.gen.W"); var mk = W.getDeclaredConstructor(WorldGenLevel.class, ChunkAccess.class); mk.setAccessible(true);
         var L = Class.forName("com.fallencities.gen.Outskirts$Land"); var ml = L.getDeclaredConstructor(W); ml.setAccessible(true);
-        var draw = Class.forName("com.fallencities.gen.UndercityGen").getDeclaredMethod("draw", W, L, Undercity.class); draw.setAccessible(true);
+        var draw = Class.forName("com.fallencities.gen.UndercityGen").getDeclaredMethod("draw", W, L, Undercity.class, int.class); draw.setAccessible(true);
         long[] cost = {0, 0, 0};
         Bajo b = new Bajo(u, s, -64, 320, (cx, cz) -> { ProtoChunk c = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, h, biomes, null); rock(c); return c; });
         for (ChunkAccess c : b.c) {
             try {
                 Object w = mk.newInstance(null, c), l = ml.newInstance(w);
-                long t = System.nanoTime(); draw.invoke(null, w, l, fu); t = System.nanoTime() - t;
+                long t = System.nanoTime(); draw.invoke(null, w, l, fu, fg); t = System.nanoTime() - t;
                 cost[0] += t; cost[1] = Math.max(cost[1], t); cost[2]++;
             } catch (java.lang.reflect.InvocationTargetException e) { throw new RuntimeException(e.getCause()); }
         }
