@@ -14,8 +14,8 @@ import net.minecraft.core.Direction;
  * Trazado de la ciudad costera, en el plano de su estructura (v = 0 es el mar). El puerto ocupa la esquina izquierda, a ras de la cota g; el resto sube en
  * calles escalonadas que siguen el terreno. Cada celda guarda su cota y para qué es; las casas se reparten a los dos lados de cada calle.
  */
-final class CoastPlan {
-    static final int W = 320, D = 280, LAND = 100, DEEP = 13;
+public final class CoastPlan {
+    public static final int W = 320, D = 280, LAND = 100, DEEP = 13;
     /** Última columna y última fila de la explanada del puerto. */
     static final int PU = 155, PV = 195;
     static final byte WATER = 0, SAND = 1, QUAY = 2, PORT = 3, STREET = 4, ALLEY = 5, PLAZA = 6, YARD = 7, ROCK = 8, HOUSE = 9, WALK = 10;
@@ -30,7 +30,7 @@ final class CoastPlan {
     static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, O = Direction.WEST;
 
     /** Casa: esquina, medidas ya giradas (con sus márgenes) y cota de su planta más baja. */
-    record Lot(int u, int v, int w, int d, int y, Direction turn, long seed, CoastHomes.Plan plan) {}
+    public record Lot(int u, int v, int w, int d, int y, Direction turn, long seed, CoastHomes.Plan plan) {}
 
     /** Calle a lo largo de u: por dónde va, a qué cota y su medio ancho. */
     static class Way {
@@ -39,11 +39,11 @@ final class CoastPlan {
         int hw(int u) { return hw; }
     }
 
-    final int[] g = new int[W * D];
-    final byte[] k = new byte[W * D], up = new byte[W * D];
+    public final int[] g = new int[W * D];
+    public final byte[] k = new byte[W * D], up = new byte[W * D];
     /** Tablero sobre el agua (viaducto y muelle de madera): su cota, o 0. */
-    final int[] deck = new int[W * D];
-    final List<Lot> lots = new ArrayList<>();
+    public final int[] deck = new int[W * D];
+    public final List<Lot> lots = new ArrayList<>();
     /** Sitios de árboles {u, v}, de farolas y de arranque del viaducto. */
     final List<int[]> trees = new ArrayList<>(), lamps = new ArrayList<>();
     final int s, sea;
@@ -53,7 +53,7 @@ final class CoastPlan {
     private final double[][] ter = new double[W / 8 + 3][D / 8 + 3];
     final Way[] way = new Way[6];
 
-    CoastPlan(Landmarks.Spot spot, Terrain t) {
+    public CoastPlan(Landmarks.Spot spot, Terrain t) {
         this.spot = spot; s = spot.g; sea = spot.sea; seed = spot.seed ^ 0xC057AL; r = new Rand(seed);
         for (int i = 0; i < ter.length; i++) for (int j = 0; j < ter[0].length; j++) {
             double q = 0;
@@ -285,6 +285,8 @@ final class CoastPlan {
             int d = Math.min(room, r.i(9, 11));
             double far = Math.max(Math.max(0, Math.abs((x0 + x1) / 2. - 232) / 88 - .55), Math.max(0, (w.mid[x0] - 220) / 60.));
             boolean bare = d < 8 || r.chance(x0 < CU0 ? .3 : .05 + .35 * Math.min(1, far));
+            // donde la calle tuerce, el hueco hasta la fachada también es calle
+            for (int x = x0; x <= x1; x++) for (int e = w.mid[x] + side * (w.hw(x) + 1); (f - e) * side > 0; e += side) { put(x, e, w.lev[x], STREET); up[i(x, e)] = up[i(x, w.mid[x])]; }
             int[] v = {Math.min(f, f + side * (d - 1)), Math.max(f, f + side * (d - 1))};
             // la puerta, donde la calle menos se aparte de su cota
             int door = x0 + 2, worst = 99;
