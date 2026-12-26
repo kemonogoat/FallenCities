@@ -42,6 +42,7 @@ final class ClimateField {
     /** Distancia a la pared más cercana. */
     final float[] near = new float[NN];
     final Map<Lot, LotShape> lots = new IdentityHashMap<>();
+    private final Map<Lot, Boolean> deep = new IdentityHashMap<>();
     private final Set<Lot> kept = new HashSet<>();
 
     ClimateField(Cols c, City city, ClimateMap m, boolean snow) {
@@ -81,7 +82,7 @@ final class ClimateField {
                 case Cols.LOT -> {
                     Lot q = (Lot) c.ref[k];
                     if (q.type.equals("metro") || kept(q)) { state[k] = VOID; cap[k] = 0; }
-                    else if (q.big != null) { if (q.big.body(x, z)) state[k] = VOID; }
+                    else if (q.big != null) { if (q.big.body(x, z)) { state[k] = VOID; cap[k] = 1.5f; } }
                     else if (!q.empty()) {
                         LotShape s = shape(q);
                         int lx = x - q.x0, lz = z - q.z0;
@@ -97,11 +98,12 @@ final class ClimateField {
             }
         }
         chamfer(far);
+        double[] ws = m.window(c.x0, c.z0, N, snow);
         for (int k = 0; k < NN; k++) {
             int x = x(k), z = z(k);
-            double w = snow ? m.at(x, z, ClimateMap.SNOW) : m.at(x, z, ClimateMap.SAND) + m.at(x, z, ClimateMap.RED);
+            double w = ws[k];
             if (w <= 0) continue;
-            w = clamp((w - .5) * 1.7 + .5 + (Noise.fbm(seed ^ 0xED, x / 9., z / 9.) - .5) * .5 * (w < 1 ? 1 : 0));
+            if (w < .999) w = clamp((w - .5) * 1.7 + .5 + (Noise.fbm(seed ^ 0xED, x / 9., z / 9.) - .5) * .5);
             weight[k] = w * clamp((1.35 - city.dist(x, z)) / .25) * clamp(1 - far[k] / 15);
         }
     }
@@ -225,7 +227,9 @@ final class ClimateField {
     }
 
     /** Alguna casa baja de las afueras, con la duna o la nevada hasta el tejado. */
-    boolean buried(Lot q) {
+    boolean buried(Lot q) { return deep.computeIfAbsent(q, this::sunk); }
+
+    private boolean sunk(Lot q) {
         LotShape s = shape(q);
         return s.high >= 3 && s.high <= 15 && s.sx <= 34 && s.sz <= 34 && !kept(q) && Rand.at(q.seed ^ 0xB0D, 3, 3) < (q.type.equals("house") || q.type.equals("cabin") ? .2 : .07) && city.dist((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.) > .5;
     }

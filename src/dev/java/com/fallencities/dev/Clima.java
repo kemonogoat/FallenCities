@@ -11,12 +11,13 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** clima [no|si] : apaga o enciende lo del clima; sin nada, cuenta en lo generado arena sin base, nieve sin apoyo, hielo suelto, puertas a las que se llega y calles cortadas. */
+/** clima busca arena|roja|nieve|mezcla : la metrópolis más cercana toda de eso, o la ciudad con borde de clima; luego valen «destino gen» y «destino ver». clima [no|si] : apaga o enciende lo del clima; sin nada, cuenta en lo generado arena sin base, nieve sin apoyo, hielo suelto, puertas a las que se llega y calles cortadas. */
 final class Clima {
     static void run(ServerLevel l, WorldPlan p, City city, Collection<LevelChunk> all, String[] a) {
+        if (a.length > 2 && a[1].equals("busca")) { find(p, a[2]); return; }
         if (a.length > 1 && !a[1].equals("detalle")) { ClimateGen.on = a[1].equals("si"); System.out.println("DEV clima " + (ClimateGen.on ? "encendido" : "apagado")); return; }
-        long n = Math.max(1, ClimateGen.CHUNKS.sumThenReset());
-        System.out.printf(Locale.ROOT, "DEV clima: %d chunks, %.2f ms cada uno%n", n, ClimateGen.NANOS.sumThenReset() / 1e6 / n);
+        long built, n = Math.max(1, ClimateGen.CHUNKS.sumThenReset());
+        System.out.printf(Locale.ROOT, "DEV clima: %d chunks, %.2f ms cada uno, y aparte %.2f de construir edificios%n", n, (ClimateGen.NANOS.sumThenReset() - (built = ClimateGen.building())) / 1e6 / n, built / 1e6 / n);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         Map<String, Integer> bad = new TreeMap<>(), what = new TreeMap<>();
         List<String> where = new ArrayList<>();
@@ -42,6 +43,7 @@ final class Clima {
             }
         }
         System.out.println("DEV clima bloques " + what + " | mal " + bad + " " + where);
+        if (a.length > 1) for (Lot q : city.lots) if (in.contains(com.fallencities.util.Memo.key(q.x0 >> 4, q.z0 >> 4))) System.out.println("DEV   parcela " + q.type + " " + (q.x0 - city.cx) + " " + (q.z0 - city.cz) + " a " + (q.x1 - city.cx) + " " + (q.z1 - city.cz) + " nivel " + (q.level - (int) city.surf(q.x0, q.z0)) + (q.big == null ? "" : " singular"));
         // andando desde la calzada: se sube uno, se baja tres
         ArrayDeque<long[]> f = new ArrayDeque<>();
         Set<Long> seen = new HashSet<>();
@@ -96,5 +98,25 @@ final class Clima {
     private static int stand(ServerLevel l, BlockPos.MutableBlockPos m, int x, int y, int z, int up) {
         for (int k = 0; k <= up; k++) if (open(l, m, x, y + k, z) && open(l, m, x, y + k + 1, z) && !open(l, m, x, y + k - 1, z)) return y + k;
         return MIN;
+    }
+
+    private static void find(WorldPlan p, String k) {
+        boolean mix = k.equals("mezcla");
+        for (int q = 0; q < 14; q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) {
+            Site s = Math.max(Math.abs(i), Math.abs(j)) == q ? p.siteAt(i, j) : null;
+            if (s == null || !mix && !s.mega()) continue;
+            int hit = 0;
+            for (int n = 0; n < 9; n++) {
+                int x = s.cx() + (n == 0 ? 0 : (int) (Math.cos(n * Math.PI / 4) * s.R() * .6)), z = s.cz() + (n == 0 ? 0 : (int) (Math.sin(n * Math.PI / 4) * s.R() * .6)), y = (int) p.t.near(x, z);
+                int g = ClimateGen.climate(p.t.biome(x, y, z), new BlockPos(x, y + 1, z));
+                if (mix ? g >= 0 : g == (k.equals("arena") ? 0 : k.equals("roja") ? 1 : 2)) hit++;
+            }
+            if (mix ? hit < 3 || hit > 6 : hit < 8) continue;
+            City c = p.cityAt(s);
+            Destino.c = World.city = c;
+            System.out.println("DEV clima " + k + " " + c.name + " en " + c.cx + " " + (int) c.surf(c.cx, c.cz) + " " + c.cz + " R" + c.R + " " + hit + "/9 " + Fate.of(p, c));
+            return;
+        }
+        System.out.println("DEV clima " + k + " ninguna");
     }
 }

@@ -39,8 +39,12 @@ final class ClimateMap {
 
     private static int kind(WorldPlan p, City c, int x, int z) {
         int y = (int) Math.round(c.surf(x, z));
-        Holder<Biome> b = p.t.biome(x, y, z);
-        if (b.value().hasPrecipitation() && b.value().coldEnoughToSnow(new BlockPos(x, y + 1, z))) return SNOW;
+        return kind(p.t.biome(x, y, z), new BlockPos(x, y + 1, z));
+    }
+
+    /** Lo que deja ese bioma: arena, arena roja, nieve o nada (-1). */
+    static int kind(Holder<Biome> b, BlockPos at) {
+        if (b.value().hasPrecipitation() && b.value().coldEnoughToSnow(at)) return SNOW;
         if (b.is(BiomeTags.IS_BADLANDS) || b.is(Tags.Biomes.IS_BADLANDS)) return RED;
         return b.is(Tags.Biomes.IS_DESERT) || b.is(Tags.Biomes.IS_SANDY) && !b.is(BiomeTags.IS_BEACH) ? SAND : -1;
     }
@@ -59,5 +63,18 @@ final class ClimateMap {
         double u = (x - i * S) / (double) S, v = (z - j * S) / (double) S;
         double a = node.get(Memo.key(i, j))[what], b = node.get(Memo.key(i + 1, j))[what], c = node.get(Memo.key(i, j + 1))[what], d = node.get(Memo.key(i + 1, j + 1))[what];
         return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+    }
+
+    /** Lo de todo un cuadro de n por n columnas, leyendo cada nudo una vez: la nieve, o la suma de las dos arenas. */
+    double[] window(int x0, int z0, int n, boolean snow) {
+        int i0 = Math.floorDiv(x0, S), j0 = Math.floorDiv(z0, S), m = n / S + 3;
+        double[] g = new double[m * m], o = new double[n * n];
+        for (int j = 0; j < m; j++) for (int i = 0; i < m; i++) { float[] f = node.get(Memo.key(i0 + i, j0 + j)); g[j * m + i] = snow ? f[SNOW] : f[SAND] + f[RED]; }
+        for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) {
+            int i = Math.floorDiv(x0 + x, S) - i0, j = Math.floorDiv(z0 + z, S) - j0, q = j * m + i;
+            double u = Math.floorMod(x0 + x, S) / (double) S, v = Math.floorMod(z0 + z, S) / (double) S;
+            o[z * n + x] = (g[q] + (g[q + 1] - g[q]) * u) * (1 - v) + (g[q + m] + (g[q + m + 1] - g[q + m]) * u) * v;
+        }
+        return o;
     }
 }

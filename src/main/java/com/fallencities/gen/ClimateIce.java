@@ -67,13 +67,16 @@ final class ClimateIce {
             int from = clear(k), to = Math.min(f.top[o], q.level + 60);
             for (int y = Math.max(from, q.level); y <= to; y++) {
                 // más gruesa abajo, con chorros verticales
-                double n = Noise.n2(seed ^ 0x51, x / 2.6 + z / 2.6, y / 22.) * .55 + Noise.n3(seed ^ 0x52, x / 6., y / 7., z / 6.) * .45, need = (r == 1 ? .3 : .52) + .16 * (y - q.level) / Math.max(12, to - q.level);
+                double n = crust(x, y, z), need = (r == 1 ? .3 : .5) + .16 * (y - q.level) / Math.max(12, to - q.level);
+                if (r == 2 && crust(x + Integer.signum(d % N), y, z + d / N) < need - .2) continue; // sin capa debajo, flotaría
                 if (n < need || !w.get(x, y, z).isAir()) continue;
                 w.set(x, y, z, n > need + .26 ? BLUE : n > need + .1 ? PACKED : ICE);
             }
             return;
         }
     }
+
+    private double crust(int x, int y, int z) { return Noise.n2(seed ^ 0x51, x / 2.6 + z / 2.6, y / 22.) * .55 + Noise.n3(seed ^ 0x52, x / 6., y / 7., z / 6.) * .45; }
 
     /** Carámbanos del alero, pegados a la fachada. */
     private void eaves(int x, int z, int k) {
@@ -93,7 +96,7 @@ final class ClimateIce {
     private void hang(int x, int z, int k) {
         double p = Rand.at(seed ^ 0x64, x, z);
         boolean deck = c.kind[k] == Cols.BRIDGE;
-        if (p > (deck ? .22 : .5) || f.state[k] != ClimateField.OUT) return;
+        if (p > (deck ? .22 : .32) || f.state[k] != ClimateField.OUT) return;
         int y0 = Math.floorDiv(c.h2[k], 2), y = deck ? y0 - 1 : y0 + 32;
         for (int low = deck ? y0 - 4 : y0 + 5; y >= low; y--) {
             if (!w.get(x, y, z).isAir()) continue;
@@ -109,7 +112,7 @@ final class ClimateIce {
         int low = c.kind[k] == Cols.BRIDGE && y < Math.floorDiv(c.h2[k], 2) ? w.min : Math.floorDiv(c.h2[k], 2) + 5, free = 0;
         while (free <= n && y - free >= low && w.get(x, y - free, z).isAir()) free++;
         n = Math.min(n, free - 1);
-        for (int q = 0; q < n; q++) w.set(x, y - q, z, q == n - 1 && n > 1 ? TIP : q < n / 2 ? PACKED : ICE);
+        for (int q = 0; q < n; q++) w.set(x, y - q, z, q == n - 1 ? TIP : q < n / 2 ? PACKED : ICE);
     }
 
     /* ---------- picos ---------- */
@@ -145,7 +148,7 @@ final class ClimateIce {
             }
             double turn = r.d(0, 2 * Math.PI), lean = r.d(.12, .5);
             spike(x, y, z, L, turn, Math.min(lean, 10 / L), r);
-            for (int n = r.i(1, 4); n > 0; n--) spike(x + r.i(-2, 2), y, z + r.i(-2, 2), Math.max(3.5, L * r.d(.25, .6)), turn + r.d(1.2, 5), r.d(.3, .65), r);
+            for (int n = r.i(1, 4); n > 0; n--) spike(x + r.i(-2, 2), y, z + r.i(-2, 2), Math.max(3.5, L * r.d(.25, .6)), turn + r.d(1.2, 5), r.d(.25, .48), r);
         }
     }
 
@@ -153,7 +156,7 @@ final class ClimateIce {
     private void spike(int x, int y, int z, double L, double turn, double lean, Rand r) {
         double R = Math.min(3.1, .75 + L / 9.5), dx = Math.cos(turn) * lean, dz = Math.sin(turn) * lean, vein = r.d(0, 9);
         for (int h = -1; h < L; h++) {
-            double a = Math.max(.6, R * Math.pow(1 - Math.max(0, h) / L, .85)), cx = x + dx * h, cz = z + dz * h;
+            double a = Math.max(.72, R * Math.pow(1 - Math.max(0, h) / L, .85)), cx = x + dx * h, cz = z + dz * h;
             for (int px = Math.max(w.x0, (int) Math.floor(cx - a)); px <= Math.min(w.x0 + 15, (int) Math.ceil(cx + a)); px++) for (int pz = Math.max(w.z0, (int) Math.floor(cz - a)); pz <= Math.min(w.z0 + 15, (int) Math.ceil(cz + a)); pz++) {
                 double e = Math.hypot(px - cx, pz - cz);
                 if (e > a) continue;

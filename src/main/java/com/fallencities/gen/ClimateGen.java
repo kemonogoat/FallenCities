@@ -53,6 +53,9 @@ public final class ClimateGen {
         seed = f.seed;
     }
 
+    /** De ese tiempo, lo que fue construir edificios que otro chunk ya no tendrá que construir. */
+    public static long building() { return LotShape.NANOS.sumThenReset(); }
+
     static void reset() { LAYERS.get().clear(); }
 
     /** city nunca es null. Va antes que las bases de supervivientes, el metro, los cráteres y las grietas. */
@@ -73,12 +76,20 @@ public final class ClimateGen {
         List<int[]> l = LAYERS.get();
         if (l.isEmpty()) return;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int[] q : l) if (q[0] >> 4 == ch.getPos().x && q[2] >> 4 == ch.getPos().z && ch.getBlockState(p.set(q[0], q[1], q[2])).is(Blocks.SNOW)) ch.setBlockState(p, layer(q[3]), false);
+        for (int[] q : l) {
+            if (q[0] >> 4 != ch.getPos().x || q[2] >> 4 != ch.getPos().z || !ch.getBlockState(p.set(q[0], q[1], q[2])).is(Blocks.SNOW)) continue;
+            // un pico de hielo ha podido ocupar lo de debajo, y ahí la nieve se caería
+            boolean ice = ch.getBlockState(p.setY(q[1] - 1)).is(net.minecraft.tags.BlockTags.ICE);
+            ch.setBlockState(p.setY(q[1]), ice ? B.AIR : layer(q[3]), false);
+        }
         l.clear();
     }
 
     /** Puerta de un edificio en el mundo, para las pruebas. */
     public static int[] door(Lot q) { LotShape s = LotShape.of(q); return new int[]{q.x0 + s.doorX, q.level + 1, q.z0 + s.doorZ}; }
+
+    /** Clima de un bioma, para las pruebas: 0 arena, 1 arena roja, 2 nieve, -1 nada. */
+    public static int climate(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> b, BlockPos at) { return ClimateMap.kind(b, at); }
 
     /** ¿Lo ha enterrado la duna o la nieve hasta el tejado? Para las pruebas. */
     public static boolean buried(WorldPlan p, City city, Lot q) { return new ClimateField(p.cols(q.x0 >> 4, q.z0 >> 4), city, ClimateMap.of(p, city), ClimateMap.of(p, city).any(q.x0, q.z0, ClimateMap.SNOW)).buried(q); }
@@ -88,7 +99,8 @@ public final class ClimateGen {
         for (Hold h : Hold.roofs(city)) camps.add(h.lot);
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int k = c.i(x, z);
-            if (f.weight[k] <= 0 || f.state[k] == ClimateField.VOID) continue;
+            if (f.weight[k] <= 0) continue;
+            if (f.state[k] == ClimateField.VOID) { if (c.kind[k] == Cols.LOT && ((Lot) c.ref[k]).big != null) wide(x, z, k); continue; }
             boolean red = !snow && map.at(x, z, ClimateMap.RED) > map.at(x, z, ClimateMap.SAND) + (Rand.at(seed ^ 0x3E, x, z) - .5) * .4;
             if (f.state[k] != ClimateField.WALL && f.t[k] > .1) {
                 int h2 = c.kind[k] == Cols.NONE ? natural(x, z) * 2 : c.h2[k];
@@ -100,6 +112,16 @@ public final class ClimateGen {
             ledges(x, z, k, q, red);
         }
         if (snow) new ClimateIce(this, camps).run();
+    }
+
+    /** Encima de las construcciones singulares, que no tienen planta conocida: un manto fino sobre lo más alto de cada columna. */
+    private void wide(int x, int z, int k) {
+        double t = (Noise.fbm(seed ^ 9, x / 11., z / 11.) - (snow ? .15 : .42)) * (snow ? 2.6 : 5) * f.weight[k];
+        if (t < .1) return;
+        int y0 = Math.floorDiv(c.h2[k], 2), y = y0 + 90;
+        while (y > y0 - 12 && soft(w.get(x, y, z))) y--;
+        BlockState b = w.get(x, y, z);
+        if (b.getFluidState().isEmpty() && holds(b) && !(b.getBlock() instanceof net.minecraft.world.level.block.RailBlock)) pile(x, y, z, Math.min(t, 1.5), !snow && map.at(x, z, ClimateMap.RED) > map.at(x, z, ClimateMap.SAND));
     }
 
     /** Suelo natural de una columna sin nada planeado, o medio MIN si hay agua. */

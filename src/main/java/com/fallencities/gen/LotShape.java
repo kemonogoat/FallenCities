@@ -21,6 +21,9 @@ final class LotShape {
     static final byte WALL = 9;
     private static final Map<Lot, LotShape> ALL = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Lo que se ha esperado a que se construyan edificios, que no es tiempo del clima. */
+    static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder();
+
     final int sx, sz;
     /** Altura del hueco por el que se entra desde la calle: 0 a ras de suelo, 1 a 3 sobre un antepecho. */
     final byte[] sill;
@@ -37,7 +40,7 @@ final class LotShape {
 
     static LotShape of(Lot l) {
         LotShape s = ALL.get(l);
-        if (s == null) ALL.put(l, s = new LotShape(l));
+        if (s == null) { long t = System.nanoTime(); l.vox(); NANOS.add(System.nanoTime() - t); ALL.put(l, s = new LotShape(l)); }
         return s;
     }
 
