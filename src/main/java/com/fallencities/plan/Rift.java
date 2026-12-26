@@ -268,8 +268,8 @@ public final class Rift {
         return false;
     }
 
-    /** El paso más cercano al centro; dentro del edificio caído no se ve la grieta. */
-    private Pass main() { Pass b = null; double far = 1e9; for (Pass p : passes) { double d = Math.hypot(p.x - city.cx, p.z - city.cz) + (p.way == Way.TOWER ? 1e4 : 0); if (d < far) { far = d; b = p; } } return b; }
+    /** El paso más cercano al centro; ni dentro del edificio caído ni en la calle que aguanta se ve bien la grieta. */
+    private Pass main() { Pass b = null; double far = 1e9; for (Pass p : passes) { double d = Math.hypot(p.x - city.cx, p.z - city.cz) + (p.way == Way.TOWER ? 1e4 : p.way == Way.STREET ? 5e3 : 0); if (d < far) { far = d; b = p; } } return b; }
 
     /** En la calle que se corta, a unos pasos del borde. */
     public BlockPos arrival() {
