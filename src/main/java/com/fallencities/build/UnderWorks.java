@@ -22,6 +22,7 @@ public final class UnderWorks {
             case "span", "drop", "train" -> span(r, w, d, size, kind);
             case "plaza" -> plaza(r, w);
             case "mouth" -> mouth(r, w);
+            case "shrine" -> shrine(r, w);
             default -> new Vox(w, 1, d, 0);
         };
         Finish.last(v, r, .8, Theme.DRY, false, kind.equals("mouth") ? .3 : .8, 0);
@@ -207,6 +208,44 @@ public final class UnderWorks {
         rooms.loot(c, g + 2, c - 3, "undercity", Direction.UP); rooms.loot(c + 6, g, c + 5, "undercity", Direction.UP);
         rooms.spawner(c - 7, g, c - 4, Mobs.Kind.SPECIAL); rooms.spawner(6, g + 1, 8, Mobs.Kind.WALKERS); rooms.spawner(w - 7, g + 1, w - 14, Mobs.Kind.WALKERS);
         for (int k = 0; k < 6; k++) Finish.rubble(v, r, r.chance(.5) ? r.i(2, 9) : w - 1 - r.i(2, 9), r.i(3, 14), r.i(2, 4), r.i(2, 3), B.mix(RUBBLE));
+        return v;
+    }
+
+    /** Ciudad de pizarra profunda con el marco en medio, para cuando no se puede montar la del juego. */
+    private static Vox shrine(Rand r, int w) {
+        Vox v = new Vox(w, 34, w, 2);
+        int g = v.g, c = w / 2;
+        long s = r.next();
+        B.Mix brick = B.mix("deepslate_bricks*4,cracked_deepslate_bricks*2,deepslate_tiles*2,cracked_deepslate_tiles,polished_deepslate"), pave = B.mix("deepslate_tiles*4,cracked_deepslate_tiles*2,polished_deepslate*2,cobbled_deepslate"), rug = B.mix("gray_wool*4,light_gray_wool");
+        for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) {
+            int a = Math.abs(x - c), b = Math.abs(z - c);
+            v.set(x, 0, z, "deepslate"); v.set(x, 1, z, "deepslate");
+            boolean walk = a <= 1 || b <= 1 || a == 30 || b == 30;
+            v.set(x, g, z, walk && Noise.fbm(s, x * .2, z * .2) < .66 ? rug.at(s, x, g, z) : pave.at(s, x, g, z));
+        }
+        // estrado con el marco
+        for (int k = 0; k < 4; k++) v.fill(c - 16 + k, g + 1 + k, c - 7 + k, c + 16 - k, g + 1 + k, c + 7 - k, brick, s);
+        int f = g + 5;
+        for (int x = c - 11; x <= c + 11; x++) for (int y = f; y < f + 15; y++) for (int z = c - 1; z <= c + 1; z++) {
+            int e = Math.min(Math.min(x - c + 11, c + 11 - x), Math.min(y - f, f + 14 - y));
+            if (e < 2) v.set(x, y, z, "reinforced_deepslate");
+        }
+        for (int k = -1; k <= 1; k += 2) for (int q = -1; q <= 1; q += 2) { int x = c + k * 14, z = c + q * 5; for (int y = g + 1; y < g + 14; y++) v.set(x, y, z, brick.at(s, x, y, z)); v.set(x, g + 14, z, "soul_lantern"); }
+        Rooms rooms = new Rooms(v, r);
+        // casas largas y muros a los lados de los pasillos, con el techo a medias
+        for (int k = -1; k <= 1; k += 2) for (int q = -1; q <= 1; q += 2) for (int n = 0; n < 4; n++) {
+            int x = c + k * (n % 2 == 0 ? 13 : 41), z = c + q * (n < 2 ? 21 : 42), a = r.i(6, 9), b = n < 2 ? 6 : r.i(6, 8), h = r.i(6, 9);
+            for (int dz = -b; dz <= b; dz++) for (int dx = -a; dx <= a; dx++) {
+                boolean wall = Math.abs(dx) == a || Math.abs(dz) == b;
+                int top = h - (int) (7 * Math.max(0, Noise.fbm(s + 5, (x + dx) * .12, (z + dz) * .12) - .45) * 2);
+                for (int y = 1; y <= h; y++) if (wall && y <= top && !(Math.abs(dx) <= 1 && y < 4 && dz * q == -b)) v.set(x + dx, g + y, z + dz, (y - 1) % 4 == 3 ? B.s("polished_deepslate") : brick.at(s, x + dx, y, z + dz));
+                if (!wall && top >= h && Noise.fbm(s + 6, (x + dx) * .2, (z + dz) * .2) < .56) v.set(x + dx, g + h, z + dz, dx % 4 == 0 ? B.s("dark_oak_log[axis=z]") : B.s("dark_oak_planks"));
+            }
+            v.set(x - a + 1, g + 1, z, "soul_lantern");
+            rooms.loot(x + a - 1, g + 1, z + q * (b - 1), "undercity", Direction.UP);
+            if (n == 3) rooms.spawner(x, g + 1, z, Mobs.Kind.SPECIAL);
+        }
+        for (int k = 0; k < 24; k++) { int x = r.i(3, w - 4), z = r.i(3, w - 4); if (v.empty(x, g + 1, z)) v.set(x, g + 1, z, r.pick("candle[candles=3,lit=true]", "skeleton_skull", "soul_lantern", "cobbled_deepslate_wall")); }
         return v;
     }
 

@@ -75,7 +75,7 @@ final class UndercityGen {
     }
 
     private void face(int x, int y, int z, B.Mix rock, B.Mix vein) {
-        if (u.kind == Undercity.Kind.SCULK && Noise.n3(seed + 61, x * .07, y * .07, z * .07) > .5) { w.set(x, y, z, Blocks.SCULK.defaultBlockState()); return; }
+        if (u.kind == Undercity.Kind.SCULK && Noise.n3(seed + 61, x * .07, y * .07, z * .07) > .54) { w.set(x, y, z, Blocks.SCULK.defaultBlockState()); return; }
         if (u.kind == Undercity.Kind.LAVA && y < u.fluid + 9 && Rand.at(seed + 62, x, y, z) < (u.fluid + 9 - y) * .035) { w.set(x, y, z, MAGMA); return; }
         w.set(x, y, z, (Noise.n3(seed + 21, x * .09, y * .2, z * .09) > .62 ? vein : rock).at(seed, x, y, z));
     }
@@ -108,11 +108,22 @@ final class UndercityGen {
             int pad = PropArt.pad(q.type());
             if (q.x() - pad > w.x0 + 15 || q.x() + q.w() + pad <= w.x0 || q.z() - pad > w.z0 + 15 || q.z() + q.d() + pad <= w.z0) continue;
             Vox v = PropArt.make(q, com.fallencities.build.Theme.DRY);
+            if (q.type().equals("lamp") && Rand.at(q.seed(), 1, 2) < .45) light(v);
             paste(v, q.x() - (v.sx - q.w()) / 2, q.y(), q.z() - (v.sz - q.d()) / 2, false);
         }
         for (Lot l : u.lots) if (!l.type.equals(Undercity.PAD) && l.x0 < w.x0 + 16 && l.x1 >= w.x0 && l.z0 < w.z0 + 16 && l.z1 >= w.z0) paste(l.vox(), l.x0, l.level, l.z0, true);
         for (Undercity.Work k : u.works) if (k.x0 < w.x0 + 16 && k.x0 + k.w > w.x0 && k.z0 < w.z0 + 16 && k.z0 + k.d > w.z0) paste(k.vox(), k.x0, k.level, k.z0, false);
         for (int[] f : u.falls) fall(f);
+        if (u.ancient && near(u.cx, u.cz, u.core) && !UnderAncient.draw(w, u)) {
+            Vox v;
+            synchronized (u) { if (u.shrine == null) u.shrine = com.fallencities.build.UnderWorks.make("shrine", u.core * 2 + 1, u.core * 2 + 1, 0, seed + 9).facing(u.front); v = u.shrine; }
+            paste(v, u.cx - u.core, u.plaza, u.cz - u.core, false);
+        }
+    }
+
+    /** Enciende la farola. */
+    private void light(Vox v) {
+        for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) { BlockState b = v.get(x, y, z); if (b != null && (b.is(Blocks.REDSTONE_LAMP) || b.is(Blocks.LANTERN))) v.set(x, y, z, u.kind == Undercity.Kind.SCULK ? "soul_lantern[hanging=true]" : "lantern[hanging=true]"); }
     }
 
     /** Copia un volumen dentro de la caverna: lo que choca con la roca se queda dentro de ella. */
@@ -178,15 +189,19 @@ final class UndercityGen {
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             int i = z << 4 | x, wx = w.x0 + x, wz = w.z0 + z;
             if (c[i] <= g[i]) continue;
-            for (int y = u.fluid; y > Math.max(w.min + 1, Math.min(g[i], u.fluid) - 9); y--) if (!full(w.get(wx, y, wz))) w.set(wx, y, wz, f);
+            for (int y = u.fluid; y > Math.max(w.min + 1, g[i] - DEEP); y--) if (!full(w.get(wx, y, wz))) w.set(wx, y, wz, f);
             if (!lava) continue;
             for (int y = u.fluid + 1; y <= Math.min(u.fluid + 6, c[i]); y++) { // nada que arda cerca
                 BlockState b = w.get(wx, y, wz);
                 if (b.ignitedByLava()) w.set(wx, y, wz, full(b) ? B.mix("blackstone*2,smooth_basalt,basalt").at(seed, wx, y, wz) : B.AIR);
             }
-            for (int[] p : u.pours) if (Math.hypot(wx - u.cx - p[0], wz - u.cz - p[1]) < p[2]) {
-                w.set(wx, c[i], wz, f); w.set(wx, c[i] + 1, wz, MAGMA);
-                for (int y = u.fluid + 1; y < c[i]; y++) w.set(wx, y, wz, fall);
+            for (int[] p : u.pours) { // nace en un caño de roca, a la misma altura todo él, para que no se derrame por los lados
+                double d = Math.hypot(wx - u.cx - p[0], wz - u.cz - p[1]);
+                if (d >= p[2] + 1.5) continue;
+                for (int y = p[3]; y <= c[i] + 1; y++) w.set(wx, y, wz, MAGMA);
+                if (d >= p[2]) continue;
+                w.set(wx, p[3], wz, f);
+                for (int y = u.fluid + 1; y < p[3]; y++) w.set(wx, y, wz, fall);
             }
         }
     }
@@ -197,7 +212,7 @@ final class UndercityGen {
         boolean[] solid = new boolean[256 * (n + 2)], air = new boolean[256 * (n + 2)];
         for (int y = 0; y < n; y++) {
             LevelChunkSection q = w.chunk.getSection(w.chunk.getSectionIndex(y0 + y));
-            for (int k = 0; k < 256; k++) { BlockState b = q.getBlockState(k & 15, y0 + y & 15, k >> 4); if (b.isAir()) air[y << 8 | k] = true; else solid[y << 8 | k] = full(b) && !b.hasBlockEntity(); }
+            for (int k = 0; k < 256; k++) { BlockState b = q.getBlockState(k & 15, y0 + y & 15, k >> 4); if (b.isAir()) air[y << 8 | k] = true; else solid[y << 8 | k] = full(b) && !b.hasBlockEntity() && !b.is(Blocks.REINFORCED_DEEPSLATE); }
         }
         boolean sculk = u.kind == Undercity.Kind.SCULK, lava = u.kind == Undercity.Kind.LAVA;
         BlockState sk = Blocks.SCULK.defaultBlockState();
@@ -214,7 +229,7 @@ final class UndercityGen {
                 if (!sculk && air[i] && !bed && !solid[i + 256] && ((k & 15) == 0 || !solid[i - 1]) && ((k & 15) == 15 || !solid[i + 1]) && (k < 16 || !solid[i - 16]) && (k > 239 || !solid[i + 16])) continue;
                 double d = Noise.n3(seed + 61, x * .07, wy * .07, z * .07), h = Rand.at(seed + 63, x, wy, z);
                 if (sculk) {
-                    double t = .47 + (wy - u.base) * .0016;
+                    double t = (wy > c[k] - 4 ? .52 : air[i] || g[k] >= wy ? .54 : .57) + (wy - u.base) * .0008;
                     if (solid[i]) { if (d + (h - .5) * .08 > (air[i + 256] ? t - .07 : t)) { w.set(x, wy, z, sk); } continue; }
                     if (bed && d > t + .02) {
                         if (h < .010) { w.set(x, wy, z, h < .0009 ? "sculk_shrieker[can_summon=true]" : h < .004 ? "sculk_shrieker[can_summon=false]" : "sculk_sensor"); continue; }

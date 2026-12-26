@@ -36,7 +36,7 @@ public final class Undercity {
     public final List<Lot> lots = new ArrayList<>();
     public final List<Work> works = new ArrayList<>();
     public final List<Prop> props = new ArrayList<>();
-    /** Cascadas de lava: x, z, radio. */
+    /** Cascadas de lava: x, z, radio y altura a la que nacen. */
     public final List<int[]> pours = new ArrayList<>();
     /** Camino de la escalera a la plaza: ni lava, ni derrumbes, ni edificios caídos. */
     private final int[][] route;
@@ -47,8 +47,10 @@ public final class Undercity {
     private final short[] ground = new short[S * S], ceil = new short[S * S];
     private final boolean[] slab = new boolean[S * S], street = new boolean[S * S];
     private final int[][] blocks;
+    /** Piezas de la ancient city del juego, ya colocadas; null si aún no se han calculado y vacía si no se puede. */
+    public List<net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece> ancientPieces;
     /** La boca de la superficie, ya construida. */
-    public com.fallencities.build.Vox mouth;
+    public com.fallencities.build.Vox mouth, shrine;
 
     /** Obra propia: edificios volcados, puentes, tramos de viaducto. (x0,z0) = esquina en el mundo, ya girada. */
     public static final class Work {
@@ -120,8 +122,8 @@ public final class Undercity {
         base = min + 9;
         int lo = s.g;
         for (int i = -HALF; i <= HALF; i += 17) for (int j = -HALF; j <= HALF; j += 17) lo = Math.min(lo, top.applyAsInt(cx + i, cz + j));
-        fluid = kind == Kind.LAVA ? base + 7 : kind == Kind.NORMAL ? base + 5 : min - 99;
-        plaza = kind == Kind.LAVA ? base + 10 : kind == Kind.NORMAL ? base + 7 : base + 3;
+        fluid = kind == Kind.LAVA ? base + 8 : kind == Kind.NORMAL ? base + 7 : min - 99;
+        plaza = kind == Kind.LAVA ? base + 11 : kind == Kind.NORMAL ? base + 9 : base + 3;
         int lat = ancient ? 30 : 0, far = ancient ? 86 : 54;
         Direction side = front.getClockWise();
         int fx = front.getStepX(), fz = front.getStepZ(), lx = side.getStepX(), lz = side.getStepZ();
@@ -167,9 +169,9 @@ public final class Undercity {
         double m = Math.max(Math.abs(dx), Math.abs(dz));
         y = plaza + (y - plaza) * smooth(core + 2, core + 62, m);
         if (kind == Kind.SCULK) return y;
-        if (kind == Kind.LAVA && m > core + 8) { // ríos: siguen una curva del ruido
+        if (m > core + 8) { // ríos: siguen una curva del ruido
             double n = Math.abs(Noise.n2(seed + 8, dx / 80 + 70, dz / 80 + 70) - .5);
-            y += (Math.min(y, fluid - 2.5) - y) * (1 - smooth(.035, .075, n));
+            y += (Math.min(y, fluid - 2.5) - y) * (1 - smooth(kind == Kind.LAVA ? .075 : .03, kind == Kind.LAVA ? .12 : .07, n));
         }
         return Math.max(y, fluid + 2 - Math.max(0, way(dx, dz) - 10) * .3);
     }
@@ -411,13 +413,16 @@ public final class Undercity {
                 prop(r, t, x + (ns ? o : 2), z + (ns ? 2 : o), ns ? wide : big, ns ? big : wide, d);
             }
         }
-        if (kind == Kind.LAVA) for (int k = 0; k < 900 && pours.size() < 8; k++) {
+        if (kind == Kind.LAVA) for (int k = 0; k < 4000 && pours.size() < 9; k++) {
             int x = r.i(-130, 130), z = r.i(-130, 130), rad = r.i(1, 3);
-            boolean ok = way(x, z) > 20 && !busy(cx + x, cz + z, 7);
-            for (int a = -6; a <= 6 && ok; a++) for (int b = -6; b <= 6 && ok; b++) { int i = (z + b + HALF) * S + x + a + HALF; ok = ceil[i] > ground[i] + 12 && (Math.hypot(a, b) > rad + 1.5 || ground[i] < fluid - 1); }
-            for (Lot l : lots) ok &= l.x0 > cx + x + 7 || l.x1 < cx + x - 7 || l.z0 > cz + z + 7 || l.z1 < cz + z - 7;
+            boolean ok = way(x, z) > 20 && !busy(cx + x, cz + z, 3);
+            for (int a = -4; a <= 4 && ok; a++) for (int b = -4; b <= 4 && ok; b++) { int i = (z + b + HALF) * S + x + a + HALF; ok = ceil[i] > ground[i] + 12 && (Math.hypot(a, b) > rad + 1.5 || ground[i] < fluid - 1); }
+            for (Lot l : lots) ok &= l.x0 > cx + x + 3 || l.x1 < cx + x - 3 || l.z0 > cz + z + 3 || l.z1 < cz + z - 3;
             for (int[] o : pours) ok &= Math.hypot(o[0] - x, o[1] - z) > 30;
-            if (ok) pours.add(new int[]{x, z, rad});
+            if (!ok) continue;
+            int y = 999;
+            for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) y = Math.min(y, ceil[(z + b + HALF) * S + x + a + HALF]);
+            pours.add(new int[]{x, z, rad, y});
         }
     }
 
