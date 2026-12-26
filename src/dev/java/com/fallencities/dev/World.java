@@ -266,6 +266,7 @@ final class World {
             case "presa" -> Presa.run(s, l, p, a);
             case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
+            case "bajo" -> Bajo.run(l, p, a);
             case "destino" -> Destino.run(s, l, p, a);
             case "grieta" -> Grieta.run(s, l, p, a);
             case "campamentos", "azotea", "gente", "ocupadas", "fondo", "giros", "rampa", "cruza" -> Alto.run(s, l, p, a);
