@@ -1,0 +1,45 @@
+package com.fallencities.build;
+
+import com.fallencities.plan.Isles;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.Direction;
+
+/** Reparte los volúmenes del archipiélago griego: casas, iglesia, molinos, árboles y barcas, cada uno en su sitio del plano. */
+public final class GreekTown {
+    /** Esquina, cota, medidas en el plano, hacia dónde mira y volumen mirando al norte. */
+    public record Part(int u, int v, int y, int w, int d, Direction turn, Supplier<Vox> make) {}
+
+    public static List<Part> parts(Isles p) {
+        List<Part> l = new ArrayList<>();
+        for (Isles.Plot o : p.plots) {
+            switch (o.lot()) {
+                case CHURCH, CHAPEL, BELL, MILL, LIGHTHOUSE -> {}
+                default -> {
+                    boolean low = p.plots.stream().anyMatch(m -> m.lot() == Isles.Lot.MILL && Math.hypot(m.u() + 5 - o.u(), m.v() + 5 - o.v()) < 18);
+                    l.add(part(o, GreekHouse.SIDE, GreekHouse.FRONT, () -> GreekHouse.make(o, (x, z) -> { int[] c = at(o, x, z); return p.kind(c[0], c[1]) == Isles.HOUSE ? 50 : p.y(c[0], c[1]) - o.y(); }, low)));
+                }
+            }
+        }
+        return l;
+    }
+
+    /** Columna del plano que ocupa (x, z), en las medidas de la casa: x desde la izquierda de la fachada y z hacia el fondo. */
+    static int[] at(Isles.Plot o, int x, int z) {
+        return switch (o.dir()) {
+            case 0 -> new int[]{o.u() + o.d() - 1 - z, o.v() + x};
+            case 1 -> new int[]{o.u() + o.w() - 1 - x, o.v() + o.d() - 1 - z};
+            case 2 -> new int[]{o.u() + z, o.v() + o.w() - 1 - x};
+            default -> new int[]{o.u() + x, o.v() + z};
+        };
+    }
+
+    /** Volumen con ese margen a los lados y atrás, y ese otro delante. */
+    static Part part(Isles.Plot o, int side, int front, Supplier<Vox> make) {
+        int[] a = at(o, -side, -front), b = at(o, o.w() - 1 + side, o.d() - 1 + side);
+        return new Part(Math.min(a[0], b[0]), Math.min(a[1], b[1]), o.y(), Math.abs(a[0] - b[0]) + 1, Math.abs(a[1] - b[1]) + 1, GreekGround.dir(o.dir()), make);
+    }
+
+    private GreekTown() {}
+}
