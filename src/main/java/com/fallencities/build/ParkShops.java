@@ -3,6 +3,8 @@ package com.fallencities.build;
 import com.fallencities.FCConfig;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.Direction;
 
 /** Edificios del parque de diversiones, con el frente al norte: puerta con taquillas, tiendas, puestos, casa del terror, escenario, restaurante y faro. */
@@ -201,14 +203,16 @@ public final class ParkShops {
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (Math.hypot(x, z) <= 3.4) v.set(c + x, base, c + z, "polished_andesite");
         for (int y = base + 6; y < top - 4; y += 8) for (int q = 0; q < 2; q++) { int t = y / 8 % 2 == 0 ? 1 : -1; for (int k = 3; k < 7; k++) { v.set(c + t * k, y + q, c, k == 5 ? "glass_pane" : "air"); v.set(c, y + 4 + q, c + t * k, k == 5 ? "glass_pane" : "air"); } }
         v.fill(c - 1, base + 1, c - 6, c + 1, base + 3, c - 3, B.AIR); v.set(c - 1, base + 3, c - 5, wall.at(s, 1, 1, 1)); v.set(c + 1, base + 3, c - 5, wall.at(s, 2, 1, 1));
-        v.fill(c - 1, base + 1, c - 1, c + 1, top, c + 1, wall, s); // alma de la escalera: medio bloque por casilla alrededor
+        v.fill(c - 1, base + 1, c - 1, c + 1, top, c + 1, wall, s); // alma de la escalera
         int[][] ring = new int[16][]; for (int k = 0; k < 4; k++) { ring[k] = new int[]{-2 + k, -2}; ring[4 + k] = new int[]{2, -2 + k}; ring[8 + k] = new int[]{2 - k, 2}; ring[12 + k] = new int[]{-2, 2 - k}; }
-        int steps = 2 * (top - base); 
-        for (int k = 0; k < steps; k++) { int[] q = ring[(k + 4) % 16]; int y = base + 1 + k / 2; v.set(c + q[0], y, c + q[1], "polished_granite_slab[type=" + (k % 2 == 0 ? "bottom" : "top") + "]"); if (Math.abs(q[0]) == 2 && Math.abs(q[1]) < 2) { int e = q[0] > 0 ? 3 : -3; if (v.empty(c + e, y, c + q[1])) v.set(c + e, y, c + q[1], wall.at(s, k, y, 0)); } else if (Math.abs(q[1]) == 2 && Math.abs(q[0]) < 2 && y > base + 3) { int e = q[1] > 0 ? 3 : -3; if (v.empty(c + q[0], y, c + e)) v.set(c + q[0], y, c + e, wall.at(s, k, y, 0)); } }
+        List<int[]> eye = new ArrayList<>(); Direction[] way = {E, S, W, N};
+        for (int k = 4, y = base; y < top; k++) { // descansillo en cada esquina y tres peldaños por lado
+            int[] q = ring[k % 16]; if (k % 4 == 0) { if (y > base) v.set(c + q[0], y, c + q[1], "polished_granite"); } else { y++; v.set(c + q[0], y, c + q[1], B.f("polished_granite_stairs", way[k / 4 % 4])); }
+            if (y > top - 4) eye.add(q);
+        }
         // galería con barandilla, linterna y cúpula
-        int[] last = ring[(steps + 3) % 16];
-        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) { double d = Math.hypot(x, z); boolean eye = false; for (int k = 0; k < 5; k++) { int[] q = ring[(steps + 3 - k + 16) % 16]; eye |= q[0] == x && q[1] == z; }
-            if (d <= 7 && !eye) v.set(c + x, top, c + z, d > 5.6 ? "polished_andesite" : "smooth_stone"); if (d > 6 && d <= 7) v.set(c + x, top + 1, c + z, "iron_bars");
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) { double d = Math.hypot(x, z); int ex = x, ez = z; boolean open = eye.stream().anyMatch(q -> q[0] == ex && q[1] == ez);
+            if (d <= 7 && !open) v.set(c + x, top, c + z, d > 5.6 ? "polished_andesite" : "smooth_stone"); if (d > 6 && d <= 7) v.set(c + x, top + 1, c + z, "iron_bars");
             if (d <= 4.6 && d > 3.6) for (int y = 1; y < 6; y++) v.set(c + x, top + y, c + z, y == 1 || x == 0 || z == 0 || Math.abs(x) == Math.abs(z) ? "cyan_terracotta" : r.chance(.75) ? "light_blue_stained_glass" : "air");
             for (int y = 0; y < 6; y++) if (d <= 5.4 - y * y * .17 && (d > 4.2 - y * y * .17 || y == 5)) v.set(c + x, top + 6 + y, c + z, roof.at(s, x, y, z)); }
         v.fill(c - 1, top + 1, c - 1, c + 1, top + 6, c + 1, B.AIR); v.set(c, top + 1, c, "iron_block"); v.set(c, top + 2, c, "sea_lantern"); v.set(c, top + 3, c, "sea_lantern"); v.set(c, top + 12, c, "lightning_rod");

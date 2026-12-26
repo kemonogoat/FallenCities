@@ -128,7 +128,7 @@ public final class Park {
         double n = Noise.fbm(seed, x * .07, z * .07), k = Rand.at(seed, x, z), c = Noise.fbm(seed ^ 5, x * .23, z * .23); boolean dry = th == Theme.DRY; int t = at(u, v);
         if (line(u, v)) {
             int h = tall(seed, u, v); w.set(0, B.mix("light_gray_concrete*3,smooth_stone*2,andesite").at(seed, x, 0, z));
-            for (int y = 1; y <= h; y++) { BlockState b = B.s((u + v) % 6 == 0 ? "polished_andesite_wall|andesite_wall" : "iron_bars"); boolean post = (u + v) % 6 == 0; for (Direction d : Direction.Plane.HORIZONTAL) { int[] o = to.apply(d); if (line(o[0], o[1]) && tall(seed, o[0], o[1]) >= y) b = B.set(b, d.getName(), post ? "low" : "true"); } w.set(y, b); }
+            for (int y = 1; y <= h; y++) { BlockState b = B.s((u + v) % 6 == 0 ? "andesite_wall" : "iron_bars"); boolean post = (u + v) % 6 == 0; for (Direction d : Direction.Plane.HORIZONTAL) { int[] o = to.apply(d); if (line(o[0], o[1]) && tall(seed, o[0], o[1]) >= y) b = B.set(b, d.getName(), post ? "low" : "true"); } w.set(y, b); }
             return;
         }
         switch (t) {
