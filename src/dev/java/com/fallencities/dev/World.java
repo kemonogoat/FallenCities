@@ -622,9 +622,9 @@ final class World {
 
     private static final Map<Long, BlockState> CAMO = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Lo que imita un copycat o un framed block de cubo entero o casi: el visor no dibuja sus modelos. */
+    /** Lo que imita un copycat de cubo entero o casi: el visor no dibuja sus modelos. */
     static BlockState camo(net.minecraft.nbt.CompoundTag t, BlockState b) {
-        var m = t.contains("camo") ? t.getCompound("camo").getCompound("state") : t.getCompound("Material");
+        var m = t.getCompound("Material");
         var parts = t.getCompound("material_data");
         for (String q : parts.getAllKeys()) { var o = parts.getCompound(q).getCompound("material"); if (!m.contains("Name") || m.getString("Name").equals("create:copycat_base")) m = o; }
         BlockState s = net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), m);
@@ -633,7 +633,7 @@ final class World {
 
     private static BlockState camo(LevelChunk c, BlockState b, int x, int y, int z) {
         String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace();
-        if (!ns.equals("framedblocks") && !ns.equals("copycats") && !(b.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock)) return b;
+        if (!ns.equals("copycats") && !(b.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock)) return b;
         return CAMO.computeIfAbsent(BlockPos.asLong(x, y, z), k -> {
             var e = c.getBlockEntity(new BlockPos(x, y, z));
             if (e == null) return b;
