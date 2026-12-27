@@ -287,7 +287,7 @@ public final class TokyoCityBuild {
         for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) if (x == 0 || z == 0 || x == w - 1 || z == w - 1) v.set(x, top + 1, z, "smooth_quartz_slab[type=bottom]");
         v.set(w / 2, top + 1, w / 2, SNOWPROOF);
         for (int a : new int[]{2, w - 3}) { v.set(a, top, a, LIGHT); v.set(a, top + 1, a, SNOWPROOF); } // que en la azotea no salga nada
-        if (b.variant() == 2) { v.set(1, top + 1, 1, "create:fluid_tank|cauldron"); v.set(1, top + 2, 1, "create:fluid_tank|cauldron"); }
+        if (b.variant() == 2) for (int x = 2; x < w - 2; x++) v.set(x, top + 1, 1, "daylight_detector[inverted=true]"); // placas en fila
         return v;
     }
 
