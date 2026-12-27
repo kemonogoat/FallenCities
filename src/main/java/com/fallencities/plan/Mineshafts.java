@@ -211,7 +211,8 @@ public final class Mineshafts {
         /** La gruta: del extremo de la primera fila hasta la segunda salida, subiendo poco a poco y culebreando. */
         private void cave(Mine m) {
             int ax = m.wx(m.exit[0] < 0 ? -2 * GRID : 2 * GRID, m.start()), az = m.wz(m.exit[0] < 0 ? -2 * GRID : 2 * GRID, m.start());
-            int bx = m.wx(m.exit[0], m.exit[1]), bz = m.wz(m.exit[0], m.exit[1]), top = m.exit[2];
+            // tres bloques hundida, para que la boca se abra en la ladera
+            int bx = m.wx(m.exit[0], m.exit[1]), bz = m.wz(m.exit[0], m.exit[1]), top = m.exit[2] - 3;
             double len = Math.hypot(bx - ax, bz - az), px = -(bz - az) / len, pz = (bx - ax) / len;
             int n = (int) len + 6;
             for (int k = 0; k <= n; k++) {
@@ -275,13 +276,17 @@ public final class Mineshafts {
             double rise = 11;
             for (Direction d : Direction.Plane.HORIZONTAL) { double q = t.at(x + d.getStepX() * 40, z + d.getStepZ() * 40) - h; if (q > rise) { rise = q; f = d; } }
             if (f == null) continue;
-            int g = (int) Math.round(t.at(x, z));
+            // el suelo de la boca queda hundido en la ladera: así el pórtico asoma de un corte en la roca y no suelto
+            int top = (int) Math.round(t.at(x, z)), g = top - 6;
             int fx = f.getStepX(), fz = f.getStepZ(), sx = f.getClockWise().getStepX(), sz = f.getClockWise().getStepZ();
-            if (t.at(x + fx * 14, z + fz * 14) - g < 4 || t.at(x - fx * 8, z - fz * 8) - g < -7 || t.at(x - fx * 18, z - fz * 18) - g < -15 || t.at(x - fx * 10, z - fz * 10) - g > 5) continue;
+            // detrás sigue subiendo y delante baja hasta más o menos la altura del suelo de la boca
+            double front = t.at(x - fx * 20, z - fz * 20) - top;
+            if (t.at(x + fx * 14, z + fz * 14) - top < 4 || front < -14 || front > -2 || t.at(x - fx * 8, z - fz * 8) - top > 0) continue;
             // la red queda bajo lo más hondo que tenga encima
             int low = Integer.MAX_VALUE;
-            for (int v = 48; v <= 192 && low > g - 46; v += 24) for (int u = -88; u <= 88; u += 22) low = Math.min(low, t.near(x + sx * u + fx * v, z + sz * u + fz * v));
-            int deep = Math.min(g - 10, low - 15);
+            for (int v = 16; v <= 192 && low > g - 34; v += 16) for (int u = -96; u <= 96; u += 16) low = Math.min(low, t.near(x + sx * u + fx * v, z + sz * u + fz * v));
+            // 18 bloques: las salas más altas llegan a 14 y encima tiene que quedar roca
+            int deep = Math.min(g - 10, low - 18);
             if (g - deep > 46 || deep < -18) continue;
             good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4));
         }
@@ -302,7 +307,7 @@ public final class Mineshafts {
         next:
         for (int c = 0; c < 60; c++) {
             int side = r.chance(.5) ? -1 : 1, u = side * r.i(78, 150), v = r.i(-20, start + 40);
-            int h = t.near(x + sx * u + fx * v, z + sz * u + fz * v);
+            int h = (int) Math.round(t.at(x + sx * u + fx * v, z + sz * u + fz * v));
             double len = Math.hypot(u - side * 2 * GRID, v - start);
             if (h < t.sea + 4 || h - deep < 6 || (h - deep) * 1.9 > len) continue;
             for (double k = .2; k < .75; k += .18) {
