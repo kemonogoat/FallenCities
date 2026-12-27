@@ -20,6 +20,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
 - **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT (placas, cables, barriles y vetas) e infectados o gente armada, según la mina.
 - **Minas gigantes** en las laderas de las montañas, en lugar de las de Minecraft: bocas dinamitadas, tres niveles de galerías anchas con vías y vagonetas, pozos con escalera, comedor, barracones, sala de máquinas, derrumbes, zonas inundadas, menas a la vista y una segunda salida por una gruta.
+- **Tuberías larguísimas**, poco frecuentes, entre refinerías, depuradoras y centrales nucleares: sobre pilotes, por galerías en los montes, con estaciones de bombeo y tramos reventados.
 - **Pozos sin fondo:** un tubo de 20 bloques de radio con una rampa en espiral que atraviesa la roca madre hasta el vacío.
 - **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
@@ -128,6 +129,8 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `galerias_separacion` | 1100 | 700 – 20000 | Bloques entre minas gigantes (media) |
 | `galerias_probabilidad` | 0.85 | 0 – 1 | Probabilidad de mina en cada celda con montaña apta. 0 = ninguna |
 | `galerias_vagonetas` | 40 | 0 – 120 | Vagonetas en cada mina, como mucho |
+| `tuberias_probabilidad` | 0.7 | 0 – 1 | Probabilidad de que una refinería, depuradora o central nuclear saque una tubería hacia otra |
+| `tuberias_largo` | 8000 | 600 – 12000 | Distancia máxima, en bloques, entre las dos plantas |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |

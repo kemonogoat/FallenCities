@@ -49,7 +49,10 @@ abstract class ChunkGeneratorMixin {
 
     /** La última pasada natural deja toda la nieve en una capa: aquí vuelven los montículos de las ciudades frías. */
     @Inject(method = "applyBiomeDecoration", at = @At("RETURN"))
-    private void fallencities$snow(WorldGenLevel level, ChunkAccess chunk, StructureManager sm, CallbackInfo ci) { com.fallencities.gen.ClimateGen.after(chunk); }
+    private void fallencities$snow(WorldGenLevel level, ChunkAccess chunk, StructureManager sm, CallbackInfo ci) {
+        com.fallencities.gen.ClimateGen.after(chunk);
+        com.fallencities.gen.PipeGen.after(level, chunk, (ChunkGenerator) (Object) this); // la franja sin árboles
+    }
 
     @WrapOperation(method = "applyBiomeDecoration", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;placeWithBiomeCheck(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Z"))
     private boolean fallencities$nature(PlacedFeature f, WorldGenLevel l, ChunkGenerator g, RandomSource r, BlockPos p, Operation<Boolean> op, @Local(ordinal = 2) int step) {

@@ -15,6 +15,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class Outskirts {
     static void run(W w, WorldPlan p) {
         int x = w.x0 + 8, z = w.z0 + 8;
+        w.struct = com.fallencities.Struct.PIPELINE;
+        PipeGen.run(w, p); // la primera: lo que tiene más prioridad la tapa
+        w.struct = null;
         for (Road r : p.roadsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         for (Rail r : p.railsNear(x, z, 48)) if (r.power != null) PowerGen.run(w, r.power);
         com.fallencities.plan.Plants.Plant n = p.plants.touching(w.x0 >> 4, w.z0 >> 4);

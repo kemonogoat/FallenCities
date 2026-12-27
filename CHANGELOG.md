@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 
 - Las minas abandonadas de Minecraft se sustituyen por minas gigantes en las montañas, con varias zonas, vías, vagonetas, menas, botín y dos salidas (`/locate fallencities:mineshaft`). Con `estructuras.mineshaft` apagada vuelven las de Minecraft.
+- Tuberías larguísimas y poco frecuentes entre refinerías, depuradoras y centrales nucleares, a campo través.
 - Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
 
 ### Cambiado

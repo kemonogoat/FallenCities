@@ -66,6 +66,7 @@ De mayor a menor prioridad:
 9. `Farms` (casas de campo)
 10. `Grid` (líneas de alta tensión)
 11. `Mineshafts` (minas gigantes): va la última. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
+12. `Pipeline` (tuberías entre plantas, dibujadas por `PipeGen`): consulta a las anteriores y ninguna la consulta a ella, salvo `reserved()` para las estructuras ajenas.
 
 Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
 
