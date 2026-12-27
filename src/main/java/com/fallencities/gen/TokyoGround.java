@@ -153,7 +153,8 @@ public final class TokyoGround {
     }
 
     private BlockState skin(BlockState s) {
-        if (s.is(BlockTags.SAND) || s.is(BlockTags.DIRT) && !s.is(net.minecraft.world.level.block.Blocks.DIRT) || s.is(BlockTags.TERRACOTTA)) return s;
+        // el barro, al nivelar un pantano, deja una explanada negra y pelada: se cubre de hierba
+        if (s.is(BlockTags.SAND) || s.is(BlockTags.DIRT) && !s.is(net.minecraft.world.level.block.Blocks.DIRT) && !s.is(net.minecraft.world.level.block.Blocks.MUD) || s.is(BlockTags.TERRACOTTA)) return s;
         return B.s("grass_block");
     }
 
