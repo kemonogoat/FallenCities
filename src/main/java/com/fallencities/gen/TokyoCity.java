@@ -44,7 +44,7 @@ public final class TokyoCity {
             int high = Math.min(w.max - 1, w.chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z));
             for (int y = top + 1; y <= high; y++) if (!w.get(x, y, z).isAir()) w.set(x, y, z, air);
             for (int y = top - 3; y < top; y++) { BlockState s = w.get(x, y, z); if (s.isAir() || !s.getFluidState().isEmpty()) w.set(x, y, z, stone); }
-            w.set(x, top, z, B.s(paving(u, v, c)));
+            flush(w, x, top, z, paving(u, v, c));
             if (c == TokyoCityPlan.POND) {
                 w.set(x, top, z, "water");
                 w.set(x, top - 1, z, "water");
@@ -61,6 +61,15 @@ public final class TokyoCity {
                 w.set(x, top + 6, z, "smooth_quartz_slab");
             }
         }
+    }
+
+    /**
+     * Pone un bloque del suelo; si alumbra, deja encima una luz invisible: con nieve, la capa de arriba taparía la del farol
+     * empotrado y en la calle podrían salir monstruos.
+     */
+    private static void flush(W w, int x, int y, int z, String s) {
+        w.set(x, y, z, B.s(s));
+        if (s.equals("sea_lantern")) w.set(x, y + 1, z, B.s("light[level=15]"));
     }
 
     /** El pavimento: blanco y gris, con las líneas y las luces empotradas que impiden que salga nada. */

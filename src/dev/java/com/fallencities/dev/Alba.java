@@ -71,13 +71,42 @@ public final class Alba {
                     }
                 for (var e : turns.entrySet()) System.out.println("DEV alba giro " + b.kind() + " " + e.getKey() + ": " + e.getValue()[1] + " de " + e.getValue()[0] + " giran, hasta " + e.getValue()[2] + " rpm");
             }
-            default -> System.out.println("DEV alba: info, gen, ver, jugador, giro");
+            case "luz" -> { // dónde podría aparecer un monstruo: suelo válido, hueco y luz de bloque 0, dentro de lo generado
+                var where = new TreeMap<String, Integer>();
+                var sample = new ArrayList<String>();
+                var c = new net.minecraft.core.BlockPos.MutableBlockPos();
+                int dark = 0, seen = 0;
+                for (var ch : World.C.values()) for (int x = ch.getPos().getMinBlockX(); x <= ch.getPos().getMaxBlockX(); x++) for (int z = ch.getPos().getMinBlockZ(); z <= ch.getPos().getMaxBlockZ(); z++) {
+                    if (t.dist(x, z) > Tokyo.R - 3) continue;
+                    for (int y = t.top + 1; y < l.getMaxBuildHeight() - 2; y++) {
+                        var under = l.getBlockState(c.set(x, y - 1, z));
+                        if (under.isAir() || !under.isValidSpawn(l, c, net.minecraft.world.entity.EntityType.ZOMBIE)) continue;
+                        var at = l.getBlockState(c.set(x, y, z));
+                        if (!at.getCollisionShape(l, c).isEmpty() || !at.getFluidState().isEmpty() || !l.getBlockState(c.set(x, y + 1, z)).getCollisionShape(l, c).isEmpty()) continue;
+                        seen++;
+                        if (l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, c.set(x, y, z)) > 0) continue;
+                        dark++;
+                        byte code = plan.at(x - t.x, z - t.z);
+                        where.merge("plano " + code + (y > t.top + 3 ? " arriba" : " a ras"), 1, Integer::sum);
+                        if (sample.size() < 12 && dark % 7 == 1) sample.add((x - t.x) + "," + (y - t.top) + "," + (z - t.z) + " " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(under.getBlock()).getPath() + "/" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(at.getBlock()).getPath() + " plano " + code + of(plan, x, y - t.top, z));
+                    }
+                }
+                System.out.println("DEV alba luz: " + dark + " sitios a oscuras de " + seen + " " + where + " p. ej. " + sample);
+            }
+            default -> System.out.println("DEV alba: info, gen, ver, jugador, giro, luz");
         }
     }
 
     private static TokyoCityPlan.Bld pick(TokyoCityPlan plan, String kind, int k) {
         for (var b : plan.all) if (b.kind().name().equals(kind) && k-- == 0) return b;
         throw new IllegalArgumentException("no hay " + kind);
+    }
+
+    /** De qué edificio es un sitio, y dónde dentro de él. */
+    private static String of(TokyoCityPlan plan, int x, int y, int z) {
+        for (var b : plan.all) if (x >= b.x0() && x < b.x0() + b.w() && z >= b.z0() && z < b.z0() + b.d())
+            return " " + b.kind() + " " + b.w() + "x" + b.d() + "x" + b.floors() + "v" + b.variant() + " en " + (x - b.x0()) + "," + y + "," + (z - b.z0());
+        return "";
     }
 
     private static double d(String s) { return Double.parseDouble(s); }

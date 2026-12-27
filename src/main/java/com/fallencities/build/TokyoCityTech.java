@@ -28,6 +28,7 @@ final class TokyoCityTech {
         for (int x = 3; x < 20; x += 4) v.set(x, 0, 7, LIGHT);
         v.fill(1, 9, 1, 19, 9, 13, "smooth_quartz_slab[type=bottom]");
         v.fill(2, 9, 2, 18, 9, 12, B.AIR);
+        for (int x = 3; x < 19; x += 4) for (int z = 2; z < 14; z += 5) v.set(x, 9, z, TokyoCityBuild.SNOWPROOF);
         for (int k = -1; k <= 1; k++) for (int y = 1; y <= 3; y++) { v.set(10 + k, y, 0, B.AIR); v.set(10 + k, y, 14, B.AIR); }
 
         // dos cintas, de oeste a este, cada una con su motor junto a la primera polea

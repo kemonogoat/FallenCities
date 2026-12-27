@@ -17,7 +17,8 @@ public final class TokyoCityBuild {
     public record Piece(Vox v, List<int[]> barrels) {}
 
     static final String WHITE = "white_concrete", TRIM = "smooth_quartz", GRAY = "light_gray_concrete", DARK = "gray_concrete",
-            GLASS = "light_blue_stained_glass", LIGHT = "sea_lantern", FLOOR = "calcite", STEEL = "create:industrial_iron_block|iron_block";
+            GLASS = "light_blue_stained_glass", LIGHT = "sea_lantern", FLOOR = "calcite", STEEL = "create:industrial_iron_block|iron_block",
+            SNOWPROOF = "light[level=15]"; // sobre una luz de azotea: sigue alumbrando aunque nieve
 
     private static final Map<Long, Piece> CACHE = new ConcurrentHashMap<>();
 
@@ -71,7 +72,7 @@ public final class TokyoCityBuild {
             // canto blanco de cada planta, y luces empotradas
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
                 if (edge(under, x, z)) v.set(x, y, z, TRIM);
-                else if (under.in(x, z) && x % 5 == 2 && z % 5 == 2) v.set(x, y, z, LIGHT);
+                else if (under.in(x, z) && x % 5 == 2 && z % 5 == 2) { v.set(x, y, z, LIGHT); if (f == n) v.set(x, y + 1, z, SNOWPROOF); }
             }
             if (f == n) break;
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
@@ -87,6 +88,7 @@ public final class TokyoCityBuild {
         if (core != null) { core.open(v, top - 5); core.roof(v, top); }
         roof(v, n >= step ? high : low, top, b.variant(), armor, core);
         if (armor) armor(v, low, w, d, top);
+        else if (b.variant() == 1 && w >= 13 && n >= 6) sign(v, w, d, Math.min(step * 5 - 2, 24), r);
         return v;
     }
 
@@ -135,6 +137,9 @@ public final class TokyoCityBuild {
             for (int x = x0 + 1; x < x0 + 6; x++) for (int z = z0 + 5; z < z0 + 7; z++) v.set(x, y + 3, z, slab); // descansillo
             for (int z = z0 + 1; z < z0 + 5; z++) v.fill(x0 + 3, y + 1, z, x0 + 3, y + 4, z, TRIM); // tabique entre tiros
             v.set(x0 + 3, y + 4, z0 + 3, LIGHT);
+            // por fuera: en las plantas retranqueadas las luces del suelo quedan bajo la fachada
+            v.set(x0, y + 3, z0 + 4, LIGHT);
+            v.set(x0 + 6, y + 3, z0 + 4, LIGHT);
         }
 
         /** El hueco del forjado de la planta de arriba (cota y + 5), sin quitar los peldaños que lo cruzan. */
@@ -191,7 +196,7 @@ public final class TokyoCityBuild {
         v.set(x, y + 5, z, B.s("ladder[facing=north]"));
         v.fill(x, y + 1, z + 1, x, y + 5, z + 1, B.s(WHITE));
         if (f > 0) for (int a = 2; a < w - 2; a += 3) { v.set(a, y + 1, 1, "smooth_quartz_slab[type=top]"); v.set(a, y + 1, 2, "another_furniture:white_stool|quartz_slab"); }
-        v.set(w / 2, y + 5, d / 2, LIGHT);
+        if (f > 0) v.set(w / 2, y, d / 2, LIGHT); // el techo de la planta de abajo
         if (f == n / 2 && variant == 0) barrel(v, bar, 1, y + 1, d / 2, false);
     }
 
@@ -217,6 +222,17 @@ public final class TokyoCityBuild {
         if (variant == 1) for (int h = 1; h <= 7; h++) for (int z = 2; z < d - 2; z++) { if (s.in(1, z) && h <= 7 - Math.abs(z - d / 2) / 2) v.set(1, top + h, z, h % 3 == 0 ? GLASS : WHITE); }
     }
 
+    /** Cartel de neón apagado en la fachada sur: un panel negro con tubos sin encender que no dicen nada. */
+    private static void sign(Vox v, int w, int d, int high, Rand r) {
+        String tube = r.chance(.5) ? "pink_stained_glass" : "cyan_stained_glass";
+        for (int y = 7; y <= high; y++) for (int a = -2; a <= 2; a++) {
+            boolean frame = y == 7 || y == high || Math.abs(a) == 2;
+            int k = (y - 8) % 4;
+            boolean on = !frame && k != 3 && (k == 0 ? r.chance(.8) : a == 0 || r.chance(.3));
+            v.set(w / 2 + a, y, d - 1, frame ? GRAY : on ? tube : "black_concrete");
+        }
+    }
+
     /** Torres retráctiles: zócalo con franjas, aletas y placas de blindaje, como si fueran a hundirse. */
     private static void armor(Vox v, Shape s, int w, int d, int top) {
         for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
@@ -230,6 +246,7 @@ public final class TokyoCityBuild {
         }
         for (int y = top + 1; y <= top + 3; y++) { v.fill(2, y, 2, w - 3, y, d - 3, y == top + 3 ? "smooth_stone" : STEEL); }
         v.set(w / 2, top + 4, d / 2, LIGHT);
+        v.set(w / 2, top + 5, d / 2, SNOWPROOF);
     }
 
     static void barrel(Vox v, List<int[]> bar, int x, int y, int z, boolean vault) {
@@ -246,13 +263,13 @@ public final class TokyoCityBuild {
         for (int f = 0; f <= n; f++) {
             int y = f * 4;
             layer(v, s, y, f == n ? GRAY : FLOOR);
+            if (f > 0) v.set(w / 2, y, w / 2, LIGHT); // el techo de la planta de abajo
             if (f == n) break;
             for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) {
                 boolean wall = x == 0 || z == 0 || x == w - 1 || z == w - 1;
                 boolean win = wall && (x + z) % 3 != 0 && Math.min(x, w - 1 - x) + Math.min(z, w - 1 - z) > 1;
                 for (int h = 1; h <= 3; h++) v.set(x, y + h, z, wall ? B.s(win && h == 2 ? GLASS : WHITE) : B.AIR);
             }
-            v.set(w / 2, y + 4, w / 2, LIGHT);
         }
         v.door(w / 2, 1, 0, "birch_door", Direction.SOUTH, false, false);
         v.set(w / 2, 3, 0, TRIM);
@@ -268,8 +285,9 @@ public final class TokyoCityBuild {
             v.set(1, 5, 1, "smooth_quartz_slab[type=top]");
         }
         for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) if (x == 0 || z == 0 || x == w - 1 || z == w - 1) v.set(x, top + 1, z, "smooth_quartz_slab[type=bottom]");
-        v.set(w / 2, top, w / 2, LIGHT); v.set(w / 2, top + 1, w / 2, "smooth_quartz_slab[type=bottom]");
-        if (b.variant() == 2) { v.set(1, top + 1, 1, "create:fluid_tank|cauldron"); v.set(1, top + 2, 1, "create:fluid_tank|cauldron"); }
+        v.set(w / 2, top + 1, w / 2, SNOWPROOF);
+        for (int a : new int[]{2, w - 3}) { v.set(a, top, a, LIGHT); v.set(a, top + 1, a, SNOWPROOF); } // que en la azotea no salga nada
+        if (b.variant() == 2) for (int x = 2; x < w - 2; x++) v.set(x, top + 1, 1, "daylight_detector[inverted=true]"); // placas en fila
         return v;
     }
 
@@ -286,7 +304,7 @@ public final class TokyoCityBuild {
             layer(v, s, y, f == n ? GRAY : FLOOR);
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
                 if (edge(s, x, z)) v.set(x, y, z, TRIM);
-                else if (s.in(x, z) && x % 5 == 2 && z % 5 == 2) v.set(x, y, z, LIGHT);
+                else if (s.in(x, z) && x % 5 == 2 && z % 5 == 2) { v.set(x, y, z, LIGHT); if (f == n) v.set(x, y + 1, z, SNOWPROOF); }
             }
             if (f == n) break;
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
