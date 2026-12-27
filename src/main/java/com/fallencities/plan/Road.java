@@ -51,7 +51,7 @@ public final class Road {
     static Road build(WorldPlan w, City a, City b, long seed, int dir) {
         // cada dirección tiene su puerta: dos carreteras nunca salen por la misma avenida
         int[] ga = a.gates().get(dir == 0 ? 1 : 3), gb = b.gates().get(dir == 0 ? 0 : 2);
-        List<double[]> p = route(w.t, a, b, ga, gb);
+        List<double[]> p = route(w, a, b, ga, gb);
         if (p == null) return null;
         Road r = new Road(seed, a, b, ga, gb);
         r.spline(p);
@@ -83,7 +83,8 @@ public final class Road {
         Road r = new Road(seed, a, null, ga, null, hw, true, into);
         r.spline(p);
         r.profile(t, g::at, g::keep, ya, yb, .2, a == null ? 12 : 4, 14);
-        for (int i = 0; i < r.n; i++) if (r.quality[i] < 5) {
+        // un camino de acceso no se corta: sus puentes largos no se rompen
+        for (int i = 0; i < r.n; i++) {
             if (lost) r.quality[i] = (byte) (r.mode[i] != City.ROAD ? 1 : Math.max(i < r.n / 4 ? 1 : i < r.n / 2 ? 2 : i < r.n * 3 / 4 ? 3 : 4, r.quality[i]));
             else r.quality[i] = (byte) Math.min(into != null && r.n - i < 16 ? 1 : 3, r.quality[i]);
         }
@@ -94,11 +95,12 @@ public final class Road {
     /** Lo que suele costar avanzar una casilla en terreno corriente: con esto la búsqueda va derecha y no explora media comarca. */
     private static final double AHEAD = 1.5;
 
-    private static List<double[]> route(Terrain t, City a, City b, int[] ga, int[] gb) {
+    private static List<double[]> route(WorldPlan plan, City a, City b, int[] ga, int[] gb) {
+        Terrain t = plan.t;
         int sx = Math.round((ga[0] + ga[3] * 72) / (float) G), sz = Math.round((ga[1] + ga[4] * 72) / (float) G), ex = Math.round((gb[0] + gb[3] * 72) / (float) G), ez = Math.round((gb[1] + gb[4] * 72) / (float) G);
         int m = MARGIN / G - 1, x0 = Math.min(sx, ex) - m, z0 = Math.min(sz, ez) - m, w = Math.max(sx, ex) + m - x0 + 1, h = Math.max(sz, ez) + m - z0 + 1;
         int s = (sz - z0) * w + sx - x0, e = (ez - z0) * w + ex - x0;
-        List<Integer> l = seek(t, 2, x0, z0, w, h, s, new int[]{e}, (px, pz) -> a.dist(px, pz) < 1.1 || b.dist(px, pz) < 1.1 ? 12 : 0);
+        List<Integer> l = seek(t, 2, x0, z0, w, h, s, new int[]{e}, (px, pz) -> plan.tokyoNear((int) px, (int) pz, 24) ? 400 : a.dist(px, pz) < 1.1 || b.dist(px, pz) < 1.1 ? 12 : 0); // rodea Tokio-3
         if (l == null) return null;
         List<double[]> p = new ArrayList<>();
         p.add(new double[]{gb[0], gb[1]});

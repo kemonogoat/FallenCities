@@ -58,6 +58,9 @@ public final class LandmarkGen {
             w.struct = old;
             NANOS.addAndGet(s.type.ordinal(), System.nanoTime() - t0); CHUNKS.incrementAndGet(s.type.ordinal());
         }
+        long t0 = System.nanoTime();
+        HarborGen.offshore(w, p); // la flota y los pantalanes del puerto llegan más lejos que su margen
+        NANOS.addAndGet(Struct.HARBOR.ordinal(), System.nanoTime() - t0);
     }
 
     /** Recinto llano a la cota g y taludes tendidos alrededor, como en PlantGen. */

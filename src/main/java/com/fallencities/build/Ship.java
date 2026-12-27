@@ -17,6 +17,8 @@ public final class Ship {
     public static final int WLEN = 78, WSINK = 20;
     /** Pesquero y remolcador. */
     public static final int TLEN = 34, GLEN = 27, SBEAM = 11, SDRAFT = 5;
+    /** Petrolero, ferri y velero: eslora, manga y capas sumergidas. */
+    public static final int OLEN = 112, OBEAM = 23, FLEN = 62, FBEAM = 17, FDRAFT = 5, VLEN = 42, VBEAM = 11, VDRAFT = 4;
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
     private static final String WHITE = "white_concrete*7,light_gray_concrete,calcite,white_terracotta", DECK = "gray_concrete*3,cyan_terracotta*2,createdeco:industrial_iron_sheet_metal|gray_concrete,brown_terracotta",
             LADDER = "createdeco:industrial_iron_ladder|ladder", GLASS = "light_blue_stained_glass_pane";
@@ -90,7 +92,7 @@ public final class Ship {
 
     /* ---------- carguero ---------- */
 
-    public static Vox cargo(long seed, Theme th) { Rand r = new Rand(seed); return new Ship(r, LEN, BEAM, 15, 60, DRAFT, 24, 17).freighter(r.pick("blue", "black", "green"), true).done(th, .45); }
+    public static Vox cargo(long seed, Theme th) { Rand r = new Rand(seed); Ship q = new Ship(r, LEN, BEAM, 15, 60, DRAFT, 24, 17).freighter(r.pick("blue", "black", "green"), true); q.screw(2); q.screw(-2); return q.done(th, .45); }
 
     private Ship freighter(String paint, boolean load) {
         int f = 3, back = 6, front = 25, first = front + 2, holds = (L - 21 - first) / 13;
@@ -219,22 +221,155 @@ public final class Ship {
         Finish.blast(a, r, WLEN * .56, 15, BEAM - 2, 6.5);
         Finish.blast(a, r, WLEN * .7, 8, 1, 5);
         Finish.connect(a);
-        Vox o = new Vox(a.sx, a.sy + 20, a.sz, WSINK + 1);
+        Vox o = tilt(a, WSINK, (x, z) -> x / 6 + (int) Math.round((z - BEAM / 2) * .28) + 3);
+        Finish.weather(o, r, .8);
+        Finish.overgrow(o, r, .9 * FCConfig.GREEN.get(), th);
+        return o;
+    }
+
+    /** Hunde y escora un barco: cada columna sube lo que diga up, y lo que quede hasta la capa sink se inunda. */
+    private static Vox tilt(Vox a, int sink, java.util.function.IntBinaryOperator up) {
+        Vox o = new Vox(a.sx, a.sy + 20, a.sz, sink + 1);
         BlockState wet = B.s("water");
         for (int x = 0; x < a.sx; x++) for (int z = 0; z < a.sz; z++) {
-            int up = x / 6 + (int) Math.round((z - BEAM / 2) * .28) + 3;
+            int rise = up.applyAsInt(x, z);
             for (int y = 0; y < a.sy; y++) {
                 BlockState b = a.get(x, y, z);
                 if (b == null) continue;
-                int t = y + up;
-                if (t <= WSINK) b = b.isAir() ? wet : B.set(b, "waterlogged", "true");
+                int t = y + rise;
+                if (t < 0) continue;
+                if (t <= sink) b = b.isAir() ? wet : B.set(b, "waterlogged", "true");
                 o.set(x, t, z, b);
                 if (a.tagAt(x, y, z) != null) o.tag(x, t, z, a.tagAt(x, y, z));
             }
         }
-        Finish.weather(o, r, .8);
-        Finish.overgrow(o, r, .9 * FCConfig.GREEN.get(), th);
         return o;
+    }
+
+    /** Pesquero encallado y escorado sobre una banda; se le ve media cubierta. */
+    public static Vox aground(long seed, Theme th) {
+        Vox a = trawler(seed, th);
+        return tilt(a, SDRAFT + 1, (x, z) -> (int) Math.round((z - SBEAM / 2) * .55) + x / 12);
+    }
+
+    /* ---------- petrolero ---------- */
+
+    public static Vox tanker(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Ship q = new Ship(r, OLEN, OBEAM, 15, 58, DRAFT, 24, 15);
+        Vox v = q.v; int c = q.c, D = q.D;
+        q.hull(r.pick("black", "red", "gray"), DRAFT, 3);
+        q.castle(6, 25, 3);
+        q.engine(4, 3);
+        for (int x = 30; x <= OLEN - 20; x += 12) q.bulkhead(x, 4, D - 1, -1);
+        // tanques: cúpulas de cobre a las dos bandas de la tubería central
+        for (int x = 34; x <= OLEN - 28; x += 12) for (int k = -1; k <= 1; k += 2) {
+            int z = c + k * 6;
+            v.fill(x - 1, D + 1, z - 1, x + 1, D + 2, z + 1, "create:fluid_tank|copper_block");
+            v.set(x, D + 3, z, "waxed_weathered_cut_copper_slab");
+            v.set(x + 2, D + 1, z, "create:fluid_valve[facing=up]|iron_trapdoor");
+            for (int t = 2; t < 5; t++) v.set(x, D + 1, c + k * t, "create:fluid_pipe|iron_bars");
+        }
+        for (int x = 28; x <= OLEN - 16; x++) {
+            for (int z = c - 1; z <= c + 1; z += 2) v.set(x, D + 1, z, "create:fluid_pipe|iron_bars");
+            v.set(x, D + 3, c, "createdeco:industrial_iron_sheet_slab|smooth_stone_slab");
+            if (x % 6 == 0) v.fill(x, D + 1, c, x, D + 2, c, Works.HULL);
+        }
+        // pasarela elevada con barandilla, mangueras a media eslora y mástil de proa
+        for (int x = 28; x <= OLEN - 16; x++) { v.set(x, D + 4, c - 1, Works.RAIL.replace("|", "[west=true,east=true]|")); v.set(x, D + 3, c - 1, "createdeco:industrial_iron_sheet_slab[type=top]|smooth_stone_slab[type=top]"); }
+        int mid = OLEN / 2 + 3;
+        v.fill(mid, D + 1, c + 9, mid, D + 9, c + 9, Works.HULL); v.fill(mid, D + 9, c - 2, mid, D + 9, c + 8, "create:metal_girder|iron_bars"); v.fill(mid, D + 5, c - 2, mid, D + 8, c - 2, "chain");
+        v.set(mid, D + 10, c + 9, "create:large_cogwheel[axis=x]|polished_deepslate");
+        v.fill(OLEN - 9, D + 4, c, OLEN - 9, D + 14, c, Works.HULL); v.set(OLEN - 9, D + 15, c, "lightning_rod");
+        for (int k = 0; k < 3; k++) q.m.loot(40 + k * 24, 4, c + 7, r.pick("industrial", "harbor", "storage"));
+        q.screw(3); q.screw(-3);
+        return q.done(th, .35);
+    }
+
+    /* ---------- ferri ---------- */
+
+    public static Vox ferry(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Ship q = new Ship(r, FLEN, FBEAM, 8, 36, FDRAFT, 16, 8);
+        Vox v = q.v; int c = q.c, D = q.D, z0 = c - 6, z1 = c + 6;
+        String stripe = r.pick("blue", "red", "cyan");
+        q.hull("white", FDRAFT, 1);
+        for (int x = 0; x < FLEN; x++) for (int z = 0; z < v.sz; z++) if (q.in(x, 6, z) && (!q.in(x, 6, z - 1) || !q.in(x, 6, z + 1) || !q.in(x - 1, 6, z))) v.set(x, 6, z, stripe + "_concrete");
+        B.Mix wall = B.mix(WHITE);
+        for (int k = 0; k < 2; k++) { // dos salones corridos de pasaje
+            int y = D + k * 4, a = 8 + k * 4, b = FLEN - 14 - k * 5;
+            v.walls(a, y + 1, z0, b, y + 3, z1, wall, q.s);
+            v.fill(a - 1, y + 4, z0 - 1, b + 1, y + 4, z1 + 1, wall, q.s);
+            for (int x = a + 1; x < b; x++) if (x % 4 != 0) { q.pane(x, y + 2, z0); q.pane(x, y + 2, z1); }
+            for (int z = z0 + 1; z < z1; z++) q.pane(b, y + 2, z);
+            v.fill(a, y + 1, c - 1, a, y + 2, c, B.AIR); v.fill(b, y + 1, c - 1, b, y + 2, c, B.AIR);
+            for (int x = a + 3; x < b - 4; x += 3) for (int z = z0 + 2; z <= z1 - 2; z++) if (Math.abs(z - c) > 1 && r.chance(.75)) v.set(x, y + 1, z, "create:" + r.pick("blue", "red", "light_gray") + "_seat|spruce_stairs");
+            v.set(b - 2, y + 1, z0 + 1, "create:cardboard_block|composter");
+            q.m.loot(a + 1, y + 1, z0 + 1, r.pick("food", "harbor", "survivor")); q.m.loot(a + 1, y + 1, z1 - 1, "food");
+            if (k == 0) q.m.spawner(b - 3, y + 1, z1 - 1, Mobs.Kind.WALKERS);
+            Works.rails(v, a - 1, z0 - 1, b + 1, z1 + 1, y + 5, Works.RAIL);
+        }
+        for (int h = 1; h <= 8; h++) v.set(9, D + h, c + 4, B.f(LADDER, W));
+        v.fill(9, D + 4, c + 4, 9, D + 4, c + 4, B.f(LADDER, W)); v.set(9, D + 9, c + 4, B.AIR);
+        // puente arriba, dos chimeneas y botes
+        int bx = FLEN - 22, y = D + 8;
+        v.walls(bx, y + 1, c - 4, bx + 6, y + 3, c + 4, wall, q.s);
+        v.fill(bx - 1, y + 4, c - 5, bx + 7, y + 4, c + 5, wall, q.s);
+        for (int z = c - 3; z <= c + 3; z++) q.pane(bx + 6, y + 2, z);
+        v.fill(bx, y + 1, c, bx, y + 2, c, B.AIR);
+        v.set(bx + 4, y + 1, c, "create:controls[facing=east]|lectern[facing=west]"); q.m.loot(bx + 1, y + 1, c - 3, "lookout");
+        for (int z : new int[]{c - 3, c + 2}) for (int h = 1; h <= 7; h++) for (int x = 18; x <= 19; x++) for (int a = 0; a < 2; a++) v.set(x, y + h, z + a, h == 7 ? "black_concrete" : h == 5 ? stripe + "_concrete" : "white_concrete");
+        for (int z : new int[]{z0 - 1, z1 + 1}) for (int x = 24; x < 40; x += 9) { v.fill(x, D + 6, z, x + 4, D + 6, z, "orange_concrete"); v.fill(x, D + 7, z, x + 4, D + 7, z, "white_concrete"); }
+        v.fill(bx + 3, y + 5, c, bx + 3, y + 10, c, "iron_bars"); v.set(bx + 3, y + 11, c, "lightning_rod");
+        q.screw(2); q.screw(-2);
+        return q.done(th, .3);
+    }
+
+    /* ---------- velero ---------- */
+
+    public static Vox sailer(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Ship q = new Ship(r, VLEN, VBEAM, 7, 34, VDRAFT, 12, 8);
+        Vox v = q.v; int c = q.c, D = q.D;
+        q.hull("brown", VDRAFT, 1);
+        for (int x = 0; x < VLEN; x++) for (int z = 0; z < v.sz; z++) if (q.in(x, q.top(x), z) && v.solid(x, q.top(x), z)) v.set(x, q.top(x), z, "spruce_planks");
+        // camareta de popa
+        v.walls(3, D + 1, c - 3, 10, D + 3, c + 3, B.mix("stripped_spruce_wood*3,spruce_planks"), q.s);
+        v.fill(3, D + 4, c - 3, 10, D + 4, c + 3, "dark_oak_slab");
+        v.fill(10, D + 1, c, 10, D + 2, c, B.AIR); q.pane(10, D + 2, c - 2); q.pane(10, D + 2, c + 2); q.pane(3, D + 2, c);
+        q.m.loot(4, D + 1, c - 2, "harbor"); q.m.loot(4, D + 1, c + 2, "lookout");
+        v.set(6, D + 5, c, "create:controls[facing=east]|lectern[facing=west]");
+        boolean torn = r.chance(.6);
+        String cloth = r.pick("white_wool", "white_wool", "red_wool", "light_gray_wool");
+        int k = 0;
+        for (int x : new int[]{14, 23, 31}) {
+            int h = k == 1 ? 22 : 18;
+            v.fill(x, 2, c, x, D + h, c, "stripped_spruce_log");
+            for (int yard = 0; yard < 2; yard++) {
+                int top = D + h - 2 - yard * 9, w = 3 + yard;
+                v.fill(x + 1, top, c - w, x + 1, top, c + w, "stripped_spruce_wood[axis=z]");
+                for (int y = top - 7; y < top; y++) for (int z = c - w; z <= c + w; z++) {
+                    double n = Noise.n2(q.s ^ x + yard, z * .45, y * .45);
+                    if (y >= D + 3 && !(torn && n > .66)) v.set(x + 1, y, z, cloth);
+                }
+            }
+            v.set(x, D + h + 1, c, "lightning_rod");
+            k++;
+        }
+        for (int x = VLEN - 4; x < VLEN; x++) v.set(x, D + 4, c, "spruce_fence");
+        Works.line(v, VLEN - 2, D + 4, c, 31, D + 18, c, B.mix("chain"), q.s);
+        v.set(24, D + 1, c + 2, "create:rope_pulley[axis=x]|composter"); v.set(18, D + 1, c - 2, "create:large_cogwheel[axis=y]|polished_deepslate");
+        q.m.loot(18, D + 1, c + 2, "food");
+        return q.done(th, .5);
+    }
+
+    /** Hélice y timón a popa, z bloques a un lado del centro. */
+    private void screw(int z) {
+        for (int x = 0; x < 8; x++) if (!v.empty(x, 2, c + z)) {
+            if (x == 0) return;
+            v.set(x - 1, 2, c + z, "aeronautics:andesite_propeller[facing=west]|create:large_cogwheel[axis=x]|iron_bars");
+            return;
+        }
     }
 
     /* ---------- pesquero y remolcador ---------- */
@@ -254,6 +389,7 @@ public final class Ship {
         for (int z = c - 3; z <= c + 3; z++) for (int y = D + 2; y < D + 8; y++) if (Noise.n2(q.s, z * .5, y * .4) < .62) v.set(2, y, z, y > D + 5 ? "chain" : "cobweb");
         v.fill(22, D + 1, c, 22, D + 11, c, "stripped_spruce_log"); Works.line(v, 21, D + 5, c, 14, D + 10, c, B.mix("spruce_fence"), q.s); v.fill(14, D + 7, c, 14, D + 9, c, "chain");
         for (int k = 0; k < 7; k++) { int x = r.i(4, 24), z = c + r.i(-3, 3); if (Works.room(v, x, D + 1, z)) v.set(x, D + 1, z, r.pick("barrel", "cobweb", "composter", "scaffolding", "brown_carpet")); }
+        q.screw(0);
         return q.done(th, .5);
     }
 
@@ -264,6 +400,7 @@ public final class Ship {
         Vox v = q.v; int c = q.c, D = q.D;
         v.fill(4, D + 1, c - 1, 4, D + 2, c - 1, "polished_blackstone"); v.fill(4, D + 1, c + 1, 4, D + 2, c + 1, "polished_blackstone"); v.fill(4, D + 2, c, 4, D + 2, c, "polished_blackstone");
         for (int x = 3; x < GLEN - 3; x += 3) for (int z = 0; z < SBEAM; z += SBEAM - 1) if (!v.empty(x, D - 1, z)) v.set(x, D - 1, z, "black_wool");
+        q.screw(2); q.screw(-2);
         return q.done(th, .5);
     }
 
