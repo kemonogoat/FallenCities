@@ -52,6 +52,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 
 ### Media
 
+- **La primera visita a una zona tarda el doble o el triple que en la 2.9.0** (unos 15 s frente a 6 en la prueba de la ciudad, con el equipo cargado): los accesos llegan a 4000 bloques y trazarlos consulta mucho terreno (`Road.seek`, `Access$Plan.blocked`).
 - **Solo cerca del 60 % de las metrópolis tiene estación**, y el tren tarda 1-2 min en aparecer la primera vez (precarga unos 300 chunks, con tirones de casi 2 s).
 - **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
 - **Las represas tardan en buscarse** (peor zona, unos 4-5 s) y en enlazar sus dos caminos (hasta 13 s). No para el servidor, pero sus chunks tardan la primera vez.
