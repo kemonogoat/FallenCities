@@ -128,6 +128,9 @@ public final class Plants {
         public int x() { return x0 + size / 2; }
         public int z() { return z0 + size / 2; }
 
+        /** Por dónde entra su carretera: delante de la puerta, un bloque fuera del recinto. */
+        public int[] entry() { return world(gate(), -1); }
+
         /** Eje de la puerta en el plano. */
         private int gate() { return giant ? Chernobyl.GATE : Nuclear.GATE; }
 
