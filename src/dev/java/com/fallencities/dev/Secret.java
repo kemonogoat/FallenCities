@@ -1,6 +1,7 @@
 package com.fallencities.dev;
 
 import com.fallencities.build.Bunker;
+import com.fallencities.build.Vox;
 import com.fallencities.gen.QuarryGen;
 import com.fallencities.plan.*;
 import com.fallencities.util.Memo;
@@ -163,6 +164,13 @@ final class Secret {
                 return;
             }
             case "estado" -> { state(l); return; }
+            case "anda" -> { // refugio anda : lo generado, recorrido a pie desde el vestíbulo
+                Vox m = b.vox(), v = new Vox(m.sx, m.sy, m.sz, m.g);
+                for (int x = 0; x < v.sx; x++) for (int z = 0; z < v.sz; z++) for (int y = 0; y < v.sy; y++) { BlockPos at = new BlockPos(b.x0 + x, b.g - Bunker.G + y, b.z0 + z); v.set(x, y, z, l.getBlockState(at)); }
+                BlockPos from = at(Bunker.CX, Bunker.G + 1, 12);
+                walkBunker(v, new int[]{from.getX() - b.x0, Bunker.G + 1, from.getZ() - b.z0}, "mundo");
+                return;
+            }
             case "palanca" -> {
                 BlockPos at = at(Bunker.CX - 7, Bunker.G + 2, 17); BlockState o = l.getBlockState(at);
                 if (o.getBlock() instanceof net.minecraft.world.level.block.LeverBlock v) v.pull(o, l, at, null); else System.out.println("DEV sin palanca: " + o);
@@ -185,18 +193,45 @@ final class Secret {
         World.shotAt(l, a[1] + "_a.png", ex, b.g + 26, ez, yaw(ex, ez, b.x, b.z), 18, 75, p);
         ex = b.x + .5 + fx * 15 - sx * 3; ez = b.z + .5 + fz * 15 - sz * 3;
         World.shotAt(l, a[1] + "_b.png", ex, b.g + 5, ez, yaw(ex, ez, b.x + .5, b.z + .5), 0, 80, p);
-        int[] f = {Bunker.G, Bunker.A, Bunker.T}; String[] n = {"_e.png", "_v.png", "_t.png"};
+        int[] f = {Bunker.G, Bunker.A, Bunker.T, Bunker.DEEP[0], Bunker.DEEP[1], Bunker.DEEP[2], Bunker.DEEP[3]}; String[] n = {"_e.png", "_v.png", "_t.png", "_n3.png", "_n4.png", "_n5.png", "_n6.png"};
         double cx = b.wx(Bunker.CX, 36) + .5, cz = b.wz(Bunker.CX, 36) + .5, yw = b.front.getOpposite().toYRot();
-        for (int k = 0; k < 3; k++) { int y = b.g - Bunker.G + f[k]; double qx = b.wx(Bunker.CX, k == 0 ? 10 : 36) + .5, qz = b.wz(Bunker.CX, k == 0 ? 10 : 36) + .5; cut(l, a[1] + n[k], qx + fx * 14, y + (k == 0 ? 30 : 44), qz + fz * 14, yw, 72, 60, y + 4, null); }
+        for (int k = 0; k < f.length; k++) { int y = b.g - Bunker.G + f[k]; double qx = b.wx(Bunker.CX, k == 0 ? 10 : 36) + .5, qz = b.wz(Bunker.CX, k == 0 ? 10 : 36) + .5; cut(l, a[1] + n[k], qx + fx * 14, y + (k == 0 ? 30 : 44), qz + fz * 14, yw, 72, 60, y + 4, null); }
         // corte a lo largo por el pasillo
         ex = cx + sx * 46 + fx * 8; ez = cz + sz * 46 + fz * 8;
         cut(l, a[1] + "_c.png", ex, b.g + 2, ez, yaw(ex, ez, cx + fx * 8, cz + fz * 8), 6, 70, 999, new double[]{sx, sz, b.x * sx + b.z * sz});
-        for (int[] o : new int[][]{{Bunker.CX, 28, Bunker.A, 0}, {12, 34, Bunker.A, 0}, {8, 47, Bunker.T, 1}, {36, 33, Bunker.T, 1}, {36, 14, Bunker.T, 0}, {12, 43, Bunker.T, 1}, {CXH, 17, Bunker.G, 1}})
+        for (int[] o : new int[][]{{Bunker.CX, 28, Bunker.A, 0}, {12, 34, Bunker.A, 0}, {8, 47, Bunker.T, 1}, {36, 33, Bunker.T, 1}, {36, 14, Bunker.T, 0}, {12, 43, Bunker.T, 1}, {CXH, 17, Bunker.G, 1}, {CXH, 14, Bunker.DEEP[0], 0}, {10, 20, Bunker.DEEP[0], 0}, {6, 30, Bunker.DEEP[1], 0}, {30, 40, Bunker.DEEP[2], 1}, {CXH, 40, Bunker.DEEP[3], 0}, {12, 27, Bunker.DEEP[3], 0}})
             World.shotAt(l, a[1] + "_i" + o[0] + "_" + o[1] + ".png", b.wx(o[0], o[1]) + .5, b.g - Bunker.G + o[2] + 3.4, b.wz(o[0], o[1]) + .5, yw + (o[3] == 1 ? 180 : 0), 8, 95, p);
         state(l);
     }
 
     private static final int CXH = Bunker.CX;
+
+    /** Celdas de pie y barriles a los que se llega andando desde from. */
+    private static void walkBunker(Vox v, int[] from, String what) {
+        boolean[] ok = new boolean[(v.sx + 2) * (v.sz + 2) * (v.sy + 2)];
+        var q = new ArrayDeque<int[]>(); q.add(from); ok[Access.at(v, from[0], from[1], from[2])] = true;
+        Access.spread(v, q, ok, null);
+        int all = 0, got = 0, box = 0, no = 0, wet = 0; var lost = new ArrayList<String>(); var floor = new ArrayList<String>(); int off = 0;
+        for (int y = 1; y < v.sy - 2; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            var o = v.get(x, y, z);
+            if (o != null && o.is(net.minecraft.world.level.block.Blocks.BARREL)) { box++; boolean near = false; for (int k = 0; k < 100 && !near; k++) { int a = x + k % 5 - 2, c = y + k / 25 - 2, d = z + k / 5 % 5 - 2; near = c >= 0 && v.in(a, c, d) && ok[Access.at(v, a, c, d)]; } if (!near) { no++; lost.add(x + "," + y + "," + z); } }
+            if (o != null && !o.getFluidState().isEmpty() && o.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) wet++;
+            if (y > Bunker.G + 6 || o == null || !o.isAir() || !v.solid(x, y - 1, z) || !Access.pass(v, x, y + 1, z) || z < 9) continue;
+            all++; if (ok[Access.at(v, x, y, z)]) got++; else { int f = y - 1; if (f == Bunker.G || f == Bunker.A || f == Bunker.T || f == Bunker.DEEP[0] || f == Bunker.DEEP[1] || f == Bunker.DEEP[2] || f == Bunker.DEEP[3]) { off++; if (floor.size() < 24) floor.add(x + "," + f + "," + z); } }
+        }
+        System.out.println("DEV anda " + what + ": celdas " + got + " de " + all + ", barriles " + box + " (sin llegar " + no + " " + lost + "), lava " + wet + ", suelo sin llegar " + off + " " + floor);
+    }
+
+    /** Con tools/suelto.sh, «clase com.fallencities.dev.Secret$Anda»: recorre a pie varios refugios sin servidor. */
+    public static final class Anda {
+        public static void go() {
+            for (long s = 1; s <= 8; s++) {
+                long t = System.nanoTime(); Vox v = Bunker.make(new com.fallencities.util.Rand(s), new int[]{6, 26});
+                System.out.println("DEV refugio " + s + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+                walkBunker(v, new int[]{Bunker.CX, Bunker.G + 1, 12}, "" + s);
+            }
+        }
+    }
 
     private static BlockPos at(int lx, int ly, int lz) { return new BlockPos(b.wx(lx, lz), b.g - Bunker.G + ly, b.wz(lx, lz)); }
 
@@ -254,6 +289,6 @@ final class Secret {
             BlockState o = k.getSection(k.getSectionIndex(py)).getBlockState(px & 15, py & 15, pz & 15);
             return o.isAir() ? null : o;
         };
-        Shot.render(g, new int[]{cx - R, b.g - 20, cz - R}, new int[]{cx + R, b.g + 40, cz + R}, new double[]{x, y, z}, yaw, pitch, fov, 1100, 800, new File(out));
+        Shot.render(g, new int[]{cx - R, b.g - 52, cz - R}, new int[]{cx + R, b.g + 40, cz + R}, new double[]{x, y, z}, yaw, pitch, fov, 1100, 800, new File(out));
     }
 }
