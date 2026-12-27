@@ -19,7 +19,7 @@ public final class DamGen {
         int x = w.x0 + 8, z = w.z0 + 8;
         long t = System.nanoTime();
         Dams.Site d = p.dams.here(x, z);
-        if (d != null) { dam(w, d, p.access.road(d)); NANOS.add(System.nanoTime() - t); CHUNKS.increment(); }
+        if (d != null) { dam(w, d, p.access.roads(d)); NANOS.add(System.nanoTime() - t); CHUNKS.increment(); }
         java.util.List<com.fallencities.plan.PowerLine> power = new java.util.ArrayList<>(2);
         for (Grid.Line l : p.grid.near(x, z)) {
             Grid.Built b = l.built();
@@ -39,17 +39,17 @@ public final class DamGen {
         for (Grid.Line l : p.grid.near(w.x0 + 8, w.z0 + 8)) if (l.out.spot() != null && l.built().power() != null) PowerGen.portal(w, l.built().power(), l.out);
     }
 
-    private static void dam(W w, Dams.Site d, com.fallencities.plan.Road access) {
+    private static void dam(W w, Dams.Site d, java.util.List<com.fallencities.plan.Road> ways) {
         Dam.Shape s = d.s;
         Outskirts.Land p = new Outskirts.Land(w);
         int P = s.power(), L = s.outer(), E = s.edge(), end = s.end(), sea = s.sea(), own = 0;
-        com.fallencities.plan.Road way = access;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int u = d.u(x, z), v = d.v(x, z), top = p.top(x, z);
             if (u < -s.left() - 12 || u > s.right() + 4 || v < -Dam.ZC || v > end + 20) continue;
             int c = s.curve(u);
             if (Math.abs(v - c) <= 3 && u >= -s.la() && u <= s.ra()) { p.clear(x, z, s.crown() + 1); own++; continue; }
-            if (v <= c || way != null && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
+            int px = x, pz = z;
+            if (v <= c || ways.stream().anyMatch(o -> o.covers(px, pz))) continue; // sus caminos ya tienen la cota buena
             int du = Math.max(0, Math.max(L - u, u - E)), dv = Math.max(0, v - end);
             if (du == 0 && dv == 0 && v > s.face(u, P)) { p.clear(x, z, P + 1); own++; continue; } // el firme lo pone el volumen
             // taludes: tendidos junto a la explanada y cada vez más empinados, para acabar pronto en el monte

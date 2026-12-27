@@ -401,6 +401,8 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 
 `Dams`, `Dam` y `DamGen` usan coordenadas propias: `u` a lo largo de la coronación, `v` aguas abajo y (0, 0) en el centro del cauce.
 
+Solo se admite un cauce por debajo del nivel del mar, encajado, con agua seguida 512 bloques a cada lado. `Dams.at` reserva el sitio; `Dams.built` exige además que `Access` enlace los dos extremos, y no se puede llamar al planear carreteras. Con ReTerraForged los valles altos están secos y no valen.
+
 `Grid` une cada ciudad con la siguiente hacia el este y el sur con una línea troncal, que se construye por trozos de 768 bloques (`PowerLine.piece`; los apoyos de las juntas los ven igual los dos trozos) y tiene una subestación en cada punta. Cada central y cada estructura con corriente va a la ciudad más cercana o, si queda lejos, a una troncal; si por el camino hay un tendido que llega a una ciudad, se une a él. Ninguna pasa por Tokio-3. Los cables de campo a través van tensos para salvar carreteras y lomas; si el terreno roza los del pórtico, van a un brazo más alto y, si aun así no caben, cuelgan cortados. En mar abierto, sin fondo para una torre, la troncal intenta rodear el agua y si no puede se corta.
 
 ### Minas, refugios y casas de campo

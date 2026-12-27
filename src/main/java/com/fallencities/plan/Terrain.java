@@ -148,6 +148,9 @@ public final class Terrain {
         return gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, lh, rs) - 1;
     }
 
+    /** La altura en ese bloque justo, sin rejilla ni memoria: para seguir ríos más estrechos que un paso de 16. */
+    public int exact(int x, int z) { return height(x, z); }
+
     /** Nodo más cercano; barato y repetible. */
     public int near(int x, int z) { return node(Math.floorDiv(x + STEP / 2, STEP), Math.floorDiv(z + STEP / 2, STEP)); }
 
