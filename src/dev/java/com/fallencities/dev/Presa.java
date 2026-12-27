@@ -24,16 +24,42 @@ final class Presa {
                     System.out.println("DEV presa " + i + "," + j + " en " + o.x + " " + o.z + " alto " + (o.s.crown() - o.s.sea()) + " largo " + (o.s.la() + o.s.ra()) + " explanada " + o.s.apron() + " borde " + o.s.edge() + " orilla " + o.s.bank() + (o.s.stair() == -999 ? " sin escalera" : "") + " fondo " + (o.s.sea() - o.s.floor()) + " " + o.s.kind() + (o.s.arch() ? " boveda" : " gravedad") + " " + o.up );
                 }
                 System.out.printf(Locale.ROOT, "DEV presas %d en %d celdas %s, %.0f ms de buscar, peor celda %.0f ms%n", c, 4 * n * n, k, (System.nanoTime() - t) / 1e6, worst / 1e6);
+                int ok = 0; long t2 = System.nanoTime(), worst2 = 0;
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+                    Dams.Site o = p.dams.spotAt(i, j);
+                    if (o == null) continue;
+                    long q = System.nanoTime(); boolean built = p.dams.built(i, j) != null; worst2 = Math.max(worst2, System.nanoTime() - q);
+                    if (built) ok++;
+                    StringBuilder ends = new StringBuilder();
+                    for (var one : p.access.all(o)) { one.road(); ends.append(" [").append(one.end).append(built ? "" : " |" + one.why).append(']'); }
+                    System.out.println("DEV presa " + i + "," + j + (p.dams.at(i, j) == null ? " TAPADA por una carretera" : built ? " SE HACE" : " sin enlace") + ends);
+                }
+                System.out.printf(Locale.ROOT, "DEV presas que se hacen: %d de %d, %.0f ms de enlazar, peor %.0f ms%n", ok, c, (System.nanoTime() - t2) / 1e6, worst2 / 1e6);
                 int m = n * p.dams.cell / p.spacing;
                 for (int i = -m; i < m; i++) for (int j = -m; j < m; j++) { Site o = p.siteAt(i, j); if (o != null && o.mega()) mega++; }
                 System.out.println("DEV metropolis en la misma zona: " + mega);
             }
             case "ir" -> { // presa ir i j | presa ir KIND: elige represa
                 d = null;
-                if (a.length > 3) d = p.dams.at(Integer.parseInt(a[2]), Integer.parseInt(a[3]));
-                else for (int q = 0; q < 6 && d == null; q++) for (int i = -q; i <= q && d == null; i++) for (int j = -q; j <= q && d == null; j++) { Dams.Site o = p.dams.at(i, j); if (o != null && o.s.kind().name().equals(a[2])) d = o; }
+                if (a.length > 3) d = p.dams.built(Integer.parseInt(a[2]), Integer.parseInt(a[3]));
+                else for (int q = 0; q < 6 && d == null; q++) for (int i = -q; i <= q && d == null; i++) for (int j = -q; j <= q && d == null; j++) { Dams.Site o = p.dams.built(i, j); if (o != null && o.s.kind().name().equals(a[2])) d = o; }
                 System.out.println("DEV presa elegida " + (d == null ? "ninguna" : d.gx + "," + d.gz + " en " + d.x + " " + d.z + " " + d.s + " " + d.up));
             }
+            case "rios" -> { // presa rios n [prefijo]: de cada represa en n celdas, hasta dónde sigue el agua a cada lado, bloque a bloque de 4 en 4, y un mapa
+                int n = Integer.parseInt(a[2]), found = 0, ok = 0, real = 0;
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+                    Dams.Site o = p.dams.spotAt(i, j);
+                    if (o == null) continue;
+                    Dams.Site at = p.dams.built(i, j);
+                    double[] r = River.look(p, o, a.length > 3 ? a[3] + "_" + i + "_" + j + ".png" : null);
+                    found++;
+                    if (at != null) { ok++; if (r[0] >= River.GOAL && r[1] >= River.GOAL) real++; }
+                    System.out.printf(Locale.ROOT, "DEV rio %d,%d en %d %d %s: arriba %.0f abajo %.0f, agua alrededor %.0f%%, bioma de río %.0f%%%n", i, j, o.x, o.z, at == null ? "DESCARTADA" : "vale", r[0], r[1], r[2] * 100, r[3] * 100);
+                }
+                System.out.println("DEV rios: " + found + " sitios en " + 4 * n * n + " celdas, " + ok + " represas, " + real + " con agua seguida a los dos lados");
+            }
+            case "mapa" -> River.map(p, l, Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), a[5], a.length > 6); // presa mapa x z R nombre [real]
+            case "camino" -> River.walk(l, p, d, Integer.parseInt(a[2]), a.length > 3 ? a[3] : null); // presa camino bloques [prefijo]: a pie desde la coronación por sus dos caminos
             case "gen" -> {
                 long t = System.nanoTime(); var v = Dam.make(d.s, d.seed, d.theme);
                 System.out.println("DEV volumen " + v.sx + "x" + v.sy + "x" + v.sz + " en " + (System.nanoTime() - t) / 1000000 + " ms");

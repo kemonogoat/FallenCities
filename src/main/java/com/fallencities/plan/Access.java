@@ -22,7 +22,7 @@ import net.minecraft.core.Direction;
  */
 public final class Access {
     /** Lo más lejos en línea recta que se busca destino, y lo que mide como mucho el camino. */
-    static final int REACH = 2600, LONG = 4000;
+    static final int REACH = 4000, LONG = 6200;
     /** Lo que el camino puede apartarse de la recta entre la entrada y el destino, largo del que no llega a ninguna parte y del puente más largo. */
     private static final int PAD = 340, LOST = 260, WET = 700;
     private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null && s.road()).toList();
@@ -101,17 +101,24 @@ public final class Access {
         return new Way(s, s.type.key + " (otra punta)", s.type.ordinal(), s.gx, s.gz, 1, () -> w.landmarks.at(s.type, s.gx, s.gz) == s, door);
     }
 
-    /** Represa: se entra por un extremo de la coronación; si por ahí no hay camino, por el otro. */
+    /** Represa: la calzada de la coronación sigue por los dos extremos, cada uno con su camino. Si uno no llega, no hay represa. */
     private List<Way> dam(int gx, int gz) {
         Dams.Site d = w.dams.spotAt(gx, gz);
         if (d == null) return List.of();
-        Door[] o = new Door[2];
+        List<Way> l = new ArrayList<>(2);
         for (int k = 0; k < 2; k++) {
             int u = k == 0 ? -d.s.la() : d.s.ra();
             int[] g = d.world(u, 0), q = d.world(u + (k == 0 ? -100 : 100), 0);
-            o[k] = new Door(g[0], g[1], (q[0] - g[0]) / 100., (q[1] - g[1]) / 100., d.s.crown(), 4, d.seed, new int[]{d.x0, d.z0, d.x1, d.z1}, 0, e -> 0, d, false);
+            Door o = new Door(g[0], g[1], (q[0] - g[0]) / 100., (q[1] - g[1]) / 100., d.s.crown(), 4, d.seed + k, new int[]{d.x0, d.z0, d.x1, d.z1}, 0, e -> 0, d, false);
+            l.add(new Way(null, k == 0 ? "represa" : "represa (otro extremo)", DAMS, gx, gz, k, () -> w.dams.at(gx, gz) == d, o));
         }
-        return List.of(new Way(null, "represa", DAMS, gx, gz, 0, () -> w.dams.at(gx, gz) == d, o));
+        return List.copyOf(l);
+    }
+
+    /** ¿Enlazan los dos extremos de la coronación? Planea sus dos caminos: fuera del hilo del servidor. */
+    boolean linked(Dams.Site d) {
+        for (Way o : dams.get(Memo.key(d.gx, d.gz))) if (!o.arrives(o.own())) return false;
+        return true;
     }
 
     /** Central nuclear: desde su puerta. La de Prípiat ya tiene su carretera. */
@@ -260,6 +267,13 @@ public final class Access {
 
         /** La carretera, o null si el sitio no se confirma o no hay por dónde. La primera vez planea las ciudades y carreteras de alrededor. */
         public Road road() {
+            Road r = own();
+            // en una represa van las dos o ninguna: se mira la otra punta sin tener nada cogido
+            if (r != null && rank == DAMS) for (Way o : dams.get(Memo.key(i, j))) if (!o.arrives(o.own())) return null;
+            return r;
+        }
+
+        private Road own() {
             if (!done) synchronized (this) {
                 if (!done) {
                     Road r = raw();
@@ -384,7 +398,13 @@ public final class Access {
 
     public Way ofTokyo() { List<Way> l = tokyo(); return l.isEmpty() ? null : l.get(0); }
 
-    public Road road(Dams.Site d) { Way o = FCConfig.ROADS.get() ? of(d) : null; return o == null ? null : o.road(); }
+    /** Los dos caminos de la represa, uno por cada extremo; el primero, el de {@link Dams.Site#arrival}. */
+    public List<Way> all(Dams.Site d) { return dams.get(Memo.key(d.gx, d.gz)); }
+
+    public List<Road> roads(Dams.Site d) {
+        if (!FCConfig.ROADS.get()) return List.of();
+        return all(d).stream().map(Way::road).filter(java.util.Objects::nonNull).toList();
+    }
 
     public Road road(Plants.Plant p) { Way o = FCConfig.ROADS.get() ? of(p) : null; return o == null ? null : o.road(); }
 
@@ -422,7 +442,8 @@ public final class Access {
             int cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2, m = Math.max(o.x1 - o.x0, o.z1 - o.z0) / 2;
             sites = w.sitesNear(cx, cz, m + 200);
             for (int x = o.x0 + 100; x < o.x1 + 100; x += 200) for (int z = o.z0 + 100; z < o.z1 + 100; z += 200) if (o.in(x, z, 60)) roads.addAll(w.mainRoads(x, z, 100));
-            for (Way q : others) { Road r = q.raw(); if (r != null && roads.add(r) && !q.clear()) unsure.add(r); }
+            // tampoco se desemboca en el camino de una represa: si su otra punta no enlaza, no se hace
+            for (Way q : others) { Road r = q.raw(); if (r != null && roads.add(r) && (!q.clear() || q.rank == DAMS && !(o.rank == DAMS && q.i == o.i && q.j == o.j))) unsure.add(r); }
             roads.removeIf(r -> !r.reaches(cx, cz, m));
             spots = w.landmarks.sites(cx, cz, m);
             for (Road r : roads) {
