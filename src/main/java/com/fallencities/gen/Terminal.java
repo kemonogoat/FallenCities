@@ -76,7 +76,7 @@ final class Terminal {
             int[] a = s.local(x, z);
             int u = a[0], v = a[1];
             if (u >= 0) continue;
-            boolean pipe = PIPE.contains(key(u, v)), big = u == BIG && v >= 72 && v <= TV + TR;
+            boolean pipe = PIPE.contains(key(u, v)), big = !pipe && u == BIG && v >= 72 && v <= TV + TR; // donde se cruzan manda la de Create
             if (!pipe && !big) continue;
             if (big) {
                 w.set(x, s.g + H, z, v % 8 == 0 ? "create:copper_casing|cut_copper" : "waxed_weathered_copper");

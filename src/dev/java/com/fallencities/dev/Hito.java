@@ -90,6 +90,28 @@ final class Hito {
                 for (int y = 0; y < h - 1; y++) if (per[y] > 0) t2.append(' ').append(lo + y - s.sea).append(':').append(per[y]);
                 System.out.println("DEV aire bajo el mar junto a agua: " + n + " en " + spots.size() + " manchas (por altura" + t2 + ")" + b);
             }
+            case "tubo" -> { // hito tubo u alto v: recorre las uniones de tuberías de Create desde esa celda y dice hasta dónde llega y dónde se corta
+                if (s == null) return;
+                int[] c = s.world(Integer.parseInt(a[2]), Integer.parseInt(a[4]));
+                var start = new net.minecraft.core.BlockPos(c[0], s.g + Integer.parseInt(a[3]), c[1]);
+                java.util.Set<net.minecraft.core.BlockPos> seen = new java.util.HashSet<>(); java.util.ArrayDeque<net.minecraft.core.BlockPos> go = new java.util.ArrayDeque<>(); var b = new StringBuilder();
+                if (pipe(l.getBlockState(start)) != null) { go.add(start); seen.add(start); }
+                else System.out.println("DEV tubo: en la salida hay " + l.getBlockState(start));
+                for (int k : new int[]{1, 20, 40}) { int[] e = s.world(Integer.parseInt(a[2]), Integer.parseInt(a[4]) + k); System.out.println("DEV   +" + k + " " + l.getBlockState(new net.minecraft.core.BlockPos(e[0], start.getY(), e[1]))); }
+                int[] lo = {9999, 9999}, hi = {-9999, -9999}; int cut = 0;
+                while (!go.isEmpty()) {
+                    var o = go.poll(); int[] q = s.local(o.getX(), o.getZ());
+                    for (int k = 0; k < 2; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
+                    var st = l.getBlockState(o);
+                    for (var d : net.minecraft.core.Direction.values()) {
+                        if (!pipe(st).contains(d)) continue;
+                        var n = o.relative(d); var on = pipe(l.getBlockState(n));
+                        if (on != null && on.contains(d.getOpposite())) { if (seen.add(n)) go.add(n); }
+                        else if (on != null || l.getBlockState(n).isAir()) { cut++; int[] u = s.local(n.getX(), n.getZ()); if (cut <= 16) b.append(' ').append(u[0]).append(',').append(n.getY() - s.g).append(',').append(u[1]); }
+                    }
+                }
+                System.out.println("DEV tubo: " + seen.size() + " tramos unidos, u " + lo[0] + ".." + hi[0] + " v " + lo[1] + ".." + hi[1] + "; extremos sueltos " + cut + b);
+            }
             case "macizo" -> { // hito macizo: compara lo generado con las piezas del sitio y busca huecos sin pared definida
                 if (s == null || !(s.cache instanceof com.fallencities.gen.Pieces q)) return;
                 java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> plan = new java.util.HashMap<>();
@@ -121,6 +143,14 @@ final class Hito {
             }
             default -> System.out.println("DEV hito: ir, gen, ver, cuenta");
         }
+    }
+
+    /** Hacia dónde está unida una tubería de Create, o null si no es una. */
+    private static java.util.Set<net.minecraft.core.Direction> pipe(net.minecraft.world.level.block.state.BlockState st) {
+        if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString().equals("create:fluid_pipe")) return null;
+        var o = java.util.EnumSet.noneOf(net.minecraft.core.Direction.class);
+        for (var p : st.getProperties()) for (var d : net.minecraft.core.Direction.values()) if (p.getName().equals(d.getName()) && st.getValue(p).toString().equals("true")) o.add(d);
+        return o;
     }
 
     private static double[] at(String[] a, int k) { int[] q = s.world(Integer.parseInt(a[k]), Integer.parseInt(a[k + 2])); return new double[]{q[0] + .5, s.g + Double.parseDouble(a[k + 1]), q[1] + .5}; }
