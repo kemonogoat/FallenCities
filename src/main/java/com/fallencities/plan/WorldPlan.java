@@ -474,7 +474,11 @@ public final class WorldPlan {
 
     /** ¿Algo de radio m en (x,z) pisaría una estación de tren o su vía, o Tokio-3? Solo mira dónde están, sin planear ciudades ni carreteras. */
     boolean railBlocks(int x, int z, int m) {
-        if (tokyoNear(x, z, m + 40)) return true; // lo preguntan casi todas las estructuras del campo
+        return tokyoNear(x, z, m + 40) || stationBlocks(x, z, m); // lo preguntan casi todas las estructuras del campo
+    }
+
+    /** Como railBlocks, sin contar Tokio-3: para los caminos, que la miran aparte porque uno llega hasta ella. */
+    boolean stationBlocks(int x, int z, int m) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             Site s = siteAt(gx + i, gz + j);

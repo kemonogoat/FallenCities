@@ -44,11 +44,14 @@ final class ClimateField {
     final Map<Lot, LotShape> lots = new IdentityHashMap<>();
     private final Map<Lot, Boolean> deep = new IdentityHashMap<>();
     private final Set<Lot> kept = new HashSet<>();
+    /** Los primeros pasos a barlovento, en columnas: se piden para cada columna y redondear cada vez pesa. */
+    private final int[] stepX = new int[14], stepZ = new int[14], backX = new int[14], backZ = new int[14];
 
     ClimateField(Cols c, City city, ClimateMap m, boolean snow) {
         this.c = c; this.city = city; this.snow = snow; seed = Rand.hash(city.seed, 0xC11A, snow ? 2 : 1);
         double a = 2 * Math.PI * Rand.at(city.seed ^ 0x71E0, 1, 1);
         wx = Math.cos(a); wz = Math.sin(a);
+        for (int s = 1; s < 14; s++) { stepX[s] = (int) Math.round(wx * s); stepZ[s] = (int) Math.round(wz * s); backX[s] = (int) Math.round(-wx * s); backZ[s] = (int) Math.round(-wz * s); }
         Hold h = Hold.of(city);
         if (h != null) kept.add(h.lot);
         columns(m);
@@ -165,14 +168,14 @@ final class ClimateField {
     private double drift(int k, int x, int z) {
         double h = 0;
         for (int s = 1; s < 14; s++) {
-            int o = at(k, wx * s, wz * s);
+            int o = at(k, stepX[s], stepZ[s]);
             if (o < 0) break;
             if (state[o] != WALL) continue;
             h = high(o) * Math.pow(1 - (s - 1) / 13., 1.35);
             break;
         }
         for (int s = 1; s < 9; s++) {
-            int o = at(k, -wx * s, -wz * s);
+            int o = at(k, backX[s], backZ[s]);
             if (o < 0) break;
             if (state[o] != WALL) continue;
             h = Math.max(h, high(o) * .45 * (1 - (s - 1) / 8.));
@@ -189,8 +192,8 @@ final class ClimateField {
         return top[o] < -999 ? h : Math.min(h, top[o] - Math.floorDiv(c.h2[o], 2) + .6);
     }
 
-    private int at(int k, double dx, double dz) {
-        int x = k % N + (int) Math.round(dx), z = k / N + (int) Math.round(dz);
+    private int at(int k, int dx, int dz) {
+        int x = k % N + dx, z = k / N + dz;
         return x < 0 || z < 0 || x >= N || z >= N ? -1 : z * N + x;
     }
 
@@ -205,25 +208,32 @@ final class ClimateField {
             boolean way = c.kind[k] == Cols.LANE || c.kind[k] == Cols.WALK || c.kind[k] == Cols.ROAD;
             if (way) top = Math.min(3.2, top * .6);
             double ca = snow ? Math.cos(turn) : wz, sa = snow ? Math.sin(turn) : -wx;
-            for (int q = 0; q < NN; q++) {
-                int dx = x(q) - x, dz = z(q) - z;
-                if (Math.abs(dx) > R || Math.abs(dz) > R || state[q] != OUT || weight[q] <= 0) continue;
+            // solo el cuadro al que llega
+            int n = (int) R;
+            for (int dz = Math.max(-n, c.z0 - z); dz <= Math.min(n, c.z0 + N - 1 - z); dz++) for (int dx = Math.max(-n, c.x0 - x); dx <= Math.min(n, c.x0 + N - 1 - x); dx++) {
+                int q = k + dz * N + dx;
+                if (state[q] != OUT || weight[q] <= 0) continue;
                 double u = (dx * ca + dz * sa) / R, v = (dz * ca - dx * sa) * flat / R, d = u * u + v * v;
                 if (d < 1) t[q] = Math.max(t[q], (float) (top * (1 - d) * (1 - d) + .3));
             }
         }
     }
 
+    /** Media de 5x5 entre las columnas al aire: se suma primero por filas y luego por columnas. */
     private void smooth() {
-        float[] o = new float[NN];
+        double[] row = new double[NN];
+        int[] many = new int[NN];
+        for (int k = 0; k < NN; k++) {
+            int x = k % N;
+            for (int o = k - Math.min(2, x); o <= k + Math.min(2, N - 1 - x); o++) if (state[o] == OUT) { row[k] += t[o]; many[k]++; }
+        }
         for (int k = 0; k < NN; k++) {
             if (state[k] != OUT) continue;
             int x = k % N, z = k / N, n = 0;
-            float s = 0;
-            for (int j = Math.max(0, z - 2); j <= Math.min(N - 1, z + 2); j++) for (int i = Math.max(0, x - 2); i <= Math.min(N - 1, x + 2); i++) if (state[j * N + i] == OUT) { s += t[j * N + i]; n++; }
-            o[k] = s / n;
+            double s = 0;
+            for (int j = Math.max(0, z - 2); j <= Math.min(N - 1, z + 2); j++) { s += row[j * N + x]; n += many[j * N + x]; }
+            t[k] = (float) (s / n);
         }
-        System.arraycopy(o, 0, t, 0, NN);
     }
 
     /** Alguna casa baja de las afueras, con la duna o la nevada hasta el tejado. */
@@ -292,15 +302,18 @@ final class ClimateField {
 
     /** Entra por puertas caídas y ventanas rotas, y muere a pocos bloques. */
     private void inside() {
-        for (int k = 0; k < NN; k++) if (state[k] == IN) t[k] = 0;
+        int[] in = new int[NN];
+        int m = 0;
+        for (int k = 0; k < NN; k++) if (state[k] == IN) { t[k] = 0; in[m++] = k; }
+        // solo las columnas bajo techo, en los dos sentidos
         for (int n = 0; n < 3; n++) {
-            for (int k = N; k < NN; k++) { if (k % N > 0) enter(k, k - 1); enter(k, k - N); }
-            for (int k = NN - N - 1; k >= 0; k--) { if (k % N < N - 1) enter(k, k + 1); enter(k, k + N); }
+            for (int i = 0; i < m; i++) { int k = in[i]; if (k < N) continue; if (k % N > 0) enter(k, k - 1); enter(k, k - N); }
+            for (int i = m - 1; i >= 0; i--) { int k = in[i]; if (k >= NN - N) continue; if (k % N < N - 1) enter(k, k + 1); enter(k, k + N); }
         }
     }
 
     private void enter(int k, int o) {
-        if (state[k] != IN || state[o] == WALL || state[o] == VOID) return;
+        if (state[o] == WALL || state[o] == VOID) return;
         float v = Math.min(Math.min(3.2f, cap[k]), t[o] - .5f);
         if (v > sill[k] + .15f && v > t[k]) t[k] = v;
     }
