@@ -410,7 +410,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **Trampas de las minas:** `build/Traps` elige los sitios, `gen/TrapGen` las escribe sin avisar a los vecinos y `Miners` decide si saltan: solo con un jugador a menos de 9 bloques. Hay cuatro clases: placas en el suelo, cable entre dos postes, barril con un observador debajo y veta (o barreno a la vista) con un observador detrás. `Miners` también saca los infectados sueltos.
 - **Vía ajena en una mina:** con Railways Untold, las minas se anuncian como la estructura `fallencities:pit` para que la vía las rodee. Si aun así entra, la quita `Keep` ([más abajo](#cómo-llegan-las-vías-de-fuera)). Cuando ya no puede, porque el chunk se generó hace rato, `gen/RailPit`, llamado por `Lines`, quita las trampas cercanas y el relleno, y pone caballetes.
 - **Estructuras de fuera:** en una mina y a 90 bloques de ella no entra ninguna, ni siquiera las permitidas en la configuración. Tampoco fósiles, geodas ni mazmorras (`ChunkGeneratorMixin`).
-- **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores.
+- **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores. El refugio tiene la entrada, dos plantas y cuatro niveles hondos (`Bunker.DEEP`), hasta unos 49 bloques bajo la puerta.
 - **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
 
 ### Estructuras grandes sueltas
@@ -431,7 +431,7 @@ El agua de Minecraft está a la misma altura a los dos lados de un río, y un em
 - **`SolarGen`**: los paneles son losas que suben medio bloque por fila. No se usan sensores de luz: cada uno es un bloque con entidad y cientos frenan el servidor.
 - **`MillGen`**: del modelo solo se dibuja la montaña que al terreno le falta para cubrir el túnel. De la del mundo se vacían los huecos del modelo y nada más.
 - **`RefineryGen`** y **`WindfarmGen`**: usan modelos de `Blueprints`. El parque se apoya en el terreno tal como es, sin allanarlo.
-- **`CisternGen`**, **`CrystalGen`**, **`SaltMineGen`** y **`DerinkuyuGen`**: bajo tierra. La profundidad sale del terreno más bajo de encima, y `LandmarkGen.mouth` allana solo alrededor de la caseta.
+- **`CisternGen`**, **`CrystalGen`**, **`SaltMineGen`** y **`DerinkuyuGen`**: bajo tierra. La profundidad sale del terreno más bajo de encima, y `LandmarkGen.mouth` allana solo alrededor de la caseta. Derinkuyu es la excepción: no allana ni levanta nada arriba; la boca toma la cota de `Under.entry` y se adapta columna a columna.
 - **`ThemeParkGen`**: lleva al mundo el plano de `Park`.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.
 
