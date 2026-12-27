@@ -46,6 +46,7 @@ final class Linea {
         boolean there = seen.contains(b.first()) && l.getBlockState(b.first()).getBlock() instanceof ITrackBlock;
         System.out.println("DEV linea " + (there ? "CONTINUA" : "CORTADA") + ": " + seen.size() + " vías seguidas, parada de enfrente " + b.first().toShortString()
                 + ", lo más lejos " + last.toShortString() + " (f " + far + " de " + h.end() + " + " + m.end() + "), fuera de lo previsto " + extra);
+        com.fallencities.DevHook.join(l, chunks, List.of(a.first()), List.of(a.first(), b.first()));
     }
 
     /** Cada línea de metro de la ciudad: genera su vía y sigue desde la primera estación por la vía que debe quedar libre. */
@@ -86,6 +87,7 @@ final class Linea {
             }
             System.out.printf(java.util.Locale.ROOT, "DEV metro %s linea %d: %d de %d estaciones unidas %s, %d vías, %d chunks en %.0f ms;%s%n", c.name, e.getKey() + 1, there, stops.size(),
                     there == stops.size() && stops.size() > 1 ? "CONTINUA" : "CORTADA", seen.size(), rails.size(), ms, text);
+            com.fallencities.DevHook.join(l, e.getValue().get(0), stops);
         }
         System.out.println("DEV metro " + c.name + ": " + lines.size() + " lineas");
     }

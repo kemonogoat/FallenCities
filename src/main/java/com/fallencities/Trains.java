@@ -66,7 +66,7 @@ final class Trains extends SavedData {
 
     private static String key(BlockPos p) { return p.getX() + "," + p.getZ(); }
 
-    static void clear() { TRIES.clear(); FAR.clear(); }
+    static void clear() { TRIES.clear(); FAR.clear(); SEEDS.clear(); }
 
     private static BlockPos pos(Metro m) {
         int u = m.stations.get(0).u() + MetroGen.STOP;
@@ -104,26 +104,30 @@ final class Trains extends SavedData {
             if (here || missing <= BATCH) l.getChunkSource().addRegionTicket(RAILS, p, 0, p);
         }
         if (missing > 0) return false;
-        long t = System.nanoTime();
-        if (!reach(l, tracks)) return false;
-        for (BlockPos p : tracks) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
-        FallenCities.LOG.debug("[FallenCities] vía unida en {} ms", (System.nanoTime() - t) / 1000000);
+        List<BlockPos> way = reach(l, tracks);
+        if (way == null) return false;
+        // Create deja de seguir la vía a las mil piezas: se le apunta por trozos a lo largo, uno por llamada para no notarse
+        int i = SEEDS.getOrDefault(tracks.get(0), 0);
+        for (BlockPos p : i == 0 ? tracks : List.of(way.get(Math.min(i * STEP, way.size() - 1)))) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
+        if (i * STEP < way.size() - 1) { SEEDS.put(tracks.get(0), i + 1); return false; }
+        SEEDS.remove(tracks.get(0));
         return true;
     }
 
     /** Chunks sin cargar que se piden a la vez, y los que puede llegar a pedir una sola vía: más allá no se une. */
-    private static final int BATCH = 32, REACH = 6000;
+    private static final int BATCH = 32, REACH = 6000, STEP = 300;
+    private static final Map<BlockPos, Integer> SEEDS = new HashMap<>();
     private static final java.util.Set<BlockPos> FAR = new java.util.HashSet<>();
 
     /**
-     * ¿Está cargado todo lo que Create va a recorrer? Sigue la vía de verdad, que puede ir más lejos de lo planeado (mundos
+     * La vía que Create va a recorrer, de cerca a lejos, o null si aún no está toda cargada. Sigue la vía de verdad, que puede ir más lejos de lo planeado (mundos
      * empezados con otra versión, vías de jugadores), sin leer nunca un chunk que falte: lo pide en segundo plano.
      */
-    private static boolean reach(ServerLevel l, List<BlockPos> tracks) {
-        if (FAR.containsAll(tracks) && !tracks.isEmpty()) return false;
+    private static List<BlockPos> reach(ServerLevel l, List<BlockPos> tracks) {
+        if (FAR.containsAll(tracks) && !tracks.isEmpty()) return null;
         Map<Long, net.minecraft.world.level.chunk.LevelChunk> got = new HashMap<>();
         java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>(tracks);
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>(tracks);
+        java.util.Set<BlockPos> seen = new java.util.LinkedHashSet<>(tracks);
         List<ChunkPos> miss = new ArrayList<>();
         while (!q.isEmpty()) {
             BlockPos p = q.poll();
@@ -139,15 +143,15 @@ final class Trains extends SavedData {
                 if (c != null && !seen.contains(o) && c.getBlockState(o).getBlock() instanceof ITrackBlock) { BlockPos n = o.immutable(); seen.add(n); q.add(n); }
             }
         }
-        if (miss.isEmpty()) return true;
+        if (miss.isEmpty()) return new ArrayList<>(seen);
         if (got.size() > REACH) {
             FAR.addAll(tracks);
             FallenCities.LOG.warn("[FallenCities] la vía de {} sigue más de {} chunks: no se une y ese tren no sale", tracks.get(0).toShortString(), REACH);
-            return false;
+            return null;
         }
         for (ChunkPos p : got.keySet().stream().map(ChunkPos::new).toList()) l.getChunkSource().addRegionTicket(RAILS, p, 0, p); // también los que ya están, que no se vayan
         FallenCities.LOG.debug("[FallenCities] la vía sigue {} chunks más allá, hacia {}: se esperan antes de unirla", miss.size(), miss.get(0));
-        return false;
+        return null;
     }
 
     /** Devuelve true si el tren quedó montado (ahora o antes). */

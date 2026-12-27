@@ -65,6 +65,50 @@ public class DevHook {
         }
     }
 
+    /** Apunta una vía en la red de Create, como al unir una línea. */
+    public static void add(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos p) {
+        long t = System.nanoTime();
+        com.simibubi.create.content.trains.track.TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
+        System.out.println("DEV radd " + p.toShortString() + " " + l.getBlockState(p).getBlock() + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+    }
+
+    /** Une la vía como al llegar un jugador y comprueba en la red de Create que desde la primera parada se llega a las demás. */
+    public static void join(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> chunks, java.util.List<net.minecraft.core.BlockPos> tracks, java.util.List<net.minecraft.core.BlockPos> ends) {
+        long t = System.nanoTime(), worst = 0;
+        int calls = 0;
+        boolean ok = false;
+        while (!ok && calls++ < 60) { long a = System.nanoTime(); ok = Trains.rails(l, chunks, tracks); worst = Math.max(worst, System.nanoTime() - a); }
+        System.out.println("DEV unir " + (ok ? "hecho" : "SIN TERMINAR") + " en " + calls + " llamadas, " + (System.nanoTime() - t) / 1000000 + " ms, la peor " + worst / 1000000 + " ms; redes " + com.simibubi.create.Create.RAILWAYS.trackNetworks.size());
+        for (var g : com.simibubi.create.Create.RAILWAYS.trackNetworks.values()) {
+            var seen = new java.util.HashSet<com.simibubi.create.content.trains.graph.TrackNode>();
+            var q = new java.util.ArrayDeque<com.simibubi.create.content.trains.graph.TrackNode>();
+            com.simibubi.create.content.trains.graph.TrackNode first = near(g, ends.get(0));
+            if (first == null) continue;
+            seen.add(first);
+            q.add(first);
+            while (!q.isEmpty()) for (var n : g.getConnectionsFrom(q.poll()).keySet()) if (seen.add(n)) q.add(n);
+            var all = g.getNodes().stream().map(g::locateNode).filter(seen::contains).toList();
+            StringBuilder b = new StringBuilder();
+            for (var e : ends) b.append(' ').append(e.toShortString()).append(all.stream().anyMatch(n -> close(n, e)) ? " SI;" : " NO;");
+            System.out.println("DEV unir red de " + g.getNodes().size() + " nodos, unidos al primero " + seen.size() + ":" + b);
+        }
+    }
+
+    public static void join(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Metro m, java.util.List<net.minecraft.core.BlockPos> ends) {
+        var s = Trains.stop(m);
+        join(l, s.chunks(), s.tracks(), ends);
+    }
+
+    private static boolean close(com.simibubi.create.content.trains.graph.TrackNode n, net.minecraft.core.BlockPos p) {
+        var v = n.getLocation().getLocation();
+        double dx = Math.abs(v.x - p.getX() - .5), dz = Math.abs(v.z - p.getZ() - .5);
+        return Math.abs(v.y - p.getY()) < 3 && Math.min(dx, dz) < 1.5 && Math.max(dx, dz) < 20;
+    }
+
+    private static com.simibubi.create.content.trains.graph.TrackNode near(com.simibubi.create.content.trains.graph.TrackGraph g, net.minecraft.core.BlockPos p) {
+        return g.getNodes().stream().map(g::locateNode).filter(n -> close(n, p)).findFirst().orElse(null);
+    }
+
     public static void state() {
         System.out.println("DEV   ticks " + ticks + ", peor " + worst / 1000000 + " ms, de mas de 100 ms " + slow);
         worst = 0; slow = 0; ticks = 0;

@@ -350,6 +350,7 @@ final class World {
                 System.out.println("DEV lcuenta: " + cells + " celdas, metropolis " + mega + ", con otra al lado " + near + ", con estacion " + st);
             }
             case "grafo" -> com.fallencities.DevHook.graph(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
+            case "radd" -> com.fallencities.DevHook.add(l, a.length > 3 ? new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3])) : rail.first());
             case "lvista" -> { // lvista salida f [alto atras lado] : la vía de superficie vista desde detrás del punto f
                 double[] c = rail.at(Integer.parseInt(a[2])), d = rail.at(Integer.parseInt(a[2]) + 8);
                 double n = Math.max(1e-6, Math.hypot(d[0] - c[0], d[2] - c[2])), ux = (d[0] - c[0]) / n, uz = (d[2] - c[2]) / n;
