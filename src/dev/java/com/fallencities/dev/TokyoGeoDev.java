@@ -37,6 +37,8 @@ final class TokyoGeoDev {
                 World.shotAt(l, a[2], cx + .5, cy + .5, cz + .5, Math.toDegrees(Math.atan2(-dx, dz)), Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))), a.length > 9 ? Double.parseDouble(a[9]) : 75, p);
             }
             case "pie" -> walk(l, t); // geo pie : lo recorre andando desde el pie de la rampa sur (hace falta haber generado todo)
+            case "asc" -> asc(l, t); // geo asc : carga el pozo, avisa a sus bloques y suelta un objeto abajo; luego «wait» y «geo asc2»
+            case "asc2" -> asc2(l, t);
             default -> { }
         }
     }
@@ -44,6 +46,34 @@ final class TokyoGeoDev {
     private static int n(String s) { return Integer.parseInt(s); }
 
     private static int y(Tokyo t, String s) { return s.startsWith("t") ? t.top + Integer.parseInt(s.substring(1).replace("+", "")) : Integer.parseInt(s); }
+
+    /* ---------- ascensor ---------- */
+
+    private static net.minecraft.world.entity.item.ItemEntity probe;
+
+    private static void asc(ServerLevel l, Tokyo t) {
+        for (int x = t.x - 16 >> 4; x <= t.x + 16 >> 4; x++) for (int z = t.z - 16 >> 4; z <= t.z + 16 >> 4; z++) l.setChunkForced(x, z, true);
+        for (int x = t.x - 10; x <= t.x + 10; x++) for (int z = t.z - 10; z <= t.z + 10; z++) for (int y = Tokyo.FLOOR - 5; y <= t.top + 6; y++) {
+            BlockPos o = new BlockPos(x, y, z);
+            l.blockUpdated(o, l.getBlockState(o).getBlock());
+            var f = l.getFluidState(o);
+            if (!f.isEmpty()) l.scheduleTick(o, f.getType(), 5);
+        }
+        probe = new net.minecraft.world.entity.item.ItemEntity(l, t.x + .5, Tokyo.FLOOR + .3, t.z - 1.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
+        probe.setDeltaMovement(0, 0, 0);
+        l.addFreshEntity(probe);
+    }
+
+    private static void asc2(ServerLevel l, Tokyo t) {
+        int leak = 0, water = 0;
+        String where = "";
+        for (int x = t.x - 14; x <= t.x + 14; x++) for (int z = t.z - 14; z <= t.z + 14; z++) for (int y = Tokyo.FLOOR; y <= t.top + 6; y++) {
+            if (l.getFluidState(new BlockPos(x, y, z)).isEmpty()) continue;
+            if (x == t.x && Math.abs(z - t.z) == 2) { water++; continue; }
+            if (leak++ < 6) where += " " + (x - t.x) + "," + y + "," + (z - t.z);
+        }
+        System.out.println("DEV geo asc: agua en los tubos " + water + ", fuera " + leak + where + "; el objeto está en y=" + (probe == null ? "?" : String.format(Locale.ROOT, "%.1f (suelo %d, plaza %d)%s", probe.getY(), Tokyo.FLOOR, t.top + 1, probe.isRemoved() ? " retirado" : "")));
+    }
 
     /* ---------- recorrido a pie ---------- */
 
@@ -115,5 +145,15 @@ final class TokyoGeoDev {
             if (l.getBrightness(LightLayer.BLOCK, o) == 0) { if (dark++ < 6) where += " " + (o.getX() - t.x) + "," + o.getY() + "," + (o.getZ() - t.z); }
         }
         System.out.println("DEV geo luz: " + inside + " sitios pisables dentro, a oscuras " + dark + where);
+        Map<String, Integer> loot = new TreeMap<>(), foreign = new TreeMap<>();
+        for (var c : World.C.values()) {
+            if (!(c instanceof net.minecraft.world.level.chunk.LevelChunk k)) continue;
+            // los que vienen de la generación aún están sin montar: hay que pedirlos uno a uno
+            for (BlockPos o : List.copyOf(k.getBlockEntitiesPos())) if (t.inside(o.getX(), o.getY(), o.getZ()) && k.getBlockEntity(o) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity b && b.getLootTable() != null)
+                loot.merge(b.getLootTable().location().getPath(), 1, Integer::sum);
+            for (var e : k.getAllStarts().entrySet()) if (e.getValue().isValid() && t.near(k.getPos().x * 16 + 8, k.getPos().z * 16 + 8, 0))
+                foreign.merge(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(e.getKey()).toString(), 1, Integer::sum);
+        }
+        System.out.println("DEV geo barriles dentro: " + loot + "; estructuras ajenas en la zona: " + foreign);
     }
 }
