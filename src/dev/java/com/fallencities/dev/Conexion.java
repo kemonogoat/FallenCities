@@ -24,17 +24,25 @@ final class Conexion {
                     System.out.printf(Locale.ROOT, "DEV plan vuelta %d: %d chunks, %.0f ms (%.0f de procesador en este hilo), %.3f ms por chunk, peor %.0f ms%n", k, n * n, (System.nanoTime() - t) / 1e6, (cpu.getCurrentThreadCpuTime() - c) / 1e6, (System.nanoTime() - t) / 1e6 / (n * n), worst / 1e6);
                 }
             }
-            case "todas" -> { // conexion todas radio [mapa.png] : cómo acaba el acceso de cada estructura, y un mapa de la comarca
-                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>(); List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>(); double len = 0;
+            case "todas" -> { // conexion todas radio [mapa.png] : cómo acaba el acceso de cada entrada a menos de radio del origen, y un mapa de la comarca
+                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>(); List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>(); double len = 0; int ok = 0;
                 for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) {
-                    var o = p.landmarks.at(s, i, j); var q = o == null || Math.max(Math.abs(o.x), Math.abs(o.z)) > R ? null : p.access.of(o);
-                    if (q == null) continue;
-                    long u = System.nanoTime(); Road r = q.road(); u = (System.nanoTime() - u) / 1000000; l0.add(q);
-                    int b = 0, tun = 0, sl = 0; if (r != null) { len += r.n; for (int k = 0; k < r.n; k++) { if (r.mode[k] == City.BRIDGE) b++; if (r.mode[k] == City.TUNNEL) tun++; if ((r.h2[k] & 1) != 0) sl++; } }
-                    n.merge(r == null ? "sin" : q.end.startsWith("se") ? "se pierde" : q.end.contains("cruza") ? "se cruza" : q.end.substring(0, 5), 1, Integer::sum);
-                    System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + ": " + q.end + ", " + (r == null ? 0 : r.n) + " bloques, puente " + b + ", tunel " + tun + ", escalones " + sl + ", " + u + " ms, espera " + q.wait + ", trazo " + q.work + ";" + q.why);
+                    var o = p.landmarks.at(s, i, j);
+                    if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) l0.addAll(p.access.all(o));
                 }
-                System.out.println("DEV todas " + n + ", trazo medio " + l0.stream().mapToLong(q -> q.work).average().orElse(0) + " ms, " + (int) len + " bloques en " + (System.nanoTime() - t) / 1000000 + " ms");
+                for (int i = -R / p.dams.cell - 1; i <= R / p.dams.cell; i++) for (int j = -R / p.dams.cell - 1; j <= R / p.dams.cell; j++) { var d = p.dams.at(i, j); if (d != null && Math.max(Math.abs(d.x), Math.abs(d.z)) <= R) l0.add(p.access.of(d)); }
+                for (int i = -R / p.spacing - 1; i <= R / p.spacing; i++) for (int j = -R / p.spacing - 1; j <= R / p.spacing; j++) { var c = p.plants.at(i, j); if (c != null && !c.giant && Math.max(Math.abs(c.x()), Math.abs(c.z())) <= R) l0.add(p.access.of(c)); }
+                if (p.access.ofTokyo() != null) l0.add(p.access.ofTokyo());
+                for (var q : l0) {
+                    long u = System.nanoTime(); Road r = q.road(); u = (System.nanoTime() - u) / 1000000;
+                    int b = 0, tun = 0, sl = 0, cut = 0; if (r != null) { len += r.n; for (int k = 0; k < r.n; k++) { if (r.mode[k] == City.BRIDGE) b++; if (r.mode[k] == City.TUNNEL) tun++; if ((r.h2[k] & 1) != 0) sl++; if (r.quality[k] == 5 || k > 0 && Math.abs(r.h2[k] - r.h2[k - 1]) > 1) cut++; } }
+                    boolean done = r != null && (q.end.startsWith("hasta") || q.end.startsWith("enlaza")) && cut == 0;
+                    if (done) ok++;
+                    n.merge(r == null ? "sin salida" : q.end.startsWith("se") ? "se pierde" : q.end.contains("cruza") ? "se cruza" : q.end.startsWith("hasta") ? "hasta" : "enlaza", 1, Integer::sum);
+                    int[] g = q.entry();
+                    System.out.println("DEV   " + q.name + " " + g[0] + " " + g[1] + ": " + (done ? "LLEGA, " : "NO, ") + q.end + ", " + (r == null ? 0 : r.n) + " bloques, puente " + b + ", tunel " + tun + ", escalones " + sl + ", cortes " + cut + ", " + u + " ms, espera " + q.wait + ", trazo " + q.work + (done ? "" : ";" + q.why));
+                }
+                System.out.println("DEV todas: llegan " + ok + " de " + l0.size() + " " + n + ", trazo medio " + l0.stream().mapToLong(q -> q.work).average().orElse(0) + " ms, " + (int) len + " bloques en " + (System.nanoTime() - t) / 1000000 + " ms");
                 if (a.length > 3) map(p, a[3], 0, 0, 2 * R, 16);
             }
             case "lineas" -> { // conexion lineas radio : cómo acaba la línea eléctrica de cada estructura
@@ -176,6 +184,9 @@ final class Conexion {
             if (p.inCity(x, z, 0)) { g.setColor(new java.awt.Color(200, 60, 60, 120)); g.fillRect((int) ((x - x0 - step / 2) * f), (int) ((z - z0 - step / 2) * f), (int) (step * f), (int) (step * f)); }
         }
         for (Landmarks.Spot s : sp) { g.setColor(s.type.road() ? java.awt.Color.YELLOW : java.awt.Color.CYAN); g.drawRect((int) ((s.x0 - x0) * f), (int) ((s.z0 - z0) * f), (int) (s.sizeX() * f), (int) (s.sizeZ() * f)); g.drawString(s.type.key, (int) ((s.x0 - x0) * f), (int) ((s.z0 - z0) * f) - 2); if (s.type.road()) { int[] a = s.gate(); g.fillRect((int) ((a[0] - x0) * f) - 2, (int) ((a[1] - z0) * f) - 2, 5, 5); } }
+        for (int i = Math.floorDiv(x0, p.dams.cell) - 1; i <= (x0 + S) / p.dams.cell + 1; i++) for (int j = Math.floorDiv(z0, p.dams.cell) - 1; j <= (z0 + S) / p.dams.cell + 1; j++) { var d = p.dams.at(i, j); if (d == null) continue; g.setColor(java.awt.Color.ORANGE); g.drawRect((int) ((d.x0 - x0) * f), (int) ((d.z0 - z0) * f), (int) ((d.x1 - d.x0) * f), (int) ((d.z1 - d.z0) * f)); g.drawString("represa", (int) ((d.x0 - x0) * f), (int) ((d.z0 - z0) * f) - 2); }
+        for (int i = Math.floorDiv(x0, p.spacing) - 1; i <= (x0 + S) / p.spacing + 1; i++) for (int j = Math.floorDiv(z0, p.spacing) - 1; j <= (z0 + S) / p.spacing + 1; j++) { var c = p.plants.at(i, j); if (c == null) continue; g.setColor(java.awt.Color.ORANGE); g.drawRect((int) ((c.x0 - x0) * f), (int) ((c.z0 - z0) * f), (int) (c.size * f), (int) (c.size * f)); g.drawString("central", (int) ((c.x0 - x0) * f), (int) ((c.z0 - z0) * f) - 2); }
+        var tk = p.tokyo(); if (tk != null) { g.setColor(java.awt.Color.WHITE); g.drawOval((int) ((tk.x - 350 - x0) * f), (int) ((tk.z - 350 - z0) * f), (int) (700 * f), (int) (700 * f)); g.drawString("tokio", (int) ((tk.x - x0) * f) - 10, (int) ((tk.z - z0) * f)); }
         for (Road r : rs) for (int i = 0; i < r.n; i += Math.max(1, st / 2)) { int w = Math.max(r.hw == Road.HW ? 3 : 2, (int) ((2 * r.hw + 1) * f)); g.setColor(r.mode[i] == City.BRIDGE ? java.awt.Color.MAGENTA : r.mode[i] == City.TUNNEL ? java.awt.Color.CYAN : r.hw == Road.HW ? java.awt.Color.BLACK : r.quality[i] < 2 ? new java.awt.Color(120, 20, 160) : new java.awt.Color(220, 120, 20)); g.fillRect((int) ((r.x[i] - x0) * f) - w / 2, (int) ((r.z[i] - z0) * f) - w / 2, w, w); }
         List<PowerLine> pl = new ArrayList<>(); for (Road r : rs) if (r.power != null) pl.add(r.power);
         for (Grid.Line o : ln) { var b = o.built(); if (b.power() != null) pl.add(b.power()); if (b.station() != null) { g.setColor(java.awt.Color.WHITE); g.fillRect((int) ((b.station().x0 - x0) * f), (int) ((b.station().z0 - z0) * f), Math.max(4, (int) (30 * f)), Math.max(4, (int) (30 * f))); } }

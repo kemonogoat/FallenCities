@@ -83,7 +83,8 @@ public final class Road {
         Road r = new Road(seed, a, null, ga, null, hw, true, into);
         r.spline(p);
         r.profile(t, g::at, g::keep, ya, yb, .2, a == null ? 12 : 4, 14);
-        for (int i = 0; i < r.n; i++) if (r.quality[i] < 5) {
+        // un camino de acceso no se corta: sus puentes largos no se rompen
+        for (int i = 0; i < r.n; i++) {
             if (lost) r.quality[i] = (byte) (r.mode[i] != City.ROAD ? 1 : Math.max(i < r.n / 4 ? 1 : i < r.n / 2 ? 2 : i < r.n * 3 / 4 ? 3 : 4, r.quality[i]));
             else r.quality[i] = (byte) Math.min(into != null && r.n - i < 16 ? 1 : 3, r.quality[i]);
         }
