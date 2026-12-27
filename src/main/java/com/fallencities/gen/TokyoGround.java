@@ -10,6 +10,7 @@ import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,7 +20,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * Meseta, laderas, rampas de subida y geofrente con todo lo que hay dentro. Cada chunk calcula sus columnas a partir de la
  * geometría de {@link Tokyo} y del terreno natural que tiene debajo, así que no depende de sus vecinos.
  */
-final class TokyoGround {
+public final class TokyoGround {
+    /** Lo que ha costado, para las pruebas. */
+    public static final LongAdder NANOS = new LongAdder(), CHUNKS = new LongAdder();
     /** Alto de la muralla y ancho del paseo de su pie. */
     private static final int WALL = 10, BERM = 4;
     /** Medio ancho de las rampas, largo de su subida y lo que se alargan más allá del pie para casar con el campo. */
@@ -42,12 +45,15 @@ final class TokyoGround {
     }
 
     static void run(W w, Tokyo t, WorldPlan p) {
+        long from = System.nanoTime();
         TokyoGround g = new TokyoGround(w, t);
         for (int x = w.x0; x < w.x0 + 16; x++) for (int z = w.z0; z < w.z0 + 16; z++) g.column(x, z, p.t.sea);
         g.woods();
         g.hanging();
         g.citadel();
         g.shaft();
+        NANOS.add(System.nanoTime() - from);
+        CHUNKS.increment();
     }
 
     /* ---------- columnas ---------- */
@@ -107,6 +113,7 @@ final class TokyoGround {
             for (int y = from; y < h; y++) if (!W.ground(w.get(x, y, z))) w.set(x, y, z, B.s("stone"));
         }
 
+        if (d > Tokyo.R + BERM + 1 && d < Tokyo.R + Tokyo.SKIRT && !road && h >= sea && !skin.is(BlockTags.SAND)) meadow(x, z, h);
         if (wall) rampart(x, z, d, n);
         else if (road) pave(x, z, half, along, side, h);
         else if (d > Tokyo.R && d < Tokyo.R + BERM + 1 && h == t.top - WALL) w.set(x, h, z, B.s(d > Tokyo.R + BERM - 1 ? "smooth_quartz" : "light_gray_concrete"));
@@ -118,6 +125,14 @@ final class TokyoGround {
             if (along % 12 == 0) { for (int k = 1; k <= 3; k++) w.set(x, ry + k, z, B.s("quartz_pillar")); w.set(x, ry + 4, z, B.s("sea_lantern")); }
             else w.set(x, ry + 1, z, B.s("diorite_wall"));
         }
+    }
+
+    /** La ladera no es un talud liso de tierra: praderas de musgo, hierba suelta y algún peñasco. */
+    private void meadow(int x, int z, int h) {
+        double m = Noise.fbm(seed ^ 0x3AD, x / 21.0, z / 21.0), u = Rand.at(seed ^ 0x3AE, x, z);
+        if (m > .52) w.set(x, h, z, B.s("moss_block"));
+        else if (m < .3 && u < .5) w.set(x, h, z, B.s(u < .3 ? "mossy_cobblestone" : "andesite"));
+        else if (u < .14) w.set(x, h + 1, z, B.s(u < .11 ? "short_grass" : "fern"));
     }
 
     private static int clamp(int v, int lo, int hi) { return v < lo ? lo : Math.min(v, hi); }
@@ -314,17 +329,18 @@ final class TokyoGround {
             int x = i * cell + r.i(1, 5), z = j * cell + r.i(1, 5);
             double d = Math.hypot(x - t.x, z - t.z);
             boolean dense = Noise.fbm(seed ^ 3, x / 38.0, z / 38.0) > .47;
-            if (!r.chance(dense ? .9 : .07)) continue;
+            if (!r.chance(dense ? .9 : d > Tokyo.R ? .45 : .07)) continue;
             if (d < Tokyo.G - 4) {
                 if (d < 22 || d > Tokyo.G - 17 || path(x, z, d) < 4 || hq(x, z) < 5 || lake(x, z) < 1.3) continue;
                 tree(x, height(x, z, d), z, r);
             } else if (d > Tokyo.R + Tokyo.SKIRT * .34 && d < Tokyo.R + Tokyo.SKIRT - 4) {
                 // en la ladera el suelo solo se sabe dentro del chunk: la copa no puede salirse
-                if (!dense || x < w.x0 + 2 || x > w.x0 + 13 || z < w.z0 + 2 || z > w.z0 + 13) continue;
+                if (Noise.fbm(seed ^ 3, x / 38.0, z / 38.0) < .4 || x < w.x0 + 2 || x > w.x0 + 13 || z < w.z0 + 2 || z > w.z0 + 13) continue;
                 if (Math.min(Math.abs(x - t.x), Math.abs(z - t.z)) < 18) continue;
                 int y = w.chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) + 12;
                 while (y > w.min + 1 && !W.ground(w.get(x, y, z))) y--;
-                if (w.get(x, y, z).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) && w.get(x, y + 1, z).isAir()) tree(x, y, z, r);
+                if (!w.get(x, y + 1, z).getFluidState().isEmpty()) continue;
+                if (w.get(x, y, z).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) || w.get(x, y, z).is(net.minecraft.world.level.block.Blocks.MOSS_BLOCK)) tree(x, y, z, r);
             }
         }
     }

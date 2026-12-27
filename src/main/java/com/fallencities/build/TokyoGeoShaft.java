@@ -32,7 +32,7 @@ public final class TokyoGeoShaft {
                 boolean rib = Math.floorMod((int) Math.round(a * 64), 8) == 0;
                 for (int y = BASE; y < top + 5; y++) {
                     int f = y - BASE;
-                    v.set(x, y, z, rib ? (f % 6 == 3 ? "sea_lantern" : "white_concrete") : f % TURN == 0 ? "smooth_quartz" : "light_gray_stained_glass");
+                    v.set(x, y, z, rib ? (f % 6 == 3 ? "sea_lantern" : "white_concrete") : f % (2 * TURN) == 0 && f > 0 ? "sea_lantern" : f % TURN == 0 ? "smooth_quartz" : "light_blue_stained_glass");
                 }
                 if (door) for (int y = BASE; y < BASE + 3; y++) v.set(x, y, z, B.AIR);
                 if (door) for (int y = top; y < top + 3; y++) v.set(x, y, z, B.AIR);

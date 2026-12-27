@@ -54,6 +54,9 @@ public final class TokyoGeoCitadel {
     /** Radio octogonal. */
     private static double oct(int dx, int dz) { return Math.max(Math.max(Math.abs(dx), Math.abs(dz)), (Math.abs(dx) + Math.abs(dz)) * .71); }
 
+    /** Luces empotradas: el suelo de cada planta es también el techo de la de abajo. */
+    private static boolean lamp(int dx, int dz) { return Math.floorMod(dx, 6) == 0 && Math.floorMod(dz, 6) == 0; }
+
     private static boolean corner(int dx, int dz) { int a = Math.abs(dx), b = Math.abs(dz); return Math.abs(Math.max(a, b) - (a + b) * .71) < 1.2; }
 
     /* ---------- volumen ---------- */
@@ -64,14 +67,14 @@ public final class TokyoGeoCitadel {
             double d = oct(dx, dz);
             if (d > rad + .2) continue;
             boolean wall = d > rad - 1.1;
-            set(dx, y0, dz, wall ? "white_concrete" : "light_gray_concrete");
+            set(dx, y0, dz, wall ? "white_concrete" : lamp(dx, dz) ? "sea_lantern" : "light_gray_concrete");
             for (int y = y0 + 1; y < y1; y++) {
                 if (!wall) { air(dx, y, dz); continue; }
                 int f = (y - y0) % 8, along = Math.abs(dx) > Math.abs(dz) ? dz : dx;
                 boolean rib = corner(dx, dz) || Math.floorMod(along, 7) == 0;
                 set(dx, y, dz, rib ? "smooth_quartz" : f >= 3 && f <= 6 ? "cyan_stained_glass" : "white_concrete");
             }
-            set(dx, y1, dz, wall ? (Math.floorMod(dx + dz, 3) == 0 ? "sea_lantern" : "smooth_quartz") : Math.floorMod(dx, 6) == 0 && Math.floorMod(dz, 6) == 0 ? "sea_lantern" : "white_concrete");
+            set(dx, y1, dz, wall ? (Math.floorMod(dx + dz, 3) == 0 ? "sea_lantern" : "smooth_quartz") : lamp(dx, dz) ? "sea_lantern" : "white_concrete");
             // peto de la terraza
             if (wall) set(dx, y1 + 1, dz, "smooth_quartz_slab");
         }
@@ -129,7 +132,7 @@ public final class TokyoGeoCitadel {
             boolean partition = Math.abs(dx) == 4 || Math.abs(dz) == 4 && Math.abs(dx) > 4;
             if (!partition) continue;
             boolean door = Math.abs(dx) == 4 ? Math.abs(Math.abs(dz) - 13) <= 1 : false;
-            for (int k = 1; k <= 8; k++) if (!(door && k <= 3)) set(dx, y + k, dz, k == 4 || k == 8 ? "smooth_quartz" : "light_gray_stained_glass");
+            for (int k = 1; k <= 4; k++) if (!(door && k <= 3)) set(dx, y + k, dz, k == 4 ? "smooth_quartz" : "light_gray_stained_glass"); // mamparas bajas: la sala se ve entera
         }
         // servidores (noroeste): armarios negros con puntos de luz
         for (int dx = -23; dx <= -8; dx += 4) for (int dz = -20; dz <= -8; dz++) {
@@ -167,7 +170,7 @@ public final class TokyoGeoCitadel {
         for (int dx = -22; dx <= 22; dx++) for (int dz = -22; dz <= 22; dz++) {
             if (oct(dx, dz) > 22.6) continue;
             double d = Math.hypot(dx, dz);
-            set(dx, y, dz, d > 19 && d < 20 ? "sea_lantern" : "gray_concrete");
+            set(dx, y, dz, d > 19 && d < 20 || lamp(dx, dz) ? "sea_lantern" : "gray_concrete");
         }
         // mesa de proyección en el centro
         for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
@@ -194,13 +197,13 @@ public final class TokyoGeoCitadel {
         rooms.loot(MID - 4, y + 2, MID + 7, "tokyo3", N);
         rooms.loot(MID + 4, y + 2, MID + 7, "tokyo3", N);
         // pared de pantallas: círculos de alcance y barras, sin letreros
-        for (int dx = -15; dx <= 15; dx++) for (int k = 3; k <= 13; k++) {
+        for (int dx = -11; dx <= 11; dx++) for (int k = 3; k <= 13; k++) {
             double d = Math.hypot(dx + 6, k - 8);
             String s = "black_concrete";
             if (Math.abs(d - 4.5) < .55 || Math.abs(d - 2) < .55) s = "verdant_froglight";
             else if (d < .8) s = "pearlescent_froglight";
             else if (dx >= 3 && dx % 2 == 1 && k <= 4 + Math.floorMod((int) Rand.hash(7, dx, 3), 8)) s = "sea_lantern";
-            if (k == 3 || k == 13 || Math.abs(dx) == 15) s = "smooth_quartz";
+            if (k == 3 || k == 13 || Math.abs(dx) == 11) s = "smooth_quartz";
             set(dx, y + k, -21, s);
         }
     }
@@ -213,7 +216,7 @@ public final class TokyoGeoCitadel {
             double d = oct(dx, dz);
             if (d > 26.2) continue;
             boolean wall = d > 24.8;
-            set(dx, y, dz, "polished_andesite");
+            set(dx, y, dz, lamp(dx, dz) && !wall ? "sea_lantern" : "polished_andesite");
             for (int k = 1; k <= 8; k++) if (wall) set(dx, y + k, dz, k == 5 ? "smooth_quartz" : "light_gray_concrete"); else air(dx, y + k, dz);
         }
         // pilares con luz
