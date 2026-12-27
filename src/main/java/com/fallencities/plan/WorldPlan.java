@@ -51,6 +51,12 @@ public final class WorldPlan {
         return tokyo;
     }
 
+    /** Tokio-3 solo si ya se ha calculado: para el hilo del servidor. */
+    public Tokyo tokyoKnown() { return tokyoDone ? tokyo : null; }
+
+    /** ¿Algo de radio m en (x,z) pisaría Tokio-3? */
+    boolean tokyoNear(int x, int z, int m) { Tokyo k = tokyo(); return k != null && k.near(x, z, m); }
+
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 
@@ -118,6 +124,7 @@ public final class WorldPlan {
             double top = big ? 17 + q * 3 : 12, edge = Math.min(.48, (City.half(want) + City.BLEND + 24.0) / spacing + .1), best = 1e9;
             for (int c = 0; c < 28; c++) {
                 int x = (int) ((gx + r.d(edge, 1 - edge)) * spacing), z = (int) ((gz + r.d(edge, 1 - edge)) * spacing);
+                if (tokyoNear(x, z, City.half(want) + City.BLEND)) continue;
                 double s = score(x, z, want, Math.min(best, top));
                 if (s < best) { best = s; bx = x; bz = z; }
             }
@@ -244,6 +251,7 @@ public final class WorldPlan {
 
     /** ¿Hay una estructura grande con recinto (aeropuerto, base, central, represa...) a menos de m? En el hilo del servidor contesta con lo ya situado y encarga lo demás. */
     public boolean bigKnown(int x, int z, int m) {
+        if (tokyoNear(x, z, m)) return true;
         if (serverThread() || far(x, z, 4000)) return landmarks.known(x, z, m) | plants.known(x, z, m) | dams.known(x, z, m);
         return landmarks.near(x, z, m) || plants.near(x, z, m) || dams.near(x, z, m) != null;
     }
@@ -464,8 +472,9 @@ public final class WorldPlan {
         return l == null ? List.of() : l;
     }
 
-    /** ¿Algo de radio m en (x,z) pisaría una estación de tren o su vía? Solo mira dónde están, sin planear ciudades ni carreteras. */
+    /** ¿Algo de radio m en (x,z) pisaría una estación de tren o su vía, o Tokio-3? Solo mira dónde están, sin planear ciudades ni carreteras. */
     boolean railBlocks(int x, int z, int m) {
+        if (tokyoNear(x, z, m + 40)) return true; // lo preguntan casi todas las estructuras del campo
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             Site s = siteAt(gx + i, gz + j);
@@ -573,7 +582,7 @@ public final class WorldPlan {
     /** ¿Debe quedar libre de estructuras ajenas? */
     public boolean reserved(int chunkX, int chunkZ) {
         int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
-        if (inCity(x, z, 96)) return true;
+        if (inCity(x, z, 96) || tokyoNear(x, z, 48)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
         if (dams.near(x, z, 32) != null) return true;

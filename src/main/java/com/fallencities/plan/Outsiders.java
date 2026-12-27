@@ -18,6 +18,7 @@ public final class Outsiders {
 
     /** ¿Alguna pieza, con el terreno que amolda, toca algo nuestro? Puede planear carreteras: solo desde los hilos que generan el mundo. */
     public static boolean hits(WorldPlan p, StructureStart s) {
+        for (long k : chunks(s, SKIRT)) if (p.tokyoNear(Memo.a(k) * 16 + 8, Memo.b(k) * 16 + 8, 12)) return true; // tampoco las de bajo tierra: asomarían en el geofrente
         if (s.getStructure().step() != GenerationStep.Decoration.SURFACE_STRUCTURES) return false;
         Set<Long> chunks = chunks(s, SKIRT);
         // primero lo que no obliga a planear nada

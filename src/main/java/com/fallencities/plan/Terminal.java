@@ -134,6 +134,7 @@ public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
     private boolean meets(WorldPlan w) {
         for (int f = START; f <= MARK; f += 64) {
             int x = x(f, 0), z = z(f, 0), gx = Math.floorDiv(x, w.spacing), gz = Math.floorDiv(z, w.spacing);
+            if (w.tokyoNear(x, z, 80)) return true;
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
                 Site o = w.siteAt(gx + i, gz + j);
                 if (o != null && !o.equals(site) && Math.hypot(x - o.cx(), z - o.cz()) < o.R() * 1.12 + 220) return true;
