@@ -4,6 +4,7 @@ import com.fallencities.build.B;
 import com.fallencities.build.TokyoGeoCitadel;
 import com.fallencities.build.TokyoGeoShaft;
 import com.fallencities.build.Vox;
+import com.fallencities.plan.Cols;
 import com.fallencities.plan.Tokyo;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Noise;
@@ -26,7 +27,7 @@ public final class TokyoGround {
     /** Alto de la muralla y ancho del paseo de su pie. */
     private static final int WALL = 10, BERM = 4;
     /** Medio ancho de las rampas, largo de su subida y lo que se alargan más allá del pie para casar con el campo. */
-    private static final int LANE = 6, RUN = Tokyo.SKIRT + 2, APRON = 30;
+    private static final int LANE = 6, RUN = Tokyo.SKIRT - 1, APRON = 30; // la subida acaba en el borde, al ras de la calle
     /** Grosor de roca bajo el suelo del geofrente. */
     private static final int BED = 10;
 
@@ -35,6 +36,8 @@ public final class TokyoGround {
     private final W w;
     private final Tokyo t;
     private final long seed;
+    /** Caminos y calles que ya ha pintado este chunk. */
+    private Cols cols;
     /** Centros del cuartel general y del lago. */
     private final int hx, hz, lx, lz;
 
@@ -47,6 +50,7 @@ public final class TokyoGround {
     static void run(W w, Tokyo t, WorldPlan p) {
         long from = System.nanoTime();
         TokyoGround g = new TokyoGround(w, t);
+        g.cols = p.cols(w.x0 >> 4, w.z0 >> 4);
         for (int x = w.x0; x < w.x0 + 16; x++) for (int z = w.z0; z < w.z0 + 16; z++) g.column(x, z, p.t.sea);
         g.woods();
         g.hanging();
@@ -61,6 +65,8 @@ public final class TokyoGround {
     private void column(int x, int z, int sea) {
         double d = Math.hypot(x - t.x, z - t.z);
         if (d >= Tokyo.R + Tokyo.SKIRT + APRON) return;
+        // la carretera que llega a una compuerta ya trae su propio desmonte: no se le toca
+        if (d >= Tokyo.R + Tokyo.SKIRT - 1 && cols.kind[cols.i(x, z)] != Cols.NONE) return;
         int high = Math.min(w.max - 2, Math.max(w.chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), w.chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z)) + 1);
         int n = Math.min(high, w.chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
         while (n > w.min + 1 && !W.ground(w.get(x, n, z))) n--;
