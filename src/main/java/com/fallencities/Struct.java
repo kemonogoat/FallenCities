@@ -78,11 +78,17 @@ public enum Struct {
         on = b.comment("true = se genera; false = no aparece.").define("activa", true);
         mobs = b.comment("Mobs de sus spawners, como 'mod:mob*peso'. Vacío = los de [mobs].").defineListAllowEmpty("mobs", List.of(), () -> "", o -> o instanceof String);
         if (place != null) {
-            gap = b.comment("Bloques entre una y otra (media).").defineInRange("separacion", spacing, 600, 60000);
+            gap = b.comment("Bloques entre una y otra (media).").defineInRange("separacion", wide(spacing), 600, 60000);
             odds = b.comment("Probabilidad de que haya una en cada celda con sitio apto.").defineInRange("probabilidad", chance, 0, 1);
         }
         b.pop();
     }
+
+    /** Desde la 2.10 hay más naturaleza entre estructuras: las separaciones de la tabla se multiplican por 1,6. */
+    private static int wide(int s) { return Math.round(s * 1.6f / 100) * 100; }
+
+    /** Un archivo anterior guarda la separación de entonces: si nadie la cambió, pasa a la nueva. */
+    void widen() { if (gap != null && gap.get() == spacing) gap.set(wide(spacing)); }
 
     public boolean on() { return on.get(); }
 
