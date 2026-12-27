@@ -12,6 +12,20 @@ final class Conexion {
         switch (a[1]) {
             case "lista" -> { // conexion lista radio : estructuras confirmadas cerca del origen
                 int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>();
+                for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) { var o = p.landmarks.at(s, i, j); if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) { n.merge(s.name(), 1, Integer::sum); System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + " " + o.front); } }
+                System.out.println("DEV lista " + n + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "plan" -> { // conexion plan x z lado : lo que cuesta planear una zona, chunk a chunk, y después volver a consultarla
+                int x = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]), n = Integer.parseInt(a[4]) / 16, cx = (x >> 4) - n / 2, cz = (z >> 4) - n / 2;
+                var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
+                for (int k = 0; k < 3; k++) {
+                    long t = System.nanoTime(), c = cpu.getCurrentThreadCpuTime(), worst = 0;
+                    for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { long u = System.nanoTime(); ask(p, cx + i, cz + j); worst = Math.max(worst, System.nanoTime() - u); }
+                    System.out.printf(Locale.ROOT, "DEV plan vuelta %d: %d chunks, %.0f ms (%.0f de procesador en este hilo), %.3f ms por chunk, peor %.0f ms%n", k, n * n, (System.nanoTime() - t) / 1e6, (cpu.getCurrentThreadCpuTime() - c) / 1e6, (System.nanoTime() - t) / 1e6 / (n * n), worst / 1e6);
+                }
+            }
+            case "todas" -> { // conexion todas radio [mapa.png] : cómo acaba el acceso de cada entrada a menos de radio del origen, y un mapa de la comarca
+                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>(); List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>(); double len = 0; int ok = 0;
                 l0.addAll(ways(p, R));
                 for (var q : l0) {
                     long u = System.nanoTime(); Road r = q.road(); u = (System.nanoTime() - u) / 1000000;
@@ -128,20 +142,6 @@ final class Conexion {
     /** Todas las entradas de las estructuras a menos de R del origen. */
     private static List<com.fallencities.plan.Access.Way> ways(WorldPlan p, int R) {
         List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>();
-        for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) { var o = p.landmarks.at(s, i, j); if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) { n.merge(s.name(), 1, Integer::sum); System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + " " + o.front); } }
-                System.out.println("DEV lista " + n + " en " + (System.nanoTime() - t) / 1000000 + " ms");
-            }
-            case "plan" -> { // conexion plan x z lado : lo que cuesta planear una zona, chunk a chunk, y después volver a consultarla
-                int x = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]), n = Integer.parseInt(a[4]) / 16, cx = (x >> 4) - n / 2, cz = (z >> 4) - n / 2;
-                var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
-        for (int k = 0; k < 3; k++) {
-                    long t = System.nanoTime(), c = cpu.getCurrentThreadCpuTime(), worst = 0;
-            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { long u = System.nanoTime(); ask(p, cx + i, cz + j); worst = Math.max(worst, System.nanoTime() - u); }
-                    System.out.printf(Locale.ROOT, "DEV plan vuelta %d: %d chunks, %.0f ms (%.0f de procesador en este hilo), %.3f ms por chunk, peor %.0f ms%n", k, n * n, (System.nanoTime() - t) / 1e6, (cpu.getCurrentThreadCpuTime() - c) / 1e6, (System.nanoTime() - t) / 1e6 / (n * n), worst / 1e6);
-        }
-            }
-            case "todas" -> { // conexion todas radio [mapa.png] : cómo acaba el acceso de cada entrada a menos de radio del origen, y un mapa de la comarca
-                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>(); List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>(); double len = 0; int ok = 0;
         for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) {
             var o = p.landmarks.at(s, i, j);
             if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) l0.addAll(p.access.all(o));

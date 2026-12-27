@@ -569,8 +569,9 @@ public final class Access {
             Tokyo k = s.self instanceof Tokyo ? null : w.tokyo();
             if (k != null && k.near((int) x, (int) z, e + 4)) return true;
             int a = (int) x, b = (int) z;
-            blocker = w.railBlocks(a, b, e) ? "vía" : "central";
-            if (w.railBlocks(a, b, e)) return true;
+            blocker = "vía";
+            if (w.stationBlocks(a, b, e)) return true;
+            blocker = "central";
             if (!(s.self instanceof Plants.Plant p && p.dist(a, b) <= e + 20) && w.plants.near(a, b, e + 20)) return true;
             Dams.Site d = w.dams.near(a, b, e + 6);
             return d != null && d != s.self;
