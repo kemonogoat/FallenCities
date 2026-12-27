@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Tuberías larguísimas y poco frecuentes entre refinerías, depuradoras y centrales nucleares, a campo través.
 - Refugios mucho más grandes: cuatro niveles hondos con 32 salas más, hasta unos 49 bloques bajo la puerta.
 - La boca de Derinkuyu queda a ras del suelo, sin casas ni pozo que sobresalgan.
+- Las represas solo aparecen en ríos con agua continua a los dos lados, y la carretera de la coronación sigue por ambos extremos hasta otro camino; si uno no puede enlazar, no hay represa. Cambian de sitio.
+- Las carreteras de acceso buscan destino más lejos (4000 bloques).
 - Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
 
 ### Cambiado
