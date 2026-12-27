@@ -3,6 +3,7 @@ package com.fallencities.dev;
 import com.fallencities.build.Dam;
 import com.fallencities.gen.DamGen;
 import com.fallencities.plan.*;
+import com.fallencities.util.Memo;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -105,6 +106,30 @@ final class Presa {
                 System.out.println("DEV agua cambiada: " + n + b); water = now;
             }
             case "nueva" -> water = null;
+            case "apoyos" -> { // presa apoyos n: apoyos eléctricos a menos de 300 de cada represa en n celdas, y cuáles tienen la base en el agua
+                int n = Integer.parseInt(a[2]), dams = 0, total = 0, wetAll = 0;
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+                    Dams.Site o = p.dams.built(i, j);
+                    if (o == null) continue;
+                    dams++;
+                    Map<Long, String> all = new LinkedHashMap<>(), bad = new LinkedHashMap<>();
+                    Set<PowerLine> lines = new LinkedHashSet<>();
+                    for (Grid.Line q : p.grid.around(o.x, o.z, 300)) if (q.built().power() != null) lines.add(q.built().power());
+                    for (int x = o.x - 256; x <= o.x + 256; x += 256) for (int z = o.z - 256; z <= o.z + 256; z += 256) {
+                        for (Grid.Line q : p.grid.near(x, z)) if (q.built().power() != null) lines.add(q.built().power());
+                        for (Road q : p.roadsNear(x, z, 64)) if (q.power != null) lines.add(q.power);
+                    }
+                    for (PowerLine q : lines) for (var u : q.supports) {
+                        if (Math.hypot(u.x() - o.x, u.z() - o.z) > 300) continue;
+                        long key = Memo.key(u.x(), u.z()); String t = " " + u.x() + " " + u.z() + " " + u.model() + " " + u.state();
+                        all.put(key, t);
+                        for (int k = 0; k < 9; k++) if (p.t.exact(u.x() + (k % 3 - 1) * u.model().pad, u.z() + (k / 3 - 1) * u.model().pad) < p.t.sea - 1) { bad.put(key, t); break; }
+                    }
+                    total += all.size(); wetAll += bad.size();
+                    System.out.println("DEV apoyos presa " + i + "," + j + " en " + o.x + " " + o.z + ": " + all.size() + ", en el agua " + bad.size() + bad.values());
+                }
+                System.out.println("DEV apoyos: " + dams + " represas, " + total + " apoyos, " + wetAll + " en el agua");
+            }
             case "troncal" -> troncal(s, l, p, a); // presa troncal x z lado [prefijo]: líneas de la zona, su continuidad, mapa y vistas
             case "fuerza" -> { for (int x = d.x0 - 24 >> 4; x <= d.x1 + 24 >> 4; x++) for (int z = d.z0 - 24 >> 4; z <= d.z1 + 24 >> 4; z++) l.setChunkForced(x, z, true); }
             case "nuclear" -> { // presa nuclear [prefijo] [x z]: líneas de la primera central nuclear, o de la gigante más cercana a x z

@@ -285,6 +285,15 @@ public final class Dams {
         return null;
     }
 
+    /**
+     * ¿Caería una base de radio r centrada en (x,z) dentro del río de una represa cercana? Mira las alturas de verdad: un río estrecho no sale
+     * en la rejilla de 16. Lejos de las represas contesta que no sin mirar nada. No se puede preguntar al planear
+     * carreteras: situar una represa las consulta.
+     */
+    boolean inRiver(int x, int z, int r) {
+        return near(x, z, 220) != null && w.t.wetBase(x, z, r);
+    }
+
     /** Como near, para el hilo del servidor: contesta con lo ya situado y encarga lo demás. */
     boolean known(int x, int z, int m) {
         int q = REACH + m;

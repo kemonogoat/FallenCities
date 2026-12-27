@@ -531,7 +531,7 @@ public final class MineshaftGen {
             }
         }
         // cuesta hasta el terreno de delante
-        int target = (int) Math.round(p.t.at(m.wx(0, -26), m.wz(0, -26)));
+        int target = Math.max(p.t.sea, (int) Math.round(p.t.at(m.wx(0, -26), m.wz(0, -26)))); // en la costa, no bajar al fondo del mar
         for (int k = 1; k <= 24; k++) {
             int y = g + Math.max(-k, Math.min(k, target - g));
             for (int u = -2; u <= 2; u++) column(m.wx(u, -10 - k), y, m.wz(u, -10 - k), 7, B.s(Rand.at(s ^ 23, u, k) < .6 ? "coarse_dirt" : "cobblestone"));

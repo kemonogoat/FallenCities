@@ -151,6 +151,15 @@ public final class Terrain {
     /** La altura en ese bloque justo, sin rejilla ni memoria: para seguir ríos más estrechos que un paso de 16. */
     public int exact(int x, int z) { return height(x, z); }
 
+    /**
+     * ¿Cae una base de radio r centrada en (x,z) en el agua? Mira nueve alturas de verdad: un río estrecho no sale en la rejilla de 16.
+     * Solo depende del terreno.
+     */
+    boolean wetBase(int x, int z, int r) {
+        for (int k = 0; k < 9; k++) if (exact(x + (k % 3 - 1) * r, z + (k / 3 - 1) * r) < sea - 1) return true;
+        return false;
+    }
+
     /** Nodo más cercano; barato y repetible. */
     public int near(int x, int z) { return node(Math.floorDiv(x + STEP / 2, STEP), Math.floorDiv(z + STEP / 2, STEP)); }
 

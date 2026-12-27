@@ -226,7 +226,8 @@ public final class Grid {
     private boolean open(Set<Road> roads, int x, int z, int m) {
         Tokyo k = w.tokyo();
         if (k != null && k.near(x, z, m + 40)) return false;
-        if (w.dams.near(x, z, m + 2) != null || w.railBlocks(x, z, m)) return false;
+        if (w.dams.near(x, z, m + 2) != null || w.dams.inRiver(x, z, m) || w.railBlocks(x, z, m)) return false;
+        if (w.pipes.close(x, z, m + 4)) return false; // ni encima de una tubería
         if (w.plants.near(x, z, m + 2) || w.secret(x, z, m + 8) || w.farms.near(x, z, 56 + m) != null) return false;
         Plants.Plant a = w.plants.touching(x >> 4, z >> 4);
         if (a != null && a.lane(x, z) < m + 6) return false;
