@@ -137,6 +137,9 @@ public final class TokyoCityBuild {
             for (int x = x0 + 1; x < x0 + 6; x++) for (int z = z0 + 5; z < z0 + 7; z++) v.set(x, y + 3, z, slab); // descansillo
             for (int z = z0 + 1; z < z0 + 5; z++) v.fill(x0 + 3, y + 1, z, x0 + 3, y + 4, z, TRIM); // tabique entre tiros
             v.set(x0 + 3, y + 4, z0 + 3, LIGHT);
+            // por fuera: en las plantas retranqueadas las luces del suelo quedan bajo la fachada
+            v.set(x0, y + 3, z0 + 4, LIGHT);
+            v.set(x0 + 6, y + 3, z0 + 4, LIGHT);
         }
 
         /** El hueco del forjado de la planta de arriba (cota y + 5), sin quitar los peldaños que lo cruzan. */
@@ -193,7 +196,7 @@ public final class TokyoCityBuild {
         v.set(x, y + 5, z, B.s("ladder[facing=north]"));
         v.fill(x, y + 1, z + 1, x, y + 5, z + 1, B.s(WHITE));
         if (f > 0) for (int a = 2; a < w - 2; a += 3) { v.set(a, y + 1, 1, "smooth_quartz_slab[type=top]"); v.set(a, y + 1, 2, "another_furniture:white_stool|quartz_slab"); }
-        v.set(w / 2, y + 5, d / 2, LIGHT);
+        if (f > 0) v.set(w / 2, y, d / 2, LIGHT); // el techo de la planta de abajo
         if (f == n / 2 && variant == 0) barrel(v, bar, 1, y + 1, d / 2, false);
     }
 
@@ -260,13 +263,13 @@ public final class TokyoCityBuild {
         for (int f = 0; f <= n; f++) {
             int y = f * 4;
             layer(v, s, y, f == n ? GRAY : FLOOR);
+            if (f > 0) v.set(w / 2, y, w / 2, LIGHT); // el techo de la planta de abajo
             if (f == n) break;
             for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) {
                 boolean wall = x == 0 || z == 0 || x == w - 1 || z == w - 1;
                 boolean win = wall && (x + z) % 3 != 0 && Math.min(x, w - 1 - x) + Math.min(z, w - 1 - z) > 1;
                 for (int h = 1; h <= 3; h++) v.set(x, y + h, z, wall ? B.s(win && h == 2 ? GLASS : WHITE) : B.AIR);
             }
-            v.set(w / 2, y + 4, w / 2, LIGHT);
         }
         v.door(w / 2, 1, 0, "birch_door", Direction.SOUTH, false, false);
         v.set(w / 2, 3, 0, TRIM);
@@ -282,6 +285,7 @@ public final class TokyoCityBuild {
             v.set(1, 5, 1, "smooth_quartz_slab[type=top]");
         }
         for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) if (x == 0 || z == 0 || x == w - 1 || z == w - 1) v.set(x, top + 1, z, "smooth_quartz_slab[type=bottom]");
+        v.set(w / 2, top + 1, w / 2, SNOWPROOF);
         for (int a : new int[]{2, w - 3}) { v.set(a, top, a, LIGHT); v.set(a, top + 1, a, SNOWPROOF); } // que en la azotea no salga nada
         if (b.variant() == 2) { v.set(1, top + 1, 1, "create:fluid_tank|cauldron"); v.set(1, top + 2, 1, "create:fluid_tank|cauldron"); }
         return v;
