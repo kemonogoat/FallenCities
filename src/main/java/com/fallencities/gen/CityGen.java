@@ -73,6 +73,7 @@ public final class CityGen {
         CraterGen.run(q.w, p, q.city);
         RiftGen.run(q.w, p, q.city);
         FloatGen.run(q.w, p, q.city);
+        if (q.city != null) MetroGen.relay(q.w, q.city);
         q.w.struct = kind;
         t = step(2, t);
         Outskirts.run(q.w, p);

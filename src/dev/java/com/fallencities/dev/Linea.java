@@ -17,6 +17,7 @@ import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
 
 /** «linea»: genera toda la vía entre la estación elegida y la de enfrente, y comprueba siguiendo los bloques que llega de una a otra. */
 final class Linea {
@@ -38,7 +39,7 @@ final class Linea {
         BlockPos last = a.first();
         for (BlockPos at : seen) {
             if (!(l.getBlockState(at).getBlock() instanceof ITrackBlock)) continue;
-            if (!planned.contains(new ChunkPos(at))) extra++;
+            if (!planned.contains(new ChunkPos(at)) && extra++ % 3 == 0) System.out.println("DEV   fuera " + at.toShortString() + " f " + h.f(at.getX(), at.getZ()) + " q " + h.q(at.getX(), at.getZ()));
             int d = h.f(at.getX(), at.getZ());
             if (d > far) { far = d; last = at; }
         }
@@ -65,6 +66,24 @@ final class Linea {
             }
             Set<BlockPos> seen = follow(l, stops.get(0));
             long there = stops.stream().filter(o -> seen.contains(o) && l.getBlockState(o).getBlock() instanceof ITrackBlock).count();
+            if (there < stops.size()) {
+                for (Metro m : e.getValue()) {
+                    StringBuilder b = new StringBuilder();
+                    int from = -1, n = 0;
+                    for (int u = m.u0; u <= m.u1 + 1; u++) {
+                        BlockPos at = m.alongX ? new BlockPos(u, m.y, m.line + 3 * m.clear) : new BlockPos(m.line + 3 * m.clear, m.y, u);
+                        boolean miss = u <= m.u1 && m.joined(u) && !(l.getBlockState(at).getBlock() instanceof ITrackBlock);
+                        if (miss && from < 0) from = u;
+                        if (!miss && from >= 0) { if (n++ < 6) b.append(' ').append(from).append("..").append(u - 1).append('=').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(m.alongX ? new BlockPos(from, m.y, m.line + 3 * m.clear) : new BlockPos(m.line + 3 * m.clear, m.y, from)).getBlock()).getPath()); from = -1; }
+                    }
+                    int lo = m.u1, hi = m.u0;
+                    for (int u = m.u0; u <= m.u1; u++) if (m.joined(u)) { lo = Math.min(lo, u); hi = Math.max(hi, u); }
+                    System.out.println("DEV   tramo " + (m.alongX ? "x" : "z") + " linea " + m.line + " u " + m.u0 + ".." + m.u1 + " unido " + lo + ".." + hi + " libre " + m.clear + " estaciones " + m.stations.stream().map(q -> q.u()).toList() + " faltan" + b);
+                }
+                int[] box = {1 << 30, 1 << 30, -(1 << 30), -(1 << 30)};
+                for (BlockPos o : seen) { box[0] = Math.min(box[0], o.getX()); box[1] = Math.min(box[1], o.getZ()); box[2] = Math.max(box[2], o.getX()); box[3] = Math.max(box[3], o.getZ()); }
+                System.out.println("DEV   seguido desde " + stops.get(0).toShortString() + " caja " + java.util.Arrays.toString(box));
+            }
             System.out.printf(java.util.Locale.ROOT, "DEV metro %s linea %d: %d de %d estaciones unidas %s, %d vías, %d chunks en %.0f ms;%s%n", c.name, e.getKey() + 1, there, stops.size(),
                     there == stops.size() && stops.size() > 1 ? "CONTINUA" : "CORTADA", seen.size(), rails.size(), ms, text);
         }
@@ -80,10 +99,18 @@ final class Linea {
             BlockPos at = q.poll();
             if (!(l.getBlockState(at).getBlock() instanceof ITrackBlock)) continue;
             if (l.getBlockEntity(at) instanceof TrackBlockEntity e) for (BlockPos o : e.getConnections().keySet()) if (seen.add(o.immutable())) q.add(o.immutable());
-            for (BlockPos o : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) if (!seen.contains(o) && l.getBlockState(o).getBlock() instanceof ITrackBlock) { BlockPos n = o.immutable(); seen.add(n); q.add(n); }
+            // como Create: de un bloque solo se pasa al que sigue su eje; las curvas van en los datos
+            for (Vec3 v : axes(l, at)) for (int s = -1; s <= 1; s += 2) {
+                BlockPos o = at.offset(s * step(v.x), s * step(v.y), s * step(v.z));
+                if (!seen.contains(o) && l.getBlockState(o).getBlock() instanceof ITrackBlock && axes(l, o).stream().anyMatch(a -> Math.abs(a.normalize().dot(v.normalize())) > .99)) { seen.add(o); q.add(o); }
+            }
         }
         return seen;
     }
+
+    private static List<Vec3> axes(ServerLevel l, BlockPos at) { var s = l.getBlockState(at); return ((ITrackBlock) s.getBlock()).getTrackAxes(l, at, s); }
+
+    private static int step(double v) { return v > .1 ? 1 : v < -.1 ? -1 : 0; }
 
     private Linea() {}
 }

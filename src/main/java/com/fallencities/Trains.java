@@ -112,7 +112,7 @@ final class Trains extends SavedData {
     }
 
     /** Chunks sin cargar que se piden a la vez, y los que puede llegar a pedir una sola vía: más allá no se une. */
-    private static final int BATCH = 128, REACH = 6000;
+    private static final int BATCH = 32, REACH = 6000;
     private static final java.util.Set<BlockPos> FAR = new java.util.HashSet<>();
 
     /**
@@ -169,8 +169,9 @@ final class Trains extends SavedData {
         if (!here) return false;
         if (!(l.getBlockEntity(at) instanceof StationBlockEntity s)) return false;
         if (!TRIES.containsKey(at) && (k.line == null || !data.done.contains(k.line))) {
+            long t0 = System.nanoTime();
             if (!rails(l, k.chunks, k.tracks)) return false;
-            if (k.line != null) { data.done.putBoolean(k.line, true); data.setDirty(); FallenCities.LOG.info("[FallenCities] {} unida por vía con la estación de enfrente ({} chunks)", k.name, k.chunks.size()); }
+            if (k.line != null) { data.done.putBoolean(k.line, true); data.setDirty(); FallenCities.LOG.info("[FallenCities] {} unida por vía con la estación de enfrente ({} chunks, {} ms)", k.name, k.chunks.size(), (System.nanoTime() - t0) / 1000000); }
         }
         int n = TRIES.merge(at, 1, Integer::sum);
         if (n < 3) return false; // deja que la estación encuentre su vía

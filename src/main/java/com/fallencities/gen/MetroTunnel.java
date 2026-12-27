@@ -240,6 +240,22 @@ final class MetroTunnel {
             if (!w.in(t[0], t[1]) || Math.abs(b.run(t[0], t[1]) - cut) < 2 && !joint(b, t)) continue;
             w.set(t[0], b.y, t[1], rail(b, t[2], false));
         }
+        arcs(w, b);
+    }
+
+    /** La vía de una curva que se ha llevado un cráter o una grieta. */
+    static void relay(W w, Bend b) {
+        boolean gone = false;
+        for (int[] t : b.rails) {
+            if (!w.in(t[0], t[1]) || w.get(t[0], b.y, t[1]).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock) continue;
+            MetroGen.support(w, t[0], b.y - 1, t[1], t[2] != 1);
+            w.set(t[0], b.y, t[1], rail(b, t[2], false));
+            gone = true;
+        }
+        if (gone) arcs(w, b); // los extremos de las curvas guardan la unión
+    }
+
+    private static void arcs(W w, Bend b) {
         for (Bend.Arc a : b.arcs) {
             if (!w.in(a.x1(), a.z1()) && !w.in(a.x2(), a.z2())) continue;
             BlockPos p = new BlockPos(a.x1(), b.y, a.z1()), t = new BlockPos(a.x2(), b.y, a.z2());

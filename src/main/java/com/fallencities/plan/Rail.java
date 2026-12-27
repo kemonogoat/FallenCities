@@ -384,7 +384,7 @@ public final class Rail {
                 int q = f <= Terminal.START ? Terminal.MAIN : (int) Math.round(twin.path()[i] + (twin.path()[i + 1] - twin.path()[i]) * u);
                 for (int a = -6; a <= 6; a += 12) l.add(new net.minecraft.world.level.ChunkPos(twin.x(f, q + a) >> 4, twin.z(f, q + a) >> 4));
             }
-            for (int f = 0; f <= Terminal.DEPTH; f += 6) for (int q : Terminal.BAYS) l.add(new net.minecraft.world.level.ChunkPos(twin.x(f, q) >> 4, twin.z(f, q) >> 4));
+            yard(l, twin);
         }
         return chunks = List.copyOf(l);
     }
@@ -392,12 +392,17 @@ public final class Rail {
     /** Chunks de la estación y de su media vía. */
     public List<net.minecraft.world.level.ChunkPos> near() {
         java.util.Set<net.minecraft.world.level.ChunkPos> l = new java.util.LinkedHashSet<>();
-        for (int f = 0; f <= Terminal.DEPTH; f += 6) for (int q : Terminal.BAYS) l.add(new net.minecraft.world.level.ChunkPos(h.x(f, q) >> 4, h.z(f, q) >> 4));
+        yard(l, h);
         for (int i = 0; i < main; i++) {
             int x = Math.round(px[i]), z = Math.round(pz[i]);
             for (int a = -2; a <= 2; a += 4) for (int b = -2; b <= 2; b += 4) l.add(new net.minecraft.world.level.ChunkPos(x + a >> 4, z + b >> 4));
         }
         return List.copyOf(l);
+    }
+
+    /** Chunks bajo la nave y sus apartaderos, que salen un poco más allá. */
+    private static void yard(java.util.Set<net.minecraft.world.level.ChunkPos> l, Terminal t) {
+        for (int f = 0; f <= Terminal.START; f += 4) for (int q = Terminal.LEFT; q <= Terminal.RIGHT + 8; q += 4) l.add(new net.minecraft.world.level.ChunkPos(t.x(f, q) >> 4, t.z(f, q) >> 4));
     }
 
     /** El tren que funciona, en la vía principal. */

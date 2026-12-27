@@ -7,6 +7,7 @@ import com.fallencities.plan.City;
 import com.fallencities.plan.Metro;
 import com.fallencities.plan.Stand;
 import com.fallencities.util.Rand;
+import com.simibubi.create.content.trains.track.ITrackBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,6 +44,29 @@ public final class MetroGen {
         }
         for (Object o : l) if (o instanceof Stand s) new MetroGen(w, s.m()).stand(s);
         for (Object o : l) if (o instanceof Metro m) new MetroGen(w, m).trains(); // asoman por los túneles: no caben en el andén
+    }
+
+    /**
+     * Vuelve a tender la vía que une las estaciones donde un cráter, una grieta o una isla flotante se la hayan llevado: queda
+     * colgando sobre una viga.
+     */
+    static void relay(W w, City c) {
+        for (Object o : c.metroIn(w.x0 >> 4, w.z0 >> 4)) {
+            if (o instanceof Bend b && b.joined) MetroTunnel.relay(w, b);
+            if (!(o instanceof Metro m)) continue;
+            for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+                int u = m.alongX ? x : z, side = (m.alongX ? z : x) - m.line;
+                if (side != 3 * m.clear || u < m.u0 || u > m.u1 || !m.joined(u) || w.get(x, m.y, z).getBlock() instanceof ITrackBlock) continue;
+                support(w, x, m.y - 1, z, m.alongX);
+                w.set(x, m.y, z, B.s("create:track[shape=" + (m.alongX ? "xo" : "zo") + "]|rail"));
+            }
+        }
+    }
+
+    /** Viga bajo una vía que ha quedado en el aire. */
+    static void support(W w, int x, int y, int z, boolean alongX) {
+        BlockState s = w.get(x, y, z);
+        if (s.isAir() || !s.getFluidState().isEmpty()) w.set(x, y, z, B.s("create:metal_girder[" + (alongX ? "x" : "z") + "=true]|polished_deepslate_slab[type=top]"));
     }
 
     private void leg() {

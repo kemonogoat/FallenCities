@@ -335,7 +335,30 @@ final class World {
                 }
                 System.out.println("DEV accesos: " + all + " estaciones, sin calle " + none + ", MAL " + bad);
             }
-            case "linea" -> { if (a.length > 1 && a[1].equals("metro")) Linea.metro(l, city); else Linea.run(l, p, rail, a); } // la vía hasta la estación de enfrente; ver Linea
+            case "linea" -> { if (a.length > 1 && a[1].equals("metro")) Linea.metro(l, city); else Linea.run(l, p, rail, a); }
+            case "lcuenta" -> { // lcuenta [n] : cuántas metrópolis hay a n celdas, cuántas tienen vecina y cuántas estación
+                int m = Integer.parseInt(a[1]), cells = 0, mega = 0, near = 0, st = 0;
+                for (int i = -m; i < m; i++) for (int j = -m; j < m; j++) {
+                    Site q = p.siteAt(i, j); cells++;
+                    if (q == null || !q.mega()) continue;
+                    mega++;
+                    boolean n = false;
+                    for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { Site o = p.siteAt(i + d[0], j + d[1]); n |= o != null && o.mega(); }
+                    if (n) near++;
+                    if (p.terminalAt(i, j) != null) st++;
+                }
+                System.out.println("DEV lcuenta: " + cells + " celdas, metropolis " + mega + ", con otra al lado " + near + ", con estacion " + st);
+            }
+            case "grafo" -> com.fallencities.DevHook.graph(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
+            case "lvista" -> { // lvista salida f [alto atras lado] : la vía de superficie vista desde detrás del punto f
+                double[] c = rail.at(Integer.parseInt(a[2])), d = rail.at(Integer.parseInt(a[2]) + 8);
+                double n = Math.max(1e-6, Math.hypot(d[0] - c[0], d[2] - c[2])), ux = (d[0] - c[0]) / n, uz = (d[2] - c[2]) / n;
+                double up = a.length > 3 ? Integer.parseInt(a[3]) : 18, back = a.length > 4 ? Integer.parseInt(a[4]) : 30, side = a.length > 5 ? Integer.parseInt(a[5]) : 10;
+                C.clear(); run(s, new String[]{"gen", "" + (int) c[0], "" + (int) c[2], "6"});
+                double x = c[0] - ux * back - uz * side, z = c[2] - uz * back + ux * side, tx = c[0] + ux * 12, tz = c[2] + uz * 12;
+                System.out.println("DEV vista " + a[1] + " via en " + (int) c[0] + " " + (int) c[1] + " " + (int) c[2] + " suelo " + p.t.at((int) c[0], (int) c[2]));
+                shotAt(l, a[1], x, c[1] + up, z, Math.toDegrees(Math.atan2(-(tx - x), tz - z)), Math.toDegrees(Math.atan2(up - 1, Math.hypot(tx - x, tz - z))), 75, p);
+            } // la vía hasta la estación de enfrente; ver Linea
             case "rmap" -> { Terminal h = rail.h; int f = Integer.parseInt(a[2]); run(s, new String[]{"map", a[1], "" + h.x(f, 0), "" + h.z(f, 0), a[3], a[4]}); }
             case "rgen" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); run(s, new String[]{"gen", "" + h.x(f, 0), "" + h.z(f, 0), a[2]}); }
             case "rforce" -> { Terminal h = rail.h; for (int f = Integer.parseInt(a[1]); f <= Integer.parseInt(a[2]); f += 16) run(s, new String[]{"force", "" + h.x(f, 0), "" + h.z(f, 0), a[3]}); }

@@ -30,7 +30,13 @@ public class DevHook {
     /** Conduce todos los trenes montados durante left ticks, en el sentido de dir. */
     public static int left, dir = 1;
 
+    private static long last, worst;
+    private static int slow, ticks;
+
     public static void drive() {
+        long now = System.nanoTime();
+        if (last != 0) { worst = Math.max(worst, now - last); if (now - last > 100_000_000L) slow++; ticks++; }
+        last = now;
         if (trial != null) trial.tick();
         if (wire != null) { wire.outboundMessages().clear(); fake.doTick(); } // nadie más lo hace: no tiene conexión de verdad
         if (left <= 0) return;
@@ -44,7 +50,24 @@ public class DevHook {
         }
     }
 
+    /** Nodos de la red de Create dentro de una caja, con cuántas uniones tiene cada uno. */
+    public static void graph(int x0, int z0, int x1, int z1) {
+        for (var g : com.simibubi.create.Create.RAILWAYS.trackNetworks.values()) {
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (var n : g.getNodes()) {
+                var v = n.getLocation();
+                if (v.x < x0 || v.x > x1 || v.z < z0 || v.z > z1) continue;
+                var node = g.locateNode(n);
+                l.add(String.format(java.util.Locale.ROOT, "(%.1f %.1f %.1f)->%s", v.x, v.y, v.z, g.getConnectionsFrom(node).keySet().stream().map(o -> String.format(java.util.Locale.ROOT, "%.0f,%.0f", o.getLocation().getLocation().x, o.getLocation().getLocation().z)).toList()));
+            }
+            java.util.Collections.sort(l);
+            System.out.println("DEV grafo " + g.getNodes().size() + " nodos; en la caja " + l);
+        }
+    }
+
     public static void state() {
+        System.out.println("DEV   ticks " + ticks + ", peor " + worst / 1000000 + " ms, de mas de 100 ms " + slow);
+        worst = 0; slow = 0; ticks = 0;
         for (var t : com.simibubi.create.Create.RAILWAYS.trains.values()) {
             StringBuilder b = new StringBuilder();
             for (var c : t.carriages) { var p = c.getLeadingPoint().getPosition(t.graph); b.append(String.format(java.util.Locale.ROOT, " (%.0f %.0f %.0f)", p.x, p.y, p.z)); c.forEachPresentEntity(e -> b.append("+")); }
