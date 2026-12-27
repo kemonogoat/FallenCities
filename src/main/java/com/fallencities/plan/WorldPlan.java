@@ -42,6 +42,15 @@ public final class WorldPlan {
     public final Grid grid = new Grid(this);
     /** Casas de campo aisladas. */
     public final Farms farms = new Farms(this);
+    private volatile Tokyo tokyo;
+    private volatile boolean tokyoDone;
+
+    /** La única Tokio-3 del mundo, o null si está apagada. Solo mira el terreno. */
+    public Tokyo tokyo() {
+        if (!tokyoDone) synchronized (terminals) { if (!tokyoDone) { tokyo = Tokyo.find(this); tokyoDone = true; } }
+        return tokyo;
+    }
+
     /** Primera altura en la que ya no se puede construir. */
     public final int roof;
 

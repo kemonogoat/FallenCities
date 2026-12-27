@@ -50,6 +50,7 @@ public enum Struct {
     CISTERN("cistern", "Cisternas romanas: un bosque de columnas sobre el agua, bajo tierra.", 4800, .65, 46, 40, Place.UNDER),
     DERINKUYU("derinkuyu", "Ciudades excavadas en la roca, de muchos niveles.", 4000, .8, 60, 60, Place.UNDER),
     UNDERCITY("undercity", "Grandes ciudades subterráneas en ruinas, casi en el fondo del mundo: normales, cubiertas de sculk o llenas de lava.", 5600, .75, 170, 170, Place.UNDER),
+    TOKYO3("tokyo3", "Tokio-3: una sola por mundo. Ciudad blanca sobre una meseta, con un geofrente debajo."),
     RIFT("rift", "Grietas gigantes que cruzan algunas metrópolis casi enteras, con el vacío o con lava en el fondo."),
     UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes.");
 
