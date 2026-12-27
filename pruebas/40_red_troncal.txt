@@ -1,2 +1,0 @@
-# Red eléctrica: líneas de la zona (continuidad, subestaciones, Tokio), mapa y vistas
-presa troncal 2100 300 6000 red

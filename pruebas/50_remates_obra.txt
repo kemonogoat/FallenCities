@@ -1,5 +1,0 @@
-# Vista de la represa sin torres en el río
-presa ir 0 0
-presa gen
-wait 100
-presa vistas obra
