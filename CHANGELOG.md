@@ -10,6 +10,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Las minas abandonadas de Minecraft se sustituyen por minas gigantes en las montañas, con varias zonas, vías, vagonetas, menas, botín y dos salidas (`/locate fallencities:mineshaft`). Con `estructuras.mineshaft` apagada vuelven las de Minecraft.
 - Tuberías larguísimas y poco frecuentes entre refinerías, depuradoras y centrales nucleares, a campo través.
+- Refugios mucho más grandes: cuatro niveles hondos con 32 salas más, hasta unos 49 bloques bajo la puerta.
+- La boca de Derinkuyu queda a ras del suelo, sin casas ni pozo que sobresalgan.
 - Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
 
 ### Cambiado
@@ -20,6 +22,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- La cámara secreta del refugio ya es accesible: una columna tapaba su puerta.
 - `/locate fallencities:bunkers` mostraba las claves de texto sin traducir.
 
 ### Quitado

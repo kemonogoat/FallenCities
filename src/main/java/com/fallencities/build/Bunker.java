@@ -9,13 +9,16 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Refugio subterráneo. El frente (norte, z = 0) es la explanada; una puerta redonda da al vestíbulo y desde ahí se baja a dos plantas.
+ * Refugio subterráneo. El frente (norte, z = 0) es la explanada; una puerta redonda da al vestíbulo y desde ahí se baja a seis plantas:
+ * vivienda, técnica y, debajo, cuatro niveles de pasillos en rejilla (residencial, producción, laboratorio y sector reservado) con ocho salas cada uno.
  * La puerta es de verdad: la recoge un pistón mecánico de Create que mueve una manivela por cada lado.
  */
 public final class Bunker {
-    public static final int SX = 49, SY = 30, SZ = 60, CX = 24, CZ = 3;
+    public static final int SX = 49, SY = 62, SZ = 60, CX = 24, CZ = 3;
     /** Capas de suelo: entrada, planta de vivienda y planta técnica. */
-    public static final int G = 17, A = 9, T = 2;
+    public static final int G = 49, A = 41, T = 34;
+    /** Suelos de los cuatro niveles hondos, de arriba abajo. */
+    public static final int[] DEEP = {26, 18, 10, 2};
     /** Plano de la puerta, altura de su centro sobre G y bloques que se corre. */
     public static final int DOOR = 8, HUB = 4, SLIDE = 7;
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
@@ -38,6 +41,7 @@ public final class Bunker {
         b.living();
         b.works();
         b.stairs();
+        b.deep();
         b.vent(vent[0], vent[1]);
         b.guard();
         b.decay();
@@ -52,10 +56,12 @@ public final class Bunker {
 
     private void shell() {
         B.Mix c = B.mix("gray_concrete*6,light_gray_concrete");
-        v.fill(2, 0, 22, 46, A + 7, 58, c, 1);        // las dos plantas
-        v.fill(27, 0, 11, 45, T + 7, 22, c, 1);       // cámara del fondo
+        v.fill(2, 0, 9, 46, T - 2, SZ - 1, c, 1);       // los niveles hondos
+        v.fill(2, T - 2, 22, 46, A + 7, 58, c, 1);    // las dos plantas
+        v.fill(27, T - 2, 11, 45, T + 7, 22, c, 1);   // cámara del fondo
+        v.fill(20, T - 2, 11, 28, T + 7, 22, c, 1);   // escalera a los niveles hondos
         v.fill(10, 15, 7, 44, G + 9, 19, c, 1);       // vestíbulo, puerta y su hueco
-        v.fill(20, 8, 19, 28, G + 8, 27, c, 1);       // escalera
+        v.fill(20, A - 1, 19, 28, G + 8, 27, c, 1);       // escalera
     }
 
     /** Vacía una sala y viste sus paredes: zócalo de chapa, franja de color y pilares. */
@@ -401,7 +407,7 @@ public final class Bunker {
         v.set(43, y + 1, 23, "dark_oak_planks"); v.set(43, y + 1, 24, "lever[face=wall,facing=south,powered=false]"); v.set(43, y + 2, 24, "bookshelf"); v.set(43, y + 3, 24, "bookshelf"); v.set(43, y, 24, "bookshelf"); v.set(44, y, 24, "bookshelf");
         for (int x = 31; x <= 41; x += 5) { v.fill(x, y, 16, x, y, 18, "create:brass_casing|gold_block"); m.loot(x, y + 1, 17, "bunker_vault", Direction.UP); }
         m.loot(29, y, 13, "bunker_vault", E); m.loot(43, y, 13, "bunker_armory", W); m.loot(36, y, 13, "bunker_vault", S);
-        for (int x = 30; x <= 42; x += 4) { v.set(x, y, 21, IRON); v.set(x, y + 1, 21, r.pick("create:brass_block|gold_block", "raw_gold_block", "lapis_block", "copper_block")); }
+        for (int x = 30; x <= 38; x += 4) { v.set(x, y, 21, IRON); v.set(x, y + 1, 21, r.pick("create:brass_block|gold_block", "raw_gold_block", "lapis_block", "copper_block")); }
         sign(36, y + 2, 13, S, "yellow", "SEGUNDA FASE", "pago recibido", "", "- La Compania");
         dweller(33, y, 19); dweller(39, y, 15); m.spawner(29, y, 21, Mobs.Kind.SPECIAL);
         for (int[] c : new int[][]{{8, 50}, {17, 51}, {31, 51}, {41, 51}, {8, 39}, {16, 39}, {31, 39}, {39, 39}, {9, 28}, {18, 28}, {32, 29}, {40, 30}, {33, 15}, {39, 19}}) lamp(c[0], y + 4, c[1], .6);
@@ -434,6 +440,162 @@ public final class Bunker {
         for (int z = 49; z <= 54; z++) for (int x : new int[]{CX - 1, CX + 1}) for (int k = T + 1; k <= A - 1; k++) if (v.get(x + (x < CX ? -1 : 1), k, z) == null) v.set(x + (x < CX ? -1 : 1), k, z, "light_gray_concrete");
     }
 
+    /* ---------- niveles hondos ---------- */
+
+    /** Primera z de cada fila de salas (ocho bloques de fondo) y primera x de cada columna (doce de ancho). */
+    private static final int[] ROWZ = {15, 24, 37, 46}, COLX = {9, 28};
+
+    /** Sala de un nivel hondo: tipo de mueble, botín seguro, suelo, franja y cartel. */
+    private record Den(String kind, String loot, String floor, String stripe, String name) {}
+
+    private static final Den[][] DENS = {
+            { // residencial
+                new Den("bedroom", "home", "spruce_planks*5,stripped_spruce_wood", "blue_concrete", "FAMILIAS A"), new Den("class", "school", "birch_planks*4,oak_planks", "green_concrete", "ESCUELA"),
+                new Den("living", "home", "oak_planks*3,spruce_planks", "orange_concrete", "SALA DE ESTAR"), new Den("library", "library", "dark_oak_planks*4,stripped_dark_oak_wood", "brown_concrete", "BIBLIOTECA"),
+                new Den("bath", "medicine", "smooth_quartz*4,light_blue_terracotta", "light_blue_concrete", "DUCHAS"), new Den("chapel", "bunker", "stone_bricks*3,cracked_stone_bricks", "purple_concrete", "CAPILLA"),
+                new Den("bedroom", "home", "spruce_planks*5,stripped_spruce_wood", "blue_concrete", "FAMILIAS B"), new Den("gym", "storage", "polished_andesite*3,smooth_stone", "red_concrete", "GIMNASIO")},
+            { // producción
+                new Den("mushrooms", "farm", "mycelium*3,podzol,rooted_dirt", "lime_concrete", "SETAS"), new Den("kitchen", "food", "polished_andesite*3,white_concrete", "orange_concrete", "OBRADOR"),
+                new Den("pens", "farm", "coarse_dirt*3,packed_mud,hay_block", "brown_concrete", "CORRALES"), new Den("cold", "food", "snow_block*2,packed_ice", "light_blue_concrete", "CAMARA FRIA"),
+                new Den("cistern", "sewer", "smooth_stone*3,mud", "blue_concrete", "ALJIBE"), new Den("workshop", "workshop", "smooth_stone*5,light_gray_concrete*2,gravel", "yellow_concrete", "TALLER 2"),
+                new Den("looms", "clothes", "oak_planks*3,spruce_planks", "pink_concrete", "COSTURA"), new Den("storage", "storage", "smooth_stone*4,gravel", "gray_concrete", "ALMACEN 2")},
+            { // laboratorio
+                new Den("lab", "lab", "smooth_quartz*5,white_concrete", "lime_concrete", "LABORATORIO"), new Den("surgery", "hospital", "smooth_quartz*5,white_concrete", "red_concrete", "QUIROFANO"),
+                new Den("ward", "hospital", "white_concrete*3,light_gray_concrete", "light_blue_concrete", "CUARENTENA"), new Den("morgue", "bunker", "polished_andesite*3,cyan_terracotta", "cyan_concrete", "DEPOSITO"),
+                new Den("cells", "police", "smooth_stone*3,gray_concrete", "black_concrete", "AISLAMIENTO"), new Den("server", "electronics", "polished_deepslate*3,deepslate_tiles", "green_concrete", "SERVIDORES"),
+                new Den("office", "office", "dark_oak_planks*3,spruce_planks", "brown_concrete", "ARCHIVO"), new Den("lab", "lab", "smooth_quartz*5,white_concrete", "yellow_concrete", "MUESTRAS")},
+            { // sector reservado
+                new Den("armory", "bunker_armory", "polished_deepslate*3,deepslate_tiles", "red_concrete", "ARSENAL"), new Den("reactor", "industrial", "polished_blackstone_bricks*3,blackstone", "yellow_concrete", "REACTOR"),
+                new Den("vault", "bunker_vault", "polished_deepslate", "yellow_concrete", "RESERVA"), new Den("cells", "police", "cobbled_deepslate*3,deepslate", "gray_concrete", "CELDAS"),
+                new Den("meeting", "office", "dark_oak_planks*3,red_terracotta", "black_concrete", "JUNTA"), new Den("ruin", "bunker", "cobblestone*3,gravel,andesite", "brown_concrete", "DERRUMBE"),
+                new Den("storage", "bunker", "smooth_stone*4,gravel", "orange_concrete", "EMERGENCIA"), new Den("dig", "bunker_vault", "deepslate*3,cobbled_deepslate,tuff", "gray_concrete", "AMPLIACION")}};
+
+    /** Cuatro niveles iguales de trazado: tres pasillos a lo largo, tres que los cruzan y ocho salas con puerta a dos de ellos. */
+    private void deep() {
+        for (int l = 0; l < DEEP.length; l++) {
+            int f = DEEP[l], y = f + 1;
+            for (int k = 0; k < 8; k++) { Den d = DENS[l][k]; int x = COLX[k % 2], z = ROWZ[k / 2]; room(x, z, x + 11, z + 7, f, 5, d.floor, d.stripe); }
+            for (int[] c : new int[][]{{4, 11, 7, 57}, {41, 11, 44, 57}, {CX - 2, 11, CX + 2, 57}, {4, 11, 44, 13}, {4, 33, 44, 35}, {4, 55, 44, 57}}) hallway(c[0], c[1], c[2], c[3], f);
+            for (int k = 0; k < 8; k++) {
+                Den d = DENS[l][k];
+                int x0 = COLX[k % 2], z0 = ROWZ[k / 2], x1 = x0 + 11, z1 = z0 + 7;
+                for (int x : new int[]{x0 - 1, x1 + 1}) open(x, y, z0 + 3, x, y + 2, z0 + 4);
+                for (int x : new int[]{x0, x1}) for (int z = z0 + 3; z <= z0 + 4; z++) m.keepOpen(x, z);
+                den(d, x0, z0, x1, z1, f, k % 2 == 0);
+                int bx = k % 2 == 0 ? x0 : x1; // siempre un barril, en un rincón
+                m.loot(bx, y, k < 4 ? z0 : z1, d.loot, Direction.UP);
+                sign(k % 2 == 0 ? x1 + 2 : x0 - 2, y + 2, z0 + 5, k % 2 == 0 ? E : W, "black", d.name, "", "nivel -" + (l + 3), "");
+            }
+            for (int z = 16; z <= 52; z += 9) { lamp(CX, y + 4, z, .6); lamp(5, y + 4, z, .5); lamp(43, y + 4, z, .5); }
+            for (int x = 13; x <= 37; x += 12) for (int z : new int[]{12, 34, 56}) lamp(x, y + 4, z, .5);
+            pipe(CX - 2, y + 4, 12, 56); pipe(4, y + 4, 12, 56); pipe(44, y + 4, 12, 56);
+            sign(CX, y + 2, 57, N, "red", "NIVEL -" + (l + 3), l == 0 ? "RESIDENCIAL" : l == 1 ? "PRODUCCION" : l == 2 ? "LABORATORIO" : "PROHIBIDO EL PASO", "", "");
+            dweller(CX + 1, y, 28 + l * 5); dweller(6, y, 40); dweller(42, y, 26);
+            m.spawner(l % 2 == 0 ? 42 : 6, y, 55, l < 2 ? Mobs.Kind.WALKERS : l == 2 ? Mobs.Kind.INFECTED_LAB : Mobs.Kind.SPECIAL);
+        }
+        // bajadas: de la técnica al nivel -3 por el centro; después, alternando los pasillos de los lados
+        for (int x = CX - 1; x <= CX + 1; x++) v.set(x, T, 23, "polished_andesite");
+        open(CX - 1, T + 1, 23, CX + 1, T + 4, 23);
+        flight(CX - 1, CX + 1, 22, -1, T, S);
+        flight(4, 5, 16, 1, DEEP[0], N);
+        flight(43, 44, 16, 1, DEEP[1], N);
+        flight(4, 5, 46, 1, DEEP[2], N);
+        sign(CX + 2, T + 3, 24, S, "black", "NIVELES -3 a -6", "bajando", "", "");
+    }
+
+    /** Suelo y aire de un pasillo; las paredes de fuera, con pilares y franja. */
+    private void hallway(int x0, int z0, int x1, int z1, int f) {
+        v.fill(x0, f, z0, x1, f, z1, B.mix("polished_andesite*5,smooth_stone*2,gravel"), r.next());
+        v.fill(x0, f + 1, z0, x1, f + 5, z1, B.AIR);
+        for (int x = x0 - 1; x <= x1 + 1; x++) for (int z = z0 - 1; z <= z1 + 1; z++) {
+            if (x >= 4 && x <= 44 && z >= 11 && z <= 57) continue;
+            v.set(x, f + 2, z, (x + z) % 6 == 0 ? IRON : "yellow_concrete");
+        }
+    }
+
+    /** Escalera de ocho peldaños que baja una planta; dz = hacia dónde se baja, facing = hacia donde se sube. */
+    private void flight(int x0, int x1, int z0, int dz, int top, Direction facing) {
+        for (int i = 0; i < 8; i++) {
+            int z = z0 + dz * i, y = top - i;
+            v.fill(x0, y + 1, z, x1, y + 4, z, B.AIR);
+            v.fill(x0, y, z, x1, y, z, B.f("polished_andesite_stairs", facing));
+            if (i < 7) v.fill(x0, top - 7, z, x1, y - 1, z, "light_gray_concrete");
+            for (int x = x0; x <= x1; x++) m.keepOpen(x, z);
+        }
+    }
+
+    /** Lo de dentro de una sala honda. west = columna de la izquierda. */
+    private void den(Den d, int x0, int z0, int x1, int z1, int f, boolean west) {
+        int y = f + 1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        switch (d.kind) {
+            case "chapel" -> {
+                for (int x = x0 + 2; x <= x1 - 2; x += 2) for (int z = z0 + 1; z <= z1 - 1; z++) if (z != cz && z != cz + 1) v.set(x, y, z, B.f("another_furniture:spruce_bench|spruce_stairs", W));
+                v.set(x1, y, cz, "chiseled_stone_bricks"); v.set(x1, y + 1, cz, "candle[candles=4,lit=true]"); v.set(x1, y, cz + 1, "chiseled_stone_bricks"); v.set(x1, y + 1, cz + 1, "candle[candles=3,lit=true]");
+                for (int k = 2; k <= 4; k++) v.set(x1, y + k, z0 + 1, "dark_oak_planks"); v.set(x1, y + 3, z0, "dark_oak_planks"); v.set(x1, y + 3, z0 + 2, "dark_oak_planks");
+            }
+            case "gym" -> {
+                for (int x = x0 + 2; x <= x1 - 2; x += 3) { v.set(x, y, z0, "target"); v.set(x, y, z1, "anvil[facing=east]"); v.set(x, y + 4, cz, "chain"); v.set(x, y + 3, cz, "chain"); v.set(x, y + 2, cz, "hay_block"); }
+            }
+            case "mushrooms" -> {
+                for (int x = x0 + 1; x <= x1 - 1; x++) for (int z = z0; z <= z1; z++) if (z != cz && z != cz + 1 && r.chance(.45)) v.set(x, y, z, r.pick("brown_mushroom", "red_mushroom", "brown_mushroom", "moss_carpet"));
+                for (int x = x0 + 2; x <= x1 - 2; x += 4) v.set(x, y + 4, cz, "ochre_froglight");
+            }
+            case "pens" -> {
+                for (int x = x0 + 3; x <= x1; x += 4) for (int z = z0; z <= z1; z++) if (z < cz || z > cz + 1) v.set(x, y, z, "spruce_fence");
+                for (int k = 0; k < 8; k++) { int x = r.i(x0, x1), z = r.chance(.5) ? r.i(z0, z0 + 1) : r.i(z1 - 1, z1); if (v.empty(x, y, z)) v.set(x, y, z, r.pick("hay_block", "bone_block", "cauldron", "skeleton_skull[rotation=" + r.i(16) + "]")); }
+            }
+            case "cistern" -> {
+                for (int x = x0 + 2; x <= x1 - 2; x++) for (int z = z0 + 1; z <= z1 - 1; z++) v.set(x, y, z, x == x0 + 2 || x == x1 - 2 || z == z0 + 1 || z == z1 - 1 ? "smooth_stone" : "water");
+                for (int x = x0; x <= x1; x += 11) for (int k = 0; k < 4; k++) v.set(x, y + k, z0, "create:fluid_tank[bottom=" + (k == 0) + ",top=" + (k == 3) + ",shape=plain]|waxed_copper_block");
+            }
+            case "cold" -> {
+                for (int x = x0 + 1; x <= x1 - 1; x += 3) for (int z = z0; z <= z1; z++) if (z != cz && z != cz + 1) for (int k = 0; k < 3; k++) if (r.chance(.7)) v.set(x, y + k, z, r.pick("packed_ice", "snow_block", "barrel", "dried_kelp_block", "bone_block"));
+                for (int z = z0; z <= z1; z += 7) m.loot(x1 - 2, y, z, "food", Direction.UP);
+            }
+            case "looms" -> {
+                for (int x = x0 + 2; x <= x1 - 2; x += 3) for (int z = z0 + 1; z <= z1; z += 5) { v.set(x, y, z, "loom[facing=south]"); m.chair(x, y, z + (z == z0 + 1 ? 1 : -1), z == z0 + 1 ? N : S); }
+                for (int x = x0; x <= x1; x++) if (r.chance(.6)) v.set(x, y, z0, r.pick("white_wool", "gray_wool", "blue_wool", "red_wool"));
+            }
+            case "morgue" -> {
+                for (int x = x0 + 2; x <= x1 - 2; x += 3) { for (int z = z0 + 1; z <= z0 + 2; z++) v.set(x, y, z, "smooth_quartz_slab"); v.set(x, y + 1, z0 + 1, r.chance(.6) ? "skeleton_skull[rotation=8]" : "white_carpet"); }
+                for (int x = x0 + 1; x <= x1 - 1; x++) for (int k = 0; k < 3; k++) v.set(x, y + k, z1, "iron_block");
+                for (int x = x0 + 1; x <= x1 - 1; x++) for (int k = 0; k < 3; k++) v.set(x, y + k, z1 - 1, x % 2 == 0 ? "iron_trapdoor[open=true,facing=north]" : "air");
+            }
+            case "cells" -> {
+                for (int x = x0; x <= x1; x++) {
+                    int c = (x - x0) % 4;
+                    for (int k = 0; k < 5; k++) { if (c != 1) v.set(x, y + k, z0 + 2, BARS); if (c == 3) for (int z = z0; z < z0 + 2; z++) v.set(x, y + k, z, BARS); }
+                    if (c == 0) m.bed(x, y, z0, N);
+                }
+                for (int x = x0 + 1; x <= x1; x += 4) if (r.chance(.6)) v.set(x + 1, y, z0, r.pick("skeleton_skull[rotation=3]", "cauldron", "brown_carpet"));
+            }
+            case "reactor" -> {
+                for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { boolean rim = Math.max(Math.abs(a), Math.abs(b)) == 2; v.set(cx + a, f + 1, cz + b, rim ? IRON : "magma_block"); if (!rim) for (int k = 2; k <= 4; k++) v.set(cx + a, f + k, cz + b, a == 0 && b == 0 ? "sea_lantern" : "green_stained_glass"); v.set(cx + a, f + 5, cz + b, HULL); }
+                for (int x = x0; x <= x1; x += 11) for (int z = z0; z <= z1; z += 7) for (int k = 0; k < 5; k++) v.set(x, y + k, z, "create:copper_casing|waxed_copper_block");
+                decal(cx - 3, y + 2, z0, "radioactive", S); sign(cx, y + 2, z0, S, "red", "NUCLEO", "NO ABRIR", "", "");
+            }
+            case "vault" -> {
+                for (int x = x0 + 1; x <= x1 - 1; x += 3) { for (int z = z0; z <= z1; z++) if (z < cz || z > cz + 1) v.set(x, y, z, r.pick("create:brass_block|gold_block", "raw_gold_block", "lapis_block", "copper_block", "barrel")); m.loot(x, y + 1, z0 + 1, "bunker_vault", Direction.UP); }
+                m.spawner(x1 - 1, y, z1 - 1, Mobs.Kind.SPECIAL);
+            }
+            case "ruin" -> {
+                for (int k = 0; k < 90; k++) { int x = r.i(x0, x1), z = r.i(z0, z1); if (z == cz || z == cz + 1) continue; for (int h = 0; h < 3; h++) if (v.empty(x, y + h, z) && !v.empty(x, y + h - 1, z) && r.chance(1 - h * .35)) { v.set(x, y + h, z, r.pick("cobblestone", "cobblestone", "andesite", "mossy_cobblestone", "cobblestone_slab")); break; } }
+                for (int k = 0; k < 10; k++) { int x = r.i(x0, x1), z = r.i(z0, z1); if (v.empty(x, y + 4, z)) v.set(x, y + 4, z, "cobweb"); }
+                m.spawner(cx, y, z0, Mobs.Kind.SEWER);
+            }
+            case "dig" -> { // frente de excavación a medias
+                for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (z < cz - 1 || z > cz + 2) { int h = (west ? x1 - x : x - x0) < 4 ? 2 : r.i(0, 1); /* más escombro contra el fondo */ for (int k = 0; k < h; k++) if (r.chance(.7)) v.set(x, y + k, z, r.pick("deepslate", "cobbled_deepslate", "tuff", "deepslate", "deepslate_iron_ore", "deepslate_redstone_ore")); }
+                for (int x = x0 + 1; x <= x1 - 1; x += 4) for (int z : new int[]{cz - 2, cz + 3}) for (int k = 0; k < 5; k++) v.set(x, y + k, z, k == 4 ? "stripped_spruce_log" : "spruce_fence");
+            }
+            default -> {
+                m.color = d.kind.equals("bedroom") ? r.pick("blue", "red", "green", "brown") : "white";
+                m.furnish(d.kind, x0, z0, x1, z1, y, 5);
+                if (d.kind.equals("bedroom")) for (int x = x0 + 2; x <= x1 - 2; x += 3) m.bed(x, y, z0, N);
+                m.color = "blue";
+            }
+        }
+    }
+
     /** Respiradero: escalera desde el dormitorio; de ahí al aire libre la sigue BunkerGen. */
     private void vent(int x, int z) {
         for (int y = A + 1; y < G; y++) { v.set(x, y, z, "ladder[facing=south]"); if (y < A + 7) v.set(x, y, z - 1, y < A + 6 ? SHEET : "gray_concrete"); }
@@ -442,16 +604,16 @@ public final class Bunker {
 
     /** Humedad, telarañas y losas caídas: nada que deje entrar la tierra. */
     private void decay() {
-        for (int k = 0; k < 420; k++) {
-            int x = r.i(4, 44), z = r.i(11, 56), f = r.chance(.5) ? A : T;
+        for (int k = 0; k < 1500; k++) {
+            int x = r.i(4, 44), z = r.i(11, 56), f = r.pick(A, T, DEEP[0], DEEP[1], DEEP[2], DEEP[3]);
             if (!v.empty(x, f + 1, z) || v.empty(x, f, z) || v.get(x, f, z) == null || v.get(x, f + 1, z) == null || !v.solid(x, f, z)) continue;
             double q = r.d();
-            if (q < .2) v.set(x, f + 1, z, r.pick("cobblestone_slab", "gravel", "stone_button[face=floor]", "light_gray_carpet"));
+            if (q < .2) v.set(x, f + 1, z, r.pick("cobblestone_slab", "gray_carpet", "stone_button[face=floor]", "light_gray_carpet"));
             else if (q < .3) v.set(x, f + 1, z, "moss_carpet");
             else if (q < .36 && v.empty(x, f + 5, z)) v.set(x, f + 5, z, "cobweb");
         }
-        for (int k = 0; k < 160; k++) { // manchas en las paredes
-            int x = r.i(3, 45), z = r.i(12, 57), y = r.i(T + 1, G + 5);
+        for (int k = 0; k < 500; k++) { // manchas en las paredes
+            int x = r.i(3, 45), z = r.i(12, 57), y = r.i(DEEP[3] + 1, G + 5);
             BlockState s = v.get(x, y, z);
             if (s != null && s == B.s("light_gray_concrete")) v.set(x, y, z, r.pick("light_gray_terracotta", "cracked_stone_bricks", "mossy_stone_bricks", "cyan_terracotta"));
         }
