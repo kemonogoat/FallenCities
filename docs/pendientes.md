@@ -70,7 +70,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **Tirón al talar junto a nuestras vías** la primera vez que se carga la zona: hasta 53 ms en un tick en bosque denso. Se podría repartir más.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 
-- **Minas gigantes en la nieve:** en bioma de hielo la boca queda sobre una pasarela elevada y la segunda salida es una zanja; alguna vagoneta puede quedar sin vía en una cueva.
+- **Minas gigantes en la nieve:** en bioma de hielo la boca queda como una pasarela sobre el hielo (el suelo real está 1-4 bloques más abajo de lo previsto) y la salida de la gruta es una zanja (el terreno real está 12-14 bloques más alto). Alguna vagoneta queda fuera de la vía (2 de 43 en 3057 107 -1846).
 - **Líneas troncales cortadas** en mar abierto y profundo; algunas líneas de estructuras conservan pocos vanos enteros.
 - **La meseta de Tokio-3 se nieva** si cae en un bioma frío.
 - **Planear por primera vez una zona** cuesta entre el doble y el triple que sin carreteras de acceso ni líneas: `Access` busca estructuras a unos 3 km. Se nota solo al llegar a terreno nuevo. Acortar `Access.REACH` lo bajaría, a costa de dejar sitios sin carretera.

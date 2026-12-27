@@ -28,6 +28,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- Las torres y apoyos de los tendidos eléctricos ya no quedan con la base dentro de un río, ni encima de una tubería.
+- Un error al ordenar las carreteras de acceso cuando un sitio tenía posiciones de repuesto.
 - La cámara secreta del refugio ya es accesible: una columna tapaba su puerta.
 - `/locate fallencities:bunkers` mostraba las claves de texto sin traducir.
 
