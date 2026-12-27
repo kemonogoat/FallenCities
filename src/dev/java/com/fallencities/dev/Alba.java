@@ -88,7 +88,7 @@ public final class Alba {
                         dark++;
                         byte code = plan.at(x - t.x, z - t.z);
                         where.merge("plano " + code + (y > t.top + 3 ? " arriba" : " a ras"), 1, Integer::sum);
-                        if (sample.size() < 12 && dark % 37 == 1) sample.add((x - t.x) + "," + (y - t.top) + "," + (z - t.z) + " " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(under.getBlock()).getPath() + "/" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(at.getBlock()).getPath() + " plano " + code);
+                        if (sample.size() < 12 && dark % 7 == 1) sample.add((x - t.x) + "," + (y - t.top) + "," + (z - t.z) + " " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(under.getBlock()).getPath() + "/" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(at.getBlock()).getPath() + " plano " + code + of(plan, x, y - t.top, z));
                     }
                 }
                 System.out.println("DEV alba luz: " + dark + " sitios a oscuras de " + seen + " " + where + " p. ej. " + sample);
@@ -100,6 +100,13 @@ public final class Alba {
     private static TokyoCityPlan.Bld pick(TokyoCityPlan plan, String kind, int k) {
         for (var b : plan.all) if (b.kind().name().equals(kind) && k-- == 0) return b;
         throw new IllegalArgumentException("no hay " + kind);
+    }
+
+    /** De qué edificio es un sitio, y dónde dentro de él. */
+    private static String of(TokyoCityPlan plan, int x, int y, int z) {
+        for (var b : plan.all) if (x >= b.x0() && x < b.x0() + b.w() && z >= b.z0() && z < b.z0() + b.d())
+            return " " + b.kind() + " " + b.w() + "x" + b.d() + "x" + b.floors() + "v" + b.variant() + " en " + (x - b.x0()) + "," + y + "," + (z - b.z0());
+        return "";
     }
 
     private static double d(String s) { return Double.parseDouble(s); }

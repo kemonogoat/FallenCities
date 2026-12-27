@@ -17,7 +17,8 @@ public final class TokyoCityBuild {
     public record Piece(Vox v, List<int[]> barrels) {}
 
     static final String WHITE = "white_concrete", TRIM = "smooth_quartz", GRAY = "light_gray_concrete", DARK = "gray_concrete",
-            GLASS = "light_blue_stained_glass", LIGHT = "sea_lantern", FLOOR = "calcite", STEEL = "create:industrial_iron_block|iron_block";
+            GLASS = "light_blue_stained_glass", LIGHT = "sea_lantern", FLOOR = "calcite", STEEL = "create:industrial_iron_block|iron_block",
+            SNOWPROOF = "light[level=15]"; // sobre una luz de azotea: sigue alumbrando aunque nieve
 
     private static final Map<Long, Piece> CACHE = new ConcurrentHashMap<>();
 
@@ -71,7 +72,7 @@ public final class TokyoCityBuild {
             // canto blanco de cada planta, y luces empotradas
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
                 if (edge(under, x, z)) v.set(x, y, z, TRIM);
-                else if (under.in(x, z) && x % 5 == 2 && z % 5 == 2) v.set(x, y, z, LIGHT);
+                else if (under.in(x, z) && x % 5 == 2 && z % 5 == 2) { v.set(x, y, z, LIGHT); if (f == n) v.set(x, y + 1, z, SNOWPROOF); }
             }
             if (f == n) break;
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
@@ -242,6 +243,7 @@ public final class TokyoCityBuild {
         }
         for (int y = top + 1; y <= top + 3; y++) { v.fill(2, y, 2, w - 3, y, d - 3, y == top + 3 ? "smooth_stone" : STEEL); }
         v.set(w / 2, top + 4, d / 2, LIGHT);
+        v.set(w / 2, top + 5, d / 2, SNOWPROOF);
     }
 
     static void barrel(Vox v, List<int[]> bar, int x, int y, int z, boolean vault) {
@@ -280,7 +282,7 @@ public final class TokyoCityBuild {
             v.set(1, 5, 1, "smooth_quartz_slab[type=top]");
         }
         for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) if (x == 0 || z == 0 || x == w - 1 || z == w - 1) v.set(x, top + 1, z, "smooth_quartz_slab[type=bottom]");
-        for (int a : new int[]{2, w - 3}) v.set(a, top, a, LIGHT); // que en la azotea no salga nada
+        for (int a : new int[]{2, w - 3}) { v.set(a, top, a, LIGHT); v.set(a, top + 1, a, SNOWPROOF); } // que en la azotea no salga nada
         if (b.variant() == 2) { v.set(1, top + 1, 1, "create:fluid_tank|cauldron"); v.set(1, top + 2, 1, "create:fluid_tank|cauldron"); }
         return v;
     }
@@ -298,7 +300,7 @@ public final class TokyoCityBuild {
             layer(v, s, y, f == n ? GRAY : FLOOR);
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
                 if (edge(s, x, z)) v.set(x, y, z, TRIM);
-                else if (s.in(x, z) && x % 5 == 2 && z % 5 == 2) v.set(x, y, z, LIGHT);
+                else if (s.in(x, z) && x % 5 == 2 && z % 5 == 2) { v.set(x, y, z, LIGHT); if (f == n) v.set(x, y + 1, z, SNOWPROOF); }
             }
             if (f == n) break;
             for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
