@@ -31,11 +31,10 @@ import net.neoforged.fml.ModList;
  */
 public final class Vehicles {
     /**
-     * Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; flip indica qué lado del inversor es la marcha adelante;
-     * lift, la capa del mundo que ocupa la más baja del esquema (1 = apoyada en el suelo) o, en un barco, cuántas van bajo el agua.
+     * Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; lift, la capa del mundo que ocupa la más baja del esquema (1 = apoyada en el suelo) o, en un barco, cuántas van bajo el agua.
      * nose, hacia dónde mira, o null si no se sabe y por tanto no se gira. fixed = decorado: se dibuja con el terreno y no se ensambla nunca.
      */
-    public record Spec(String name, int w, int h, int d, double weight, boolean flip, int lift, Set<String> kinds, Direction nose, boolean fixed, CompoundTag tag) {
+    public record Spec(String name, int w, int h, int d, double weight, int lift, Set<String> kinds, Direction nose, boolean fixed, CompoundTag tag) {
         public boolean alongZ() { return d >= w; }
         public String type() { return PREFIX + name; }
     }
@@ -90,7 +89,7 @@ public final class Vehicles {
             net.minecraft.world.level.block.Rotation r = net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
             for (var q : net.minecraft.world.level.block.Rotation.values()) if (q.rotate(s.nose) == to) r = q;
             boolean side = s.nose.getAxis() != to.getAxis();
-            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.flip, s.lift, s.kinds, to, s.fixed, Models.turn(s.tag, r));
+            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.lift, s.kinds, to, s.fixed, Models.turn(s.tag, r));
         });
     }
 
@@ -100,7 +99,7 @@ public final class Vehicles {
         return TURNED.computeIfAbsent(s.name + "#" + (k & 3), n -> {
             var r = net.minecraft.world.level.block.Rotation.values()[k & 3];
             boolean side = (k & 1) == 1;
-            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.flip, s.lift, s.kinds, s.nose == null ? null : r.rotate(s.nose), s.fixed, Models.turn(s.tag, r));
+            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.lift, s.kinds, s.nose == null ? null : r.rotate(s.nose), s.fixed, Models.turn(s.tag, r));
         });
     }
 
@@ -141,7 +140,7 @@ public final class Vehicles {
                 List<String> kinds = strings(c, "categoria");
                 double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
                 if (c.has("pasarela")) { var q = c.getAsJsonArray("pasarela"); t.putIntArray(PLANK, new int[]{q.get(0).getAsInt(), q.get(1).getAsInt()}); }
-                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds),
+                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds),
                         c.has("morro") ? Direction.byName(c.get("morro").getAsString()) : null, c.has("fijo") && c.get("fijo").getAsBoolean(), t));
             } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
         }
