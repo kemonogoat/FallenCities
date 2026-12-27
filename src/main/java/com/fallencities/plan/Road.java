@@ -43,15 +43,33 @@ public final class Road {
     private final boolean way;
     /** Carretera en la que desemboca el acceso por su último punto; null si no es un enlace. */
     public final Road into;
+    /** El otro extremo es la punta de un puente gigante: ahí no se ensancha. */
+    private boolean bridged;
+    /** La carretera de la otra punta de su puente gigante; se busca y se dibuja con ella. */
+    Road twin;
 
     private Road(long s, City a, City b, int[] ga, int[] gb) { this(s, a, b, ga, gb, HW, false, null); }
 
     private Road(long s, City a, City b, int[] ga, int[] gb, int hw, boolean way, Road into) { seed = s; ca = a; cb = b; this.ga = ga; this.gb = gb; this.hw = hw; this.way = way; this.into = into; }
 
+    /** Carretera de la ciudad a a la punta door ({x, z, cota, sentido hacia fuera}) del puente gigante gate. Se puede recorrer entera: no tiene tramos caídos. */
+    static Road link(WorldPlan w, City a, int[] ga, int[] door, Landmarks.Spot gate, long seed) {
+        List<double[]> p = route(w, a, null, ga, door, gate);
+        if (p == null) return null;
+        Road r = new Road(seed, a, null, ga, door);
+        r.bridged = true;
+        r.spline(p);
+        r.profile(w.t, (px, pz) -> w.t.at(px, pz) + a.shift((int) px, (int) pz), null, ga[2], door[2], .15, 4, 11);
+        for (int i = 0; i < r.n; i++) r.quality[i] = (byte) Math.min(r.n - i < 60 ? 1 : 3, r.quality[i]);
+        r.dress(w, a, null);
+        r.index();
+        return r;
+    }
+
     static Road build(WorldPlan w, City a, City b, long seed, int dir) {
         // cada dirección tiene su puerta: dos carreteras nunca salen por la misma avenida
         int[] ga = a.gates().get(dir == 0 ? 1 : 3), gb = b.gates().get(dir == 0 ? 0 : 2);
-        List<double[]> p = route(w, a, b, ga, gb);
+        List<double[]> p = route(w, a, b, ga, gb, null);
         if (p == null) return null;
         Road r = new Road(seed, a, b, ga, gb);
         r.spline(p);
@@ -95,12 +113,12 @@ public final class Road {
     /** Lo que suele costar avanzar una casilla en terreno corriente: con esto la búsqueda va derecha y no explora media comarca. */
     private static final double AHEAD = 1.5;
 
-    private static List<double[]> route(WorldPlan plan, City a, City b, int[] ga, int[] gb) {
+    private static List<double[]> route(WorldPlan plan, City a, City b, int[] ga, int[] gb, Landmarks.Spot avoid) {
         Terrain t = plan.t;
         int sx = Math.round((ga[0] + ga[3] * 72) / (float) G), sz = Math.round((ga[1] + ga[4] * 72) / (float) G), ex = Math.round((gb[0] + gb[3] * 72) / (float) G), ez = Math.round((gb[1] + gb[4] * 72) / (float) G);
         int m = MARGIN / G - 1, x0 = Math.min(sx, ex) - m, z0 = Math.min(sz, ez) - m, w = Math.max(sx, ex) + m - x0 + 1, h = Math.max(sz, ez) + m - z0 + 1;
         int s = (sz - z0) * w + sx - x0, e = (ez - z0) * w + ex - x0;
-        List<Integer> l = seek(t, 2, x0, z0, w, h, s, new int[]{e}, (px, pz) -> plan.tokyoNear((int) px, (int) pz, 24) ? 400 : a.dist(px, pz) < 1.1 || b.dist(px, pz) < 1.1 ? 12 : 0); // rodea Tokio-3
+        List<Integer> l = seek(t, 2, x0, z0, w, h, s, new int[]{e}, (px, pz) -> plan.tokyoNear((int) px, (int) pz, 24) || avoid != null && avoid.dist(px, pz) < 40 ? 400 : a.dist(px, pz) < 1.1 || b != null && b.dist(px, pz) < 1.1 ? 12 : 0); // rodea Tokio-3 y su puente
         if (l == null) return null;
         List<double[]> p = new ArrayList<>();
         p.add(new double[]{gb[0], gb[1]});
@@ -306,8 +324,8 @@ public final class Road {
     /** Lugares y restos al borde del camino. */
     private void dress(WorldPlan w, City a, City b) {
         Rand r = new Rand(seed);
-        for (int i = 60; i < n - 60; i += r.i(70, 190)) {
-            if (mode[i] != City.ROAD || a.dist(x[i], z[i]) < 1.25 || b.dist(x[i], z[i]) < 1.25) continue;
+        for (int i = 60; i < n - (bridged ? 100 : 60); i += r.i(70, 190)) {
+            if (mode[i] != City.ROAD || a.dist(x[i], z[i]) < 1.25 || b != null && b.dist(x[i], z[i]) < 1.25) continue;
             double q = r.d();
             String ty = q < .15 ? "gas" : q < .25 ? "motel" : q < .38 ? "checkpoint" : q < .5 ? "camp" : q < .58 ? "plane" : q < .64 ? "heli" : q < .74 ? "cabin" : q < .8 ? "farm" : q < .86 ? "radio" : q < .91 ? "crater" : q < .96 ? "trailers" : "cemetery";
             List<Pool.Choice> wild = Pool.get().wild;
@@ -443,7 +461,7 @@ public final class Road {
         Arrays.fill(best, 1e9);
         for (int s : b) for (int i = s; i < Math.min(n, s + 4); i++) {
             int px = Math.round(x[i]), pz = Math.round(z[i]);
-            int end = way ? ca != null ? i : 999 : Math.min(i, n - 1 - i), rad = end < TAPER || into != null && n - i < 14 ? 13 : 9;
+            int end = way ? ca != null ? i : 999 : bridged ? i : Math.min(i, n - 1 - i), rad = end < TAPER || into != null && n - i < 14 ? 13 : 9;
             if (px < c.x0 - rad || pz < c.z0 - rad || px >= c.x0 + Cols.N + rad || pz >= c.z0 + Cols.N + rad) continue;
             // calzada de 13 y arcén de 1 a cada lado; al salir de la ciudad, la calzada y las aceras de la avenida menguan poco a poco
             double wide = end < 5 ? 10.49 : end < 10 ? 9.49 : end < 14 ? 8.49 : HALF, lane = end < 8 ? 7.5 : 6.5, turn = 0;

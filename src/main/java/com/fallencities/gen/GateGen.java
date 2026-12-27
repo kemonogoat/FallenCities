@@ -36,16 +36,21 @@ final class GateGen {
         Built b = built(s, p.t);
         Rotation r = switch (s.front) { case EAST -> Rotation.CLOCKWISE_90; case SOUTH -> Rotation.CLOCKWISE_180; case WEST -> Rotation.COUNTERCLOCKWISE_90; default -> Rotation.NONE; };
         Column c = new Column(w, l, r, p.t.sea);
-        com.fallencities.plan.Road way = p.access.road(s);
+        var roads = p.roadsNear(w.x0 + 8, w.z0 + 8, 8); // las de sus dos ciudades mandan fuera del recinto
         int own = 0;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] q = s.local(x, z);
-            if (way != null && s.dist(x, z) > 0 && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
+            if (s.dist(x, z) > 0 && covered(roads, x, z)) continue; // su carretera ya tiene la cota buena
             c.x = x; c.z = z;
             if (b.gate.column(q[0], q[1], c)) own++;
         }
         if (own > 0) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | CityGen.NATURE);
         Bays.draw(w, s, b.bays);
+    }
+
+    private static boolean covered(List<com.fallencities.plan.Road> roads, int x, int z) {
+        for (com.fallencities.plan.Road o : roads) if (o.covers(x, z)) return true;
+        return false;
     }
 
     private static final class Column implements Gate.Pen {

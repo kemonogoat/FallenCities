@@ -24,6 +24,8 @@ public final class WorldPlan {
     private final Memo<Site> sites = new Memo<>(this::site);
     private final Memo<City> cities = new Memo<>(this::city);
     private final Memo<Road> roads = new Memo<>(this::road);
+    /** Puentes gigantes, con la misma clave que las carreteras a las que sustituyen. */
+    final Memo<Strait.Link> bridges = new Memo<>(k -> Strait.link(this, k));
     private final Memo<Terminal[]> lines = new Memo<>(this::lines);
     private final Memo<Terminal> terminals = new Memo<>(k -> this.lines.get(Memo.key(Memo.a(k) >> 1, Memo.b(k) >> 1))[(Memo.a(k) & 1) + 2 * (Memo.b(k) & 1)]);
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
@@ -350,6 +352,8 @@ public final class WorldPlan {
         int gz = Memo.b(k), a = Memo.a(k), dir = Math.floorMod(a, 3), gx = Math.floorDiv(a, 3);
         Site s = siteAt(gx, gz), o = target(gx, gz, dir);
         if (s == null || o == null) return null;
+        Strait.Link gate = bridges.get(k);
+        if (gate != null) return gate.front(); // en vez de la carretera directa: una de cada ciudad a su punta del puente
         long t0 = System.nanoTime();
         Road r = Road.build(this, cityAt(s), cityAt(o), Rand.hash(seed ^ 0x0AD, a, gz), dir);
         FallenCities.LOG.info("[FallenCities] carretera {} - {}: {} en {} ms", cityAt(s).name, cityAt(o).name, r == null ? "sin paso" : r.n + " bloques", (System.nanoTime() - t0) / 1_000_000);
@@ -378,7 +382,10 @@ public final class WorldPlan {
         return l;
     }
 
-    private Site target(int gx, int gz, int dir) {
+    /** Las dos carreteras de un puente gigante. */
+    public Strait.Link bridge(Landmarks.Spot s) { return bridges.get(Memo.key(s.gx, s.gz)); }
+
+    Site target(int gx, int gz, int dir) {
         for (int q = 1; q <= 2; q++) { Site o = siteAt(gx + (dir == 0 ? q : 0), gz + (dir == 1 ? q : 0)); if (o != null) return o; }
         return null;
     }
@@ -416,9 +423,10 @@ public final class WorldPlan {
             Site o = target(gx + i, gz + j, d);
             if (o == null) continue;
             int q = Road.MARGIN + m;
-            if (x < Math.min(s.cx(), o.cx()) - q || x > Math.max(s.cx(), o.cx()) + q || z < Math.min(s.cz(), o.cz()) - q || z > Math.max(s.cz(), o.cz()) + q) continue;
-            Road r = roads.get(Memo.key((gx + i) * 3 + d, gz + j));
-            if (r != null) { if (l == null) l = new ArrayList<>(3); l.add(r); }
+            int past = Math.max(Math.max(Math.min(s.cx(), o.cx()) - x, x - Math.max(s.cx(), o.cx())), Math.max(Math.min(s.cz(), o.cz()) - z, z - Math.max(s.cz(), o.cz()))) - q;
+            long k = Memo.key((gx + i) * 3 + d, gz + j);
+            if (past > Strait.OFF || past > 0 && bridges.get(k) == null) continue; // las que van a un puente pueden apartarse más
+            for (Road r = roads.get(k); r != null; r = r.twin) { if (l == null) l = new ArrayList<>(3); l.add(r); }
         }
         return l == null ? List.of() : l;
     }

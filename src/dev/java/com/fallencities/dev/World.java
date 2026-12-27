@@ -127,23 +127,28 @@ final class World {
                 }
                 ImageIO.write(im, "png", new File(a[1]));
             }
-            case "wmap" -> { // wmap salida lado : relieve, ciudades y carreteras
-                int S = Integer.parseInt(a[2]), st = 32, N = S / st, q = 3;
+            case "wmap" -> { // wmap salida lado [x z] : relieve, ciudades, carreteras y puentes gigantes
+                int S = Integer.parseInt(a[2]), st = 32, N = S / st, q = 3, ox = a.length > 4 ? Integer.parseInt(a[3]) : 0, oz = a.length > 4 ? Integer.parseInt(a[4]) : 0;
                 BufferedImage im = new BufferedImage(N * q, N * q, BufferedImage.TYPE_INT_RGB);
                 for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) {
-                    int h = p.t.near(-S / 2 + i * st, -S / 2 + j * st), v = Math.max(0, Math.min(255, 60 + (h - 60) * 2));
+                    int h = p.t.near(ox - S / 2 + i * st, oz - S / 2 + j * st), v = Math.max(0, Math.min(255, 60 + (h - 60) * 2));
                     int c = h < p.t.sea - 1 ? 0x3355aa : (v / 2 << 16) + (Math.min(255, 90 + v / 2) << 8) + v / 2;
                     for (int k = 0; k < q * q; k++) im.setRGB(i * q + k % q, j * q + k / q, c);
                 }
                 var gr = im.createGraphics(); double f = q / (double) st;
                 Set<Road> rs = new HashSet<>();
-                for (int gx = -S / 2 / p.spacing - 1; gx <= S / 2 / p.spacing; gx++) for (int gz = -S / 2 / p.spacing - 1; gz <= S / 2 / p.spacing; gz++) {
+                double mx = S / 2 - ox, mz = S / 2 - oz;
+                for (int gx = Math.floorDiv(ox - S / 2, p.spacing); gx <= Math.floorDiv(ox + S / 2, p.spacing); gx++) for (int gz = Math.floorDiv(oz - S / 2, p.spacing); gz <= Math.floorDiv(oz + S / 2, p.spacing); gz++) {
                     Site o = p.siteAt(gx, gz); if (o == null) continue;
                     gr.setColor(java.awt.Color.RED); int r = (int) (o.R() * f);
-                    gr.drawOval((int) ((o.cx() + S / 2) * f) - r, (int) ((o.cz() + S / 2) * f) - r, 2 * r, 2 * r);
+                    gr.drawOval((int) ((o.cx() + mx) * f) - r, (int) ((o.cz() + mz) * f) - r, 2 * r, 2 * r);
                     rs.addAll(p.roadsNear(o.cx(), o.cz(), 0));
                 }
-                for (Road r : rs) for (int i = 0; i < r.n; i += 4) { gr.setColor(r.mode[i] == City.BRIDGE ? java.awt.Color.MAGENTA : r.mode[i] == City.TUNNEL ? java.awt.Color.CYAN : r.quality[i] < 2 ? java.awt.Color.BLACK : java.awt.Color.ORANGE); gr.fillRect((int) ((r.x[i] + S / 2) * f) - 1, (int) ((r.z[i] + S / 2) * f) - 1, 3, 3); }
+                for (Road r : rs) for (int i = 0; i < r.n; i += 4) { gr.setColor(r.mode[i] == City.BRIDGE ? java.awt.Color.MAGENTA : r.mode[i] == City.TUNNEL ? java.awt.Color.CYAN : r.quality[i] < 2 ? java.awt.Color.BLACK : java.awt.Color.ORANGE); gr.fillRect((int) ((r.x[i] + mx) * f) - 1, (int) ((r.z[i] + mz) * f) - 1, 3, 3); }
+                for (int gx = Math.floorDiv(ox - S / 2, p.spacing); gx <= Math.floorDiv(ox + S / 2, p.spacing); gx++) for (int gz = Math.floorDiv(oz - S / 2, p.spacing); gz <= Math.floorDiv(oz + S / 2, p.spacing); gz++) for (int d = 0; d < 2; d++) {
+                    var g = p.landmarks.at(com.fallencities.Struct.GOLDEN_GATE, gx * 3 + d, gz); if (g == null) continue;
+                    gr.setColor(java.awt.Color.YELLOW); gr.fillRect((int) ((g.x0 + mx) * f) - 2, (int) ((g.z0 + mz) * f) - 2, (int) (g.sizeX() * f) + 4, (int) (g.sizeZ() * f) + 4);
+                }
                 ImageIO.write(im, "png", new File(a[1]));
             }
             case "gen" -> { // gen x z radio(chunks)
