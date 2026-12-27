@@ -41,7 +41,6 @@ public final class LandmarkGen {
                 case DUGA -> DugaGen.run(w, s, l, p);
                 case WINDFARM -> WindfarmGen.run(w, s, l, p);
                 case MOUNTAIN_MILL -> MillGen.run(w, s, l, p);
-                case REFINERY -> RefineryGen.run(w, s, l, p);
                 case TRUCKSTOP -> TruckstopGen.run(w, s, l, p);
                 case JUNKYARD -> JunkyardGen.run(w, s, l, p);
                 case WATERWORKS -> WaterworksGen.run(w, s, l, p);

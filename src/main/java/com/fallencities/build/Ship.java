@@ -19,6 +19,8 @@ public final class Ship {
     public static final int TLEN = 34, GLEN = 27, SBEAM = 11, SDRAFT = 5;
     /** Petrolero, ferri y velero: eslora, manga y capas sumergidas. */
     public static final int OLEN = 112, OBEAM = 23, FLEN = 62, FBEAM = 17, FDRAFT = 5, VLEN = 42, VBEAM = 11, VDRAFT = 4;
+    /** Superpetrolero. */
+    public static final int SULEN = 150, SUBEAM = 29;
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
     private static final String WHITE = "white_concrete*7,light_gray_concrete,calcite,white_terracotta", DECK = "gray_concrete*3,cyan_terracotta*2,createdeco:industrial_iron_sheet_metal|gray_concrete,brown_terracotta",
             LADDER = "createdeco:industrial_iron_ladder|ladder", GLASS = "light_blue_stained_glass_pane";
@@ -284,6 +286,50 @@ public final class Ship {
         for (int k = 0; k < 3; k++) q.m.loot(40 + k * 24, 4, c + 7, r.pick("industrial", "harbor", "storage"));
         q.screw(3); q.screw(-3);
         return q.done(th, .35);
+    }
+
+    /* ---------- superpetrolero ---------- */
+
+    /**
+     * El que descarga en la terminal del puerto. Las tomas cruzan la cubierta a la altura D + 1 por las columnas {@code SULEN / 2 + 3} y
+     * {@code SULEN / 2 + 5}, y salen por la banda de estribor (z máxima), que es por donde sigue la tubería del muelle.
+     */
+    public static Vox supertanker(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Ship q = new Ship(r, SULEN, SUBEAM, 16, 58, DRAFT, 28, 18);
+        Vox v = q.v; int c = q.c, D = q.D, mid = SULEN / 2 + 3;
+        q.hull(r.pick("black", "red", "gray"), DRAFT, 3);
+        q.castle(6, 25, 3);
+        q.engine(4, 3);
+        for (int x = 30; x <= SULEN - 24; x += 12) q.bulkhead(x, 4, D - 1, -1);
+        // cuatro filas de cúpulas de tanque, a los lados de las tuberías centrales
+        for (int x = 34; x <= SULEN - 32; x += 10) for (int k : new int[]{-10, -5, 5, 10}) {
+            if (x > mid - 7 && x < mid + 9 && k > 0) continue; // ahí van las tomas
+            int z = c + k;
+            v.fill(x - 1, D + 1, z - 1, x + 1, D + 2, z + 1, "create:fluid_tank|copper_block");
+            v.set(x, D + 3, z, "waxed_weathered_cut_copper_slab");
+            v.set(x + 2, D + 1, z, "create:fluid_valve[facing=up]|iron_trapdoor");
+        }
+        for (int x = 28; x <= SULEN - 20; x++) {
+            v.set(x, D + 3, c, "createdeco:industrial_iron_sheet_slab|smooth_stone_slab");
+            if (x % 6 == 0) v.fill(x, D + 1, c, x, D + 2, c, Works.HULL);
+            v.set(x, D + 4, c - 1, Works.RAIL.replace("|", "[west=true,east=true]|")); v.set(x, D + 3, c - 1, "createdeco:industrial_iron_sheet_slab[type=top]|smooth_stone_slab[type=top]");
+        }
+        // grúa de mangueras y mástil de proa
+        v.fill(mid - 4, D + 1, c + 9, mid - 4, D + 10, c + 9, Works.HULL); v.fill(mid - 4, D + 10, c + 2, mid - 4, D + 10, c + 8, "create:metal_girder|iron_bars"); v.fill(mid - 4, D + 6, c + 2, mid - 4, D + 9, c + 2, "chain");
+        v.set(mid - 4, D + 11, c + 9, "create:large_cogwheel[axis=x]|polished_deepslate");
+        v.fill(SULEN - 9, D + 4, c, SULEN - 9, D + 14, c, Works.HULL); v.set(SULEN - 9, D + 15, c, "lightning_rod");
+        for (int k = 0; k < 4; k++) q.m.loot(40 + k * 24, 4, c + 9, r.pick("industrial", "harbor", "storage"));
+        q.screw(4); q.screw(-4);
+        q.done(th, .3);
+        // tuberías, después del desgaste para que no se corten: dos centrales a lo largo y dos tomas de través
+        for (int x = 28; x <= SULEN - 20; x++) for (int z = c - 1; z <= c + 1; z += 2) v.set(x, D + 1, z, pipe(z > c && (x == mid || x == mid + 2), false, x < SULEN - 20, x > 28));
+        for (int x : new int[]{mid, mid + 2}) for (int z = c + 1; z < SUBEAM; z++) v.set(x, D + 1, z, pipe(true, z > c + 1, z == c + 1, z == c + 1));
+        return v;
+    }
+
+    private static String pipe(boolean south, boolean north, boolean east, boolean west) {
+        return "create:fluid_pipe[north=" + north + ",south=" + south + ",east=" + east + ",west=" + west + ",up=false,down=false]|waxed_copper_block";
     }
 
     /* ---------- ferri ---------- */

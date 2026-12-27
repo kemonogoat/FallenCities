@@ -20,6 +20,11 @@ public final class Landmarks {
     /** Terreno que se suaviza alrededor de las de tierra: lo más que llega (cada una, {@link Spot#apron}). */
     public static final int APRON = 72;
     private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null).toList();
+    /**
+     * El puerto tiene a poniente la terminal de petróleo y su refinería: esas columnas son las u negativas de su plano, que empieza en -OIL.
+     * Su entrada sigue en la u {@link #HARBOR_GATE}, a la que llega la calle de atrás de la ciudad.
+     */
+    public static final int OIL = 176, HARBOR_GATE = 160;
     /** Dónde sale a flote el acceso de la base submarina, en su plano. */
     public static final int[] BUOY = {80, 80};
     private final WorldPlan w;
@@ -43,6 +48,8 @@ public final class Landmarks {
         public final Struct type;
         /** Celda, centro, esquina noroeste y cota del suelo (en el mar, la del agua). */
         public final int gx, gz, x, z, x0, z0, g, W, D;
+        /** Columnas del plano que quedan a la izquierda de u = 0. */
+        private final int off;
         public final Direction front;
         public final long seed;
         public final Theme theme;
@@ -57,6 +64,7 @@ public final class Landmarks {
 
         Spot(Struct type, int gx, int gz, int x, int z, int g, Direction front, long seed, Theme theme) {
             this.type = type; this.gx = gx; this.gz = gz; this.x = x; this.z = z; this.g = g; this.front = front; this.seed = seed; this.theme = theme; door = g;
+            off = type == Struct.HARBOR ? OIL : 0;
             W = type.hw * 2; D = type.hd * 2;
             boolean swap = front.getAxis() == Direction.Axis.X;
             x0 = x - (swap ? type.hd : type.hw); z0 = z - (swap ? type.hw : type.hd);
@@ -67,13 +75,16 @@ public final class Landmarks {
 
         /** Del plano al mundo. */
         public int[] world(int u, int v) {
+            u += off;
             return switch (front) { case EAST -> new int[]{x0 + D - 1 - v, z0 + u}; case SOUTH -> new int[]{x0 + W - 1 - u, z0 + D - 1 - v}; case WEST -> new int[]{x0 + v, z0 + W - 1 - u}; default -> new int[]{x0 + u, z0 + v}; };
         }
 
         /** Del mundo al plano. */
         public int[] local(int x, int z) {
             int a = x - x0, b = z - z0;
-            return switch (front) { case EAST -> new int[]{b, D - 1 - a}; case SOUTH -> new int[]{W - 1 - a, D - 1 - b}; case WEST -> new int[]{W - 1 - b, a}; default -> new int[]{a, b}; };
+            int[] q = switch (front) { case EAST -> new int[]{b, D - 1 - a}; case SOUTH -> new int[]{W - 1 - a, D - 1 - b}; case WEST -> new int[]{W - 1 - b, a}; default -> new int[]{a, b}; };
+            q[0] -= off;
+            return q;
         }
 
         /** Ancho de los taludes: cuanto mayor es el recinto, más lejos llegan. */
@@ -88,16 +99,18 @@ public final class Landmarks {
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.GREEK_ISLES ? world(Isles.of(seed).dockU, Isles.of(seed).dockV) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(W / 2, type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.GREEK_ISLES ? world(Isles.of(seed).dockU, Isles.of(seed).dockV) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(mid(), type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
-        public int[] gate() { return world(W / 2, type.place == Struct.Place.COAST ? D : -1); }
+        public int[] gate() { return world(mid(), type.place == Struct.Place.COAST ? D : -1); }
+
+        private int mid() { return type == Struct.HARBOR ? HARBOR_GATE : W / 2; }
 
         /** Hacia dónde se sale por {@link #gate}. */
         public Direction out() { return type.place == Struct.Place.COAST ? front.getOpposite() : front; }
 
         /** De dónde sale su línea eléctrica, en el mundo: una esquina de atrás, fuera del recinto. Se aleja hacia el lado contrario a la entrada. En el molino, una de delante, que detrás está la montaña. */
-        public int[] tap() { return type == Struct.MOUNTAIN_MILL ? world(14, -6) : world(W - 12, D + 5); }
+        public int[] tap() { return type == Struct.MOUNTAIN_MILL ? world(14, -6) : world(W - off - 12, D + 5); }
 
         /** Hacia dónde se aleja la línea: en los puertos, tierra adentro. */
         public Direction away() { return type == Struct.MOUNTAIN_MILL ? front : front.getOpposite(); }
@@ -107,10 +120,10 @@ public final class Landmarks {
 
     /* ---------- elección del sitio ---------- */
 
-    private boolean dice(Struct s, int gx, int gz) { return drawable(s) && (new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()) || s == Struct.AIRPORT && home(gx, gz)); }
+    private boolean dice(Struct s, int gx, int gz) { return s != Struct.REFINERY && drawable(s) && (new Rand(Rand.hash(w.seed ^ 0x1A2D00L + s.ordinal() * 7919L, gx, gz)).chance(s.odds()) || s == Struct.AIRPORT && home(gx, gz)); }
 
     /** Las que son un modelo de otro autor solo salen si está su archivo. */
-    private static boolean drawable(Struct s) { return s == Struct.REFINERY ? Blueprints.has("refinery_v3") : s != Struct.MOUNTAIN_MILL || Blueprints.has("mountain_windmill"); }
+    private static boolean drawable(Struct s) { return s != Struct.MOUNTAIN_MILL || Blueprints.has("mountain_windmill"); }
 
     /** En todo mundo hay un aeropuerto cerca del origen: lo tienen siempre las cuatro celdas que lo tocan y, si en ninguna cabe, las del anillo siguiente. */
     private boolean home(int gx, int gz) {
@@ -144,7 +157,7 @@ public final class Landmarks {
                 case UNDER -> Under.score(w.t, s, x, z);
                 default -> coast(s, x, z, f);
             };
-            if (v == null || v[0] >= best || w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50)) continue;
+            if (v == null || v[0] >= best || (s == Struct.HARBOR ? crowded(s, x, z, f) : w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50))) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
             if (best <= enough(s)) break; // mirar más candidatos obligaría a situar todas las ciudades de la celda
         }
@@ -153,6 +166,16 @@ public final class Landmarks {
         p.sea = t.sea;
         if (s == Struct.HARBOR) p.door = door(p);
         return p;
+    }
+
+    /** Ciudades o vías encima del puerto: se mira con círculos a lo largo de su frente, que es mucho más largo que su fondo. */
+    private boolean crowded(Struct s, int x, int z, Direction f) {
+        Direction q = f.getClockWise();
+        for (int k = -2; k <= 2; k++) {
+            int a = x + q.getStepX() * k * (s.hw - s.hd) / 2, b = z + q.getStepZ() * k * (s.hw - s.hd) / 2;
+            if (w.inCity(a, b, s.hd + 20 + s.away()) || w.railBlocks(a, b, s.hd + 70)) return true;
+        }
+        return false;
     }
 
     /** Los puentes: hasta ocho sitios de la celda, el mejor primero. */
@@ -375,7 +398,7 @@ public final class Landmarks {
             int a = i * s.hw / 2, b = j * s.hd / 3, y = w.t.near(x + q.getStepX() * a + f.getStepX() * b, z + q.getStepZ() * a + f.getStepZ() * b);
             if (j > 0) { if (y > sea - 3) bad += (j == 1 ? 1 : 3) + Math.max(0, y - sea - 10) * .1; }
             else if (y < sea) bad += j == 0 ? .5 : 3;
-            else bad += Math.max(0, y - sea - 20 + j * 6) * .15;
+            else bad += Math.max(0, y - sea - 10 + j * 5) * .2;
             if (bad > 16) return null;
         }
         return new double[]{bad, sea + 1};
@@ -384,17 +407,18 @@ public final class Landmarks {
     /** Cota de la entrada de la ciudad costera, por detrás: la del terreno, sin pasarse de lo que sus calles pueden subir. */
     private int door(Spot p) {
         double y = 0;
-        for (int k = 0; k < 9; k++) { int[] a = p.world(p.W / 2 + (k % 3 - 1) * 14, p.D + (k / 3 - 1) * 14); y += w.t.at(a[0], a[1]) / 9; }
-        return Math.max(p.g + 2, Math.min(p.g + 34, (int) Math.round(y)));
+        for (int k = 0; k < 9; k++) { int[] a = p.world(HARBOR_GATE + (k % 3 - 1) * 14, p.D + (k / 3 - 1) * 14); y += w.t.at(a[0], a[1]) / 9; }
+        return Math.max(p.g + 2, Math.min(p.g + 10, (int) Math.round(y)));
     }
 
     /** ¿Lejos de carreteras, centrales, represas y estructuras superiores? Puede planear carreteras. */
     private boolean clear(Spot p) {
         if (p.type.place == Struct.Place.UNDER) return below(p);
         int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
-        int n = p.type.place == Struct.Place.STRAIT ? 3 : 0, r = n > 0 ? 2 * p.type.hw : m; // los puentes son tan estrechos que se miran por tramos, no con un círculo de su largo
+        boolean harbor = p.type == Struct.HARBOR;
+        int n = p.type.place == Struct.Place.STRAIT ? 3 : harbor ? 2 : 0, r = harbor ? p.type.hd + 20 : n > 0 ? 2 * p.type.hw : m; // los puentes y el puerto son tan alargados que se miran por tramos, no con un círculo de su largo
         for (int k = -n; k <= n; k++) {
-            int[] c = n == 0 ? new int[]{p.x, p.z} : p.world(p.W / 2, p.D / 2 + k * p.type.hd / n);
+            int[] c = n == 0 ? new int[]{p.x, p.z} : harbor ? p.world(p.W / 2 - p.off + k * (p.type.hw - p.type.hd) / n, p.D / 2) : p.world(p.W / 2, p.D / 2 + k * p.type.hd / n);
             if (w.plants.near(c[0], c[1], r + 70 + more) || w.dams.near(c[0], c[1], r + 50 + more) != null) return false;
             // lo que va al mar deja libre el fondeadero de los puertos
             int fleet = p.type.place == Struct.Place.SEA || p.type.place == Struct.Place.STRAIT ? 220 : 0;
@@ -508,6 +532,7 @@ public final class Landmarks {
 
     /** La más cercana de ese tipo. Tarda: fuera del hilo del servidor. */
     public Spot nearest(Struct s, int x, int z, int rings) {
+        if (s == Struct.REFINERY) return s.on() ? nearest(Struct.HARBOR, x, z, rings) : null; // cada puerto tiene la suya
         if (s.odds() == 0) return null;
         Memo<Spot> a = spots.get(s), b = all.get(s);
         return Bunkers.nearest(x, z, rings, s.gap(), k -> { Spot p = a.get(k); return p == null ? Double.NaN : Math.hypot(x - p.x, z - p.z); }, b::get, p -> Math.hypot(x - p.x, z - p.z));

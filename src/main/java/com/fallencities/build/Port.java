@@ -13,6 +13,8 @@ public final class Port {
     /** Patio de contenedores. */
     public static final int YW = 97, YD = 36;
     public static final int LIGHT = 15, TOWER = 15, TANK = 19;
+    /** Tanque de petróleo de la terminal y brazo de descarga (la pluma sale hacia el norte, sobre el barco). */
+    public static final int OT = 27, AW = 3, AD = 12;
     /** Grúa de pantalán: la pluma sale hacia el norte. */
     public static final int JW = 5, JD = 14;
     private static final String LADDER = "createdeco:industrial_iron_ladder|ladder", GLASS = "light_blue_stained_glass_pane", FLOOR = "createdeco:industrial_iron_sheet_metal|smooth_stone";
@@ -190,6 +192,47 @@ public final class Port {
         v.set(9, 11, 1, B.AIR);
         if (burst) { Finish.blast(v, r, 15, 6, 9, 6); Works.scorch(v, s, 14, 5, 9, 9); }
         return done(v, r, .7, .3, th);
+    }
+
+    /**
+     * Tanque de petróleo, con la toma al norte (z = 0, altura 7), donde llega la tubería. Dentro queda un fondo de crudo; uno reventado enseña el
+     * costado.
+     */
+    public static Vox oiltank(long seed, Theme th, boolean burst) {
+        Rand r = new Rand(seed);
+        Vox v = new Vox(OT, 20, OT, 0);
+        long s = r.next();
+        B.Mix k = B.mix("white_concrete*5,light_gray_concrete*2,white_terracotta,waxed_exposed_copper"), band = B.mix(r.pick("red", "blue", "orange", "black") + "_concrete*4,brown_terracotta");
+        int c = OT / 2;
+        for (int x = 0; x < OT; x++) for (int z = 0; z < OT; z++) {
+            double d = Math.hypot(x - c, z - c);
+            if (d > 12.4) continue;
+            for (int y = 0; y <= 15; y++) v.set(x, y, z, y == 0 || y == 15 || d > 11.4 ? (y == 12 || y == 13 ? band : k).at(s, x, y, z) : y <= 3 ? B.s("black_concrete") : B.AIR);
+        }
+        Works.rails(v, 0, 0, OT - 1, OT - 1, 16, Works.RAIL);
+        for (int y = 1; y <= 15; y++) v.set(0, y, c, B.f(LADDER, Direction.WEST));
+        v.set(1, 16, c, B.AIR);
+        v.fill(c - 1, 16, c - 1, c + 1, 16, c + 1, "waxed_weathered_cut_copper_slab");
+        if (burst) { Finish.blast(v, r, 22, 9, 19, 7); Works.scorch(v, s, 21, 8, 18, 10); }
+        done(v, r, .6, .25, th);
+        v.set(c, 7, 0, "create:fluid_pipe[north=true,south=true,east=false,west=false,up=false,down=false]|waxed_copper_block");
+        v.set(c, 7, 1, "create:copper_casing|cut_copper");
+        return v;
+    }
+
+    /** Brazo de descarga del muelle: poste, pluma y la manguera colgando sobre la cubierta del barco. */
+    public static Vox arm(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Vox v = new Vox(AW, 20, AD, 0);
+        String paint = r.pick("orange", "red", "yellow") + "_concrete";
+        v.fill(0, 1, AD - 3, AW - 1, 1, AD - 1, "polished_blackstone");
+        v.fill(1, 2, AD - 2, 1, 15, AD - 2, paint);
+        v.fill(1, 16, 1, 1, 16, AD - 1, "create:metal_girder|iron_bars");
+        v.fill(1, 15, AD - 1, 1, 15, AD - 1, "create:industrial_iron_block|iron_block");
+        v.set(1, 17, AD - 2, "create:large_cogwheel[axis=x]|polished_deepslate");
+        v.fill(1, 9, 1, 1, 15, 1, "chain");
+        v.set(1, 8, 1, "create:fluid_valve[facing=up]|iron_trapdoor");
+        return done(v, r, .5, .1, th);
     }
 
     /** Pasarela del carguero: sube 5 a lo largo del muelle y cruza al norte. 9 x 5; z = 0 es la borda del barco. */

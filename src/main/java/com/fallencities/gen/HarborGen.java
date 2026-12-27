@@ -19,12 +19,13 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Ciudad costera con su puerto. El frente (v = 0) mira al agua. A la izquierda, el puerto: dársena dragada, muelle sobre pilotes con el carguero amarrado,
- * un espigón y la explanada a ras de g. A su lado y por detrás, la ciudad que traza {@link CoastPlan}: playa, paseo sobre arcos, promontorio con el faro al
- * otro lado de un viaducto y calles escalonadas. Aquí se pone el suelo de cada columna y se colocan los volúmenes.
+ * Ciudad costera con su puerto. El frente (v = 0) mira al agua. En las u negativas, la {@link Terminal} de petróleo con su refinería. Después el puerto:
+ * dársena dragada, muelle sobre pilotes con el carguero amarrado, un espigón y la explanada a ras de g. A su lado y por detrás, la ciudad que traza
+ * {@link CoastPlan}: playa, paseo sobre arcos, promontorio con el faro al otro lado de un viaducto y calles que suben despacio. Aquí se pone el suelo de cada
+ * columna y se colocan los volúmenes.
  */
 final class HarborGen {
-    private static final int LAND = CoastPlan.LAND, QUAY = 70, QU = 119, W = CoastPlan.W, D = CoastPlan.D, PU = CoastPlan.PU, PV = CoastPlan.PV, SLOPE = 32;
+    private static final int LAND = CoastPlan.LAND, QUAY = 70, QU = 119, W = CoastPlan.W, D = CoastPlan.D, PU = CoastPlan.PU, PV = CoastPlan.PV, SLOPE = 32, OIL = CoastPlan.OIL, EAST = CoastPlan.EAST;
 
     /* ---------- puerto ---------- */
 
@@ -57,6 +58,7 @@ final class HarborGen {
         q.add(137, 77, 3, 2, 0, N, Port::plank);
         int[][] at = {{108, 146}, {113, 172}, {104, 88}};
         for (int[] t : at) { long z = r.next(); com.fallencities.build.Vox v = Wrecks.truck(new Rand(z), (int) (z & 1)); q.add(t[0], t[1], v.sx, v.sz, 0, N, () -> Wrecks.truck(new Rand(z), (int) (z & 1))); }
+        Terminal.pieces(q, s);
         // en la calle de acceso y detrás de la oficina
         Bays.add(q.bays, s, Vehicles.STREET, 107, 144, 119, 163, 10);
         Bays.add(q.bays, s, Vehicles.STREET, 107, 168, 119, 186, 10);
@@ -69,12 +71,10 @@ final class HarborGen {
 
     static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return Pieces.of(s, q -> plan(q, s)).bays; }
 
-    /** ¿Hay muelle sobre pilotes en (u,v)? El muelle corrido, dos pantalanes con sus atraques, el espigón y la pasarela que los une; v negativa es mar adentro. */
+    /** ¿Hay muelle sobre pilotes en (u,v)? El muelle corrido, el pantalán de levante con sus atraques, el espigón y la pasarela; v negativa es mar adentro. */
     private static boolean pier(int u, int v) {
-        if (v >= LAND || u < 0) return false;
+        if (v >= LAND || u < -OIL) return false;
         if (v >= QUAY) return u <= QU || u >= 126 && u <= 137;
-        if (u <= 6 && v >= -56 || u <= 24 && v >= -56 && v <= -46) return true; // pantalán de poniente y su cabeza
-        if (u <= 34 && (in(v, 30) || in(v, 2) || in(v, -28))) return true;
         if (u >= 112 && u <= 118 && v >= -44 || u >= 112 && u <= 124 && v >= 44) return true; // pantalán de levante
         if (u >= 112 ? false : u >= 90 && in(v, 38) || u >= 70 && u <= 111 && (in(v, 8) || in(v, -24))) return true;
         return u >= 126 && u <= 137 || u > 118 && u < 126 && in(v, -20); // espigón y pasarela
@@ -97,11 +97,11 @@ final class HarborGen {
     /** Lo que queda delante del recinto: dársena, pantalanes, rompeolas y los barcos fondeados. Va aparte porque llega más lejos que el margen de las estructuras. */
     static void offshore(W w, WorldPlan p) {
         int gap = Struct.HARBOR.gap();
-        for (int j = Math.floorDiv(w.z0 - 360, gap); j <= Math.floorDiv(w.z0 + 376, gap); j++) for (int i = Math.floorDiv(w.x0 - 360, gap); i <= Math.floorDiv(w.x0 + 376, gap); i++) {
+        for (int j = Math.floorDiv(w.z0 - 600, gap); j <= Math.floorDiv(w.z0 + 616, gap); j++) for (int i = Math.floorDiv(w.x0 - 600, gap); i <= Math.floorDiv(w.x0 + 616, gap); i++) {
             Landmarks.Spot s = p.landmarks.at(Struct.HARBOR, i, j);
             if (s == null) continue;
             int[] a = s.local(w.x0 + 8, w.z0 + 8);
-            if (a[1] > 12 || a[1] < -270 || a[0] < -130 || a[0] > 340) continue;
+            if (a[1] > 12 || a[1] < -270 || a[0] < -OIL - 130 || a[0] > W + 30) continue;
             Struct old = w.struct;
             w.struct = Struct.HARBOR;
             sea(w, s, p);
@@ -119,7 +119,7 @@ final class HarborGen {
             int u = a[0], v = a[1];
             if (v >= 0 || v < -110) continue;
             // dársena dragada delante de los pantalanes, con el fondo subiendo hacia fuera
-            double e = Math.hypot(Math.max(0, Math.max(-4 - u, u - 168)), Math.max(0, -76 - v));
+            double e = Math.hypot(Math.max(0, Math.max(-OIL - 4 - u, u - 168)), Math.max(0, -76 - v));
             if (e <= SLOPE) {
                 int y = floor + (int) Math.round(e * .75 + e * e * .02), t = l.top(x, z);
                 if (t > y) {
@@ -148,17 +148,14 @@ final class HarborGen {
     private static void fleet(Pieces o, Landmarks.Spot s, WorldPlan p) {
         Rand r = new Rand(s.seed ^ 0x9A14L);
         Direction N = Direction.NORTH, O = Direction.WEST, E = Direction.EAST;
-        long li = r.next(), j1 = r.next(), j2 = r.next(), bx = r.next(), sa = r.next(), tr = r.next(), tg = r.next();
+        long li = r.next(), j2 = r.next(), sa = r.next(), tr = r.next(), tg = r.next();
         o.add(TIP_U - 7, TIP_V - 7, Port.LIGHT, Port.LIGHT, 0, E, () -> Port.lighthouse(li, s.theme));
-        o.add(2, -63, Port.JW, Port.JD, 0, N, () -> Port.jib(j1, s.theme));
-        o.add(12, -54, 12, 4, 0, E, () -> Port.boxes(bx, s.theme));
         o.add(113, -50, Port.JW, Port.JD, 0, N, () -> Port.jib(j2, s.theme));
         // amarrados al abrigo
-        o.add(42, -40, Ship.VLEN, Ship.VBEAM, -1, N, () -> Ship.sailer(sa, s.theme));
-        o.add(40, -11, Ship.TLEN, Ship.SBEAM, -1, N, () -> Ship.trawler(tr, s.theme));
-        o.add(38, 17, Ship.GLEN, Ship.SBEAM, -1, N, () -> Ship.tug(tg, s.theme));
+        o.add(68, -44, Ship.VLEN, Ship.VBEAM, -1, N, () -> Ship.sailer(sa, s.theme));
+        o.add(74, -15, Ship.TLEN, Ship.SBEAM, -1, N, () -> Ship.trawler(tr, s.theme));
+        o.add(80, 17, Ship.GLEN, Ship.SBEAM, -1, N, () -> Ship.tug(tg, s.theme));
         // barcas que se pueden soltar, entre atraques
-        for (int v : new int[]{-22, -6, 8, 22}) Bays.add(o.bays, s, "lancha", 9, v, 20, v + 5, 8, E, 9, false, s.sea - 1);
         for (int v : new int[]{-36, -6, 14, 30}) Bays.add(o.bays, s, "lancha", 98, v, 109, v + 5, 8, O, 9, false, s.sea - 1);
         // mar adentro
         long[] z = new long[9];
@@ -181,7 +178,7 @@ final class HarborGen {
         int[][] near = {{0, 0}, {0, -25}, {-70, 0}, {70, 0}, {0, -50}, {-70, -45}, {90, -45}, {180, -20}};
         for (int[] k : near) {
             int a = u + k[0], b = v + k[1];
-            if (b < -250 || a < -110 || a + w > 330 || taken.stream().anyMatch(t -> a < t[0] + t[2] + 6 && a + w + 6 > t[0] && b < t[1] + t[3] + 6 && b + d + 6 > t[1]) || !afloat(p, s, a, b, w, d)) continue;
+            if (b < -250 || a < -OIL - 110 || a + w > W + 10 || taken.stream().anyMatch(t -> a < t[0] + t[2] + 6 && a + w + 6 > t[0] && b < t[1] + t[3] + 6 && b + d + 6 > t[1]) || !afloat(p, s, a, b, w, d)) continue;
             taken.add(new int[]{a, b, w, d});
             o.add(a, b, w, d, -1, Direction.NORTH, make);
             return;
@@ -225,7 +222,7 @@ final class HarborGen {
         long ch = r.next(), li = r.next(), mk = r.next(), fo = r.next();
         o.add(CoastPlan.CH, v3 + 1, CoastParts.CW, CoastParts.CD, y3, N, () -> CoastParts.church(ch, s.theme));
         o.add(221, v3 + 6, 9, 9, y3, N, () -> CoastParts.fountain(fo, s.theme));
-        o.add(293, 16, Port.LIGHT, Port.LIGHT, 6, S, () -> Port.lighthouse(li, s.theme));
+        o.add(293 + EAST, 16, Port.LIGHT, Port.LIGHT, 6, S, () -> Port.lighthouse(li, s.theme));
         o.add(160, 101, CoastParts.MW, CoastParts.MD, 0, S, () -> CoastParts.market(mk, s.theme));
         // puestos de la plaza
         for (int u : new int[]{216, 224, 231}) { long z = r.next(); if (r.chance(.8)) o.add(u, v3 + 15 - (u & 1), 5, 4, y3, N, () -> CoastParts.stall(z)); }
@@ -233,19 +230,19 @@ final class HarborGen {
         for (int b = 0; b < CoastPlan.BAYS; b++) {
             int u = CoastPlan.ARCH + b * CoastPlan.BAY, v = c.way[0].mid[u + 4] - 4;
             long z = r.next();
-            if (c.way[0].lev[u + 4] - s.g >= 7 && b != 3) o.add(u + 1, v + 1, 7, 4, 0, N, () -> CoastParts.vault(z));
+            if (c.way[0].lev[u + 4] - s.g >= 5 && !stair(b)) o.add(u + 1, v + 1, 7, 4, 0, N, () -> CoastParts.vault(z));
         }
         // playa: sombrillas en dos filas y casetas
-        for (int v = 104; v <= 109; v += 5) for (int u = 186; u < 236; u += 6) {
-            if (u > 208 && u < 219 || !r.chance(.72)) continue;
+        for (int v = 104; v <= 109; v += 5) for (int u = 186; u < 236 + EAST; u += 6) {
+            if (u > 208 && u < 219 || u > 208 + EAST && u < 219 + EAST || !r.chance(.72)) continue;
             long z = r.next(); int x = u + r.i(2), y = c.g[CoastPlan.i(x + 2, v + 1)] - s.g;
             if (c.k[CoastPlan.i(x, v)] == CoastPlan.SAND && c.k[CoastPlan.i(x + 4, v + 3)] == CoastPlan.SAND) o.add(x, v, 5, 4, y, N, () -> CoastParts.parasol(z));
         }
-        for (int n = 0; n < 4; n++) { long z = r.next(); o.add(183 + n * 5, 114, 4, 5, 0, N, () -> CoastParts.hut(z, s.theme)); }
+        for (int n = 0; n < 8; n++) { long z = r.next(); o.add(183 + n * 5 + (n < 4 ? 0 : EAST - 20), 114, 4, 5, 0, N, () -> CoastParts.hut(z, s.theme)); }
         // barcas: junto al muelle de madera, sueltas en la cala y varadas en la arena
-        int[][] at = {{209, 70}, {218, 73}, {209, 84}, {218, 88}, {199, 60}, {228, 57}, {240, 76}, {190, 78}, {236, 92}};
+        int[][] at = {{209, 70}, {218, 73}, {209, 84}, {218, 88}, {199, 60}, {228, 57}, {240, 76}, {190, 78}, {236, 92}, {209 + EAST, 72}, {218 + EAST, 86}, {255, 66}, {268, 88}, {232 + EAST, 70}};
         for (int[] a : at) { long z = r.next(); if (r.chance(.85)) o.add(a[0], a[1], 5, 11, c.sea - 1 - s.g, r.chance(.5) ? N : S, () -> CoastParts.boat(z, true)); }
-        for (int n = 0; n < 3; n++) { long z = r.next(); int u = 187 + n * 17 + r.i(5), v = 97 + r.i(2); if (Math.abs(u - 213) > 7) o.add(u, v, 5, 11, c.g[CoastPlan.i(u + 2, v + 5)] + 1 - s.g, N, () -> CoastParts.boat(z, false)); }
+        for (int n = 0; n < 7; n++) { long z = r.next(); int u = 187 + n * 17 + r.i(5), v = 97 + r.i(2); if (Math.abs(u - 213) > 7 && Math.abs(u - 213 - EAST) > 7) o.add(u, v, 5, 11, c.g[CoastPlan.i(u + 2, v + 5)] + 1 - s.g, N, () -> CoastParts.boat(z, false)); }
         for (int[] t : c.trees) { long z = r.next(); int y = c.g[CoastPlan.i(t[0], t[1])] - s.g; if (t[0] > 3 && t[1] > 3 && t[0] < W - 4 && t[1] < D - 4) o.add(t[0] - 3, t[1] - 3, 7, 7, y, N, () -> CoastParts.tree(z, s.theme)); }
     }
 
@@ -294,12 +291,14 @@ final class HarborGen {
         town.pieces.draw(w);
         Pieces.of(s, q -> plan(q, s)).draw(w);
         fence(w, s, c);
+        Terminal.refinery(w, s);
+        Terminal.pipes(w, s);
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) { int[] a = s.local(x, z); hang(w, c, s, x, z, a[0], a[1]); }
     }
 
     /** Fuera del recinto: cada columna parte de la cota de la celda del borde más cercana. */
     private static void around(W w, Outskirts.Land l, Landmarks.Spot s, CoastPlan c, int x, int z, int u, int v, int t, int sea) {
-        int bu = Math.max(0, Math.min(W - 1, u)), bv = Math.max(0, Math.min(D - 1, v)), i = CoastPlan.i(bu, bv), g = c.g[i];
+        int bu = Math.max(-OIL, Math.min(W - 1, u)), bv = Math.max(0, Math.min(D - 1, v)), i = CoastPlan.i(bu, bv), g = c.g[i];
         double e = Math.hypot(u - bu, v - bv);
         if (c.k[i] == CoastPlan.WATER) { // la dársena se va perdiendo
             if (e > SLOPE) return;
@@ -326,8 +325,12 @@ final class HarborGen {
     private static void yard(W w, Outskirts.Land l, Landmarks.Spot s, int x, int z, int u, int v, int t) {
         long sd = s.seed;
         l.clear(x, z, s.g + 1);
-        boolean rim = v < LAND + 2 || u < 2 || u > PU - 2, lane = u >= 106 && u <= 120 || v >= 143 && v <= 150 || v >= 187 && v <= 194 || v >= 126 && v <= 133 && u > 106, green = !lane && Noise.fbm(sd ^ 5, x / 14., z / 14.) > .62;
+        boolean rim = v < LAND + 2 || u < 2 - OIL || u > PU - 2;
+        boolean lane = u < 0 ? v >= 133 && v <= 137 || u >= -14 && u <= -7 : u >= 106 && u <= 120 || v >= 143 && v <= 150 || v >= 187 && v <= 194 || v >= 126 && v <= 133 && u > 106;
+        boolean green = u >= 0 && !lane && Noise.fbm(sd ^ 5, x / 14., z / 14.) > .62;
         for (int y = Math.min(t, s.g - 1); y < s.g; y++) if (rim || y > t) w.set(x, y, z, (rim ? WALL : ROCK).at(sd, x, y, z));
+        // murete del cubeto alrededor de los tanques, abierto donde pasan las tuberías
+        if (u >= 4 - OIL && u <= -11 && v >= 102 && v <= 134 && (v == 102 || v == 134 || u == 4 - OIL || u == -11) && !Terminal.near(u, v, 2)) w.set(x, s.g + 1, z, "polished_deepslate_wall");
         w.set(x, s.g, z, green ? B.s(Noise.n2(sd, x, z) < .7 ? "grass_block" : "coarse_dirt") : u == 113 && v % 6 < 3 ? B.s("white_concrete") : (lane ? ROAD : SLAB).at(sd, x, s.g, z));
         double n = Noise.n2(sd ^ 8, x * 1.7, z * 1.7);
         if (green && n > .5) w.set(x, s.g + 1, z, n > .75 ? "fern" : "short_grass");
@@ -392,10 +395,11 @@ final class HarborGen {
     /** Muelle de madera de las barcas o viaducto del faro. */
     private static void deck(W w, CoastPlan c, Landmarks.Spot s, int x, int z, int u, int v, int g, long sd) {
         int i = CoastPlan.i(u, v), y = c.deck[i];
-        if (u < 290) {
-            if (g >= y || u != 215 && v != 67 && Rand.at(sd ^ 0x61, x, z) < .08) return; // faltan tablas, nunca las del medio
+        if (u < CoastPlan.LN0 - 8) {
+            int p = u > 250 ? u - EAST : u; // los dos muelles de madera son iguales
+            if (g >= y || p != 215 && v != 67 && Rand.at(sd ^ 0x61, x, z) < .08) return; // faltan tablas, nunca las del medio
             w.set(x, y, z, WOOD.at(sd, x, 0, z));
-            boolean post = (u == 214 || u == 216 || v == 66 && (u == 205 || u == 225 || u == 210 || u == 220)) && (v % 6 == 0);
+            boolean post = (p == 214 || p == 216 || v == 66 && (p == 205 || p == 225 || p == 210 || p == 220)) && (v % 6 == 0);
             if (post) for (int k = g + 1; k <= y + (v % 12 == 6 ? 2 : 0); k++) w.set(x, k, z, k > y ? "spruce_fence" : "stripped_spruce_log");
             return;
         }
@@ -406,17 +410,18 @@ final class HarborGen {
         if (u == CoastPlan.LN0 || u == CoastPlan.LN1) { w.set(x, y + 1, z, q == 0 ? "stone_bricks" : "stone_brick_wall"); if (q == 0) { w.set(x, y + 2, z, "stone_brick_wall"); w.set(x, y + 3, z, "lantern"); } }
     }
 
+    private static boolean stair(int b) { return b == CoastPlan.STAIRS[0] || b == CoastPlan.STAIRS[1]; }
+
     /** Vanos bajo el paseo, que dan a la playa. */
     private static void vault(W w, CoastPlan c, Landmarks.Spot s, int x, int z, int u, int v) {
         int b = Math.floorDiv(u - CoastPlan.ARCH, CoastPlan.BAY), q = Math.floorMod(u - CoastPlan.ARCH, CoastPlan.BAY);
         if (b < 0 || b >= CoastPlan.BAYS || v < 100 || v > 140) return;
         int c0 = CoastPlan.ARCH + b * CoastPlan.BAY + 4, edge = c.way[0].mid[u] - 4, h = c.way[0].lev[c0] - s.g - 2;
-        if (v < edge || v > edge + 4 || h < 4) return;
-        boolean stair = b == 3; // aquí va la escalera de la playa
+        if (v < edge || v > edge + 4 || h < 3) return;
         if (v == edge) for (int y = s.g + 1; y < c.way[0].lev[u]; y++) if (q == 0 || y >= c.way[0].lev[u] - 1) w.set(x, y, z, "smooth_sandstone");
-        if (stair || q == 0) return;
+        if (stair(b) || q == 0) return; // en los vanos de escalera no se vacía
         if (q == 8) return;
-        int m = q == 1 || q == 7 ? h - 3 : q == 2 || q == 6 ? h - 1 : h;
+        int m = q == 1 || q == 7 ? h - 2 : q == 2 || q == 6 ? h - 1 : h;
         for (int y = s.g + 1; y <= s.g + m; y++) w.set(x, y, z, B.AIR);
         if (v == edge && s.g + m + 1 < c.way[0].lev[u]) w.set(x, s.g + m + 1, z, "cut_sandstone");
         w.set(x, s.g, z, "stone_bricks");
@@ -434,11 +439,12 @@ final class HarborGen {
         for (int y = best + 1; y > best + 1 - n; y--) if (w.get(x, y, z).isAir()) w.set(x, y, z, VINE.at(s.seed ^ 0x73, x >> 2, 0, z >> 2)); else break;
     }
 
-    /** Valla del puerto, con paso a la ciudad por el paseo y por la calle ancha de atrás. */
+    /** Valla del puerto y de la terminal, con paso a la ciudad por el paseo y por la calle ancha de atrás. */
     private static void fence(W w, Landmarks.Spot s, CoastPlan c) {
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] a = s.local(x, z); int u = a[0], v = a[1];
-            if (u < 0 || v < LAND || u > PU || v > PV || u > 0 && u < PU && v < PV) continue;
+            boolean terminal = v >= LAND && (u == -OIL || v == D - 1 && u > -OIL && u <= 0 || u == 0 && v >= PV);
+            if (!terminal && (u <= 0 || v < LAND || u > PU || v > PV || u < PU && v < PV)) continue;
             if (v == PV && u >= 106 && u <= 120) { if (u == 106 || u == 120) w.fill(x, s.g + 1, s.g + 4, z, B.s("light_gray_concrete")); continue; }
             if (u == PU && v >= 125 && v <= 135) { if (v == 125 || v == 135) w.fill(x, s.g + 1, s.g + 4, z, B.s("light_gray_concrete")); continue; }
             if (Noise.n2(s.seed ^ 11, (u + v) / 6., 1) > .7) continue;
