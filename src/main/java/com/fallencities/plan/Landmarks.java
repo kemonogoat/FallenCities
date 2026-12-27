@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 
 /**
  * Estructuras grandes de fuera de las ciudades: aeropuertos, bases militares, puertos, plataformas, campamentos… Una por celda como mucho y por tipo.
@@ -142,30 +143,75 @@ public final class Landmarks {
         if (!dice(s, gx, gz)) return null;
         if (s.place == Struct.Place.LAND) return land.get(s).get(Memo.key(gx, gz));
         if (s.place == Struct.Place.STRAIT) return strait(s, gx, gz);
+        if (s.place == Struct.Place.COAST) return shore(s, gx, gz);
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Terrain t = w.t;
         int gap = s.gap(), m = Math.max(s.hw, s.hd), edge = Math.min(gap / 2 - 1, m), bx = 0, bz = 0, bg = 0;
         Direction bf = null;
         double best = 1e9;
-        for (int c = 0; c < (s == Struct.SEABASE ? 300 : s.place == Struct.Place.COAST ? 160 : 60); c++) {
+        for (int c = 0; c < (s == Struct.SEABASE ? 300 : 60); c++) {
             int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
             Direction f = Direction.from2DDataValue(r.i(4));
             boolean wet = t.near(x, z) < t.sea - 1;
             if (s.place == Struct.Place.SEA && !wet) continue;
             double[] v = switch (s.place) {
                 case SEA -> s == Struct.SEABASE ? deep(s, x, z) : sea(s, x, z);
-                case UNDER -> Under.score(w.t, s, x, z);
-                default -> coast(s, x, z, f);
+                default -> Under.score(w.t, s, x, z);
             };
-            if (v == null || v[0] >= best || (s == Struct.HARBOR ? crowded(s, x, z, f) : w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50))) continue;
+            if (v == null || v[0] >= best || w.inCity(x, z, m + s.away()) || w.railBlocks(x, z, m + 50)) continue;
             best = v[0]; bx = x; bz = z; bg = (int) v[1]; bf = f;
             if (best <= enough(s)) break; // mirar más candidatos obligaría a situar todas las ciudades de la celda
         }
         if (bf == null) return null;
         Spot p = new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
         p.sea = t.sea;
-        if (s == Struct.HARBOR) p.door = door(p);
         return p;
+    }
+
+    /**
+     * La ciudad costera. Su frente es tan largo que casi ningún punto al azar cae bien: los mejores se van corriendo a pasos cada vez más cortos hasta
+     * encajar con la orilla. Devuelve el mejor con suplentes ({@link Spot#alt}), porque el recinto tropieza a menudo con algo de más prioridad.
+     */
+    private Spot shore(Struct s, int gx, int gz) {
+        Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
+        int gap = s.gap(), edge = Math.min(gap / 2 - 1, Math.max(s.hw, s.hd));
+        List<double[]> seeds = new ArrayList<>(); // {nota, x, z, cota, frente}
+        for (int c = 0; c < 240; c++) {
+            int x = gx * gap + r.i(edge, gap - edge), z = gz * gap + r.i(edge, gap - edge);
+            Direction f = Direction.from2DDataValue(r.i(4));
+            double[] v = coast(s, x, z, f, ROUGH);
+            if (v != null) seeds.add(new double[]{v[0], x, z, v[1], f.get2DDataValue()});
+        }
+        seeds.sort(java.util.Comparator.comparingDouble(o -> o[0]));
+        List<double[]> found = new ArrayList<>();
+        int tried = 0;
+        next: for (double[] o : seeds) {
+            if (tried == 10 || found.size() == 6) break;
+            for (double[] k : found) if (Math.hypot(k[1] - o[1], k[2] - o[2]) < s.hw) continue next;
+            tried++;
+            Direction f = Direction.from2DDataValue((int) o[4]);
+            for (int step = 64; step >= 8 && o[0] > 1; ) {
+                double[] best = o;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    int x = Mth.clamp((int) o[1] + d.getStepX() * step, gx * gap + edge, gx * gap + gap - edge), z = Mth.clamp((int) o[2] + d.getStepZ() * step, gz * gap + edge, gz * gap + gap - edge);
+                    double[] v = coast(s, x, z, f, best[0]);
+                    if (v != null && v[0] < best[0]) best = new double[]{v[0], x, z, v[1], o[4]};
+                }
+                if (best == o) step /= 2; else o = best;
+            }
+            if (o[0] <= FAIR && !crowded(s, (int) o[1], (int) o[2], f)) found.add(o);
+        }
+        found.sort(java.util.Comparator.comparingDouble(o -> o[0]));
+        Spot first = null, last = null;
+        for (double[] o : found) {
+            int x = (int) o[1], z = (int) o[2], g = (int) o[3];
+            Spot p = new Spot(s, gx, gz, x, z, g, Direction.from2DDataValue((int) o[4]), r.next(), Terrain.theme(w.t.biome(x, g, z)));
+            p.sea = w.t.sea;
+            p.door = door(p);
+            if (first == null) first = p; else last.alt = p;
+            last = p;
+        }
+        return first;
     }
 
     /** Ciudades o vías encima del puerto: se mira con círculos a lo largo de su frente, que es mucho más largo que su fondo. */
@@ -389,8 +435,11 @@ public final class Landmarks {
         return new double[]{hi - mean + Math.max(0, 9 - (g - mean)) * 2, g};
     }
 
-    /** Ciudad costera: agua navegable delante, la orilla hacia el centro y tierra detrás, que puede subir. {nota, cota}. */
-    private double[] coast(Struct s, int x, int z, Direction f) {
+    /** Lo peor que puede encajar una ciudad costera en su orilla; con ROUGH aún merece la pena correrla. */
+    private static final double FAIR = 24, ROUGH = 70;
+
+    /** Ciudad costera: agua navegable delante, la orilla hacia el centro y tierra detrás, que puede subir poco. {nota, cota}; null si pasa del tope. */
+    private double[] coast(Struct s, int x, int z, Direction f, double limit) {
         Direction q = f.getClockWise();
         int sea = w.t.sea;
         double bad = 0;
@@ -399,7 +448,7 @@ public final class Landmarks {
             if (j > 0) { if (y > sea - 3) bad += (j == 1 ? 1 : 3) + Math.max(0, y - sea - 10) * .1; }
             else if (y < sea) bad += j == 0 ? .5 : 3;
             else bad += Math.max(0, y - sea - 10 + j * 5) * .2;
-            if (bad > 16) return null;
+            if (bad > limit) return null;
         }
         return new double[]{bad, sea + 1};
     }
