@@ -416,6 +416,9 @@ public final class Rail {
 
     public Direction out() { return Direction.fromDelta(h.dx(), 0, h.dz()); }
 
+    /** ¿Es esta la punta de la línea que tiene el tren? Solo una: dos en la misma vía chocarían al llegar el primero a la otra. */
+    public boolean head() { return h.site().gx() + h.site().gz() < h.mate().gx() + h.mate().gz(); }
+
     /** ¿Pertenece este bloque de vía a la estación, a su línea o a una de sus vías muertas? */
     public boolean owns(BlockPos p) {
         int f = h.f(p.getX(), p.getZ()), q = h.q(p.getX(), p.getZ());

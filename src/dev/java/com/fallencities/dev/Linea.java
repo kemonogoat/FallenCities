@@ -44,6 +44,9 @@ final class Linea {
             if (d > far) { far = d; last = at; }
         }
         boolean there = seen.contains(b.first()) && l.getBlockState(b.first()).getBlock() instanceof ITrackBlock;
+        // las que el mod no reconocería como suyas: Lines las tomaría por vía de otro mod
+        var others = seen.stream().filter(o -> l.getBlockState(o).getBlock() instanceof ITrackBlock && !a.owns(o) && !b.owns(o)).toList();
+        System.out.println("DEV linea sin dueño " + others.size() + (others.isEmpty() ? "" : ": " + others.stream().limit(8).map(o -> o.toShortString() + " (f " + h.f(o.getX(), o.getZ()) + " q " + h.q(o.getX(), o.getZ()) + " | " + m.f(o.getX(), o.getZ()) + " " + m.q(o.getX(), o.getZ()) + ")").toList()));
         System.out.println("DEV linea " + (there ? "CONTINUA" : "CORTADA") + ": " + seen.size() + " vías seguidas, parada de enfrente " + b.first().toShortString()
                 + ", lo más lejos " + last.toShortString() + " (f " + far + " de " + h.end() + " + " + m.end() + "), fuera de lo previsto " + extra);
         com.fallencities.DevHook.join(l, chunks, List.of(a.first()), List.of(a.first(), b.first()));

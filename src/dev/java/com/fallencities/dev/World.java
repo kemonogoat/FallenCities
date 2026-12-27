@@ -336,6 +336,10 @@ final class World {
                 System.out.println("DEV accesos: " + all + " estaciones, sin calle " + none + ", MAL " + bad);
             }
             case "linea" -> { if (a.length > 1 && a[1].equals("metro")) Linea.metro(l, city); else Linea.run(l, p, rail, a); }
+            case "otra" -> { // otra [cabeza] : pasa a la estación de enfrente; con cabeza, solo si la elegida no es la que tiene el tren
+                if (a.length < 2 || !rail.head()) { Terminal m = p.terminalAt(rail.h.mate().gx(), rail.h.mate().gz()); rail = p.railsNear(m.x(20, 0), m.z(20, 0), 0).get(0); city = rail.city; }
+                System.out.println("DEV otra: " + city.name + ", parada " + rail.stop().toShortString() + (rail.head() ? ", tiene el tren" : ", sin tren propio"));
+            }
             case "lcuenta" -> { // lcuenta [n] : cuántas metrópolis hay a n celdas, cuántas tienen vecina y cuántas estación
                 int m = Integer.parseInt(a[1]), cells = 0, mega = 0, near = 0, st = 0;
                 for (int i = -m; i < m; i++) for (int j = -m; j < m; j++) {

@@ -86,9 +86,9 @@ final class Trains extends SavedData {
     static Stop stop(Rail r) {
         var a = r.h.site();
         var b = r.h.mate();
-        boolean first = a.gx() + a.gz() < b.gx() + b.gz();
+        boolean first = r.head();
         String line = "linea " + (first ? a.gx() + " " + a.gz() + " " + b.gx() + " " + b.gz() : b.gx() + " " + b.gz() + " " + a.gx() + " " + a.gz());
-        return new Stop(r.stop(), r.out(), 78, r.train().size(), r.city.name, r.chunks(), List.of(r.first()), null, line);
+        return new Stop(r.stop(), r.out(), 78, first ? r.train().size() : 0, r.city.name, r.chunks(), List.of(r.first()), null, line);
     }
 
     /**
@@ -179,6 +179,14 @@ final class Trains extends SavedData {
         }
         int n = TRIES.merge(at, 1, Integer::sum);
         if (n < 3) return false; // deja que la estación encuentre su vía
+        if (k.cars == 0) { // la otra punta: solo se une y se le pone nombre, el tren vendrá
+            if (s.getStation() == null && n < 12) return false;
+            if (s.getStation() != null) s.getStation().name = k.name;
+            data.done.putBoolean(key, true);
+            data.setDirty();
+            TRIES.remove(at);
+            return true;
+        }
         boolean ok = false;
         int cars = 0;
         long t = System.nanoTime();

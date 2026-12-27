@@ -186,7 +186,7 @@ public final class RailGen {
         for (Dead d : dead(r)) TrainGen.train(w, d.parts, h.dx() != 0, h.x(d.f, d.q), d.y, h.z(d.f, d.q), h.dx() + h.dz(), d.seed, 1.1, "metro", false, d.off);
     }
 
-    /** Uno en marcha en la vía principal y restos en otras dos. */
+    /** Uno en marcha en la vía principal, solo en una punta de la línea, y restos en otras dos. */
     private static void trains(W w, Rail r, Direction out) {
         Terminal h = r.h;
         Rand q = new Rand(r.seed ^ 0x7E1);
@@ -195,7 +195,7 @@ public final class RailGen {
         for (int k = 0, n = 0; k < 4; k++) {
             boolean main = Terminal.BAYS[k] == Terminal.MAIN;
             Rand own = q.fork(k + 1);
-            if (!main && n++ == skip) continue;
+            if (main ? !r.head() : n++ == skip) continue;
             int f = Depot.STOP + 1 + (main ? 0 : own.i(0, 4));
             TrainGen.train(w, main ? r.train() : Models.train(own, own.i(24, 36), false), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
         }
