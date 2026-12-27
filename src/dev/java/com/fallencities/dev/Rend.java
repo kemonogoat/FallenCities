@@ -56,6 +56,7 @@ final class Rend {
                 if (a[2].equals("empieza")) {
                     rec = new Recording();
                     rec.enable("jdk.ExecutionSample").withPeriod(Duration.ofMillis(5));
+                    rec.enable("jdk.JavaMonitorEnter").withThreshold(Duration.ofMillis(20)).withStackTrace();
                     rec.start();
                 } else {
                     Path f = Path.of(a[3]);

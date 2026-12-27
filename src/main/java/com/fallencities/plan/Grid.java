@@ -189,17 +189,30 @@ public final class Grid {
         return null;
     }
 
-    /** Troncales cuyo recorrido puede quedar a menos de m del punto. */
-    private List<Trunk> trunks(int x, int z, int m) {
-        List<Trunk> l = new ArrayList<>();
-        int s = w.spacing, q = m + 700;
+    /** Lo más que se aparta el recorrido de una troncal de la recta entre sus ciudades, contado por lo alto. */
+    private static final int STRAY = 700;
+
+    /** Una troncal sin trazar todavía y lo que dista del punto la recta entre sus ciudades. */
+    private record Near(long key, double d) {}
+
+    /** Las troncales que pueden pasar a menos de m del punto, sin trazar ninguna. */
+    private List<Near> candidates(int x, int z, int m) {
+        List<Near> l = new ArrayList<>();
+        int s = w.spacing, q = m + STRAY;
         for (int j = Math.floorDiv(z - q, s) - 2; j <= Math.floorDiv(z + q, s) + 1; j++) for (int i = Math.floorDiv(x - q, s) - 2; i <= Math.floorDiv(x + q, s) + 1; i++) for (int dir = 0; dir < 2; dir++) {
             if (x + q < i * s || z + q < j * s || x - q > (i + (dir == 0 ? 3 : 1)) * s || z - q > (j + (dir == 1 ? 3 : 1)) * s) continue;
             Site a = w.siteAt(i, j), b = a == null ? null : next(i, j, dir);
             if (b == null || x + q < Math.min(a.cx(), b.cx()) || x - q > Math.max(a.cx(), b.cx()) || z + q < Math.min(a.cz(), b.cz()) || z - q > Math.max(a.cz(), b.cz())) continue;
-            Trunk t = trunks.get(Memo.key(i * 2 + dir, j));
-            if (t != null) l.add(t);
+            double dx = b.cx() - a.cx(), dz = b.cz() - a.cz(), f = Math.max(0, Math.min(1, ((x - a.cx()) * dx + (z - a.cz()) * dz) / (dx * dx + dz * dz)));
+            l.add(new Near(Memo.key(i * 2 + dir, j), Math.hypot(a.cx() + dx * f - x, a.cz() + dz * f - z)));
         }
+        return l;
+    }
+
+    /** Troncales cuyo recorrido puede quedar a menos de m del punto. */
+    private List<Trunk> trunks(int x, int z, int m) {
+        List<Trunk> l = new ArrayList<>();
+        for (Near n : candidates(x, z, m)) { Trunk t = trunks.get(n.key); if (t != null) l.add(t); }
         return l;
     }
 
@@ -338,9 +351,17 @@ public final class Grid {
     private int[] trunkPoint(int x, int z, int m) {
         int[] best = null;
         double d = m;
-        for (Trunk t : trunks(x, z, m)) for (int i = 160; i < t.route.x.length - 160; i += 32) {
-            double q = Math.hypot(t.route.x[i] - x, t.route.z[i] - z);
-            if (q < d) { d = q; best = new int[]{(int) t.route.x[i], (int) t.route.z[i]}; }
+        // de cerca a lejos: trazar una troncal cuesta, y las que ya no pueden ganar no se trazan
+        List<Near> near = candidates(x, z, m);
+        near.sort(java.util.Comparator.comparingDouble(Near::d));
+        for (Near c : near) {
+            if (c.d - STRAY >= d) break;
+            Trunk t = trunks.get(c.key);
+            if (t == null) continue;
+            for (int i = 160; i < t.route.x.length - 160; i += 32) {
+                double q = Math.hypot(t.route.x[i] - x, t.route.z[i] - z);
+                if (q < d) { d = q; best = new int[]{(int) t.route.x[i], (int) t.route.z[i]}; }
+            }
         }
         return best;
     }
