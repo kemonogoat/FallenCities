@@ -268,6 +268,7 @@ final class World {
             case "presa" -> Presa.run(s, l, p, a);
             case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
+            case "geo" -> TokyoGeoDev.run(s, l, p, a);
             case "bajo" -> Bajo.run(l, p, a);
             case "destino" -> Destino.run(s, l, p, a);
             case "grieta" -> Grieta.run(s, l, p, a);
