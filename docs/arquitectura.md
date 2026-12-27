@@ -189,9 +189,10 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
 | `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
 | `HarborGen`, `CoastPlan` | Ciudad costera (`HARBOR`). `CoastPlan` traza calles, desniveles y parcelas; `build/CoastHomes` hace las casas y `build/CoastParts` la iglesia, la lonja y las piezas sueltas. La carretera llega a la cota `Spot.door`, no a `Spot.g` |
+| `Terminal` (en `gen/`), `RefineryGen` | Terminal petrolera del puerto y la refinería pegada a él (la refinería no se genera sola) |
 | `plan/Isles`, `build/Greek*` | Islas griegas: `Isles` da relieve, calles, puentes y parcelas; `GreekGround` el terreno, `GreekTown` el reparto de piezas y las demás los edificios |
 | `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
-| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen`, `SolarGen`, `DishGen`, `DugaGen`, `WindfarmGen`, `RefineryGen`, `TruckstopGen`, `JunkyardGen` y `WaterworksGen`. `MillGen` va aparte: no allana la montaña |
+| `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen`, `SolarGen`, `DishGen`, `DugaGen`, `WindfarmGen`, `TruckstopGen`, `JunkyardGen` y `WaterworksGen`. `MillGen` va aparte: no allana la montaña |
 | `Grounds` | Suelo de un recinto en el campo, columna a columna: valla, calzadas, caminos y maleza |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
 | `BigGen` | Dibuja por piezas los recintos de `Big` |
@@ -432,7 +433,7 @@ Solo se admite un cauce por debajo del nivel del mar, encajado, con agua seguida
 - **`AntennaGen`**: todas las parabólicas miran hacia el mismo lado, salvo la caída. Los tirantes del mástil son cables de `Link`, que giran con la pieza (`Vox.facing`).
 - **`SolarGen`**: los paneles son losas que suben medio bloque por fila. No se usan sensores de luz: cada uno es un bloque con entidad y cientos frenan el servidor.
 - **`MillGen`**: del modelo solo se dibuja la montaña que al terreno le falta para cubrir el túnel. De la del mundo se vacían los huecos del modelo y nada más.
-- **`RefineryGen`** y **`WindfarmGen`**: usan modelos de `Blueprints`. El parque se apoya en el terreno tal como es, sin allanarlo.
+- **`RefineryGen`** y **`WindfarmGen`**: usan modelos de `Blueprints`. El parque se apoya en el terreno tal como es, sin allanarlo. La refinería sale de su puerto, sin separación ni probabilidad propias.
 - **`CisternGen`**, **`CrystalGen`**, **`SaltMineGen`** y **`DerinkuyuGen`**: bajo tierra. La profundidad sale del terreno más bajo de encima, y `LandmarkGen.mouth` allana solo alrededor de la caseta. Derinkuyu es la excepción: no allana ni levanta nada arriba; la boca toma la cota de `Under.entry` y se adapta columna a columna.
 - **`ThemeParkGen`**: lleva al mundo el plano de `Park`.
 - **`LibertyGen** y **`HarborGen`**: la isla y los pilotes también llegan al fondo. En el mar y en la costa se deja de buscar al dar con un sitio bueno, porque cada candidato obliga a situar las ciudades de alrededor.

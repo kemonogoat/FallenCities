@@ -14,6 +14,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - La boca de Derinkuyu queda a ras del suelo, sin casas ni pozo que sobresalgan.
 - Las represas solo aparecen en ríos con agua continua a los dos lados, y la carretera de la coronación sigue por ambos extremos hasta otro camino; si uno no puede enlazar, no hay represa. Cambian de sitio.
 - Las carreteras de acceso buscan destino más lejos (4000 bloques).
+- Ciudad costera más larga y llana, con dársena ancha, terminal con cuatro tanques, un superpetrolero y tuberías hasta la refinería.
+- La refinería ya no aparece tierra adentro: va siempre pegada a un puerto (su `separacion` y `probabilidad` dejan de usarse).
 - Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
 
 ### Cambiado

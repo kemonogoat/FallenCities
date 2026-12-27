@@ -54,6 +54,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 
 ### Media
 
+- **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
 - **Las represas tardan en buscarse** (peor zona, unos 4-5 s) y en enlazar sus dos caminos (hasta 13 s). No para el servidor, pero sus chunks tardan la primera vez.
 - **Tuberías:** la primera zona con línea tarda de 4 a 10 s en planearse; no miran las torres de la red eléctrica.
 - **Con las estructuras más separadas, las zonas sin ciudad dejan algunas sin carretera** (9 de 37 en una península de prueba).
