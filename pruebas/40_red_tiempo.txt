@@ -1,0 +1,4 @@
+# ms por chunk generando donde pasa la red (lo mismo antes y después)
+presa nuclear
+gen 1800 0 8
+gen 2400 900 8

@@ -21,8 +21,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /**
- * Red eléctrica: líneas de alta tensión desde cada central y cada estructura con corriente propia hasta la ciudad más cercana. Si por el camino hay una carretera con
- * tendido, la línea se une a él y acaba ahí. El recorrido solo mira el terreno; las carreteras se consultan al llegar a sus chunks.
+ * Red eléctrica. Líneas troncales de alta tensión unen cada ciudad con la siguiente hacia el este y hacia el sur, con una subestación en cada
+ * punta. De cada central y cada estructura con corriente sale una línea hasta la ciudad más cercana o, si queda lejos, hasta una troncal; si por el
+ * camino hay un tendido que llega a una ciudad, se une a él y acaba ahí. El recorrido solo mira el terreno; las carreteras se consultan al
+ * llegar a sus chunks, y las troncales van por trozos para no planear de golpe miles de bloques.
  */
 public final class Grid {
     /** Longitud máxima de una línea; más allá queda cortada en mitad del campo. */
@@ -30,6 +32,10 @@ public final class Grid {
     private static final int G = 48;
     /** Fondo que aún admite una torre de las líneas de las estructuras. */
     private static final int WADE = 20;
+    /** Largo de cada trozo de una troncal, lo más que mide una entera y separación de sus torres. */
+    private static final int PIECE = 768, TRUNK = 12000, SPAN = 64;
+    /** Hasta dónde se busca una troncal a la que enganchar, y lo que puede llegar a medir esa línea. */
+    private static final int TAP = 2600, FAR = 5200;
 
     /**
      * De dónde sale una línea. dir = hacia dónde conviene empezar; stages = enganches {x,y,z} de los tres cables, por tramos, hasta el
@@ -78,7 +84,8 @@ public final class Grid {
     private final Memo<List<Line>> zones = new Memo<>(k -> {
         int x = Memo.a(k) * ZONE + ZONE / 2, z = Memo.b(k) * ZONE + ZONE / 2;
         List<Line> l = new ArrayList<>();
-        for (Line o : around(x, z, LIMIT + 400 + ZONE / 2)) if (o.x0 <= x + ZONE / 2 && o.x1 >= x - ZONE / 2 && o.z0 <= z + ZONE / 2 && o.z1 >= z - ZONE / 2) l.add(o);
+        for (Line o : sourced(x, z, FAR + 400 + ZONE / 2)) if (o.x0 <= x + ZONE / 2 && o.x1 >= x - ZONE / 2 && o.z0 <= z + ZONE / 2 && o.z1 >= z - ZONE / 2) l.add(o);
+        for (Trunk t : trunks(x, z, ZONE / 2)) for (Line o : t.pieces) if (o.x0 <= x + ZONE / 2 && o.x1 >= x - ZONE / 2 && o.z0 <= z + ZONE / 2 && o.z1 >= z - ZONE / 2) l.add(o);
         return List.copyOf(l);
     });
 
@@ -118,6 +125,8 @@ public final class Grid {
             return v;
         }
 
+        private boolean out(int x, int z, int m) { return x < x0 - m || x > x1 + m || z < z0 - m || z > z1 + m; }
+
         private double[][] ends() {
             double[][] p = new double[3][];
             for (int k = 0; k < 3; k++) {
@@ -129,6 +138,213 @@ public final class Grid {
         }
     }
 
+    /* ---------- troncales ---------- */
+
+    /** Línea principal entre dos ciudades vecinas. Sus trozos comparten los apoyos de las juntas. */
+    private final class Trunk {
+        final Site a, b;
+        final long seed;
+        final Route route;
+        final List<Line> pieces = new ArrayList<>();
+        private final ConcurrentHashMap<Integer, java.util.Optional<PowerLine.Support>> joints = new ConcurrentHashMap<>();
+
+        Trunk(Site a, Site b, int dir) {
+            this.a = a; this.b = b;
+            seed = Rand.hash(w.seed ^ 0x7A0C0L + dir, a.gx(), a.gz());
+            double dx = b.cx() - a.cx(), dz = b.cz() - a.cz(), d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d;
+            // sale por el lado de la ciudad que mira a la otra, apartada del eje por donde va la carretera
+            int x = (int) (a.cx() + ux * a.R() * 1.35 - uz * 110), z = (int) (a.cz() + uz * a.R() * 1.35 + ux * 110);
+            Direction f = Math.abs(ux) > Math.abs(uz) ? ux > 0 ? Direction.EAST : Direction.WEST : uz > 0 ? Direction.SOUTH : Direction.NORTH;
+            Line whole = new Line(new Out(x, z, f, seed, null, () -> true), b, null);
+            route = search(whole, TRUNK);
+            int n = route.x.length, c = Math.max(1, (n + PIECE / 2) / PIECE);
+            for (int k = 0; k < c; k++) {
+                int i0 = k * PIECE, i1 = k == c - 1 ? n - 1 : (k + 1) * PIECE;
+                pieces.add(new Line(this, k, i0, i1, f));
+            }
+        }
+
+        /** Apoyo en la junta del punto i del recorrido. */
+        PowerLine.Support joint(int i) {
+            java.util.Optional<PowerLine.Support> o = joints.get(i);
+            if (o == null) {
+                o = java.util.Optional.ofNullable(PowerLine.joint(w.t, route.x, route.z, i, place(this, roadsAlong(route, i - 96, i + 96)), Rand.hash(seed, i, 0x10)));
+                joints.putIfAbsent(i, o);
+            }
+            return o.orElse(null);
+        }
+    }
+
+    private final Memo<Trunk> trunks = new Memo<>(this::trunk);
+
+    private Trunk trunk(long k) {
+        int dir = Math.floorMod(Memo.a(k), 2), gx = Math.floorDiv(Memo.a(k), 2), gz = Memo.b(k);
+        Site a = w.siteAt(gx, gz), b = a == null ? null : next(gx, gz, dir);
+        return b == null ? null : new Trunk(a, b, dir);
+    }
+
+    /** La ciudad siguiente hacia el este (0) o el sur (1), saltando como mucho una celda vacía: las mismas parejas que las carreteras. */
+    private Site next(int gx, int gz, int dir) {
+        for (int q = 1; q <= 2; q++) { Site o = w.siteAt(gx + (dir == 0 ? q : 0), gz + (dir == 1 ? q : 0)); if (o != null) return o; }
+        return null;
+    }
+
+    /** Troncales cuyo recorrido puede quedar a menos de m del punto. */
+    private List<Trunk> trunks(int x, int z, int m) {
+        List<Trunk> l = new ArrayList<>();
+        int s = w.spacing, q = m + 700;
+        for (int j = Math.floorDiv(z - q, s) - 2; j <= Math.floorDiv(z + q, s) + 1; j++) for (int i = Math.floorDiv(x - q, s) - 2; i <= Math.floorDiv(x + q, s) + 1; i++) for (int dir = 0; dir < 2; dir++) {
+            if (x + q < i * s || z + q < j * s || x - q > (i + (dir == 0 ? 3 : 1)) * s || z - q > (j + (dir == 1 ? 3 : 1)) * s) continue;
+            Site a = w.siteAt(i, j), b = a == null ? null : next(i, j, dir);
+            if (b == null || x + q < Math.min(a.cx(), b.cx()) || x - q > Math.max(a.cx(), b.cx()) || z + q < Math.min(a.cz(), b.cz()) || z - q > Math.max(a.cz(), b.cz())) continue;
+            Trunk t = trunks.get(Memo.key(i * 2 + dir, j));
+            if (t != null) l.add(t);
+        }
+        return l;
+    }
+
+    private Set<Road> roadsAlong(Route r, int i0, int i1) {
+        Set<Road> roads = new LinkedHashSet<>();
+        for (int i = Math.max(0, i0); i < Math.min(r.x.length, i1 + 64); i += 64) roads.addAll(w.wayRoads((int) r.x[Math.min(i, r.x.length - 1)], (int) r.z[Math.min(i, r.x.length - 1)], 120));
+        return roads;
+    }
+
+    /** ¿Está libre de todo lo que tiene más prioridad? */
+    private boolean open(Set<Road> roads, int x, int z, int m) {
+        Tokyo k = w.tokyo();
+        if (k != null && k.near(x, z, m + 40)) return false;
+        if (w.dams.near(x, z, m + 2) != null || w.railBlocks(x, z, m)) return false;
+        if (w.plants.near(x, z, m + 2) || w.secret(x, z, m + 8) || w.farms.near(x, z, 56 + m) != null) return false;
+        Plants.Plant a = w.plants.touching(x >> 4, z >> 4);
+        if (a != null && a.lane(x, z) < m + 6) return false;
+        Mast k0 = w.mastNear(x, z);
+        if (k0 != null && Math.hypot(x - k0.x(), z - k0.z()) < 44 + m) return false;
+        Convoy c = w.convoyNear(x, z);
+        if (c != null && Math.abs(c.v(x, z)) < 14 + m && c.u(x, z) > c.from - 8 - m && c.u(x, z) < c.to + 8 + m) return false;
+        for (Road q : roads) {
+            for (int i = 0; i < q.n; i += 3) if (Math.abs(q.x[i] - x) < m + 11 && Math.abs(q.z[i] - z) < m + 11) return false;
+            for (Lot o : q.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
+        }
+        return true;
+    }
+
+    /** ¿Cruza el cable esas carreteras con altura de sobra? */
+    private static boolean over(PowerLine.Wire c, Set<Road> roads) {
+        double dx = c.x1() - c.x0(), dz = c.z1() - c.z0(), q = dx * dx + dz * dz, mx = c.x0() + dx / 2, mz = c.z0() + dz / 2, r = Math.sqrt(q) / 2 + 14;
+        if (q < 1) return true;
+        for (Road o : roads) for (int i = 0; i < o.n; i += 3) {
+            if (Math.abs(o.x[i] - mx) > r || Math.abs(o.z[i] - mz) > r) continue;
+            double f = ((o.x[i] - c.x0()) * dx + (o.z[i] - c.z0()) * dz) / q;
+            if (f < 0 || f > 1 || Math.hypot(c.x0() + dx * f - o.x[i], c.z0() + dz * f - o.z[i]) > 13) continue;
+            double h = c.y(f) - o.h2[i] / 2.0;
+            if (h < 8 && h > -5) return false;
+        }
+        return true;
+    }
+
+    /** Suelo y obstáculos de una troncal: casi entera, con pocas torres caídas, y sobre pilotes donde cubre poco. */
+    private PowerLine.Place place(Trunk k, Set<Road> roads) {
+        Terrain t = w.t;
+        return new PowerLine.Place() {
+            @Override public double ground(double x, double z, int i) {
+                double g = t.at(x, z);
+                return g < t.sea - WADE ? g : Math.max(t.sea, g);
+            }
+
+            @Override public boolean free(int x, int z, int m, int i) {
+                if (City.dist(k.a.seed(), k.a.R(), x - k.a.cx(), z - k.a.cz()) < 1.18 || City.dist(k.b.seed(), k.b.R(), x - k.b.cx(), z - k.b.cz()) < 1.18) return false;
+                if (t.near(x, z) < t.sea - WADE) return false;
+                boolean own = Math.hypot(x - k.a.cx(), z - k.a.cz()) < k.a.R() * 1.2 + 60 || Math.hypot(x - k.b.cx(), z - k.b.cz()) < k.b.R() * 1.2 + 60;
+                return (own || !w.inCity(x, z, 16)) && open(roads, x, z, m);
+            }
+
+            @Override public int step(PowerLine.Model m) { return SPAN; }
+            @Override public double ruin(double down) { return Math.min(.07, down * .3); }
+            @Override public double rust() { return .55; }
+            @Override public double reach() { return 180; }
+            @Override public boolean clears(PowerLine.Wire c) { return over(c, roads); }
+        };
+    }
+
+    private Built piece(Line l) {
+        Trunk k = l.trunk;
+        Route r = k.route;
+        boolean head = l.k == 0, tail = l.k == k.pieces.size() - 1;
+        Set<Road> roads = roadsAlong(r, l.i0 - 64, l.i1 + 64);
+        PowerLine.Place place = place(k, roads);
+        Station from = null, to = null;
+        int i0 = l.i0, i1 = l.i1;
+        for (int i = 16; head && from == null && i < Math.min(i1 - 80, 480); i += 6) { from = station(place, r, i, Rand.hash(k.seed, 1, 5)); if (from != null) i0 = i + 24; }
+        for (int i = r.x.length - 1; tail && to == null && i > Math.max(i0 + 80, r.x.length - 480); i -= 6) { to = station(place, r, i, Rand.hash(k.seed, 2, 5)); if (to != null) i1 = i - 24; }
+        Station a = from, b = to;
+        PowerLine.Place p = a == null && b == null ? place : around(place, a, b);
+        PowerLine power = PowerLine.piece(w.t, r.x, r.z, i0, i1, head ? null : k.joint(l.i0), tail ? null : k.joint(l.i1), p, Rand.hash(k.seed, l.k, 0x11),
+                a == null ? null : a.ends(), b == null ? null : b.ends());
+        return new Built(power, b, a, "troncal " + (l.k + 1) + "/" + k.pieces.size(), true, null);
+    }
+
+    /** Subestación a un lado del punto i del recorrido, o null si allí no cabe. */
+    private Station station(PowerLine.Place place, Route r, int i, long seed) {
+        Terrain t = w.t;
+        for (int side : new int[]{-24, 24, -48, 48}) {
+            int x = (int) r.x[i] + side, z = (int) r.z[i] + side;
+            if (!place.free(x, z, 15, i)) continue;
+            double lo = 1e9, hi = -1e9, sum = 0;
+            for (int k = 0; k < 9; k++) { double g = place.ground(x + (k % 3 - 1) * 11, z + (k / 3 - 1) * 11, i); lo = Math.min(lo, g); hi = Math.max(hi, g); sum += g; }
+            if (hi - lo > 7 || lo < t.sea) continue;
+            int a = Math.max(0, i - 8), b = Math.min(r.x.length - 1, i + 8);
+            double dx = r.x[b] - r.x[a], dz = r.z[b] - r.z[a];
+            Direction f = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
+            int g = (int) Math.round(sum / 9);
+            return new Station(x, z, g, f, seed, Terrain.theme(t.biome(x, g, z)));
+        }
+        return null;
+    }
+
+    /** El mismo sitio, sin apoyos encima de las subestaciones. */
+    private static PowerLine.Place around(PowerLine.Place place, Station a, Station b) {
+        return new PowerLine.Place() {
+            @Override public double ground(double x, double z, int i) { return place.ground(x, z, i); }
+            @Override public boolean free(int x, int z, int m, int i) { return (a == null || a.out(x, z, m + 4)) && (b == null || b.out(x, z, m + 4)) && place.free(x, z, m, i); }
+            @Override public boolean wreck() { return place.wreck(); }
+            @Override public int step(PowerLine.Model o) { return place.step(o); }
+            @Override public double ruin(double down) { return place.ruin(down); }
+            @Override public double rust() { return place.rust(); }
+            @Override public double reach() { return place.reach(); }
+            @Override public boolean clears(PowerLine.Wire c) { return place.clears(c); }
+        };
+    }
+
+    private static double edge(Site s, Out o) { return Math.hypot(s.cx() - o.x, s.cz() - o.z) - s.R() * 1.1; }
+
+    /** La ciudad más cercana a la que puede ir una línea, o null. */
+    private Site city(Out o) {
+        Site b = city(o, o.spot == null ? LIMIT * .85 : Access.REACH, 1);
+        return o.spot != null && b != null && edge(b, o) > w.access.of(o.spot).far + 700 ? null : b;
+    }
+
+    private Site city(Out o, double best, int rings) {
+        Site b = null;
+        int gx = Math.floorDiv(o.x, w.spacing), gz = Math.floorDiv(o.z, w.spacing);
+        for (int j = -rings; j <= rings; j++) for (int i = -rings; i <= rings; i++) {
+            Site s = w.siteAt(gx + i, gz + j);
+            double d = s == null ? 1e9 : edge(s, o);
+            if (d < best) { best = d; b = s; }
+        }
+        return b;
+    }
+
+    /** El punto de troncal más cercano, a menos de m, o null. No sirven las puntas, que son de la subestación. */
+    private int[] trunkPoint(int x, int z, int m) {
+        int[] best = null;
+        double d = m;
+        for (Trunk t : trunks(x, z, m)) for (int i = 160; i < t.route.x.length - 160; i += 32) {
+            double q = Math.hypot(t.route.x[i] - x, t.route.z[i] - z);
+            if (q < d) { d = q; best = new int[]{(int) t.route.x[i], (int) t.route.z[i]}; }
+        }
+        return best;
+    }
+
     public final class Line {
         public final Out out;
         /** Ciudad a la que va, o null si no hay ninguna a mano. */
@@ -137,19 +353,37 @@ public final class Grid {
         private volatile Route route;
         private volatile Built built;
 
-        private Line(Out o) {
-            out = o;
-            Site b = null;
-            double best = o.spot == null ? LIMIT * .85 : Access.REACH;
-            int gx = Math.floorDiv(o.x, w.spacing), gz = Math.floorDiv(o.z, w.spacing);
-            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-                Site s = w.siteAt(gx + i, gz + j);
-                double d = s == null ? 1e9 : Math.hypot(s.cx() - o.x, s.cz() - o.z) - s.R() * 1.1;
-                if (d < best) { best = d; b = s; }
+        /** Si es un trozo de troncal: cuál, y del punto i0 al i1 de su recorrido. */
+        private final Trunk trunk;
+        private final int k, i0, i1;
+        /** Punto de una troncal al que va cuando no hay ciudad cerca, o null. */
+        private final int[] aim;
+
+        private Line(Trunk t, int k, int i0, int i1, Direction dir) {
+            trunk = t; this.k = k; this.i0 = i0; this.i1 = i1; aim = null; to = t.b;
+            int n = i1 - i0 + 1;
+            float[] x = Arrays.copyOfRange(t.route.x, i0, i1 + 1), z = Arrays.copyOfRange(t.route.z, i0, i1 + 1);
+            float ax = x[0], az = z[0], bx = x[0], bz = z[0];
+            Set<Long> cells = new HashSet<>();
+            for (int q = 0; q < n; q++) { ax = Math.min(ax, x[q]); bx = Math.max(bx, x[q]); az = Math.min(az, z[q]); bz = Math.max(bz, z[q]); }
+            for (int q = 0; q < n + 15; q += 16) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) cells.add(Memo.key((int) x[Math.min(q, n - 1)] + 64 * i >> 6, (int) z[Math.min(q, n - 1)] + 64 * j >> 6));
+            x0 = (int) ax - 200; x1 = (int) bx + 200; z0 = (int) az - 200; z1 = (int) bz + 200;
+            route = new Route(x, z, cells);
+            out = new Out((int) x[0], (int) z[0], dir, Rand.hash(t.seed, k, 0x12), null, () -> true);
+        }
+
+        private Line(Out o) { this(o, city(o), null); }
+
+        private Line(Out o, Site b, int[] tap) {
+            out = o; trunk = null; k = i0 = i1 = 0;
+            // la ciudad queda lejos: mejor engancharse a una troncal; si tampoco, a la ciudad más lejana
+            if (b == null && o.stages != null || b != null && o.stages != null && edge(b, o) > 1200) {
+                int[] q = trunkPoint(o.x, o.z, b == null ? TAP : (int) Math.min(TAP, edge(b, o) - 600));
+                if (q != null) { b = null; tap = q; }
             }
-            if (o.spot != null && b != null && best > w.access.of(o.spot).far + 700) b = null;
-            to = b;
-            int tx = b == null ? o.x + o.dir.getStepX() * 900 : b.cx(), tz = b == null ? o.z + o.dir.getStepZ() * 900 : b.cz();
+            if (b == null && tap == null && o.stages != null) b = city(o, FAR, 2);
+            to = b; aim = tap;
+            int tx = tap != null ? tap[0] : b == null ? o.x + o.dir.getStepX() * 900 : b.cx(), tz = tap != null ? tap[1] : b == null ? o.z + o.dir.getStepZ() * 900 : b.cz();
             if (o.spot != null) {
                 int[] q = w.access.box(o.spot);
                 x0 = Math.min(q[0], Math.min(o.x, tx) - 200); z0 = Math.min(q[1], Math.min(o.z, tz) - 200); x1 = Math.max(q[2], Math.max(o.x, tx) + 200); z1 = Math.max(q[3], Math.max(o.z, tz) + 200);
@@ -168,14 +402,14 @@ public final class Grid {
 
         /** Orden entre líneas: la segunda se une a la primera si se encuentran. */
         private boolean before(Line o) {
-            int a = out.spot == null ? -1 : out.spot.type.ordinal(), b = o.out.spot == null ? -1 : o.out.spot.type.ordinal();
+            int a = trunk != null ? -2 : out.spot == null ? -1 : out.spot.type.ordinal(), b = o.trunk != null ? -2 : o.out.spot == null ? -1 : o.out.spot.type.ordinal();
             return a != b ? a < b : out.x != o.out.x ? out.x < o.out.x : out.z < o.out.z;
         }
 
         /** Recorrido con un punto por bloque, y los cuadros de 64 por los que pasa. */
         private Route route() {
             Route r = route;
-            if (r == null) synchronized (this) { r = route; if (r == null) { long t = System.nanoTime(); route = r = search(this); PLAN.add(System.nanoTime() - t); } }
+            if (r == null) synchronized (this) { r = route; if (r == null) { long t = System.nanoTime(); route = r = search(this, aim != null || to != null && edge(to, out) > LIMIT * .85 ? FAR + 800 : LIMIT); PLAN.add(System.nanoTime() - t); } }
             return r;
         }
 
@@ -183,12 +417,12 @@ public final class Grid {
         public Built built() {
             Built b = built;
             if (b == null) {
-                Route r = route();
+                Route r = trunk == null ? route() : null;
                 synchronized (this) {
                     b = built;
                     if (b == null) {
                         long t = System.nanoTime();
-                        built = b = build(this, r);
+                        built = b = trunk == null ? build(this, r) : piece(this);
                         FallenCities.LOG.info("[FallenCities] línea eléctrica desde {} {}: {} torres, {} en {} ms", out.x, out.z, b.power == null ? 0 : b.power.supports.size(), b.end, (System.nanoTime() - t) / 1_000_000);
                     }
                 }
@@ -202,7 +436,7 @@ public final class Grid {
     }
 
     /** end = cómo acaba, para las pruebas. fed = llega a una ciudad, por sí misma o por el tendido al que se une; into = la línea a la que se une, si no es el tendido de una carretera. */
-    public record Built(PowerLine power, Station station, String end, boolean fed, Line into) {}
+    public record Built(PowerLine power, Station station, Station start, String end, boolean fed, Line into) {}
 
     /** Torres propias que debe tener como mínimo la línea de una estructura. Si un tendido vecino pasa demasiado cerca, sigue hasta un apoyo más lejano. */
     static int least(Landmarks.Spot s) { return s.type == com.fallencities.Struct.LAUNCH ? 4 : 2; }
@@ -227,19 +461,32 @@ public final class Grid {
     /** Líneas que salen de a menos de m del punto. */
     public List<Line> around(int x, int z, int m) {
         List<Line> l = new ArrayList<>();
-        for (Source s : sources) for (Out o : s.near(x, z, m)) l.add(lines.computeIfAbsent(Memo.key(o.x, o.z), k -> new Line(o)));
+        l.addAll(sourced(x, z, m));
+        for (Trunk t : trunks(x, z, m)) l.addAll(t.pieces);
+        return l;
+    }
+
+    private List<Line> sourced(int x, int z, int m) {
+        List<Line> l = new ArrayList<>();
+        for (Source s : sources) for (Out o : s.near(x, z, m)) {
+            long k = Memo.key(o.x, o.z);
+            Line q = lines.get(k);
+            if (q == null) { Line n = new Line(o); q = lines.putIfAbsent(k, n); if (q == null) q = n; } // fuera del mapa: mirar las troncales tarda
+            l.add(q);
+        }
         return l;
     }
 
     /* ---------- recorrido ---------- */
 
     /** A* sobre una rejilla ancha: rectas largas por donde el relieve acompañe, sin meterse en ciudades, estaciones ni en el agua más de lo justo. */
-    private Route search(Line l) {
+    private Route search(Line l, int max) {
         Terrain t = w.t;
         Out o = l.out;
         int ox = l.x0, oz = l.z0, n = (l.x1 - ox) / G + 1, m = (l.z1 - oz) / G + 1;
         int si = Math.max(0, Math.min(n - 1, Math.round((o.x + o.dir.getStepX() * 40 - ox) / (float) G))), sj = Math.max(0, Math.min(m - 1, Math.round((o.z + o.dir.getStepZ() * 40 - oz) / (float) G)));
-        int tx = l.to == null ? o.x + o.dir.getStepX() * 900 : l.to.cx(), tz = l.to == null ? o.z + o.dir.getStepZ() * 900 : l.to.cz();
+        int tx = l.aim != null ? l.aim[0] : l.to == null ? o.x + o.dir.getStepX() * 900 : l.to.cx(), tz = l.aim != null ? l.aim[1] : l.to == null ? o.z + o.dir.getStepZ() * 900 : l.to.cz();
+        Tokyo tokyo = w.tokyo();
         double[] cost = new double[n * m];
         int[] from = new int[n * m];
         byte[] bad = new byte[n * m];
@@ -264,13 +511,13 @@ public final class Grid {
         }
         boolean guide = o.spot == null; // sin saber cuál de los finales será, no se puede apuntar a ninguno
         double stop = l.to == null ? 60 : l.to.R() * 1.3;
-        while (!q.isEmpty() && (guide || l.to != null || ends != null)) {
+        while (!q.isEmpty() && (guide || l.to != null || l.aim != null || ends != null)) {
             double[] c = q.poll();
             int i = (int) c[1];
             if (c[2] > cost[i]) continue;
             int ci = i % n, cj = i / n, x = ox + ci * G, z = oz + cj * G;
             if (ends != null && ends.get(i)) { end = i; break; }
-            if (l.to == null ? l.out.spot == null && Math.hypot(x - tx, z - tz) < G : City.dist(l.to.seed(), l.to.R(), x - l.to.cx(), z - l.to.cz()) < 1.24) { end = i; break; }
+            if (l.to == null ? (l.out.spot == null || l.aim != null) && Math.hypot(x - tx, z - tz) < G : City.dist(l.to.seed(), l.to.R(), x - l.to.cx(), z - l.to.cz()) < 1.24) { end = i; break; }
             int h = Math.max(t.near(x, z), t.sea);
             for (int k = 0; k < 16; k++) {
                 int a = STEPS[k][0], b = STEPS[k][1], ni = ci + a, nj = cj + b;
@@ -278,6 +525,7 @@ public final class Grid {
                 int j = nj * n + ni, px = ox + ni * G, pz = oz + nj * G, y = t.near(px, pz);
                 double d = Math.hypot(a, b), sl = Math.abs(Math.max(y, t.sea) - h) / d, v = d * (1 + sl * .02 + sl * sl * .003);
                 if (y < t.sea - 1) v += d * 1.6;
+                if (tokyo != null && tokyo.near(px, pz, 60)) continue;
                 if (bad[j] == 0) bad[j] = (byte) (blocked(l, px, pz) ? 2 : 1);
                 if (bad[j] == 2) v += 14;
                 if (cost[i] + v < cost[j]) { cost[j] = cost[i] + v; from[j] = i; q.add(new double[]{cost[j] + (guide ? Math.max(0, Math.hypot(px - tx, pz - tz) - stop) / G : 0), j, cost[j]}); }
@@ -291,7 +539,7 @@ public final class Grid {
         // un punto por bloque
         double len = 0;
         for (int i = 1; i < p.size(); i++) len += Math.hypot(p.get(i)[0] - p.get(i - 1)[0], p.get(i)[1] - p.get(i - 1)[1]);
-        int c = (int) Math.min(len, LIMIT) + 1;
+        int c = (int) Math.min(len, max) + 1;
         float[] x = new float[c], z = new float[c];
         Set<Long> cells = new HashSet<>();
         double at = 0;
@@ -319,6 +567,7 @@ public final class Grid {
 
     private boolean blocked(Line l, int x, int z) {
         for (Landmarks.Spot s : l.spots()) if (s.dist(x, z) < (s == l.out.spot ? s.apron() + 26 : 40) && w.landmarks.at(s.type, s.gx, s.gz) == s) return true;
+        if (l.out.spot == null && w.landmarks.near(x, z, 40)) return true;
         if (w.railBlocks(x, z, 40) || w.plants.near(x, z, 20)) return true;
         if (Math.hypot(x - l.out.x, z - l.out.z) > 130 && w.dams.near(x, z, 30) != null) return true;
         return w.inCity(x, z, 40) && (l.to == null || Math.hypot(x - l.to.cx(), z - l.to.cz()) > l.to.R() * 1.12 + 40);
@@ -339,7 +588,7 @@ public final class Grid {
     /* ---------- torres ---------- */
 
     private Built build(Line l, Route r) {
-        if (!l.out.real.getAsBoolean()) return new Built(null, null, "la central no existe", false, null);
+        if (!l.out.real.getAsBoolean()) return new Built(null, null, null, "la central no existe", false, null);
         Terrain t = w.t;
         City city = l.to == null ? null : w.cityAt(l.to);
         Set<Road> roads = new LinkedHashSet<>();
@@ -347,11 +596,13 @@ public final class Grid {
         for (int i = 0; i < n; i += 64) roads.addAll(w.wayRoads((int) r.x[i], (int) r.z[i], 120));
         // las líneas que van antes: si la encuentra, acaba en ella
         Set<Line> others = new LinkedHashSet<>();
-        if (l.out.spot != null) for (int i = 60; i < n; i += 48) for (Line q : near((int) r.x[i], (int) r.z[i])) if (q != l && q.before(l)) others.add(q);
+        // las centrales solo miran las troncales: entre ellas no se unen
+        for (int i = 60; i < n; i += 48) for (Line q : near((int) r.x[i], (int) r.z[i])) if (q != l && (l.out.spot != null ? q.before(l) : q.trunk != null)) others.add(q);
         List<PowerLine> lines = new ArrayList<>();
         for (Line q : others) if (q.built().power != null) lines.add(q.built().power); // también las que no llegan, para no pisarlas
         PowerLine.Place place = new PowerLine.Place() {
             @Override public boolean wreck() { return l.out.spot != null; }
+            @Override public boolean clears(PowerLine.Wire c) { return over(c, roads); }
 
             @Override public double ground(double x, double z, int i) {
                 double g = t.at(x, z) + (city == null ? 0 : city.shift((int) x, (int) z));
@@ -363,19 +614,7 @@ public final class Grid {
                 if (l.out.spot != null && l.out.spot.dist(x, z) < l.out.spot.apron() + m + 2) return false; // sus taludes se hacen después
                 for (PowerLine q : lines) for (PowerLine.Support s : q.supports) if (Math.abs(s.x() - x) < m + 16 && Math.abs(s.z() - z) < m + 16) return false;
                 if (l.to != null && Math.hypot(x - l.to.cx(), z - l.to.cz()) < l.to.R() * 1.2 + 60 ? false : w.inCity(x, z, 16)) return false;
-                if (w.dams.near(x, z, m + 2) != null || w.railBlocks(x, z, m)) return false;
-                if (w.plants.near(x, z, m + 2) || w.secret(x, z, m + 8) || w.farms.near(x, z, 56 + m) != null) return false;
-                Plants.Plant a = w.plants.touching(x >> 4, z >> 4);
-                if (a != null && a.lane(x, z) < m + 6) return false;
-                Mast k0 = w.mastNear(x, z);
-                if (k0 != null && Math.hypot(x - k0.x(), z - k0.z()) < 44 + m) return false;
-                Convoy c = w.convoyNear(x, z);
-                if (c != null && Math.abs(c.v(x, z)) < 14 + m && c.u(x, z) > c.from - 8 - m && c.u(x, z) < c.to + 8 + m) return false;
-                for (Road q : roads) {
-                    for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 11 && Math.abs(q.z[k] - z) < m + 11) return false;
-                    for (Lot o : q.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
-                }
-                return true;
+                return open(roads, x, z, m);
             }
         };
         // ¿pasa cerca de un tendido que llega a una ciudad? Entonces acaba en su primer apoyo en pie que deje sitio a las torres que le tocan
@@ -393,7 +632,7 @@ public final class Grid {
                 for (int i = from; i < cut; i += 8) if (Math.hypot(r.x[i] - s.x(), r.z[i] - s.z()) < 80) { cut = i; join = s; into = q; break; }
             }
             Built b = finish(l, r, place, city, join, cut);
-            if (join != null) for (Line q : others) if (q.built().power == into) b = new Built(b.power, b.station, b.end, true, q);
+            if (join != null) for (Line q : others) if (q.built().power == into) b = new Built(b.power, b.station, null, b.end, true, q);
             if (l.out.spot == null) return b;
             // manda llegar; luego, las torres que tocan y alguna en el suelo
             int need = least(l.out.spot), have = b.power.supports.size();
@@ -434,11 +673,7 @@ public final class Grid {
         }
         boolean fed = join != null || st != null || city != null && city.dist((int) r.x[n - 1], (int) r.z[n - 1]) < 1.4;
         Station s = st;
-        PowerLine.Place p = s == null ? place : new PowerLine.Place() {
-            @Override public boolean wreck() { return place.wreck(); }
-            @Override public double ground(double x, double z, int i) { return place.ground(x, z, i); }
-            @Override public boolean free(int x, int z, int m, int i) { return (x < s.x0 - m - 4 || x > s.x1 + m + 4 || z < s.z0 - m - 4 || z > s.z1 + m + 4) && place.free(x, z, m, i); }
-        };
-        return new Built(PowerLine.solo(t, Arrays.copyOf(r.x, cut), Arrays.copyOf(r.z, cut), p, l.out.seed, l.out.stages, to), st, end, fed, null);
+        PowerLine.Place p = s == null ? place : around(place, s, null);
+        return new Built(PowerLine.solo(t, Arrays.copyOf(r.x, cut), Arrays.copyOf(r.z, cut), p, l.out.seed, l.out.stages, to), st, null, end, fed, null);
     }
 }

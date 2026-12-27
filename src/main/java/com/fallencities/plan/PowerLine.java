@@ -62,6 +62,18 @@ public final class PowerLine {
 
         /** ¿Está más castigada de lo normal? Entonces hay más torres torcidas y caídas, y siempre alguna en el suelo cerca del principio. */
         default boolean wreck() { return false; }
+
+        /* Lo que sigue solo cambia en las líneas sin calzada. */
+        /** Distancia entre apoyos. */
+        default int step(Model m) { return m.step; }
+        /** Parte de apoyos que se quieren en el suelo, partiendo de la normal. */
+        default double ruin(double down) { return down; }
+        /** Óxido más alto que se admite. */
+        default double rust() { return .92; }
+        /** Vano más largo que aún se cablea. */
+        default double reach() { return 124; }
+        /** ¿Pasa el cable sin atravesar nada (carreteras, puentes)? */
+        default boolean clears(Wire w) { return true; }
     }
 
     public final List<Support> supports = new ArrayList<>();
@@ -127,6 +139,61 @@ public final class PowerLine {
         if (to != null) l.link(t, to, l.supports.get(l.supports.size() - 1));
         l.index();
         return l;
+    }
+
+    /**
+     * Un trozo de una línea muy larga, del punto i0 al i1 del recorrido. first y last son los apoyos de las juntas, que ven igual los dos
+     * trozos que las comparten: first es de este trozo y last, del siguiente. from y to, enganches donde empieza o acaba, o null.
+     */
+    static PowerLine piece(Terrain t, float[] x, float[] z, int i0, int i1, Support first, Support last, Place place, long seed, double[][] from, double[][] to) {
+        PowerLine l = new PowerLine();
+        Rand r = new Rand(seed);
+        Support prev = first;
+        int pi = i0, step = place.step(Model.LATTICE);
+        if (first != null) l.supports.add(first);
+        for (int i = first == null ? i0 + 12 : i0 + step; i < i1 - (last == null ? 8 : step / 2); ) {
+            Support s = l.pylon(t, x, z, i, place, seed, r);
+            int at = s == null ? i : l.pylonAt;
+            if (s != null) {
+                l.supports.add(s);
+                if (prev != null && Math.hypot(s.x - prev.x, s.z - prev.z) < place.reach()) l.span(t, x, z, null, prev, s, pi, at, 0, place, r.fork(at * 31L + 7));
+                prev = s; pi = at;
+            }
+            i = s == null ? i + 14 : Math.max(at, i) + step + r.i(-2, 3);
+        }
+        if (last != null && prev != null && Math.hypot(last.x - prev.x, last.z - prev.z) < place.reach() * 1.3) l.span(t, x, z, null, prev, last, pi, i1, 0, place, r.fork(i1 * 31L + 7));
+        if (!l.supports.isEmpty()) {
+            if (from != null) l.link(t, from, l.supports.get(0));
+            if (to != null) l.link(t, to, last != null ? last : l.supports.get(l.supports.size() - 1));
+        }
+        l.index();
+        return l;
+    }
+
+    /** Punto del recorrido en que ha quedado el último apoyo de {@link #pylon}. Solo se usa dentro del hilo que construye este trozo. */
+    private int pylonAt;
+
+    /** El apoyo más cercano al punto i que quepa: primero a lo largo, luego apartándose del eje. */
+    private Support pylon(Terrain t, float[] x, float[] z, int i, Place place, long seed, Rand r) {
+        for (int k = 0; k < 21; k++) {
+            int at = i + (k % 7 + 1) / 2 * (k % 2 == 0 ? 4 : -4);
+            if (at <= 8 || at >= x.length - 8) continue;
+            Support s = support(t, true, false, x, z, 1, -Model.LATTICE.off + (k / 7 + 1) / 2 * (k / 7 % 2 == 0 ? 18 : -18), place, seed, r.fork(at), at, Model.LATTICE, false);
+            if (s != null) { pylonAt = at; return s; }
+        }
+        return null;
+    }
+
+    /** El apoyo en pie de una junta entre dos trozos, o null si no cabe ninguno. */
+    static Support joint(Terrain t, float[] x, float[] z, int i, Place place, long seed) {
+        Rand r = new Rand(seed);
+        for (int k = 0; k < 63; k++) {
+            int at = i + (k % 9 + 1) / 2 * (k % 2 == 0 ? 6 : -6);
+            if (at <= 8 || at >= x.length - 8) continue;
+            Support s = support(t, true, true, x, z, 1, -Model.LATTICE.off + (k / 9 + 1) / 2 * (k / 9 % 2 == 0 ? 18 : -18), place, seed, r.fork(at), at, Model.LATTICE, false);
+            if (s != null && s.stands()) return s;
+        }
+        return null;
     }
 
     /** Une cada enganche suelto con el aislador más cercano de su altura, si no hay demasiada distancia ni un monte en medio. */
@@ -197,6 +264,7 @@ public final class PowerLine {
         // hay tramos enteros derribados y otros casi intactos
         double bad = Noise.fbm(seed ^ 0x22, i / 210.0, 2.5), down = solo ? Math.max(.05, Math.min(.5, (bad - .48) * 2)) : Math.max(.07, Math.min(.8, (bad - .4) * 2.4)), u = first && solo ? 1 : r.d();
         if (place.wreck()) down = Math.max(.16, Math.min(.5, down + .1));
+        if (solo) down = place.ruin(down);
         if (fell) u = 0;
         State st = u < down ? r.chance(.62) ? State.FALLEN : State.SNAPPED : u < down + (place.wreck() ? .24 : .16) ? State.LEAN : State.UP;
         int fx = 0, fz = 0, h = switch (m) { case LATTICE -> r.i(33, 38); case H -> r.i(14, 16); case POLE -> r.i(10, 12); };
@@ -214,7 +282,7 @@ public final class PowerLine {
             if (d == 0 || best > h * .7) st = State.UP; else if (alongX) fx = d; else fz = d;
         }
         Theme th = Terrain.theme(t.biome(px, (int) g, pz));
-        double rust = Math.max(.08, Math.min(.92, bad * .9 + r.d(-.25, .25)));
+        double rust = Math.max(.08, Math.min(solo ? place.rust() : .92, bad * .9 + r.d(-.25, .25)));
         return new Support(px, pz, (int) Math.round(g), h, m, st, alongX, sign, fx, fz, (int) (h * r.d(.3, .5)), rust, r.chance(Math.min(.6, .3 * th.green)), r.next());
     }
 
@@ -228,8 +296,11 @@ public final class PowerLine {
             double u = r.d();
             Rand o = r.fork(k);
             if (up && on && u < 1.12 - rot * .75) {
-                Wire w = new Wire(p[0], p[1], p[2], q[0], q[1], q[2], sag * (1 + (k & 1) * .12), 0);
-                if (clear(w, t, x, z, y, ia, ib, 6.5 + extra)) wires.add(w);
+                // campo a través se tensa más si hace falta para salvar una loma o una carretera
+                for (double f = 1; f > .1; f = y == null ? f * .4 : 0) {
+                    Wire w = new Wire(p[0], p[1], p[2], q[0], q[1], q[2], sag * f * (1 + (k & 1) * .12), 0);
+                    if (clear(w, t, x, z, y, ia, ib, 6.5 + extra) && (y != null || place.clears(w))) { wires.add(w); break; }
+                }
                 continue;
             }
             for (int e = 0; e < 2; e++) {
@@ -291,6 +362,7 @@ public final class PowerLine {
             }
 
             @Override public boolean free(int x, int z, int m, int i) {
+                if (w.tokyo() != null && w.tokyo().near(x, z, 40)) return false;
                 if (r.city.dist(x, z) < 1.04 || t.near(x, z) < t.sea - 1) return false;
                 if (r.h.f(x, z) - m < Terminal.DEPTH + 44) return false;
                 for (Road q : roads) for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 11 && Math.abs(q.z[k] - z) < m + 11) return false;
@@ -313,6 +385,7 @@ public final class PowerLine {
             }
 
             @Override public boolean free(int x, int z, int m, int i) {
+                if (w.tokyo() != null && w.tokyo().near(x, z, 40)) return false;
                 if (a.dist(x, z) < 1.14 || b.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
                 for (Lot o : r.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
                 return !w.railBlocks(x, z, m);

@@ -20,12 +20,18 @@ public final class DamGen {
         long t = System.nanoTime();
         Dams.Site d = p.dams.here(x, z);
         if (d != null) { dam(w, d); NANOS.add(System.nanoTime() - t); CHUNKS.increment(); }
+        java.util.List<com.fallencities.plan.PowerLine> power = new java.util.ArrayList<>(2);
         for (Grid.Line l : p.grid.near(x, z)) {
             Grid.Built b = l.built();
-            Grid.Station s = b.station();
-            if (s != null && s.x0 - 12 <= w.x0 + 15 && s.x1 + 12 >= w.x0 && s.z0 - 12 <= w.z0 + 15 && s.z1 + 12 >= w.z0) MastGen.yard(w, s.vox(), s.x0, s.z0, s.x1, s.z1, s.g, p.t.sea, l.out.seed());
-            if (b.power() != null) PowerGen.run(w, b.power());
+            yard(w, p, b.station(), l.out.seed());
+            yard(w, p, b.start(), l.out.seed() ^ 1);
+            if (b.power() != null) power.add(b.power());
         }
+        if (!power.isEmpty()) PowerGen.run(w, power);
+    }
+
+    private static void yard(W w, WorldPlan p, Grid.Station s, long seed) {
+        if (s != null && s.x0 - 12 <= w.x0 + 15 && s.x1 + 12 >= w.x0 && s.z0 - 12 <= w.z0 + 15 && s.z1 + 12 >= w.z0) MastGen.yard(w, s.vox(), s.x0, s.z0, s.x1, s.z1, s.g, p.t.sea, seed);
     }
 
     /** Pórticos de las estructuras con línea propia. */
