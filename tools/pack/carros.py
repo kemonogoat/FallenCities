@@ -309,7 +309,7 @@ def bloque(n, p, nbt):
         return 'minecraft:barrel', {'facing': p.get('facing', 'north'), 'open': 'false'}, None
     if n.startswith('interiors:') or n.startswith('bits_n_bobs:'):
         if 'cushion' in corto:
-            return 'minecraft:%s_carpet' % color(corto, 'red'), {}, None
+            return 'create:%s_seat' % color(corto, 'red'), {}, None  # una alfombra se caería
         return 'create:%s_seat' % color(corto, 'brown'), {}, None
 
     # TFMG
@@ -342,7 +342,8 @@ def bloque(n, p, nbt):
 
     # electricidad y cableado
     if n == 'createaddition:electric_motor':
-        return 'simulated:red_portable_engine', {'facing': p.get('facing', 'north'), 'lit': 'false'}, None
+        return 'simulated:red_portable_engine', {'facing': p.get('facing', 'north'), 'lit': 'false'}, \
+            {'id': S('simulated:portable_engine')}  # con datos, para que Fallen Cities le ponga carbón
     if n in ('createaddition:connector', 'createaddition:redstone_relay', 'drivebywire:controller_hub'):
         return None, {}, None
     if n == 'drivebywiretypewriter:typewriter_hub':
@@ -463,19 +464,23 @@ def retoques(coche):
     Cada tecla va a un receptor junto a la caja inversora. Los que además tocan una rueda delantera se anulan con
     otro igual en la cara contraria, y la dirección queda en las ruedas traseras.
     """
-    if coche.startswith(('ats_lgt', 'ats_villefort', 'ats_archer')):  # miran al norte
+    if coche.startswith('ats_lgt'):  # miran al norte; W en el lado de la caja que lo hace avanzar
         return {(3, 0, 2): mando('east', 'W'), (1, 0, 2): mando('west', 'S'),
                 (3, 0, 0): mando('north', 'W'), (1, 0, 0): mando('north', 'S'),
                 (3, 0, 7): mando('south', 'A'), (1, 0, 7): mando('south', 'D'),
                 (2, 1, 2): teclado('south')}
+    if coche.startswith(('ats_villefort', 'ats_archer')):  # igual, con los motores girando al revés
+        return {(1, 0, 2): mando('west', 'W'), (3, 0, 2): mando('east', 'S'),
+                (1, 0, 0): mando('north', 'W'), (3, 0, 0): mando('north', 'S'),
+                (3, 0, 7): mando('south', 'A'), (1, 0, 7): mando('south', 'D'),
+                (2, 1, 2): teclado('south')}
     if coche.startswith('ats_hmwv'):  # mira al sur
-        return {(2, 1, 5): mando('west', 'W'), (4, 1, 5): mando('east', 'S'),
-                (2, 1, 7): mando('south', 'W'), (4, 1, 7): mando('south', 'S'),
+        losa = ('minecraft:polished_deepslate_slab', {'type': 'bottom', 'waterlogged': 'false'}, None)
+        return {(4, 1, 5): mando('east', 'W'), (2, 1, 5): mando('west', 'S'),
+                (4, 1, 7): mando('south', 'W'), (2, 1, 7): mando('south', 'S'),
                 (2, 1, 1): mando('north', 'A'), (4, 1, 1): mando('north', 'D'),
-                (3, 2, 5): teclado('north')}
-    if coche == 'truck_1':  # mira al este; la caja inversora solo tiene libre un lado
-        return {(6, 3, 2): mando('west', 'W'), (14, 2, 4): mando('east', 'A'), (14, 2, 1): mando('east', 'D'),
-                (12, 3, 3): teclado('west')}
+                (3, 2, 5): teclado('north'),
+                (1, 1, 3): losa, (5, 1, 3): losa}  # dos biestables sin apoyo, que se caían
     return {}
 
 
