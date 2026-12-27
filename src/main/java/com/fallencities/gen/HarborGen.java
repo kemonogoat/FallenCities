@@ -77,7 +77,7 @@ final class HarborGen {
         if (u <= 34 && (in(v, 30) || in(v, 2) || in(v, -28))) return true;
         if (u >= 112 && u <= 118 && v >= -44 || u >= 112 && u <= 124 && v >= 44) return true; // pantalán de levante
         if (u >= 112 ? false : u >= 90 && in(v, 38) || u >= 70 && u <= 111 && (in(v, 8) || in(v, -24))) return true;
-        return u >= 126 && u <= 137 && v >= 20 || u > 118 && u < 126 && in(v, -20); // espigón y pasarela
+        return u >= 126 && u <= 137 || u > 118 && u < 126 && in(v, -20); // espigón y pasarela
     }
 
     private static boolean in(int v, int v0) { return v >= v0 && v <= v0 + 2; }
@@ -161,22 +161,30 @@ final class HarborGen {
         for (int v : new int[]{-36, -6, 14, 30}) Bays.add(o.bays, s, "lancha", 98, v, 109, v + 5, 8, O, 9, false, s.sea - 1);
         // mar adentro
         long[] z = new long[9];
+        java.util.List<int[]> taken = new java.util.ArrayList<>();
         for (int k = 0; k < z.length; k++) z[k] = r.next();
-        far(o, s, p, -40, -205, Ship.OLEN, Ship.OBEAM, () -> Ship.tanker(z[0], s.theme));
-        far(o, s, p, 110, -225, Ship.LEN, Ship.BEAM, () -> Ship.cargo(z[1], s.theme));
-        far(o, s, p, -50, -135, Ship.FLEN, Ship.FBEAM, () -> Ship.ferry(z[2], s.theme));
-        far(o, s, p, 190, -140, Ship.VLEN, Ship.VBEAM, () -> Ship.sailer(z[3], s.theme));
-        far(o, s, p, -60, -90, Ship.TLEN, Ship.SBEAM, () -> Ship.trawler(z[4], s.theme));
-        far(o, s, p, 135, -160, Ship.GLEN, Ship.SBEAM, () -> Ship.tug(z[5], s.theme));
-        far(o, s, p, 150, -108, Ship.TLEN, Ship.SBEAM, () -> Ship.aground(z[6], s.theme));
-        far(o, s, p, 176, -86, Ship.WLEN, Ship.BEAM, () -> Ship.wreck(z[7], s.theme));
+        far(o, s, p, taken, -40, -205, Ship.OLEN, Ship.OBEAM, () -> Ship.tanker(z[0], s.theme));
+        far(o, s, p, taken, 110, -225, Ship.LEN, Ship.BEAM, () -> Ship.cargo(z[1], s.theme));
+        far(o, s, p, taken, -50, -135, Ship.FLEN, Ship.FBEAM, () -> Ship.ferry(z[2], s.theme));
+        far(o, s, p, taken, 190, -140, Ship.VLEN, Ship.VBEAM, () -> Ship.sailer(z[3], s.theme));
+        far(o, s, p, taken, -60, -90, Ship.TLEN, Ship.SBEAM, () -> Ship.trawler(z[4], s.theme));
+        far(o, s, p, taken, 135, -160, Ship.GLEN, Ship.SBEAM, () -> Ship.tug(z[5], s.theme));
+        far(o, s, p, taken, 150, -108, Ship.TLEN, Ship.SBEAM, () -> Ship.aground(z[6], s.theme));
+        far(o, s, p, taken, 176, -86, Ship.WLEN, Ship.BEAM, () -> Ship.wreck(z[7], s.theme));
         Berth own = Berth.of(s);
         if (own != null && !own.quay() && afloat(p, s, own.u(), own.v(), own.ship().w(), own.ship().d())) own.add(o, s);
     }
 
-    /** Fondea un barco donde toca o, si ahí hay tierra o un puente, algo más afuera; si tampoco, no está. */
-    private static void far(Pieces o, Landmarks.Spot s, WorldPlan p, int u, int v, int w, int d, java.util.function.Supplier<com.fallencities.build.Vox> make) {
-        for (int k = 0; k < 3; k++) if (afloat(p, s, u, v - k * 25, w, d)) { o.add(u, v - k * 25, w, d, -1, Direction.NORTH, make); return; }
+    /** Fondea un barco donde toca o, si ahí hay tierra, un puente u otro barco, cerca de allí; si tampoco, no está. */
+    private static void far(Pieces o, Landmarks.Spot s, WorldPlan p, java.util.List<int[]> taken, int u, int v, int w, int d, java.util.function.Supplier<com.fallencities.build.Vox> make) {
+        int[][] near = {{0, 0}, {0, -25}, {-70, 0}, {70, 0}, {0, -50}, {-70, -45}, {90, -45}, {180, -20}};
+        for (int[] k : near) {
+            int a = u + k[0], b = v + k[1];
+            if (b < -250 || a < -110 || a + w > 330 || taken.stream().anyMatch(t -> a < t[0] + t[2] + 6 && a + w + 6 > t[0] && b < t[1] + t[3] + 6 && b + d + 6 > t[1]) || !afloat(p, s, a, b, w, d)) continue;
+            taken.add(new int[]{a, b, w, d});
+            o.add(a, b, w, d, -1, Direction.NORTH, make);
+            return;
+        }
     }
 
     private static boolean afloat(WorldPlan p, Landmarks.Spot s, int u, int v, int w, int d) {

@@ -288,6 +288,9 @@ public final class Plants {
     /** La de la metrópolis de esa celda, o null. Puede planear carreteras: fuera del hilo del servidor. */
     public Plant at(int gx, int gz) { return dice(gx, gz) ? plants.get(Memo.key(gx, gz)) : null; }
 
+    /** Como spotAt, pero solo las normales: ni mira dónde cae la de Chernóbil. */
+    Plant normalAt(int gx, int gz) { return kind(gx, gz) == 1 ? spots.get(Memo.key(gx, gz)) : null; }
+
     /** Sitio elegido, sin saber aún si lo pisa una carretera; el de Chernóbil ya es el bueno. */
     public Plant spotAt(int gx, int gz) { return dice(gx, gz) ? spots.get(Memo.key(gx, gz)) : null; }
 

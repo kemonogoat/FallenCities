@@ -116,8 +116,8 @@ public final class Access {
 
     /** Central nuclear: desde su puerta. La de Prípiat ya tiene su carretera. */
     private List<Way> plant(int gx, int gz) {
-        Plants.Plant p = w.plants.spotAt(gx, gz);
-        if (p == null || p.giant) return List.of();
+        Plants.Plant p = w.plants.normalAt(gx, gz);
+        if (p == null) return List.of();
         int[] g = p.entry();
         Door o = new Door(g[0], g[1], p.front.getStepX(), p.front.getStepZ(), p.g, 4, p.seed, new int[]{p.x0, p.z0, p.x0 + p.size - 1, p.z0 + p.size - 1}, p.apron(), Access::slope, p, false);
         return List.of(new Way(null, "central", PLANTS, gx, gz, 0, () -> w.plants.at(gx, gz) == p, o));
@@ -131,19 +131,18 @@ public final class Access {
                 Tokyo k = w.tokyo();
                 l = List.of();
                 if (k != null) {
-                    Door[] o = new Door[4];
-                    double[] far = new double[4];
                     int r = Tokyo.R + Tokyo.SKIRT - 2;
-                    for (int i = 0; i < 4; i++) {
-                        Direction d = Direction.from2DDataValue(i);
+                    List<Door> o = new ArrayList<>();
+                    java.util.Map<Door, Double> far = new java.util.HashMap<>();
+                    for (Direction d : Direction.Plane.HORIZONTAL) {
                         int[] g = k.gate(d);
-                        o[i] = new Door(g[0], g[1], d.getStepX(), d.getStepZ(), k.ground, Road.HW, Rand.hash(k.seed, 0x70C, 1), new int[]{k.x - r, k.z - r, k.x + r, k.z + r}, 32, Access::slope, k, true);
+                        Door q = new Door(g[0], g[1], d.getStepX(), d.getStepZ(), k.ground, Road.HW, Rand.hash(k.seed, 0x70C, 1), new int[]{k.x - r, k.z - r, k.x + r, k.z + r}, 8, Access::slope, k, true);
                         List<double[]> a = aims(g[0], g[1]);
-                        far[i] = a.isEmpty() ? 1e9 : a.get(0)[2];
+                        far.put(q, a.isEmpty() ? 1e9 : a.get(0)[2]);
+                        o.add(q);
                     }
-                    int best = 0;
-                    for (int i = 1; i < 4; i++) if (far[i] < far[best]) best = i;
-                    l = List.of(new Way(null, "tokio", TOKYO, 0, 0, 0, () -> true, o[best]));
+                    o.sort(Comparator.comparingDouble(far::get));
+                    l = List.of(new Way(null, "tokio", TOKYO, 0, 0, 0, () -> true, o.toArray(new Door[0])));
                 }
                 tokyo = l;
             }
@@ -288,12 +287,18 @@ public final class Access {
     /** Nanosegundos gastados en trazar; lo leen las pruebas. */
     public static final java.util.concurrent.atomic.LongAdder PLAN = new java.util.concurrent.atomic.LongAdder();
 
-    /** {x, z, distancia} de los dos puntos más cercanos de la red, sin planear nada: el borde de una ciudad o la recta entre dos unidas. */
+    /**
+     * {x, z, distancia} de los dos puntos más cercanos de la red, sin planear nada: el borde de una ciudad o la recta entre dos unidas. Y siempre la ciudad más
+     * cercana: la carretera de verdad puede alejarse mucho de esa recta, pero de la ciudad sale seguro.
+     */
     private List<double[]> aims(int x, int z) {
         List<double[]> l = new ArrayList<>();
+        double[] town = null;
         for (Site s : w.sitesNear(x, z, REACH)) {
             double L = Math.max(1, Math.hypot(x - s.cx(), z - s.cz()));
-            l.add(new double[]{s.cx() + (x - s.cx()) * s.R() / L, s.cz() + (z - s.cz()) * s.R() / L, L - s.R()});
+            double[] a = {s.cx() + (x - s.cx()) * s.R() / L, s.cz() + (z - s.cz()) * s.R() / L, L - s.R()};
+            l.add(a);
+            if (town == null || a[2] < town[2]) town = a;
         }
         for (int[] q : w.legs(x, z)) {
             double ux = q[2] - q[0], uz = q[3] - q[1], f = Math.max(0, Math.min(1, ((x - q[0]) * ux + (z - q[1]) * uz) / (ux * ux + uz * uz))), px = q[0] + ux * f, pz = q[1] + uz * f, d = Math.hypot(x - px, z - pz);
@@ -302,6 +307,7 @@ public final class Access {
         l.sort(Comparator.comparingDouble(a -> a[2]));
         List<double[]> r = new ArrayList<>();
         for (double[] a : l) if (r.isEmpty() || r.size() < 2 && a[2] < r.get(0)[2] * 1.4 + 300 && Math.hypot(a[0] - r.get(0)[0], a[1] - r.get(0)[1]) > PAD) r.add(a);
+        if (town != null && town[2] < REACH && !r.contains(town)) r.add(town);
         return r;
     }
 
@@ -444,9 +450,11 @@ public final class Access {
 
         Road make() {
             long t0 = System.nanoTime();
-            List<Goal> l = o.aims.isEmpty() ? new ArrayList<>() : goals();
+            List<Goal> l = o.aims.isEmpty() ? new ArrayList<>() : goals(1);
             long t1 = System.nanoTime();
             Road r = find(l);
+            // segunda oportunidad: a quien queda en diagonal de una ciudad no le tocaba ninguna de sus salidas
+            if (r == null && !o.aims.isEmpty()) r = find(goals(.3));
             if (r == null) r = lost();
             o.wait += (t1 - t0) / 1_000_000; o.work += (System.nanoTime() - t1) / 1_000_000;
             return r;
@@ -481,8 +489,8 @@ public final class Access {
             return null;
         }
 
-        /** Destinos posibles, del más cercano al más lejano en línea recta. */
-        private List<Goal> goals() {
+        /** Destinos posibles, del más cercano al más lejano en línea recta. side = cuánto hay que quedar hacia un lado de la ciudad, en radios, para usar su salida. */
+        private List<Goal> goals(double side) {
             List<Goal> l = new ArrayList<>();
             for (Road r : roads) {
                 if (unsure.contains(r)) continue;
@@ -497,17 +505,17 @@ public final class Access {
             }
             for (Site a : sites) {
                 double L = Math.hypot(s.x - a.cx(), s.z - a.cz());
-                if (L - a.R() * 1.1 > Math.min(REACH, o.far + 500) || !o.in(a.cx() + (s.x - a.cx()) * a.R() / L, a.cz() + (s.z - a.cz()) * a.R() / L, 200)) continue;
+                if (L - a.R() * 1.1 > Math.min(REACH, o.far + 1500) || !o.in(a.cx() + (s.x - a.cx()) * a.R() / L, a.cz() + (s.z - a.cz()) * a.R() / L, 200)) continue;
                 City c = w.cityAt(a);
                 if (!cities.contains(c)) cities.add(c);
                 List<Goal> own = new ArrayList<>();
                 for (Direction e : Direction.Plane.HORIZONTAL) {
                     int sx = (int) s.x, sz = (int) s.z, f = (sx - c.cx) * e.getStepX() + (sz - c.cz) * e.getStepZ(), v = (int) (a.R() * .8);
-                    if (f < a.R()) continue;
+                    if (f < a.R() * side) continue;
                     boolean ax = e.getStepX() != 0;
-                    int side = ax ? sz - c.cz : sx - c.cx;
-                    side = Math.max(-v, Math.min(v, side));
-                    int[] g = Quarry.exit(c, e, ax ? sx : c.cx + side, ax ? c.cz + side : sz);
+                    int off = Math.max(-v, Math.min(v, ax ? sz - c.cz : sx - c.cx));
+                    int out = side < 1 ? Math.max(f, a.R() + 60) * (e.getStepX() + e.getStepZ()) : (ax ? sx - c.cx : sz - c.cz); // en el rescate se apunta fuera de la ciudad
+                    int[] g = Quarry.exit(c, e, ax ? c.cx + out : c.cx + off, ax ? c.cz + off : c.cz + out);
                     if (g == null) continue;
                     double px = g[0], pz = g[1];
                     if (!o.in(px, pz, -40) || roads.stream().anyMatch(r -> r.closest(px + g[3] * 14, pz + g[4] * 14) < 26)) continue;
@@ -561,8 +569,9 @@ public final class Access {
             Tokyo k = s.self instanceof Tokyo ? null : w.tokyo();
             if (k != null && k.near((int) x, (int) z, e + 4)) return true;
             int a = (int) x, b = (int) z;
-            blocker = w.railBlocks(a, b, e) ? "vía" : "central";
-            if (w.railBlocks(a, b, e)) return true;
+            blocker = "vía";
+            if (w.stationBlocks(a, b, e)) return true;
+            blocker = "central";
             if (!(s.self instanceof Plants.Plant p && p.dist(a, b) <= e + 20) && w.plants.near(a, b, e + 20)) return true;
             Dams.Site d = w.dams.near(a, b, e + 6);
             return d != null && d != s.self;

@@ -31,10 +31,12 @@ final class ClimateIce {
     ClimateIce(ClimateGen g, Set<Lot> camps) { this.g = g; this.camps = camps; w = g.w; c = g.c; f = g.f; seed = g.seed; }
 
     void run() {
+        boolean water = false;
+        for (var s : w.chunk.getSections()) water |= !s.hasOnlyAir() && s.maybeHas(b -> b.is(Blocks.WATER));
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int k = c.i(x, z);
             if (f.weight[k] < .35 || c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL) continue;
-            freeze(x, z, k);
+            if (water) freeze(x, z, k);
             if (f.state[k] == ClimateField.OUT) { shell(x, z, k); eaves(x, z, k); }
             hang(x, z, k);
         }
@@ -66,10 +68,11 @@ final class ClimateIce {
             if (q == null || f.state[o] != ClimateField.WALL && f.top[o] < q.level + 4 || !frozen(q)) continue;
             int from = clear(k), to = Math.min(f.top[o], q.level + 60);
             for (int y = Math.max(from, q.level); y <= to; y++) {
-                // más gruesa abajo, con chorros verticales
+                // más gruesa abajo, con chorros verticales. El aire se mira antes: es mucho más barato que el ruido
+                if (!w.get(x, y, z).isAir()) continue;
                 double n = crust(x, y, z), need = (r == 1 ? .3 : .5) + .16 * (y - q.level) / Math.max(12, to - q.level);
                 if (r == 2 && crust(x + Integer.signum(d % N), y, z + d / N) < need - .2) continue; // sin capa debajo, flotaría
-                if (n < need || !w.get(x, y, z).isAir()) continue;
+                if (n < need) continue;
                 w.set(x, y, z, n > need + .26 ? BLUE : n > need + .1 ? PACKED : ICE);
             }
             return;
