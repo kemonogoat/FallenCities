@@ -6,22 +6,28 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Sitio de la estación de superficie de una metrópolis y recorrido de la vía que sale de ella. Se decide solo con el terreno,
- * sin planear la ciudad, para que se pueda preguntar por él desde lejos (compat/RailPlacement).
+ * Sitio de la estación de superficie de una metrópolis y recorrido de su vía. Cada estación tiene pareja en una metrópolis
+ * vecina y entre las dos tienden la vía: cada una pone su mitad y se juntan a medio camino. Sin pareja no hay estación.
+ * Se decide solo con el terreno, sin planear ciudades ni carreteras, porque lo consultan casi todas las estructuras del campo.
  *
  * Todo va en coordenadas propias: f = bloques hacia fuera desde la fachada, q = bloques hacia la derecha.
- * path[n] = q de la vía en f = START + n * CELL.
+ * path[n] = q de la vía en f = START + n * CELL. mate = sitio de la estación del otro extremo.
  */
-public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
+public record Terminal(Site site, Site mate, int dx, int dz, int ox, int oz, int[] path) {
     /** Fondo de la estación, el de la explanada que tiene delante, su medio ancho, y eje (q) de cada una de sus cuatro vías. */
     public static final int DEPTH = 54, FORE = 14, LEFT = -21, RIGHT = 22;
     public static final int[] BAYS = {-12, -4, 4, 12};
     /** Vía que sigue hacia el campo. */
     public static final int MAIN = 4;
-    /** La playa de vías acaba en START; después van CELLS tramos de CELL bloques. */
-    public static final int START = 100, CELL = 32, CELLS = 11, END = START + CELLS * CELL;
-    /** Dónde se anuncia la parada a otros mods: su estación cae a este lado o al otro, siempre por delante de la vía. */
-    public static final int MARK = END + 150;
+    /** La playa de vías acaba en START; después van tramos de CELL bloques hasta el punto de encuentro. */
+    public static final int START = 100, CELL = 32;
+    /** Tramos de la media línea: ni menos que esto, para que haya sitio de cambiar de altura. */
+    private static final int LEAST = 8, BAND = 4;
+
+    public int cells() { return path.length - 1; }
+
+    /** f del punto en que se encuentra con la media línea de la pareja. */
+    public int end() { return START + cells() * CELL; }
 
     public int x(int f, int q) { return ox + f * dx - q * dz; }
 
@@ -31,54 +37,69 @@ public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
 
     public int q(int x, int z) { return (z - oz) * dx - (x - ox) * dz; }
 
-    public int markX() { return x(MARK, path[CELLS]); }
-
-    public int markZ() { return z(MARK, path[CELLS]); }
-
     /** ¿Está cerca de la estación o de la vía? */
     public boolean near(int x, int z, int m) {
         int f = f(x, z), q = q(x, z);
-        if (f < -40 - m || f > END + 8 + m) return false;
+        if (f < -40 - m || f > end() + 8 + m) return false;
         if (f <= START) return q >= LEFT - m - 4 && q <= RIGHT + m + 4;
-        int n = Math.min(CELLS - 1, (f - START) / CELL);
-        return q >= Math.min(path[n], path[n + 1]) - 6 - m && q <= Math.max(path[n], path[n + 1]) + 6 + m;
+        int n = Math.min(cells() - 1, (f - START) / CELL), a = Math.max(0, n - m / CELL - 1), b = Math.min(cells(), n + 1 + m / CELL + 1);
+        int lo = path[a], hi = path[a];
+        for (int i = a + 1; i <= b; i++) { lo = Math.min(lo, path[i]); hi = Math.max(hi, path[i]); }
+        return q >= lo - 6 - m && q <= hi + 6 + m;
     }
 
     /** ¿Algo de radio m en (x,z) pisaría la estación, sus desvíos o la vía? Lo usa quien pone cosas en el campo. */
     public boolean blocks(int x, int z, int m) {
         int f = f(x, z), q = q(x, z);
-        if (f < -40 - m || f > END + 8 + m) return false;
+        if (f < -40 - m || f > end() + 8 + m) return false;
         if (f - m < DEPTH + 44 && q >= LEFT - m && q <= RIGHT + m) return true;
-        int n = Math.max(0, Math.min(CELLS - 1, Math.floorDiv(f - START, CELL)));
-        double u = Math.max(0, Math.min(1, (f - START - n * CELL) / (double) CELL));
+        if (f + m < DEPTH) return false;
         // la vía va en diagonal y con curvas: algo más que la distancia a la recta entre nudos
-        return f + m >= DEPTH && Math.abs(q - path[n] - (path[n + 1] - path[n]) * u) <= (m + 8) * 1.15;
+        double reach = (m + 8) * 1.15;
+        int a = Math.max(0, Math.min(cells() - 1, Math.floorDiv(f - m - START, CELL))), b = Math.max(0, Math.min(cells() - 1, Math.floorDiv(f + m - START, CELL)));
+        for (int n = a; n <= b; n++) {
+            double u = Math.max(0, Math.min(1, (f - START - n * CELL) / (double) CELL));
+            if (Math.abs(q - path[n] - (path[n + 1] - path[n]) * u) <= reach) return true;
+        }
+        return false;
     }
 
     /* ---------- elección ---------- */
 
-    static Terminal find(WorldPlan w, Site s) {
-        if (!s.mega()) return null;
-        List<double[]> l = new ArrayList<>(); // nota, dx, dz, ox, oz
-        for (int k = 0; k < 4; k++) for (double p : new double[]{.24, -.24, .36, -.36, .48, -.48}) {
-            int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dz = k == 2 ? 1 : k == 3 ? -1 : 0, lat = (int) (Math.signum(p) * Math.max(120, Math.abs(p) * s.R()));
-            int f = (int) (s.R() * 1.3);
+    /** Las dos estaciones de la vía entre las metrópolis a y b (a al oeste o al norte de b), o null si no cabe. */
+    static Terminal[] link(WorldPlan w, Site a, Site b) {
+        boolean x = a.gz() == b.gz();
+        int au = x ? a.cx() : a.cz(), av = x ? a.cz() : a.cx(), bu = x ? b.cx() : b.cz(), bv = x ? b.cz() : b.cx();
+        int mu = (au + bu) / 2 + (int) ((a.R() - b.R()) * .65), mv = (av + bv) / 2; // punto de encuentro
+        Terminal one = side(w, a, b, x, 1, mu, mv);
+        if (one == null) return null;
+        Terminal two = side(w, b, a, x, -1, mu, mv);
+        return two == null ? null : new Terminal[]{one, two};
+    }
+
+    /** La estación de s, que sale en sentido d por el eje x (o z) hasta (mu, mv). */
+    private static Terminal side(WorldPlan w, Site s, Site mate, boolean x, int d, int mu, int mv) {
+        int dx = x ? d : 0, dz = x ? 0 : d, turn = x ? d : -d, cu = x ? s.cx() : s.cz(), cv = x ? s.cz() : s.cx();
+        List<double[]> l = new ArrayList<>(); // nota, ox, oz, q final, tramos
+        for (double p : new double[]{.24, -.24, .36, -.36, .48, -.48}) {
+            int lat = (int) (Math.signum(p) * Math.max(120, Math.abs(p) * s.R()));
+            lat += Math.floorMod((mv - cv) * turn - lat - MAIN + 4, 8) - 4; // la vía solo se desplaza de 8 en 8
+            int q = (mv - cv) * turn - lat, f = (int) (s.R() * 1.3);
             while (f > 0 && outside(s, dx, dz, f - 6, lat)) f -= 6;
             f += 50; // las manzanas del borde asoman un poco
-            int ox = s.cx() + f * dx - lat * dz, oz = s.cz() + f * dz + lat * dx;
-            double v = rough(w, s, dx, dz, ox, oz);
-            if (v < 60) l.add(new double[]{v, dx, dz, ox, oz});
+            int far = (mu - cu) * d, n = Math.floorDiv(far - f - START, CELL);
+            if (n < Math.max(LEAST, (Math.abs(q - MAIN) + 15) / 16 + 3)) continue;
+            f = far - START - n * CELL;
+            int u = cu + f * d, v = cv + lat * turn, ox = x ? u : v, oz = x ? v : u;
+            double note = rough(w, s, dx, dz, ox, oz);
+            if (note < 90) l.add(new double[]{note + Math.abs(q) * .02, ox, oz, q, n});
         }
         l.sort(Comparator.comparingDouble(a -> a[0]));
-        Terminal best = null;
-        double top = 1e9;
-        for (double[] a : l.subList(0, Math.min(5, l.size()))) {
-            int[] path = new int[CELLS + 1];
-            Terminal h = new Terminal(s, (int) a[1], (int) a[2], (int) a[3], (int) a[4], path);
-            double v = a[0] + h.route(w.t) * .5;
-            if (v < top && !h.meets(w)) { top = v; best = h; }
+        for (double[] a : l.subList(0, Math.min(3, l.size()))) {
+            Terminal h = new Terminal(s, mate, dx, dz, (int) a[1], (int) a[2], new int[(int) a[4] + 1]);
+            if (h.route(w, (int) (a[3] - MAIN) / 8)) return h;
         }
-        return best;
+        return null;
     }
 
     private static boolean outside(Site s, int dx, int dz, int f, int lat) {
@@ -86,7 +107,7 @@ public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
         return true;
     }
 
-    /** Lo desigual que es el solar de la estación, y a grandes rasgos el camino. */
+    /** Lo desigual que es el solar de la estación, y a grandes rasgos la salida. */
     private static double rough(WorldPlan w, Site s, int dx, int dz, int ox, int oz) {
         double[] h = new double[35];
         int n = 0;
@@ -97,49 +118,41 @@ public record Terminal(Site site, int dx, int dz, int ox, int oz, int[] path) {
         for (int i = 0; i < n; i++) v += Math.abs(h[i] - m);
         v = v / n * 3 + bad;
         double last = m, line = 0;
-        for (int f = START; f <= END; f += 32) { int y = w.t.near(ox + f * dx, oz + f * dz); line += Math.abs(Math.max(y, w.t.sea) - last) + (y < w.t.sea ? 3 : 0); last = Math.max(y, w.t.sea); }
+        for (int f = START; f <= START + LEAST * CELL; f += CELL) { int y = w.t.near(ox + f * dx, oz + f * dz); line += Math.abs(Math.max(y, w.t.sea) - last) + (y < w.t.sea ? 3 : 0); last = Math.max(y, w.t.sea); }
         return v + line * .3;
     }
 
-    /** Elige los desvíos laterales de la vía para seguir el terreno más llano. Devuelve lo que cuesta. */
-    private double route(Terrain t) {
-        int J = 6, W = 2 * J + 1;
-        double[][] c = new double[CELLS + 1][W];
-        int[][] from = new int[CELLS + 1][W];
+    /**
+     * Reparte los desplazamientos laterales hasta q = MAIN + 8 * goal siguiendo el terreno más llano, en una franja en torno a la
+     * rampa directa; el último tramo va recto. false si no hay paso: se metería en una de las dos ciudades o en Tokio-3.
+     */
+    private boolean route(WorldPlan w, int goal) {
+        int n = cells(), W = 2 * BAND + 1;
+        int[] mid = new int[n + 1];
+        for (int i = 0; i <= n; i++) mid[i] = (int) Math.round(goal * Math.max(0, Math.min(1, i / (double) (n - 2))));
+        double[][] c = new double[n + 1][W];
+        int[][] from = new int[n + 1][W];
         for (double[] a : c) Arrays.fill(a, 1e9);
-        c[0][J] = 0;
-        double base = 0;
-        for (int f = 0; f <= DEPTH; f += 18) base += Math.max(t.sea, t.near(x(f, 0), z(f, 0))) / 4.0;
-        for (int n = 0; n < CELLS; n++) for (int j = 0; j < W; j++) if (c[n][j] < 1e8) for (int e = -2; e <= 2; e++) {
-            int k = j + e;
-            if (k < 0 || k >= W) continue;
-            double v = Math.abs(e) * 1.2, last = -1;
-            for (int i = 0; i <= 2; i++) {
-                int y = t.near(x(START + n * CELL + i * 16, MAIN + (j - J) * 8 + e * 4 * i), z(START + n * CELL + i * 16, MAIN + (j - J) * 8 + e * 4 * i));
-                double g = Math.max(y, t.sea);
-                v += Math.abs(g - base) * .12 + (y < t.sea ? 5 : 0);
+        c[0][BAND] = 0;
+        for (int i = 0; i < n; i++) for (int a = 0; a < W; a++) if (c[i][a] < 1e8) for (int e = -2; e <= 2; e++) {
+            int j = mid[i] + a - BAND, b = j + e - mid[i + 1] + BAND;
+            if (b < 0 || b >= W || i == n - 1 && e != 0) continue;
+            double v = c[i][a] + Math.abs(e) * 1.2, last = -1;
+            for (int k = 0; k <= 2; k++) {
+                int f = START + i * CELL + k * 16, q = MAIN + j * 8 + e * 4 * k, px = x(f, q), pz = z(f, q), y = w.t.near(px, pz);
+                double g = Math.max(y, w.t.sea);
+                if (y < w.t.sea) v += 5;
                 if (last >= 0) v += Math.abs(g - last) * .7;
                 last = g;
+                if (inside(site, px, pz) || inside(mate, px, pz) || w.tokyoNear(px, pz, 80)) v += 1e6;
             }
-            if (c[n][j] + v < c[n + 1][k]) { c[n + 1][k] = c[n][j] + v; from[n + 1][k] = j; }
+            if (v < c[i + 1][b]) { c[i + 1][b] = v; from[i + 1][b] = a; }
         }
-        int k = J;
-        for (int j = 0; j < W; j++) if (c[CELLS][j] < c[CELLS][k]) k = j;
-        double v = c[CELLS][k];
-        for (int n = CELLS; n >= 0; n--) { path[n] = MAIN + (k - J) * 8; k = from[n][k]; }
-        return v;
+        int a = goal - mid[n] + BAND;
+        if (c[n][a] >= 1e6) return false;
+        for (int i = n; i >= 0; i--) { path[i] = MAIN + (mid[i] + a - BAND) * 8; a = from[i][a]; }
+        return true;
     }
 
-    /** ¿Se mete en otra ciudad? */
-    private boolean meets(WorldPlan w) {
-        for (int f = START; f <= MARK; f += 64) {
-            int x = x(f, 0), z = z(f, 0), gx = Math.floorDiv(x, w.spacing), gz = Math.floorDiv(z, w.spacing);
-            if (w.tokyoNear(x, z, 80)) return true;
-            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-                Site o = w.siteAt(gx + i, gz + j);
-                if (o != null && !o.equals(site) && Math.hypot(x - o.cx(), z - o.cz()) < o.R() * 1.12 + 220) return true;
-            }
-        }
-        return false;
-    }
+    private static boolean inside(Site s, int x, int z) { return Math.abs(x - s.cx()) < s.R() * 1.4 && Math.abs(z - s.cz()) < s.R() * 1.4 && City.dist(s.seed(), s.R(), x - s.cx(), z - s.cz()) < 1.05; }
 }

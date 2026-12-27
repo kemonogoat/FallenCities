@@ -28,8 +28,9 @@ final class Trains extends SavedData {
     /**
      * Un tren por montar. at = bloque de estación; el tren sale de él hacia dir y ocupa len bloques; name = nombre de la parada.
      * cars = vagones que tiene que llevar; chunks = los de toda la vía unida; tracks = un bloque de cada vía que hay que apuntar en la red; end = estación de destino, o null.
+     * line = nombre de la línea que comparten dos estaciones de superficie, o null: unida una vez, la otra estación ya no la pide entera.
      */
-    record Stop(BlockPos at, Direction dir, int len, int cars, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end) {}
+    record Stop(BlockPos at, Direction dir, int len, int cars, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end, String line) {}
 
     private final CompoundTag done;
     private static final Map<BlockPos, Integer> TRIES = new HashMap<>();
@@ -79,22 +80,30 @@ final class Trains extends SavedData {
         List<Models.Part> p = MetroGen.parts(m, m.stations.get(0));
         List<BlockPos> t = new ArrayList<>();
         for (int o = -3; o <= 3; o += 6) t.add(m.alongX ? new BlockPos(u, m.y, m.line + o) : new BlockPos(m.line + o, m.y, u));
-        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(p), p.size(), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]));
+        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(p), p.size(), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]), null);
     }
 
-    static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.train().size(), r.city.name, r.chunks(), List.of(r.first()), null); }
+    static Stop stop(Rail r) {
+        var a = r.h.site();
+        var b = r.h.mate();
+        boolean first = a.gx() + a.gz() < b.gx() + b.gz();
+        String line = "linea " + (first ? a.gx() + " " + a.gz() + " " + b.gx() + " " + b.gz() : b.gx() + " " + b.gz() + " " + a.gx() + " " + a.gz());
+        return new Stop(r.stop(), r.out(), 78, r.train().size(), r.city.name, r.chunks(), List.of(r.first()), null, line);
+    }
 
     /**
      * Apunta las vías en la red de Create, que las recorre enteras: si faltara algún chunk lo generaría en el acto y
      * pararía el servidor. Por eso se piden antes en segundo plano y se espera a tenerlos todos.
      */
     static boolean rails(ServerLevel l, List<ChunkPos> chunks, List<BlockPos> tracks) {
-        boolean all = true;
+        int missing = 0;
         for (ChunkPos p : chunks) {
-            l.getChunkSource().addRegionTicket(RAILS, p, 0, p);
-            all &= l.getChunkSource().getChunkNow(p.x, p.z) != null;
+            // por tandas: una línea entre ciudades son cientos de chunks y pedirlos de golpe frenaría a los jugadores
+            boolean here = l.getChunkSource().getChunkNow(p.x, p.z) != null;
+            if (!here) missing++;
+            if (here || missing <= BATCH) l.getChunkSource().addRegionTicket(RAILS, p, 0, p);
         }
-        if (!all) return false;
+        if (missing > 0) return false;
         long t = System.nanoTime();
         if (!reach(l, tracks)) return false;
         for (BlockPos p : tracks) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
@@ -102,8 +111,8 @@ final class Trains extends SavedData {
         return true;
     }
 
-    /** Chunks que puede llegar a pedir una sola vía: más allá no se une. */
-    private static final int REACH = 400;
+    /** Chunks sin cargar que se piden a la vez, y los que puede llegar a pedir una sola vía: más allá no se une. */
+    private static final int BATCH = 128, REACH = 6000;
     private static final java.util.Set<BlockPos> FAR = new java.util.HashSet<>();
 
     /**
@@ -159,7 +168,10 @@ final class Trains extends SavedData {
         if (k.end != null && !l.isPositionEntityTicking(k.end)) { here = false; l.getChunkSource().addRegionTicket(RAILS, new ChunkPos(k.end), 2, new ChunkPos(k.end)); }
         if (!here) return false;
         if (!(l.getBlockEntity(at) instanceof StationBlockEntity s)) return false;
-        if (!TRIES.containsKey(at) && !rails(l, k.chunks, k.tracks)) return false;
+        if (!TRIES.containsKey(at) && (k.line == null || !data.done.contains(k.line))) {
+            if (!rails(l, k.chunks, k.tracks)) return false;
+            if (k.line != null) { data.done.putBoolean(k.line, true); data.setDirty(); FallenCities.LOG.info("[FallenCities] {} unida por vía con la estación de enfrente ({} chunks)", k.name, k.chunks.size()); }
+        }
         int n = TRIES.merge(at, 1, Integer::sum);
         if (n < 3) return false; // deja que la estación encuentre su vía
         boolean ok = false;

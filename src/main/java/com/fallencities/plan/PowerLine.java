@@ -365,6 +365,7 @@ public final class PowerLine {
                 if (w.tokyo() != null && w.tokyo().near(x, z, 40)) return false;
                 if (r.city.dist(x, z) < 1.04 || t.near(x, z) < t.sea - 1) return false;
                 if (r.h.f(x, z) - m < Terminal.DEPTH + 44) return false;
+                if (t.at(x, z) + r.city.shift(x, z) > o.y()[i] + 9) return false; // la vía va por un túnel
                 for (Road q : roads) for (int k = 0; k < q.n; k += 3) if (Math.abs(q.x[k] - x) < m + 11 && Math.abs(q.z[k] - z) < m + 11) return false;
                 return true;
             }

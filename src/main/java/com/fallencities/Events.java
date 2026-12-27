@@ -48,7 +48,7 @@ public final class Events {
     private static long n;
 
     @SubscribeEvent
-    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); RailLink.clear(); Vehicles.clear(); Survivors.clear(); Models.clear(); }
+    static void stopped(ServerStoppedEvent e) { WorldPlan.clear(); Trains.clear(); Vehicles.clear(); Survivors.clear(); Models.clear(); }
 
     /** Otro mod va a preguntar por las estaciones en cuanto entre alguien: que ya estén situadas. */
     @SubscribeEvent
@@ -64,12 +64,10 @@ public final class Events {
         if (++n % 10 == 5) Vehicles.tick(l);
         if (n % 10 == 0) Survivors.tick(l);
         if (n % 20 == 7) Rotors.tick(l);
-        RailLink.work(l);
         if (n % 20 != 0 || l.players().isEmpty()) return;
         WorldPlan plan = WorldPlan.of(l);
         if (plan == null) return;
         if (n % 40 == 0) Trains.tick(l, plan);
-        if (com.fallencities.plan.Rail.LIVE && FCConfig.TRAINS.get()) RailLink.tick(l, plan);
         for (ServerPlayer p : l.players()) {
             if (p.isSpectator()) continue;
             City c = plan.cityReady(p.getBlockX(), p.getBlockZ(), 0);

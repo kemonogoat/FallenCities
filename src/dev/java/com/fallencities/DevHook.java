@@ -32,7 +32,6 @@ public class DevHook {
 
     public static void drive() {
         if (trial != null) trial.tick();
-        bait();
         if (wire != null) { wire.outboundMessages().clear(); fake.doTick(); } // nadie más lo hace: no tiene conexión de verdad
         if (left <= 0) return;
         left--;
@@ -198,39 +197,6 @@ public class DevHook {
     public static void cross(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> c) { Lines.force(l, c); }
 
     public static java.util.List<String> done() { return Lines.LOG; }
-
-    /** Cuánto ha costado buscar y unir la vía, y si ya está unida. */
-    public static void link(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) {
-        System.out.printf(java.util.Locale.ROOT, "DEV enlace: %s; peor tick de búsqueda %.2f ms, de obra %.2f ms%n", RailLink.state(l, r), RailLink.worstHunt / 1e6, RailLink.worstJob / 1e6);
-        var g = com.simibubi.create.Create.RAILWAYS.trackNetworks;
-        System.out.println("DEV   redes " + g.size() + " con " + g.values().stream().map(o -> o.getNodes().size() + "").collect(java.util.stream.Collectors.joining(" ")) + " nodos");
-    }
-
-    /** Deja un cofre con un diamante en mitad de la primera ruta que se elija; después dice si sigue ahí. */
-    private static com.fallencities.plan.Rail trap;
-    private static net.minecraft.core.BlockPos chest;
-
-    public static void chest(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) {
-        if (trap == null) { trap = r; return; }
-        System.out.println("DEV cofre " + (chest == null ? "sin poner" : chest.toShortString() + " " + l.getBlockState(chest) + " diamantes " + (l.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c ? c.getItem(0).getCount() : -1)));
-    }
-
-    private static void bait() {
-        if (trap == null || chest != null) return;
-        var at = RailLink.halfway(trap);
-        if (at == null) return;
-        var l = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().overworld();
-        chest = at;
-        l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
-        ((net.minecraft.world.level.block.entity.ChestBlockEntity) l.getBlockEntity(at)).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
-        System.out.println("DEV cofre puesto en " + at.toShortString());
-    }
-
-    /** Tiempo de la búsqueda antigua, de una vez en el hilo del servidor (solo si está su clase). */
-    public static void old(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) throws Exception {
-        var m = Class.forName("com.fallencities.OldLink").getDeclaredMethod("search", net.minecraft.server.level.ServerLevel.class, com.fallencities.plan.Rail.class);
-        for (int i = 0; i < 3; i++) { long t = System.nanoTime(); Object o = m.invoke(null, l, r); System.out.printf("DEV búsqueda antigua %.1f ms, %s%n", (System.nanoTime() - t) / 1e6, o == null ? "sin ruta" : "con ruta"); }
-    }
 
     /** Molinos: los que esperan, los montados, lo gastado en total y en la peor pasada (ms). */
     public static double[] rotors() { return new double[]{Rotors.waiting(), Rotors.made, Rotors.nanos / 1e6, Rotors.worst / 1e6}; }
