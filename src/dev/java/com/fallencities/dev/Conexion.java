@@ -12,27 +12,7 @@ final class Conexion {
         switch (a[1]) {
             case "lista" -> { // conexion lista radio : estructuras confirmadas cerca del origen
                 int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>();
-                for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) { var o = p.landmarks.at(s, i, j); if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) { n.merge(s.name(), 1, Integer::sum); System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + " " + o.front); } }
-                System.out.println("DEV lista " + n + " en " + (System.nanoTime() - t) / 1000000 + " ms");
-            }
-            case "plan" -> { // conexion plan x z lado : lo que cuesta planear una zona, chunk a chunk, y después volver a consultarla
-                int x = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]), n = Integer.parseInt(a[4]) / 16, cx = (x >> 4) - n / 2, cz = (z >> 4) - n / 2;
-                var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
-                for (int k = 0; k < 3; k++) {
-                    long t = System.nanoTime(), c = cpu.getCurrentThreadCpuTime(), worst = 0;
-                    for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { long u = System.nanoTime(); ask(p, cx + i, cz + j); worst = Math.max(worst, System.nanoTime() - u); }
-                    System.out.printf(Locale.ROOT, "DEV plan vuelta %d: %d chunks, %.0f ms (%.0f de procesador en este hilo), %.3f ms por chunk, peor %.0f ms%n", k, n * n, (System.nanoTime() - t) / 1e6, (cpu.getCurrentThreadCpuTime() - c) / 1e6, (System.nanoTime() - t) / 1e6 / (n * n), worst / 1e6);
-                }
-            }
-            case "todas" -> { // conexion todas radio [mapa.png] : cómo acaba el acceso de cada entrada a menos de radio del origen, y un mapa de la comarca
-                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>(); List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>(); double len = 0; int ok = 0;
-                for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) {
-                    var o = p.landmarks.at(s, i, j);
-                    if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) l0.addAll(p.access.all(o));
-                }
-                for (int i = -R / p.dams.cell - 1; i <= R / p.dams.cell; i++) for (int j = -R / p.dams.cell - 1; j <= R / p.dams.cell; j++) { var d = p.dams.at(i, j); if (d != null && Math.max(Math.abs(d.x), Math.abs(d.z)) <= R) l0.add(p.access.of(d)); }
-                for (int i = -R / p.spacing - 1; i <= R / p.spacing; i++) for (int j = -R / p.spacing - 1; j <= R / p.spacing; j++) { var c = p.plants.at(i, j); if (c != null && !c.giant && Math.max(Math.abs(c.x()), Math.abs(c.z())) <= R) l0.add(p.access.of(c)); }
-                if (p.access.ofTokyo() != null) l0.add(p.access.ofTokyo());
+                l0.addAll(ways(p, R));
                 for (var q : l0) {
                     long u = System.nanoTime(); Road r = q.road(); u = (System.nanoTime() - u) / 1000000;
                     int b = 0, tun = 0, sl = 0, cut = 0; if (r != null) { len += r.n; for (int k = 0; k < r.n; k++) { if (r.mode[k] == City.BRIDGE) b++; if (r.mode[k] == City.TUNNEL) tun++; if ((r.h2[k] & 1) != 0) sl++; if (r.quality[k] == 5 || k > 0 && Math.abs(r.h2[k] - r.h2[k - 1]) > 1) cut++; } }
@@ -73,13 +53,18 @@ final class Conexion {
                 for (long k : c) { int x = com.fallencities.util.Memo.a(k), z = com.fallencities.util.Memo.b(k); World.C.put(k, l.getChunk(x, z)); }
                 System.out.println("DEV acceso " + p.access.of(Hito.s).end + ": " + c.size() + " chunks en " + (System.nanoTime() - t) / 1000000 + " ms");
             }
+            case "via" -> { // conexion via x z prefijo : genera la entrada, el medio y el enlace del camino que sale más cerca de (x,z), y los mira
+                int X = Integer.parseInt(a[2]), Z = Integer.parseInt(a[3]);
+                var w = ways(p, Math.max(Math.abs(X), Math.abs(Z)) + 800).stream().min(Comparator.comparingDouble(q -> Math.hypot(q.entry()[0] - X, q.entry()[1] - Z))).get(); Road r = w.road();
+                if (r == null) { System.out.println("DEV via " + w.name + " sin camino"); return; }
+                Set<Long> c = new LinkedHashSet<>(); long t = System.nanoTime(); int n = r.n - 1;
+                for (int i = 0; i < r.n; i += 12) if (i < 90 || i > r.n - 90 || Math.abs(i - r.n / 2) < 50) for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) c.add(com.fallencities.util.Memo.key(((int) r.x[i] >> 4) + x, ((int) r.z[i] >> 4) + z));
+                for (long k : c) { int x = com.fallencities.util.Memo.a(k), z = com.fallencities.util.Memo.b(k); World.C.put(k, l.getChunk(x, z)); }
+                int[] g = w.entry(); System.out.println("DEV via " + w.name + " " + g[0] + " " + g[1] + " cota " + (r.h2[0] / 2) + ".." + (r.h2[n] / 2) + " " + w.end + ": " + c.size() + " chunks en " + (System.nanoTime() - t) / 1000000 + " ms");
+                views(l, p, r, g, a[4]);
+            }
             case "vistas" -> { // conexion vistas prefijo : la entrada, el camino y el enlace
-                var w = p.access.of(Hito.s); Road r = w.road(); int[] g = Hito.s.gate(); boolean back = Math.hypot(r.x[0] - g[0], r.z[0] - g[1]) > 3; int n = r.n - 1;
-                eye(l, p, r, back ? Math.max(0, n - 34) : Math.min(n, 34), back ? n : 0, a[2] + "_puerta.png", 3, 8);
-                eye(l, p, r, n / 2, back ? n / 2 + Math.min(20, n / 2) : n / 2 - Math.min(20, n / 2), a[2] + "_medio.png", 3, 2);
-                int e = back ? 0 : n, q = back ? Math.min(n, 30) : Math.max(0, n - 30);
-                eye(l, p, r, q, e, a[2] + "_enlace.png", 3, 1); eye(l, p, r, q, e, a[2] + "_enlace_alto.png", 24, 0);
-                eye(l, p, r, back ? Math.max(0, n - 60) : Math.min(n, 60), back ? n : 0, a[2] + "_puerta_alto.png", 34, 0);
+                views(l, p, p.access.of(Hito.s).road(), Hito.s.gate(), a[2]);
             }
             case "linea" -> { // conexion linea prefijo largo : genera el principio de la línea de la estructura de «hito ir», con el pórtico y las torres, y la mira
                 int[] g = Hito.s.tap(); Grid.Line o = p.grid.around(g[0], g[1], 3000).stream().filter(q -> q.out.spot() == Hito.s).findFirst().orElse(null);
@@ -138,6 +123,43 @@ final class Conexion {
     private static void eye(ServerLevel l, WorldPlan p, Road r, int i, int j, String out, double up, double more) throws Exception {
         double x = r.x[i] + .5, y = r.h2[i] / 2. + 1 + up, z = r.z[i] + .5, dx = r.x[j] + .5 - x, dy = r.h2[j] / 2. + 1 + more - y, dz = r.z[j] + .5 - z;
         World.shotAt(l, out, x, y, z, Math.toDegrees(Math.atan2(-dx, dz)), -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))), 80, p);
+    }
+
+    /** Todas las entradas de las estructuras a menos de R del origen. */
+    private static List<com.fallencities.plan.Access.Way> ways(WorldPlan p, int R) {
+        List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>();
+        for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) { var o = p.landmarks.at(s, i, j); if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) { n.merge(s.name(), 1, Integer::sum); System.out.println("DEV   " + s + " " + o.x + " " + o.g + " " + o.z + " " + o.front); } }
+                System.out.println("DEV lista " + n + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "plan" -> { // conexion plan x z lado : lo que cuesta planear una zona, chunk a chunk, y después volver a consultarla
+                int x = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]), n = Integer.parseInt(a[4]) / 16, cx = (x >> 4) - n / 2, cz = (z >> 4) - n / 2;
+                var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
+        for (int k = 0; k < 3; k++) {
+                    long t = System.nanoTime(), c = cpu.getCurrentThreadCpuTime(), worst = 0;
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { long u = System.nanoTime(); ask(p, cx + i, cz + j); worst = Math.max(worst, System.nanoTime() - u); }
+                    System.out.printf(Locale.ROOT, "DEV plan vuelta %d: %d chunks, %.0f ms (%.0f de procesador en este hilo), %.3f ms por chunk, peor %.0f ms%n", k, n * n, (System.nanoTime() - t) / 1e6, (cpu.getCurrentThreadCpuTime() - c) / 1e6, (System.nanoTime() - t) / 1e6 / (n * n), worst / 1e6);
+        }
+            }
+            case "todas" -> { // conexion todas radio [mapa.png] : cómo acaba el acceso de cada entrada a menos de radio del origen, y un mapa de la comarca
+                int R = Integer.parseInt(a[2]); long t = System.nanoTime(); Map<String, Integer> n = new TreeMap<>(); List<com.fallencities.plan.Access.Way> l0 = new ArrayList<>(); double len = 0; int ok = 0;
+        for (Struct s : Struct.values()) if (s.place != null && s.odds() > 0) for (int i = -R / s.gap() - 1; i <= R / s.gap(); i++) for (int j = -R / s.gap() - 1; j <= R / s.gap(); j++) {
+            var o = p.landmarks.at(s, i, j);
+            if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) l0.addAll(p.access.all(o));
+        }
+        for (int i = -R / p.dams.cell - 1; i <= R / p.dams.cell; i++) for (int j = -R / p.dams.cell - 1; j <= R / p.dams.cell; j++) { var d = p.dams.at(i, j); if (d != null && Math.max(Math.abs(d.x), Math.abs(d.z)) <= R) l0.add(p.access.of(d)); }
+        for (int i = -R / p.spacing - 1; i <= R / p.spacing; i++) for (int j = -R / p.spacing - 1; j <= R / p.spacing; j++) { var c = p.plants.at(i, j); if (c != null && !c.giant && Math.max(Math.abs(c.x()), Math.abs(c.z())) <= R) l0.add(p.access.of(c)); }
+        if (p.access.ofTokyo() != null) l0.add(p.access.ofTokyo());
+        return l0;
+    }
+
+    /** La entrada, el camino y el enlace; g = la puerta. */
+    private static void views(ServerLevel l, WorldPlan p, Road r, int[] g, String out) throws Exception {
+        boolean back = Math.hypot(r.x[0] - g[0], r.z[0] - g[1]) > 3; int n = r.n - 1;
+        eye(l, p, r, back ? Math.max(0, n - 34) : Math.min(n, 34), back ? n : 0, out + "_puerta.png", 3, 8);
+        eye(l, p, r, n / 2, back ? n / 2 + Math.min(20, n / 2) : n / 2 - Math.min(20, n / 2), out + "_medio.png", 3, 2);
+        int e = back ? 0 : n, q = back ? Math.min(n, 30) : Math.max(0, n - 30);
+        eye(l, p, r, q, e, out + "_enlace.png", 3, 1); eye(l, p, r, q, e, out + "_enlace_alto.png", 24, 0);
+        eye(l, p, r, back ? Math.max(0, n - 60) : Math.min(n, 60), back ? n : 0, out + "_puerta_alto.png", 34, 0);
     }
 
     private static final int[] SPANS = new int[5];
