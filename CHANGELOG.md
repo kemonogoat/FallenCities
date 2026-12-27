@@ -16,6 +16,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Las carreteras de acceso buscan destino más lejos (4000 bloques).
 - Ciudad costera más larga y llana, con dársena ancha, terminal con cuatro tanques, un superpetrolero y tuberías hasta la refinería.
 - La refinería ya no aparece tierra adentro: va siempre pegada a un puerto (su `separacion` y `probabilidad` dejan de usarse).
+- Las estaciones de tren van unidas de dos en dos con vía propia y cada línea tiene un tren; las metrópolis sin pareja no tienen estación. En el metro, todas las estaciones de una línea quedan unidas.
+- Se quita la unión de las estaciones con las vías de Infinite Railways y el anuncio a Railways Untold.
 - Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
 
 ### Cambiado

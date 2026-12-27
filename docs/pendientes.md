@@ -24,8 +24,6 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |
 | Media | Partida sin Steam 'n' Rails | Comprobar que los trenes con sus piezas se sustituyen o se descartan sin errores |
 | Media | Shaders con vehículos y trenes en marcha | Los cables ya están comprobados con Sodium e Iris |
-| Alta | Estación unida a la red de Infinite Railways | Unida en una prueba con Terralith, a unos 3 minutos de empezar. Falta ver llegar un tren. Con ReTerraForged y un mundo de un solo continente no trazó ninguna ruta («the spawn station could not be connected»); con otra semilla, 9 |
-| Media | Trenes de fuera durante una partida larga | Con Infinite Railways, esperar en la estación y comprobar que llegan, paran y vuelven a salir |
 | Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
@@ -54,6 +52,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 
 ### Media
 
+- **Solo cerca del 60 % de las metrópolis tiene estación**, y el tren tarda 1-2 min en aparecer la primera vez (precarga unos 300 chunks, con tirones de casi 2 s).
 - **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
 - **Las represas tardan en buscarse** (peor zona, unos 4-5 s) y en enlazar sus dos caminos (hasta 13 s). No para el servidor, pero sus chunks tardan la primera vez.
 - **Tuberías:** la primera zona con línea tarda de 4 a 10 s en planearse; no miran las torres de la red eléctrica.
@@ -67,7 +66,6 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **Los barriles del vestíbulo del metro** pueden quedar en la zona de paso. Se colocan en `MetroStation`: deberían ir contra la pared y lejos de las escaleras.
 
 - **La cisterna de `camelus` se suelta** del camión unos 3 segundos después de colocarlo, y pierde además un par de palancas.
-- **Un paso a nivel puede caer dentro de una estación de Infinite Railways:** la carretera cruza el andén y alguna señal queda sobre un banco.
 - **Tirón al talar junto a nuestras vías** la primera vez que se carga la zona: hasta 53 ms en un tick en bosque denso. Se podría repartir más.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 

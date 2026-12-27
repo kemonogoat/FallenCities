@@ -91,7 +91,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | Hilo | Qué corre ahí |
 | --- | --- |
 | Generación de chunks (varios a la vez) | `ChunkGeneratorMixin`, `CityGen` y casi toda la planificación: el primer chunk que necesita una ciudad la calcula |
-| Servidor | `Events`: cartel, errantes, trenes y vehículos. También `Fallout`, `Lines`, `RailLink` y `Cables` |
+| Servidor | `Events`: cartel, errantes, trenes y vehículos. También `Fallout`, `Lines` y `Cables` |
 | Segundo plano (`Util.backgroundExecutor`) | Ciudades que pide el hilo del servidor y aún no están planeadas, y la búsqueda de `/locate` |
 | Carga de mods | `LoadOrder` |
 
@@ -117,7 +117,6 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para las carreteras del mod, trenes muertos en apartaderos y trenes que circulan |
 | `LineTrains` | Monta un tren sobre una vía ajena y lo conduce |
 | `Survivors` | Supervivientes: aparecen desde un marcador guardado en el chunk, una sola vez. El bando va en los datos del mob y se hace cumplir con eventos, sin clases de TaCZ |
-| `RailLink` | Une la vía de una estación con la que otro mod ponga cerca de su final |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
 | `Rotors` | Molinos que giran. El generador deja un eje de molino de Create marcado (`fc_rotor` en sus datos: radio, fondo y sentido) y las aspas como bloques; al acercarse un jugador se pegan, se montan una vez y se borra la marca. Para poner uno: `Rotors.sails` o `Rotors.put` |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
@@ -146,7 +145,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Road` | Carretera entre dos ciudades, con sus lugares y restos |
 | `Cable` | Teleférico |
 | `PowerLine` | Tendido eléctrico a lo largo de cualquier recorrido: apoyos, estado y cables |
-| `Terminal` | Dónde va la estación de tren de una metrópolis y por dónde sale su vía. Solo mira el terreno |
+| `Terminal` | Empareja metrópolis vecinas y traza la línea entre sus dos estaciones. Solo mira el terreno |
 | `Rail` | Esa estación ya resuelta: altura, playa de vías, cruces, calle de acceso y curvas |
 | `Mast` | Torre de comunicación en un sitio remoto |
 | `Convoy` | Tren abandonado en el campo: sitio, vagones y postura de cada uno |
@@ -461,7 +460,9 @@ El plano usa esa altura estimada. Al construir, `CityGen` mide la real del chunk
 
 ## Trenes de fuera de la ciudad
 
-Cada metrópolis tiene en su borde una estación de cuatro andenes (`plan/Rail`) con una vía que sale hacia el campo. Con [Infinite Railways](https://modrinth.com/mod/create-infinite-railways) o [Railways Untold](https://modrinth.com/project/R7r9n6Wu) esa vía se une a su red. Son opcionales: el mod no depende de ellos ni usa sus clases.
+Las estaciones de superficie van con vía propia del mod. Las metrópolis se emparejan por casillas de 2x2: `Terminal.link` calcula las dos mitades, que se juntan en un punto común, y `Rail` iguala allí la altura. Solo la punta `Rail.head()` tiene tren. `Trains.rails` precarga la línea por tandas y la apunta en Create cada 300 piezas. Sin pareja no hay estación.
+
+Las vías de [Infinite Railways](https://modrinth.com/mod/create-infinite-railways) y [Railways Untold](https://modrinth.com/project/R7r9n6Wu) no se unen con ella; el mod solo procura que no atraviesen ciudades y estructuras. Son opcionales: no depende de ellos ni usa sus clases.
 
 ### Cómo eligen esos mods sus paradas
 
@@ -476,33 +477,24 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 ### La estación y su vía
 
-- `Terminal` elige el lado de la ciudad con el terreno más llano, lejos de las cuatro avenidas de salida, y desvía la vía de 8 en 8 bloques para seguir lo llano. No planea la ciudad: cuesta unos milisegundos y se puede preguntar desde lejos. Trabaja en coordenadas propias: `f` hacia fuera desde la fachada y `q` a la derecha.
-- `Rail` fija las alturas. Las cuatro vías (`q` = -12, -4, 4 y 12) se juntan en la de `q` = 4 con curvas de Create, y desde `f` = 100 siguen 11 tramos de 32 bloques. Cada uno sube como mucho 4. En los cruces con carreteras queda a la altura del asfalto; si no puede cruzar, la vía acaba ahí.
+- `Terminal` elige el lado de la ciudad con el terreno más llano, lejos de las cuatro avenidas de salida, y desvía la vía de 8 en 8 bloques para seguir lo llano. No planea la ciudad. Trabaja en coordenadas propias: `f` hacia fuera desde la fachada y `q` a la derecha.
+- `Rail` fija las alturas. Las cuatro vías (`q` = -12, -4, 4 y 12) se juntan en la de `q` = 4 con curvas de Create, y desde `f` = 100 sigue en tramos de 32 bloques hasta la estación de enfrente. Cada uno sube como mucho 4. En los cruces con carreteras queda a la altura del asfalto; si no puede cruzar, la vía acaba ahí.
 - En `Cols` la vía es `RAIL` (balasto con talud) o `TRESTLE` (viaducto). La nave es una parcela más, de tipo `rail`, que dibuja `build/Depot`: el modelo `unloading_depo` si está, o una nave propia con las mismas medidas.
-- Sin otro mod de vías, solo los 6 primeros tramos están enteros. Después faltan 3 bloques, que cortan la red, y la vía se va perdiendo hasta el final con un convoy abandonado.
 - Las curvas son datos (`Connections`) en los dos bloques de sus extremos. Miden 32 bloques o menos: Create pone vías falsas a lo largo de ellas y no debe tocar chunks sin cargar.
 
 ### Cómo llegan las vías de fuera
 
-1. `fallencities:train_station` es una estructura vacía, 150 bloques más allá del final de la vía. Su colocación (`compat/RailPlacement`) deriva de `RandomSpreadStructurePlacement` y contesta con el plano. La añade a las paradas `data/fallencities/railwaysuntold/biome_settings/`, que sin RU nadie lee.
-2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+1. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
    `fallencities:pit` hace lo mismo con las minas y las demás estructuras grandes (`WorldPlan.bigKnown`).
-3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`). Con RU niega también las aldeas a menos de 1500 bloques de una parada del mod: IR separa sus paradas 1000 bloques o más (1500 con los ajustes recomendados) y podía quedarse con la aldea.
-4. Cuando su vía aparece cerca del final de la vía del mod, `RailLink` tiende el enlace con curvas de Create. Solo mira los bloques, no clases de esos mods.
+2. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
 
 Sus vías se ponen siempre después de generarse el chunk. Rodear solo les sale más barato: no lo tienen prohibido. Por eso `Keep` copia cada chunk recién generado dentro de una ciudad, una mina u otra estructura (`WorldPlan.enclosed`) y lo repasa durante 5 minutos. Si aparece vía ajena, la quita con el tren que hubiera encima, si va vacío, y devuelve a su estado los chunks a 2 o menos, uno por tick, repasándolos durante un minuto: un terraplén en el agua es muy ancho y llega por tandas. Donde un jugador pone o quita bloques se tira la copia, y si usa vías, también las de alrededor.
 
 IR busca destinos a unos 40.000 bloques a la redonda antes de trazar la primera ruta. `WorldPlan.far` reconoce sus hilos (`railway…`) y, lejos de todos los jugadores, contesta solo con lo ya situado: a más de 4000 bloques en minas y recintos, y a más de 8000 en ciudades y estaciones. Calcularlo todo lo tenía varios minutos sin poner una vía.
 
-Los conjuntos de estructuras de 1 y 2 solo se cargan si está `railwaysuntold` (`neoforge:conditions`), y `RailLink` solo trabaja en ese caso.
+El conjunto de estructuras de 1 solo se carga si está `railwaysuntold` (`neoforge:conditions`).
 
-En el hilo del servidor las preguntas se contestan con lo ya calculado; lo demás se encarga en segundo plano. Al arrancar con RU se sitúan ya las estaciones a 5 celdas del punto de aparición.
-
-### El enlace
-
-`RailLink` mira 12 chunks por tick, calcula las rutas en segundo plano sobre una copia de las vías halladas y comprueba una por tick. Exige 64 bloques de vía ajena y encontrar dos veces seguidas el mismo punto. Mientras no haya vía ajena vuelve a mirar cada 30 s; si la hay y no encuentra ruta, espera 5 s, 30 s, 2 min y luego 10 min.
-
-Una ruta se descarta si en todo el ancho de la obra hay un bloque con datos (cofres, máquinas, camas), más de 6 bloques puestos a mano u otra vía, o si entra en una ciudad. Se vuelve a comprobar justo antes de empezar, y la obra nunca quita un bloque con datos. Al acabar lo apunta en `fallencities_links`, dentro de los datos del mundo.
+En el hilo del servidor las preguntas se contestan con lo ya calculado; lo demás se encarga en segundo plano.
 
 ### Trenes del mod en la vía de otros mods
 

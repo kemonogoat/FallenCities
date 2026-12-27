@@ -11,7 +11,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Calles llanas.** La ciudad sigue el relieve general, no cada loma. Las pocas cuestas suben con medias losas y las curvas mantienen el ancho.
 - **Cerca de 40 tipos de edificio y lugar** propios, con interiores amueblados: oficinas, pisos, hoteles, tiendas, casas, hospital, comisaría, escuela, iglesia, biblioteca, cine, centro comercial, fábricas, gasolineras, moteles, granjas... Unos enteros, otros quemados, cortados, inclinados o caídos.
 - **Metro** en las metrópolis: líneas largas con curvas, estaciones con vestíbulo, bocas con techo en las aceras, túneles derrumbados y vías de Create. Cada línea conserva un **tren que funciona**; los demás son restos.
-- **Estación de tren** en el borde de las metrópolis, con vía hacia el campo ([más abajo](#trenes)). Los pasos a nivel tienen semáforos, aspas y barreras.
+- **Estaciones de tren** en el borde de las metrópolis, unidas de dos en dos por vía propia, con un tren en una de las dos puntas ([más abajo](#trenes)). Los pasos a nivel tienen semáforos, aspas y barreras.
 - **Alcantarillas** bajo las calles, con bocas de acceso.
 - **Carreteras entre ciudades** con puentes y túneles donde hacen falta, coches abandonados, controles militares, gasolineras, moteles y aviones estrellados.
 - **Tendido eléctrico** junto a carreteras y vías, con torres oxidadas, partidas o caídas.
@@ -81,7 +81,6 @@ Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 - **Create Aeronautics** y sus complementos: vehículos utilizables.
 - **Steam 'n' Rails** y **Create: Copycats+**: trenes y estación a partir de esquemas.
-- **Railways Untold** e **Infinite Railways**: la estación se anuncia como parada de su red (experimental).
 - **Legendary Survival Overhaul**: vendas, botiquines, morfina, cantimploras y plantas medicinales en el loot.
 - **Undead Revamped** y **Fungal Infection: Spore**: zombies especiales en spawners y calles.
 - **TaCZ**: armas y munición en comisarías, armerías y puestos militares.
@@ -310,7 +309,7 @@ El metro, la estación y los trenes abandonados usan modelos de Create que viene
 
 Los mods de sus bloques van en el servidor y en los clientes; están en [MODS.md](MODS.md#trenes-y-estación).
 
-Con **Railways Untold** instalado, la vía de la estación llega entera hasta el campo y el mod intenta unirla a su red. **Infinite Railways** añade trenes que la recorren. Es experimental: aún no se ha confirmado que lleguen a la estación. Sin ellos, la vía se pierde a lo lejos.
+Las metrópolis sin pareja cercana no tienen estación. Las vías de otros mods (**Railways Untold**, **Infinite Railways**) no se unen con las estaciones del mod.
 
 ## Terreno
 

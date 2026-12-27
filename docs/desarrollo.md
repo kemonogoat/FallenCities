@@ -233,7 +233,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `player x z [y]`, `rplayer f alto`, `cmd orden` | Pone un jugador de mentira y ejecuta una orden en su nombre |
 | `red orden`, `red mira`, `red hecho` | Vía de otros mods: apunta cuándo aparece en cada chunk; redes de Create y vías cargadas; cruces, apartaderos, trenes y peores tiempos |
 | `perdido salida k [vagones] [modelo]` | Tres vistas del tren abandonado número `k` con al menos esos vagones, y de ese modelo si se indica, y cuántos hay |
-| `enlace`, `cofre` | Estado y tiempos de `RailLink`; pone un cofre en medio de su ruta y luego dice si sigue |
+| `linea`, `linea metro`, `lvista`, `lcuenta`, `grafo`, `radd`, `otra` | Comprueban y dibujan la vía propia entre estaciones y las del metro, y su red en Create |
 | `zombis` | Hostiles cerca del jugador de mentira y duración media del tick |
 | `rotulo` | Texto del cartel de la estación de superficie, que el visor no dibuja |
 | `force x z radio` | Mantiene chunks cargados |
