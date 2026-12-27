@@ -25,8 +25,8 @@ final class Hito {
                 World.run(m, new String[]{"gen", "" + s.x, "" + s.z, "" + ((Math.max(s.type.hw, s.type.hd) + e) / 16 + 1)});
                 System.out.printf(Locale.ROOT, "DEV hito %s: %d chunks, %.2f ms cada uno%n", s.type, LandmarkGen.CHUNKS.get(k), LandmarkGen.NANOS.get(k) / 1e6 / Math.max(1, LandmarkGen.CHUNKS.get(k)));
             }
-            case "puente" -> { // hito puente WHOLE|BROKEN|DRY [n] elige el más cercano de ese estado y genera su franja; hito puente pie lo cruza andando
-                if (!a[2].equals("pie")) { Hito.s = Puente.find(p, com.fallencities.plan.Strait.State.valueOf(a[2]), a.length > 3 ? Integer.parseInt(a[3]) : 2); if (Hito.s != null) Puente.gen(l, Hito.s); }
+            case "puente" -> { // hito puente WHOLE|BROKEN|DRY [n] [ladera] elige el más cercano de ese estado y genera su franja; hito puente pie lo cruza andando
+                if (!a[2].equals("pie")) { Hito.s = Puente.find(p, com.fallencities.plan.Strait.State.valueOf(a[2]), a.length > 3 ? Integer.parseInt(a[3]) : 2, a.length > 4 && a[4].equals("ladera")); if (Hito.s != null) Puente.gen(l, Hito.s); }
                 else if (s != null) Puente.walk(l, p, s);
             }
             case "ver" -> { // hito ver salida u alto v  u alto v [fov]: desde el primer punto hacia el segundo
