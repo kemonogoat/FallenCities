@@ -247,6 +247,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
+| `galerias cuenta\|ir\|gen\|menas\|vagonetas\|anda\|sala\|galeria\|pozo\|ver\|gruta\|planta` | Minas gigantes: situarlas, generarlas, contar menas y vagonetas, recorrerlas a pie y sacar vistas |
 
 ### NPC de TaCZ
 

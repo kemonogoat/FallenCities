@@ -8,6 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
+- Las minas abandonadas de Minecraft se sustituyen por minas gigantes en las montañas, con varias zonas, vías, vagonetas, menas, botín y dos salidas (`/locate fallencities:mineshaft`). Con `estructuras.mineshaft` apagada vuelven las de Minecraft.
 - Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
 
 ### Cambiado
@@ -15,6 +16,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Las estructuras quedan bastante más separadas (ciudades, de 4200 a 6500 bloques; el resto, parecido), con más naturaleza entre ellas. Una configuración con los valores anteriores sin tocar pasa sola a los nuevos.
 - Ahora son obligatorios Create Aeronautics, Sable, Copycats+, Create: Connected y Diesel Generators.
 - La estación de cuatro andenes usa Copycats+.
+
+### Corregido
+
+- `/locate fallencities:bunkers` mostraba las claves de texto sin traducir.
 
 ### Quitado
 
