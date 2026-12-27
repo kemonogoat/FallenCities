@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [2.10.0] - sin publicar
+## [2.10.0] - 2026-12-27
 
 **Hay que empezar un mundo nuevo.**
 
@@ -38,7 +38,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - El apoyo a Create Crafts & Additions, FramedBlocks, Drive-By-Wire, Create Big Cannons (y Ritchie's), Create: Tracks, TFMG, Create Deep Seas, Interiors, Chipped (y Athena y Resourceful Lib) y Create Encased, con los vehículos que los usaban. Quedan seis; ya no hay barco, submarino ni grúas.
 - La opción `invertir` de `vehicles.json`.
 
-## [2.9.0] - sin publicar
+## [2.9.0] - incluida en la 2.10.0
 
 **Hay que empezar un mundo nuevo.**
 
@@ -62,7 +62,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Los puentes de los caminos ya no salen rotos.
 - El fuerte al pie de los puentes rojos ya no excava un foso rectangular en las laderas: donde no cabe, no se construye, y los desmontes junto al puente son irregulares.
 
-## [2.8.0] - sin publicar
+## [2.8.0] - incluida en la 2.10.0
 
 **Hay que empezar un mundo nuevo.** Cambian las ciudades, los puertos y el subsuelo.
 
