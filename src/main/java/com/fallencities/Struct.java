@@ -52,7 +52,8 @@ public enum Struct {
     UNDERCITY("undercity", "Grandes ciudades subterráneas en ruinas, casi en el fondo del mundo: normales, cubiertas de sculk o llenas de lava.", 5600, .75, 170, 170, Place.UNDER),
     TOKYO3("tokyo3", "Tokio-3: una sola por mundo. Ciudad blanca sobre una meseta, con un geofrente debajo."),
     RIFT("rift", "Grietas gigantes que cruzan algunas metrópolis casi enteras, con el vacío o con lava en el fondo."),
-    UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes.");
+    UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes."),
+    PIPELINE("pipeline", "Tuberías larguísimas entre refinerías, depuradoras y centrales nucleares.");
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua), mar abierto, a los dos lados de un brazo de agua o de un valle (el largo va de frente a fondo) o bajo tierra, con solo la entrada fuera. */
     public enum Place { LAND, COAST, SEA, STRAIT, UNDER }
