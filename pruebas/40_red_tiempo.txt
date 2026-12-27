@@ -1,0 +1,4 @@
+# ms por chunk generando donde pasa la red, desde un mundo nuevo (lo mismo antes y después)
+gen 3350 400 10
+gen 2400 1900 10
+gen 4400 -300 10

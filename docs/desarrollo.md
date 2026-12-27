@@ -166,7 +166,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito seco [0]` | Las vistas siguientes salen sin agua, para mirar el fondo del mar; con `0`, vuelve |
 | `hito estanco` | En la base submarina generada, aire con agua al lado o encima. Debe dar 0 |
 | `hito macizo` | Compara lo generado con las piezas del sitio: bloques que faltan, agua, celdas tapadas y huecos sin pared. Todo debe dar 0 |
-| `hito puente WHOLE\|BROKEN\|DRY [n]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado y genera su franja; comprueba si se cruza andando |
+| `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando |
 | `hito derinkuyu [fotos]` | Tras `hito gen`: compara la ciudad excavada con su plano, busca agua y la recorre a pie desde la plaza |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
 | `destino ir QUÉ [x z]`, `destino cuenta n` | Elige la ciudad más cercana a la que le tocó algo (`RIFT_VOID`, `RIFT_LAVA`, `UNKNOWN`, `CRATER`…) o de un clima (`DRY`, `COLD`…); reparto en `n` celdas |

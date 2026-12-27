@@ -79,12 +79,61 @@ final class Presa {
                 System.out.println("DEV agua cambiada: " + n + b); water = now;
             }
             case "nueva" -> water = null;
+            case "troncal" -> troncal(s, l, p, a); // presa troncal x z lado [prefijo]: líneas de la zona, su continuidad, mapa y vistas
             case "fuerza" -> { for (int x = d.x0 - 24 >> 4; x <= d.x1 + 24 >> 4; x++) for (int z = d.z0 - 24 >> 4; z <= d.z1 + 24 >> 4; z++) l.setChunkForced(x, z, true); }
             case "nuclear" -> { // presa nuclear [prefijo] [x z]: líneas de la primera central nuclear, o de la gigante más cercana a x z
                 if (a.length > 4) { var c = p.plants.nearest(true, Integer.parseInt(a[3]), Integer.parseInt(a[4]), 5); System.out.println("DEV gigante en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.outlet.pos().getX(), c.outlet.pos().getZ()); return; }
                 for (int q = 0; q < 6; q++) for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != q) continue; var c = p.plants.at(i, j); if (c == null) continue; System.out.println("DEV central en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.x(), c.z()); return; }
             }
             case "linea" -> lines(s, l, p, a, d.x, d.z); // presa linea [prefijo]: datos de su línea; con prefijo, vistas de la salida, la mitad y el final
+        }
+    }
+
+    private static void troncal(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
+        int cx = n(a[2]), cz = n(a[3]), S = n(a[4]);
+        long T = System.nanoTime();
+        List<Grid.Line> all = p.grid.around(cx, cz, S / 2);
+        System.out.printf(Locale.ROOT, "DEV red: %d lineas o trozos, recorridos en %.0f ms%n", all.size(), (System.nanoTime() - T) / 1e6);
+        Tokyo k = p.tokyo();
+        PowerLine.Support view = null;
+        Grid.Built yard = null;
+        double near = 1e9;
+        for (Grid.Line o : all) {
+            float[] x = o.xs(), z = o.zs();
+            double d = 1e9;
+            for (int i = 0; i < x.length; i += 16) d = Math.min(d, Math.hypot(x[i] - cx, z[i] - cz));
+            if (d > S / 2) continue;
+            long t = System.nanoTime();
+            var b = o.built();
+            long ms = (System.nanoTime() - t) / 1_000_000;
+            var pw = b.power();
+            int up = 0, pairs = 0, joined = 0, tok = 0;
+            if (pw != null) {
+                var u = pw.supports;
+                for (var q : u) { if (q.stands()) up++; if (k != null && k.near(q.x(), q.z(), 0)) tok++; }
+                for (int i = 0; i + 1 < u.size(); i++) {
+                    pairs++;
+                    var i0 = u.get(i); var i1 = u.get(i + 1);
+                    for (var w : pw.wires) if (w.drop() == 0 && Math.hypot(w.x0() - i0.x(), w.z0() - i0.z()) < 12 && Math.hypot(w.x1() - i1.x(), w.z1() - i1.z()) < 12) { joined++; break; }
+                }
+                for (var q : u) if (q.stands() && b.end().startsWith("troncal") && Math.hypot(q.x() - cx, q.z() - cz) < near) { near = Math.hypot(q.x() - cx, q.z() - cz); view = q; }
+                if (b.station() != null || b.start() != null) yard = b;
+            }
+            System.out.printf(Locale.ROOT, "DEV %s desde %d %d, %d bloques, torres %d (en pie %d, en Tokio %d), vanos %d/%d, subestaciones %d, alimentada %b, %d ms%n", b.end(), o.out.x(), o.out.z(), x.length,
+                    pw == null ? 0 : pw.supports.size(), up, tok, joined, pairs, (b.station() == null ? 0 : 1) + (b.start() == null ? 0 : 1), b.fed(), ms);
+        }
+        Conexion.map(p, "red_mapa.png", cx, cz, S, Math.max(4, S / 1000));
+        if (a.length < 6) return;
+        if (view != null) {
+            World.C.clear(); World.run(s, new String[]{"gen", "" + view.x(), "" + view.z(), "9"});
+            World.shotAt(l, a[5] + "_torres.png", view.x() + 55, view.g() + 55, view.z() + 70, 142, 20, 85, p);
+            World.shotAt(l, a[5] + "_cables.png", view.x() + 22, view.g() + 22, view.z() + 22, 135, -5, 80, p);
+        }
+        if (yard != null) {
+            var st = yard.station() != null ? yard.station() : yard.start();
+            int x = (st.x0 + st.x1) / 2, z = (st.z0 + st.z1) / 2;
+            World.C.clear(); World.run(s, new String[]{"gen", "" + x, "" + z, "8"});
+            World.shotAt(l, a[5] + "_subestacion.png", x + 45, st.g + 38, z + 55, 141, 28, 85, p);
         }
     }
 

@@ -17,6 +17,8 @@ public final class Tokyo {
     public static final int FLOOR = -46, CRUST = 34;
     /** Radio libre en el centro de la ciudad: ahí baja el pozo de acceso. */
     public static final int PLAZA = 26;
+    /** Cuánto queda al sur del centro el cuartel general del geofrente. */
+    public static final int HQZ = 96;
 
     /** Centro, cota del terreno natural y cota de las calles de arriba. */
     public final int x, z, ground, top;
@@ -48,7 +50,10 @@ public final class Tokyo {
     /** ¿Algo de radio m en (px,pz) la pisaría? */
     public boolean near(int px, int pz, int m) { return dist(px, pz) < R + SKIRT + m; }
 
-    public boolean touches(int x0, int z0) { return near(x0 + 8, z0 + 8, 12); }
+    public boolean touches(int x0, int z0) { return near(x0 + 8, z0 + 8, 40); }
+
+    /** ¿Dentro del geofrente o de su lecho? */
+    public boolean inside(int px, int py, int pz) { return py >= FLOOR - 12 && dist(px, pz) < G && py < ceil(px, pz); }
 
     /** Primer bloque de roca sobre el hueco del geofrente a esa distancia del centro; fuera de él, FLOOR. */
     public int ceil(int px, int pz) {
