@@ -142,6 +142,7 @@ public final class Vehicles {
                         c.has("morro") ? Direction.byName(c.get("morro").getAsString()) : null, c.has("fijo") && c.get("fijo").getAsBoolean(), t));
             } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
         }
+        for (Spec s : com.fallencities.build.CoastBoats.specs()) m.putIfAbsent(s.name(), s); // las barcas del muelle
         if (!m.isEmpty()) FallenCities.LOG.info("[FallenCities] vehículos ensamblables: {}", m.keySet());
         return m;
     }

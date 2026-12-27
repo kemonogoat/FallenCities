@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.9.0] - sin publicar
+
+**Hay que empezar un mundo nuevo.**
+
+### Añadido
+
+- El jar trae dentro [Structure Layout Optimizer](https://modrinth.com/mod/structure-layout-optimizer), que acelera las estructuras de piezas (aldeas y las de otros mods) al crear el mundo, y su librería Resourceful Config.
+- Opción `ocultar_aviso_vias`: no se muestran los avisos ni las barras de Infinite Railways mientras planea sus vías.
+
+### Corregido
+
+- El fuerte al pie de los puentes rojos ya no excava un foso rectangular en las laderas: donde no cabe, no se construye, y los desmontes junto al puente son irregulares.
+
 ## [2.8.0] - sin publicar
 
 **Hay que empezar un mundo nuevo.** Cambian las ciudades, los puertos y el subsuelo.

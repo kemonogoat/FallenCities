@@ -33,12 +33,15 @@ TAGS = {
     'fuel': ['createdieselgenerators:diesel_bucket', 'createdieselgenerators:gasoline_bucket'],
     'spore': ['spore:compound', 'spore:circuit_board', 'spore:documents', 'spore:gas_mask', 'spore:ice_canister', 'spore:cdu'],
     'scg_ammo': ['scguns:compact_copper_round', 'scguns:standard_copper_round', 'scguns:shotgun_shell', 'scguns:compact_advanced_round', 'scguns:advanced_round'],
+    # piezas de Aeronautics (con Simulated y Offroad); solo salen en la ciudad blanca y su geofrente
+    'aero': ['aeronautics:wooden_propeller', 'aeronautics:andesite_propeller', 'aeronautics:aviators_goggles', 'aeronautics:white_envelope', 'aeronautics:adjustable_burner', 'simulated:portable_engine', 'simulated:white_portable_engine', 'simulated:gimbal_sensor', 'simulated:altitude_sensor', 'simulated:rope_winch', 'offroad:tire', 'offroad:wheel_mount'],
+    'aero_top': ['aeronautics:propeller_bearing', 'aeronautics:gyroscopic_propeller_bearing', 'aeronautics:smart_propeller', 'aeronautics:levitite', 'aeronautics:pearlescent_levitite', 'simulated:gyroscopic_mechanism', 'simulated:engine_assembly', 'simulated:physics_assembler', 'simulated:swivel_bearing', 'offroad:monstrous_tire'],
     'scg_guns': ['scguns:makeshift_rifle', 'scguns:boomstick', 'scguns:combat_shotgun', 'scguns:greaser_smg', 'scguns:defender_pistol', 'scguns:m3_carabine', 'scguns:basic_turret', 'scguns:auto_turret'],
 }
 for k, v in TAGS.items():
     dump(f'{TAG}/{k}.json', {'values': [{'id': i, 'required': False} for i in dict.fromkeys(v)]})
 
-# ---- lenguaje corto: 'item*peso@min-max', '#etiqueta*peso', '-*peso' = nada, '!ench', '?daño'
+# ---- lenguaje corto: 'item*peso@min-max', '#etiqueta*peso', '-*peso' = nada, '!ench', '?daño'; 'item+*peso' = sin desgaste (y, si va encantado, con más nivel)
 def entry(s):
     ench = s.endswith('!'); s = s.rstrip('!')
     n = (1, 1)
@@ -47,14 +50,15 @@ def entry(s):
     if '*' in s: s, w = s.split('*'); w = int(w)
     if s == '-': return {'type': 'minecraft:empty', 'weight': w}
     fn = []
+    new = s.endswith('+'); s = s.rstrip('+')
     if '~' in s: s, q = s.split('~'); fn.append({'function': 'minecraft:set_potion', 'id': 'minecraft:' + q})
     if n != (1, 1): fn.append({'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': n[0], 'max': n[1]}})
     if s[0] == '#': e = {'type': 'minecraft:tag', 'name': 'fallencities:loot/' + s[1:], 'expand': True, 'weight': w}
     else:
         e = {'type': 'minecraft:item', 'name': s if ':' in s else 'minecraft:' + s, 'weight': w}
-        if any(s.endswith(x) for x in ('_sword', '_pickaxe', '_axe', '_shovel', '_hoe', '_helmet', '_chestplate', '_leggings', '_boots', 'bow', 'shield', 'fishing_rod', 'shears', 'flint_and_steel')):
+        if not new and any(s.endswith(x) for x in ('_sword', '_pickaxe', '_axe', '_shovel', '_hoe', '_helmet', '_chestplate', '_leggings', '_boots', 'bow', 'shield', 'fishing_rod', 'shears', 'flint_and_steel')):
             fn.append({'function': 'minecraft:set_damage', 'damage': {'type': 'minecraft:uniform', 'min': .15, 'max': .85}})
-    if ench: fn.append({'function': 'minecraft:enchant_with_levels', 'levels': {'type': 'minecraft:uniform', 'min': 8, 'max': 24}, 'options': '#minecraft:on_random_loot'})
+    if ench: fn.append({'function': 'minecraft:enchant_with_levels', 'levels': {'type': 'minecraft:uniform', 'min': 22 if new else 8, 'max': 39 if new else 24}, 'options': '#minecraft:on_random_loot'})
     if fn: e['functions'] = fn
     return e
 
@@ -144,6 +148,10 @@ table('greek_isles', (2, 4, 'cod*3@1-3 salmon*3@1-3 dried_kelp*3@2-6 bread*4@1-3
 table('hold', (2, 4, CANNED + JUNK + 'torch*6@4-12 coal*4@2-6 gunpowder*4@2-5 candle*3@1-3 white_bed*2 string*3@1-4 #crops*1 #drinks*4 #bandages*5@1-2'), (1, 2, '#medkit*3 #packs*3 #canteen*3 #herbs*2 #thermal*2 spyglass*2 lantern*4 iron_ingot*5@2-6 emerald*3@1-4 experience_bottle*3@2-5 name_tag*2 shield*2 -*3'))
 table('hold_armory', (3, 4, 'gunpowder*7@4-10 iron_ingot*5@3-7 copper_ingot*4@3-8 flint*3@2-5 tnt*2@1-3 #bandages*4@1-3 iron_nugget*4@6-16 shield*3 bow*2 crossbow*2'), (1, 2, 'iron_chestplate*3! iron_leggings*3! iron_helmet*3! iron_boots*3! diamond_helmet*1! #packs_good*3 #medkit*3 golden_apple*2 spyglass*2 firework_rocket*3@4-10'))
 
+# la ciudad blanca de la meseta y, para sus cámaras selladas, lo mejor de todo el mod (poco)
+table('tokyo3', (2, 3, 'paper*8@1-6 create:clipboard*2 glass_bottle*4@1-3 honey_bottle*3 bread*4@1-3 create:cardboard*3@1-3 redstone*5@2-6 quartz*5@2-8 create:electron_tube*5@1-4 create:brass_sheet*4@1-4 create:brass_ingot*4@2-5 iron_ingot*4@2-5 #drinks*3 #meals*2 clock*2 compass*2'), (1, 1, 'diamond*4@1-3 create:precision_mechanism*4@1-2 create:goggles*3 create:wrench*3 experience_bottle*4@3-8 golden_apple*3 gold_ingot*3@2-6 ender_pearl*2@1-3 create:brass_casing*3@2-4 create:sturdy_sheet*2@1-2 #medkit*2 #packs_good*2 #aero*3 -*6'), (0, 1, 'create:rotation_speed_controller*2 create:mechanical_arm*2 create:display_link*2 create:linked_controller*2 diamond_pickaxe+*1! netherite_scrap*1 -*16'))
+table('tokyo3_vault', (2, 3, 'diamond*6@2-5 create:precision_mechanism*6@2-4 create:sturdy_sheet*4@2-5 create:brass_block*3@1-2 experience_bottle*4@8-16 golden_apple*4@1-3 emerald*3@4-10 create:electron_tube*4@4-8 #aero*4'), (1, 1, 'netherite_ingot*4 netherite_scrap*5@1-3 netherite_upgrade_smithing_template*3 enchanted_golden_apple*2 totem_of_undying*2 create:netherite_backtank*2 create:netherite_diving_helmet*2 create:netherite_diving_boots*2 create:mechanical_arm*3@1-2 create:rotation_speed_controller*3@1-2 create:extendo_grip*2 create:potato_cannon*1 create:wand_of_symmetry*1 create:schematicannon*1 #aero_top*3 book*3! #relics*2 -*8'), (1, 1, 'elytra+*1 netherite_chestplate+*1! netherite_pickaxe+*1! netherite_sword+*1! netherite_helmet+*1! #aero_top*2 -*19'))
+
 # ---- TaCZ: los objetos llevan datos, así que van aparte y se suman solo si está el mod
 def gun(i, w, mode='SEMI', ammo=6): return {'type': 'minecraft:item', 'name': 'tacz:modern_kinetic_gun', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'GunId': 'tacz:' + i, 'GunFireMode': mode, 'GunCurrentAmmoCount': ammo}}}]}
 def ammo(i, w, a, b): return {'type': 'minecraft:item', 'name': 'tacz:ammo', 'weight': w, 'functions': [{'function': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'AmmoId': 'tacz:' + i}}}, {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': a, 'max': b}}]}
@@ -172,9 +180,9 @@ tac('police', 2, 3, .9, CIV, (.13, PIS), (.04, LON))
 tac('guns', 3, 5, 1, CIV, (.22, PIS), (.12, LON))
 tac('military', 3, 4, 1, ARM, (.09, MIL))
 tac('armory', 4, 6, 1, ARM + CIV, (.2, MIL), (.15, PIS))
-WHERE = {'few': ['kitchen', 'food', 'office', 'school', 'library', 'medicine', 'hospital', 'church', 'trash', 'sewer', 'farm', 'electronics', 'bank', 'workshop', 'industrial', 'mine', 'mine_deep', 'dam', 'dam_control', 'nuclear', 'cable', 'salt_mine', 'crystal_cave', 'cistern', 'derinkuyu'],
+WHERE = {'few': ['tokyo3', 'kitchen', 'food', 'office', 'school', 'library', 'medicine', 'hospital', 'church', 'trash', 'sewer', 'farm', 'electronics', 'bank', 'workshop', 'industrial', 'mine', 'mine_deep', 'dam', 'dam_control', 'nuclear', 'cable', 'salt_mine', 'crystal_cave', 'cistern', 'derinkuyu'],
          'low': ['home', 'vehicle', 'garage', 'shop_mix', 'clothes', 'tools', 'storage', 'metro', 'lookout', 'plane', 'airport', 'harbor', 'bunker', 'launch', 'seabase', 'coliseum', 'observatory', 'solar', 'truckstop', 'junkyard', 'waterworks', 'theme_park', 'greek_isles', 'undercity'],
-         'camp': ['camp', 'homestead', 'hold'], 'police': ['police'], 'guns': ['guns', 'survivor'], 'military': ['military'], 'armory': ['bunker_armory', 'hold_armory']}
+         'camp': ['camp', 'homestead', 'hold'], 'police': ['police'], 'guns': ['guns', 'survivor'], 'military': ['military', 'tokyo3_vault'], 'armory': ['bunker_armory', 'hold_armory']}
 # lo que suelta un superviviente al morir: más que nada, su munición
 drop = {'type': 'minecraft:entity', 'pools': [pool(0, 1, '#bandages*4 bread*3 emerald*2@1-2 iron_ingot*2@1-2 #drinks*2 -*5')]}
 names = ['fallencities:tacz_drop', 'fallencities:plain_drop']

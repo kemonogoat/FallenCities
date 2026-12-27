@@ -70,7 +70,7 @@ public final class Gate {
         for (int k = 0; k < 2; k++) tower[k] = GateTower.make(Rand.hash(seed, k, 3), q.deck - q.base[k]);
         profile();
         if (whole) cables(); else wreck(p.bad(), r.fork(2));
-        fort = GateFort.make(Rand.hash(seed, 5, 5));
+        fort = q.fort == NO_FORT ? null : GateFort.make(Rand.hash(seed, 5, 5));
         ship = dry ? Ship.cargo(Rand.hash(seed, 6, 6), Theme.DRY) : null;
         shipS = p.bad() == 0 ? T1 + 148 : T2 - 148;
         shipY = q.bed - 6;
@@ -209,16 +209,34 @@ public final class Gate {
     private boolean grade(int s, int a, double sr, double ar, Pen p) {
         int k = Math.max(0, Math.min(END, s)), t = p.top();
         double d = Math.max(0, Math.abs(ar) - EDGE), e = Math.max(0, Math.max(-sr, sr - END)), r = Math.hypot(d, e), h = clean(k);
-        if (r > 22) return false;
+        if (r > 32) return false;
         if (!Double.isNaN(road[k]) && roll[k] != 0) return false;
         boolean truss = k > A1 && k < A2;
-        double cut = (truss ? h - 11 : h - 1) + Math.max(0, r - 1) * (e > d ? .45 : 1), fill = h - 1 - Math.max(0, r - 1) * (e > d ? .35 : .7);
+        // bajo la celosía el desmonte se hace hondo poco a poco: de golpe quedaba un foso con paredes rectas
+        double deep = truss ? 1 + 10 * Math.min(1, Math.max(0, Math.min(k - A1, A2 - k) / 48.)) : 1;
+        double run = Math.max(0, r - 1 + (Noise.fbm(seed ^ 71, sr * .07, ar * .07) - .5) * Math.min(14, r * 2)), fill = h - 1 - Math.max(0, r - 1) * (e > d ? .35 : .7);
+        double cut = h - deep + run * (e > d ? .45 : .7) + Math.max(0, run - 14) * .9;
         boolean bank = !truss && (k < A1 - 12 || k > P2 + 8) && h - land[k] <= 4.5;
         int y = t > cut ? (int) Math.floor(cut) : bank && t < fill ? (int) Math.floor(fill) : t;
         if (y == t) return false;
         if (y > t && y - t > 9) return false;
         p.level(y);
+        if (y < t && r > 2) dress(y, (int) Math.round(sr), (int) Math.round(ar), p);
         return true;
+    }
+
+    /** Cota del talud a esa distancia del llano, con el borde irregular. */
+    private int slope(int y, double r, int u, int v) {
+        return y + (int) Math.floor(Math.max(0, r + (Noise.fbm(seed ^ 72, u * .08, v * .08) - .5) * Math.min(12, r * 2)) * .8);
+    }
+
+    /** Piedras, matas y tierra suelta en un desmonte, para que no parezca recién cortado. */
+    private void dress(int y, int s, int a, Pen p) {
+        double n = Noise.fbm(seed ^ 73, s * .13, a * .13), r = Rand.at(seed ^ 74, s, a);
+        if (n > .63) p.set(y, r < .5 ? "stone" : r < .8 ? "andesite" : "cobblestone");
+        else if (dry) { if (r < .02) p.set(y + 1, "dead_bush"); }
+        else if (r < .12) p.set(y + 1, "short_grass");
+        else if (r < .14) p.set(y + 1, B.s("oak_leaves[persistent=true]"));
     }
 
     /** Agujas de roca en las que descansa el tramo caído. */
@@ -444,8 +462,9 @@ public final class Gate {
     }
 
     private boolean fort(int u, int v, Pen p) {
+        if (fort == null) return false;
         int x = u - (C - 44), z = v - (A2 + 5), t = p.top();
-        double d = Math.max(Math.max(-x, x - fort.sx + 1), Math.max(-z, z - fort.sz + 1));
+        double out = Math.hypot(Math.max(0, Math.max(-x, x - fort.sx + 1)), Math.max(0, Math.max(-z, z - fort.sz + 1))), d = Math.ceil(out);
         if (d > 14 || u < 0) return false;
         boolean any = false;
         if (d <= 2) {
@@ -453,7 +472,10 @@ public final class Gate {
             for (int y = Math.min(t, q.fort - 1); y < q.fort; y++) p.set(y, y == q.fort - 1 ? WALK.at(seed, u, 1, v) : STAINED.at(seed, u, y, v));
             if (d == 2 && t < q.fort - 2) p.set(q.fort, "stone_brick_wall");
             any = true;
-        } else if (t > q.fort - 1 + (d - 2)) { p.level((int) (q.fort - 1 + d - 2)); return true; }
+        } else {
+            int y = slope(q.fort - 1, out - 2, u, v);
+            if (t > y) { p.level(y); return true; }
+        }
         if (d > 0) return any;
         for (int y = 0; y < fort.sy; y++) { BlockState b = fort.get(x, y, z); if (b != null && !(b.isAir() && p.air(q.fort - 1 + y))) p.set(q.fort - 1 + y, b, fort.tagAt(x, y, z)); }
         return true;
