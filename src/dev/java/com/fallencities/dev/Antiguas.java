@@ -57,19 +57,24 @@ public final class Antiguas {
     /** En el mundo ya generado: agua o bloques ajenos dentro, piedra que falta y si se llega a pie desde la plaza. */
     static void world(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Landmarks.Spot s, com.fallencities.plan.WorldPlan p, boolean shots) throws Exception {
         if (s == null || !(s.cache instanceof Vox m)) { System.out.println("DEV derinkuyu: sin generar"); return; }
+        int g = com.fallencities.plan.Under.entry(p.t, s);
         Vox v = new Vox(m.sx, m.sy, m.sz, m.g); var c = new net.minecraft.core.BlockPos.MutableBlockPos();
         int wet = 0, odd = 0, gone = 0, air = 0; var what = new TreeMap<String, Integer>(); int top = 0, high = 0;
         for (int x = 0; x < m.sx; x++) for (int z = 0; z < m.sz; z++) { for (int y = 0; y < m.sy; y++) {
-            var q = l.getBlockState(c.set(s.x0 + x, s.g - m.g + y, s.z0 + z)); var o = m.get(x, y, z); v.set(x, y, z, q);
+            var q = l.getBlockState(c.set(s.x0 + x, g - m.g + y, s.z0 + z)); var o = m.get(x, y, z); v.set(x, y, z, q.is(net.minecraft.world.level.block.Blocks.SNOW) ? B.AIR : q); // la nieve en capas se pisa
             if (o == null || y > m.g) continue;
             if (o.isAir()) { air++; if (!q.getFluidState().isEmpty()) wet++; else if (!q.isAir()) { odd++; what.merge("+" + B.key(q), 1, Integer::sum); } }
             else if (!q.is(o.getBlock())) { gone++; what.merge(B.key(o) + ">" + B.key(q), 1, Integer::sum); }
         } }
         var ok = new boolean[(v.sx + 2) * (v.sz + 2) * (v.sy + 2)]; var q = new ArrayDeque<int[]>();
-        for (int k = 3; k < 8 && q.isEmpty(); k++) for (int e = -k; e <= k && q.isEmpty(); e++) if (v.get(60 + e, v.g + 1, 60 + k).isAir() && v.get(60 + e, v.g + 2, 60 + k).isAir()) q.add(new int[]{60 + e, v.g + 1, 60 + k});
-        if (!q.isEmpty()) { int[] o = q.peek(); ok[Access.at(v, o[0], o[1], o[2])] = true; Access.spread(v, q, ok, null); }
+        int[] in = s.world(54, 54); // el rellano de la entrada, en el suelo
+        q.add(new int[]{in[0] - s.x0, v.g + 1, in[1] - s.z0});
+        { int[] o = q.peek(); ok[Access.at(v, o[0], o[1], o[2])] = true; Access.spread(v, q, ok, null); }
         int all = 0, got = 0; for (int y = 1; y < v.g; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) if (m.get(x, y, z) == B.AIR && m.solid(x, y - 1, z) && Access.pass(m, x, y + 1, z)) { all++; if (ok[Access.at(v, x, y, z)]) got++; }
-        System.out.println("DEV derinkuyu: calle " + s.g + ", fondo " + (s.g - m.g) + ", aire " + air + ", con agua " + wet + ", con otra cosa " + odd + ", cambiado " + gone + " " + what + "; a pie se llega a " + got + " de " + all);
+        boolean out = false; // ¿se sale andando desde el rellano hasta 16 bloques de él?
+        for (int y = v.g - 7; y < v.sy - 2; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) out |= ok[Access.at(v, x, y, z)] && y >= v.g - 2 && Math.max(Math.abs(x + s.x0 - in[0]), Math.abs(z + s.z0 - in[1])) >= 16 && Access.pass(v, x, y, z);
+        System.out.println("DEV derinkuyu: se sale andando " + out);
+        System.out.println("DEV derinkuyu: boca " + g + " (sitio " + s.g + "), fondo " + (g - m.g) + ", aire " + air + ", con agua " + wet + ", con otra cosa " + odd + ", cambiado " + gone + " " + what + "; a pie se llega a " + got + " de " + all);
         if (!shots) return;
         int[] d = com.fallencities.gen.DerinkuyuGen.room(s, p.t, l.getMinBuildHeight()); var at = new ArrayList<Map.Entry<String, int[]>>();
         for (var o : Derinkuyu.places(s.seed, d[0], d[1])) { int[] a = o.getValue().clone(), w = s.world(a[1], a[3]); a[1] = w[0] - s.x0; a[3] = w[1] - s.z0; at.add(Map.entry(o.getKey(), a)); }
@@ -81,7 +86,7 @@ public final class Antiguas {
     public static final class Pasos {
         public static void go() throws Exception {
             long s = Long.parseLong(System.getenv().getOrDefault("SEMILLA", "1")); Vox v = Derinkuyu.make(s, Theme.TEMPERATE); String dir = System.getenv("CARPETA");
-            see(v, dir, "plaza", 78, v.g + 12, 84, 58, v.g + 2, 58); see(v, dir, "casa", 56.5, v.g + 2.7, 60.5, 56, v.g + 1, 54); see(v, dir, "bajada", 55, v.g + 2.2, 55, 64, v.g - 7, 55); see(v, dir, "brocal", 66, v.g + 2.7, 66, 60, v.g + 1, 60);
+            see(v, dir, "bajada", 55, v.g + 2.2, 55, 64, v.g - 7, 55);
             for (var o : Derinkuyu.places(s, 12, 200)) if (o.getKey().startsWith("WAY") && o.getValue()[0] == 3) {
                 int[] c = o.getValue(); var d = net.minecraft.core.Direction.byName(o.getKey().substring(4)); var e = d.getClockWise(); double y = c[2] + v.g + 1.7, x = c[1] + .5, z = c[3] + .5;
                 see(v, dir, "puerta", x + d.getStepX() * -.3, y, z + d.getStepZ() * -.3, x + d.getStepX() * 2 + e.getStepX() * 3.5, y, z + d.getStepZ() * 2 + e.getStepZ() * 3.5);
