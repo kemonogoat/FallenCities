@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
-/** Prueba de los vehículos: los monta sobre una pista llana y los conduce mandando señales al mando. */
+/** Prueba de los vehículos: los coloca sobre una pista llana y los ensambla. */
 final class Aero {
     static final Map<String, BlockPos> OFF = new HashMap<>(), AT = new HashMap<>();
     static final int Y = 200;
@@ -56,14 +56,6 @@ final class Aero {
                 }
             }
             case "mspt" -> System.out.printf("AERO mspt %.1f%n", l.getServer().getAverageTickTimeNanos() / 1e6);
-            case "pulsa" -> { // canal valor
-                for (var s : all) {
-                    BlockPos o = OFF.get(s.name()); if (o == null) continue; BlockPos at = AT.get(s.name()).offset(o);
-                    for (BlockPos p : BlockPos.betweenClosed(at, at.offset(s.w(), 20, s.d()))) if (BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString().equals("drivebywire:controller_hub")) {
-                        Class.forName("edn.stratodonut.drivebywire.wire.WireNetworkManager").getMethod("trySetSignalAt", net.minecraft.world.level.Level.class, BlockPos.class, String.class, int.class).invoke(null, l, p.immutable(), a[2], Integer.parseInt(a[3]));
-                    }
-                }
-            }
             case "bloques" -> { // estado de la transmisión
                 for (var s : all) {
                     BlockPos o = OFF.get(s.name()); if (o == null) continue; BlockPos at = AT.get(s.name()).offset(o); StringBuilder b = new StringBuilder();
