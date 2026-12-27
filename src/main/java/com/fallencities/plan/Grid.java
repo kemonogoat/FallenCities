@@ -34,8 +34,8 @@ public final class Grid {
     private static final int WADE = 20;
     /** Largo de cada trozo de una troncal, lo más que mide una entera y separación de sus torres. */
     private static final int PIECE = 768, TRUNK = 12000, SPAN = 64;
-    /** Hasta dónde se busca una troncal a la que enganchar, y lo que puede llegar a medir esa línea. */
-    private static final int TAP = 2600, FAR = 5200;
+    /** Hasta dónde se busca una troncal a la que enganchar. */
+    private static final int TAP = 2600;
 
     /**
      * De dónde sale una línea. dir = hacia dónde conviene empezar; stages = enganches {x,y,z} de los tres cables, por tramos, hasta el
@@ -84,7 +84,7 @@ public final class Grid {
     private final Memo<List<Line>> zones = new Memo<>(k -> {
         int x = Memo.a(k) * ZONE + ZONE / 2, z = Memo.b(k) * ZONE + ZONE / 2;
         List<Line> l = new ArrayList<>();
-        for (Line o : sourced(x, z, FAR + 400 + ZONE / 2)) if (o.x0 <= x + ZONE / 2 && o.x1 >= x - ZONE / 2 && o.z0 <= z + ZONE / 2 && o.z1 >= z - ZONE / 2) l.add(o);
+        for (Line o : sourced(x, z, LIMIT + 400 + ZONE / 2)) if (o.x0 <= x + ZONE / 2 && o.x1 >= x - ZONE / 2 && o.z0 <= z + ZONE / 2 && o.z1 >= z - ZONE / 2) l.add(o);
         for (Trunk t : trunks(x, z, ZONE / 2)) for (Line o : t.pieces) if (o.x0 <= x + ZONE / 2 && o.x1 >= x - ZONE / 2 && o.z0 <= z + ZONE / 2 && o.z1 >= z - ZONE / 2) l.add(o);
         return List.copyOf(l);
     });
@@ -381,7 +381,7 @@ public final class Grid {
                 int[] q = trunkPoint(o.x, o.z, b == null ? TAP : (int) Math.min(TAP, edge(b, o) - 600));
                 if (q != null) { b = null; tap = q; }
             }
-            if (b == null && tap == null && o.stages != null) b = city(o, FAR, 2);
+            if (b == null && tap == null && o.stages != null) b = city(o, LIMIT * .85, 1); // sin troncal a mano, la ciudad aunque quede lejos de su acceso
             to = b; aim = tap;
             int tx = tap != null ? tap[0] : b == null ? o.x + o.dir.getStepX() * 900 : b.cx(), tz = tap != null ? tap[1] : b == null ? o.z + o.dir.getStepZ() * 900 : b.cz();
             if (o.spot != null) {
@@ -409,7 +409,7 @@ public final class Grid {
         /** Recorrido con un punto por bloque, y los cuadros de 64 por los que pasa. */
         private Route route() {
             Route r = route;
-            if (r == null) synchronized (this) { r = route; if (r == null) { long t = System.nanoTime(); route = r = search(this, aim != null || to != null && edge(to, out) > LIMIT * .85 ? FAR + 800 : LIMIT); PLAN.add(System.nanoTime() - t); } }
+            if (r == null) synchronized (this) { r = route; if (r == null) { long t = System.nanoTime(); route = r = search(this, LIMIT); PLAN.add(System.nanoTime() - t); } }
             return r;
         }
 
