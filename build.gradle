@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.115'
 }
 
-version = '2.8.0'
+version = '2.9.0'
 group = 'com.fallencities'
 base { archivesName = 'FallenCities-1.21.1' }
 
@@ -50,6 +50,10 @@ dependencies {
     devCompileOnly fileTree(layout.buildDirectory.dir('createlibs')) { builtBy createLibs; include '*.jar' }
     // Solo la API de Create se usa al compilar; el resto de mods se resuelve por id de bloque.
     compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
+    // Van dentro del jar (jar-in-jar), ambos con licencia MIT: Structure Layout Optimizer acelera las estructuras de piezas (aldeas y las de otros mods)
+    // al crear el mundo, y Resourceful Config es lo que él necesita.
+    jarJar 'maven.modrinth:structure-layout-optimizer:1.0.14+1.21.1-neoforge'
+    jarJar 'maven.modrinth:resourceful-config:3.0.11'
 }
 
 // Modelos y edificios de otros autores (trains, stations, vehicles, packs): carpeta local fuera del repositorio. Sin ella compila igual.
