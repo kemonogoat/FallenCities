@@ -109,7 +109,7 @@ public final class MetroGen {
             int from = s.u() + STOP + 1;
             if (from - 4 > hi || from + Models.LONGEST < lo) continue;
             boolean works = s.works();
-            int side = works ? 1 : m.intact(s.u()) ? -1 : new Rand(Rand.hash(seed, s.u(), 79)).pick(-1, 1); // nunca en la vía del tren que funciona
+            int side = works ? 1 : m.joined(s.u()) ? -m.clear : new Rand(Rand.hash(seed, s.u(), 79)).pick(-1, 1); // nunca en la vía que queda libre
             TrainGen.train(w, parts(m, s), m.alongX, x(from, 3 * side), m.y, z(from, 3 * side), 1, Rand.hash(seed, s.u(), 78), works ? 0 : 1, "metro", !works, 0);
         }
         for (int k = Math.floorDiv(lo - Models.LONGEST, SLOT); k <= Math.floorDiv(hi, SLOT); k++) lost(k);
@@ -132,6 +132,7 @@ public final class MetroGen {
         if (from - 6 < m.u0 || end + 4 > m.u1 || m.first() <= end + 4 && m.last() >= from - 6) return null;
         for (Metro.Station s : m.stations) if (end > s.u() - Metro.HALF - 4 && from - 4 < s.u() + STOP + (m.intact(s.u()) ? Metro.HALF * 2 : 112)) return null;
         double q = r.d();
+        if (m.joined(from - 6, end + 4)) side = -m.clear;
         return new Lost(from, side, l, q < .4 ? -side : 0, r.d(.8, 1.5), r.next());
     }
 

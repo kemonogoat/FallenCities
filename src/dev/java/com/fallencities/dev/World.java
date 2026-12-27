@@ -335,7 +335,7 @@ final class World {
                 }
                 System.out.println("DEV accesos: " + all + " estaciones, sin calle " + none + ", MAL " + bad);
             }
-            case "linea" -> Linea.run(l, p, rail, a); // la vía hasta la estación de enfrente; ver Linea
+            case "linea" -> { if (a.length > 1 && a[1].equals("metro")) Linea.metro(l, city); else Linea.run(l, p, rail, a); } // la vía hasta la estación de enfrente; ver Linea
             case "rmap" -> { Terminal h = rail.h; int f = Integer.parseInt(a[2]); run(s, new String[]{"map", a[1], "" + h.x(f, 0), "" + h.z(f, 0), a[3], a[4]}); }
             case "rgen" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); run(s, new String[]{"gen", "" + h.x(f, 0), "" + h.z(f, 0), a[2]}); }
             case "rforce" -> { Terminal h = rail.h; for (int f = Integer.parseInt(a[1]); f <= Integer.parseInt(a[2]); f += 16) run(s, new String[]{"force", "" + h.x(f, 0), "" + h.z(f, 0), a[3]}); }
