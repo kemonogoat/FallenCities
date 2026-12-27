@@ -25,6 +25,7 @@ final class World {
         ServerLevel l = s.overworld();
         WorldPlan p = WorldPlan.of(l);
         switch (a[0]) {
+            case "ducto" -> Ducto.run(s, l, p, a); // ducto prefijo [x z] [vistas] : la tubería más cercana
             case "conexion" -> Conexion.run(s, l, p, a);
             case "alba" -> Alba.run(s, l, p, a);
             case "town" -> { Site b = null; int k = Integer.parseInt(a[1]); for (int i = -3; i <= 3 && k >= 0; i++) for (int j = -3; j <= 3 && k >= 0; j++) { Site q = p.siteAt(i, j); if (q != null && !q.mega() && k-- == 0) b = q; } run(s, new String[]{"city", "" + b.cx(), "" + b.cz()}); }
@@ -268,6 +269,7 @@ final class World {
             case "presa" -> Presa.run(s, l, p, a);
             case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
+            case "galerias" -> Galerias.run(s, l, p, a);
             case "geo" -> TokyoGeoDev.run(s, l, p, a);
             case "bajo" -> Bajo.run(l, p, a);
             case "destino" -> Destino.run(s, l, p, a);
@@ -622,9 +624,9 @@ final class World {
 
     private static final Map<Long, BlockState> CAMO = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Lo que imita un copycat o un framed block de cubo entero o casi: el visor no dibuja sus modelos. */
+    /** Lo que imita un copycat de cubo entero o casi: el visor no dibuja sus modelos. */
     static BlockState camo(net.minecraft.nbt.CompoundTag t, BlockState b) {
-        var m = t.contains("camo") ? t.getCompound("camo").getCompound("state") : t.getCompound("Material");
+        var m = t.getCompound("Material");
         var parts = t.getCompound("material_data");
         for (String q : parts.getAllKeys()) { var o = parts.getCompound(q).getCompound("material"); if (!m.contains("Name") || m.getString("Name").equals("create:copycat_base")) m = o; }
         BlockState s = net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), m);
@@ -633,7 +635,7 @@ final class World {
 
     private static BlockState camo(LevelChunk c, BlockState b, int x, int y, int z) {
         String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace();
-        if (!ns.equals("framedblocks") && !ns.equals("copycats") && !(b.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock)) return b;
+        if (!ns.equals("copycats") && !(b.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock)) return b;
         return CAMO.computeIfAbsent(BlockPos.asLong(x, y, z), k -> {
             var e = c.getBlockEntity(new BlockPos(x, y, z));
             if (e == null) return b;

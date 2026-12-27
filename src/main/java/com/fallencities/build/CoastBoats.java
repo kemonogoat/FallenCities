@@ -82,7 +82,7 @@ public final class CoastBoats {
         t.put("blocks", blocks);
         t.put("entities", new ListTag());
         NbtUtils.addCurrentDataVersion(t);
-        return new Vehicles.Spec(name, v.sx, v.sy, v.sz, weight, false, 1, Set.of(KIND), Direction.EAST, false, t);
+        return new Vehicles.Spec(name, v.sx, v.sy, v.sz, weight, 1, Set.of(KIND), Direction.EAST, false, t);
     }
 
     private static ListTag ints(int... a) {

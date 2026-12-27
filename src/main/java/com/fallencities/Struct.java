@@ -22,6 +22,7 @@ public enum Struct {
     LIBERTY("liberty", "Isla de la Estatua de la Libertad.", 9000, .7, 75, 75, Place.SEA),
     OIL_RIG("oil_rig", "Plataformas petrolíferas, en el mar.", 3400, .7, 88, 88, Place.SEA),
     MINE("mine", "Minas a cielo abierto."),
+    MINESHAFT("mineshaft", "Minas gigantes en las montañas, en lugar de las de Minecraft."),
     BUNKER("bunker", "Refugios subterráneos secretos."),
     SURVIVOR_CAMP("survivor_camp", "Campamentos aislados de supervivientes, lejos de las ciudades.", 1700, .6, 26, 26, Place.LAND),
     TOWER("tower", "Torres de comunicación."),
@@ -52,7 +53,8 @@ public enum Struct {
     UNDERCITY("undercity", "Grandes ciudades subterráneas en ruinas, casi en el fondo del mundo: normales, cubiertas de sculk o llenas de lava.", 5600, .75, 170, 170, Place.UNDER),
     TOKYO3("tokyo3", "Tokio-3: una sola por mundo. Ciudad blanca sobre una meseta, con un geofrente debajo."),
     RIFT("rift", "Grietas gigantes que cruzan algunas metrópolis casi enteras, con el vacío o con lava en el fondo."),
-    UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes.");
+    UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes."),
+    PIPELINE("pipeline", "Tuberías larguísimas entre refinerías, depuradoras y centrales nucleares.");
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua), mar abierto, a los dos lados de un brazo de agua o de un valle (el largo va de frente a fondo) o bajo tierra, con solo la entrada fuera. */
     public enum Place { LAND, COAST, SEA, STRAIT, UNDER }
@@ -78,11 +80,17 @@ public enum Struct {
         on = b.comment("true = se genera; false = no aparece.").define("activa", true);
         mobs = b.comment("Mobs de sus spawners, como 'mod:mob*peso'. Vacío = los de [mobs].").defineListAllowEmpty("mobs", List.of(), () -> "", o -> o instanceof String);
         if (place != null) {
-            gap = b.comment("Bloques entre una y otra (media).").defineInRange("separacion", spacing, 600, 60000);
+            gap = b.comment("Bloques entre una y otra (media).").defineInRange("separacion", wide(spacing), 600, 60000);
             odds = b.comment("Probabilidad de que haya una en cada celda con sitio apto.").defineInRange("probabilidad", chance, 0, 1);
         }
         b.pop();
     }
+
+    /** Desde la 2.10 hay más naturaleza entre estructuras: las separaciones de la tabla se multiplican por 1,6. */
+    private static int wide(int s) { return Math.round(s * 1.6f / 100) * 100; }
+
+    /** Un archivo anterior guarda la separación de entonces: si nadie la cambió, pasa a la nueva. */
+    void widen() { if (gap != null && gap.get() == spacing) gap.set(wide(spacing)); }
 
     public boolean on() { return on.get(); }
 

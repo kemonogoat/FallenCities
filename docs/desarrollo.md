@@ -244,10 +244,10 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `vehiculo muestra n` | Coches de adorno de edificios sueltos y del desguace. Con `tools/suelto.sh`: `clase com.fallencities.dev.Danos` |
 | `vehiculo busca TIPO CATEGORIA`, `vehiculo marcadores [pon]` | Elige la estructura más cercana con una plaza ocupada de esa categoría; marcadores de vehículo que hay en ella |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
-| `aero pulsa canal valor` | Manda una señal al mando: `keyUp`, `keyDown`, `keyLeft`, `keyRight`. Solo los que llevan Drive By Wire |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
+| `galerias cuenta\|ir\|gen\|menas\|vagonetas\|anda\|sala\|galeria\|pozo\|ver\|gruta\|planta` | Minas gigantes: situarlas, generarlas, contar menas y vagonetas, recorrerlas a pie y sacar vistas |
 
 ### NPC de TaCZ
 
@@ -449,7 +449,7 @@ No requiere código si sus mods están instalados.
    ```
 
    `sueltos` debe salir vacío, y `aero info` no debe mostrarlo volcado.
-5. Condúcelo en el juego. Si va al revés, pon `"invertir": true`.
+5. Condúcelo en el juego.
 
 Añadir o quitar vehículos cambia el plano, así que conviene hacerlo antes de crear el mundo.
 

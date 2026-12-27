@@ -31,11 +31,10 @@ import net.neoforged.fml.ModList;
  */
 public final class Vehicles {
     /**
-     * Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; flip indica qué lado del inversor es la marcha adelante;
-     * lift, la capa del mundo que ocupa la más baja del esquema (1 = apoyada en el suelo) o, en un barco, cuántas van bajo el agua.
+     * Esquema utilizable: w y d son su planta y h su alto; kinds, dónde puede aparecer; lift, la capa del mundo que ocupa la más baja del esquema (1 = apoyada en el suelo) o, en un barco, cuántas van bajo el agua.
      * nose, hacia dónde mira, o null si no se sabe y por tanto no se gira. fixed = decorado: se dibuja con el terreno y no se ensambla nunca.
      */
-    public record Spec(String name, int w, int h, int d, double weight, boolean flip, int lift, Set<String> kinds, Direction nose, boolean fixed, CompoundTag tag) {
+    public record Spec(String name, int w, int h, int d, double weight, int lift, Set<String> kinds, Direction nose, boolean fixed, CompoundTag tag) {
         public boolean alongZ() { return d >= w; }
         public String type() { return PREFIX + name; }
     }
@@ -56,8 +55,11 @@ public final class Vehicles {
         return m;
     }
 
-    /** Uno de esa categoría para una calle: se conserva la orientación del esquema, así que solo valen los que miran a lo largo de ella. */
-    public static Spec pick(Rand r, String kind, boolean alongZ, int maxW, int maxD) { return pick(r, s -> s.kinds.contains(kind) && s.alongZ() == alongZ && s.w <= maxW && s.d <= maxD); }
+    /** Uno de esa categoría para una calle, a lo largo de ella: el que está guardado a lo ancho se gira un cuarto de vuelta. */
+    public static Spec pick(Rand r, String kind, boolean alongZ, int maxW, int maxD) {
+        Spec s = pick(r, q -> q.kinds.contains(kind) && (q.alongZ() == alongZ ? q.w <= maxW && q.d <= maxD : q.d <= maxW && q.w <= maxD));
+        return s == null || s.alongZ() == alongZ ? s : quarter(s, r.chance(.5) ? 1 : 3);
+    }
 
     /** Uno de esa categoría que quepa en el hueco, mire hacia donde mire. */
     public static Spec fit(Rand r, String kind, int maxW, int maxD, int maxH) { return pick(r, s -> s.kinds.contains(kind) && s.w <= maxW && s.d <= maxD && s.h + s.lift - 1 <= maxH); }
@@ -68,7 +70,7 @@ public final class Vehicles {
         return c == null ? null : toward(c, to);
     }
 
-    /** El de ese nombre, también si lleva detrás hacia dónde se giró («kf5s@east»). Null si falta. */
+    /** El de ese nombre, también si lleva detrás hacia dónde se giró («jx_hermes_major_mk1@east»). Null si falta. */
     public static Spec get(String name) {
         int g = name.indexOf('#');
         if (g >= 0) return quarter(get(name.substring(0, g)), name.charAt(g + 1) - '0');
@@ -87,17 +89,17 @@ public final class Vehicles {
             net.minecraft.world.level.block.Rotation r = net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
             for (var q : net.minecraft.world.level.block.Rotation.values()) if (q.rotate(s.nose) == to) r = q;
             boolean side = s.nose.getAxis() != to.getAxis();
-            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.flip, s.lift, s.kinds, to, s.fixed, Models.turn(s.tag, r));
+            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.lift, s.kinds, to, s.fixed, Models.turn(s.tag, r));
         });
     }
 
-    /** Copia girada k cuartos de vuelta hacia la derecha, se sepa o no su frente («truck_1#1»). */
+    /** Copia girada k cuartos de vuelta hacia la derecha, se sepa o no su frente («camelus_ewmtt905#1»). */
     private static Spec quarter(Spec s, int k) {
         if (s == null || (k & 3) == 0) return s;
         return TURNED.computeIfAbsent(s.name + "#" + (k & 3), n -> {
             var r = net.minecraft.world.level.block.Rotation.values()[k & 3];
             boolean side = (k & 1) == 1;
-            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.flip, s.lift, s.kinds, s.nose == null ? null : r.rotate(s.nose), s.fixed, Models.turn(s.tag, r));
+            return new Spec(n, side ? s.d : s.w, s.h, side ? s.w : s.d, s.weight, s.lift, s.kinds, s.nose == null ? null : r.rotate(s.nose), s.fixed, Models.turn(s.tag, r));
         });
     }
 
@@ -138,7 +140,7 @@ public final class Vehicles {
                 List<String> kinds = strings(c, "categoria");
                 double w = c.has("peso") ? c.get("peso").getAsDouble() : s.getInt(0) * s.getInt(2) > 90 ? 2 : 10;
                 if (c.has("pasarela")) { var q = c.getAsJsonArray("pasarela"); t.putIntArray(PLANK, new int[]{q.get(0).getAsInt(), q.get(1).getAsInt()}); }
-                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("invertir") && c.get("invertir").getAsBoolean(), c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds),
+                m.put(n, new Spec(n, s.getInt(0), s.getInt(1), s.getInt(2), w, c.has("altura") ? c.get("altura").getAsInt() : 1, kinds.isEmpty() ? Set.of(STREET) : Set.copyOf(kinds),
                         c.has("morro") ? Direction.byName(c.get("morro").getAsString()) : null, c.has("fijo") && c.get("fijo").getAsBoolean(), t));
             } catch (Exception e) { FallenCities.LOG.warn("[FallenCities] no se pudo leer el vehículo {}", f.getValue(), e); }
         }
@@ -162,34 +164,26 @@ public final class Vehicles {
             // copycats de otros mods: el de Create o el de Copycats+ con el mismo material
             {"hotstuff:copycat_link_casing", "copycats:copycat_block|create:andesite_casing"}, {"hotstuff:copycat_", "create:copycat_panel"}, {"aerocockpit:swivel_copycat_sail", "create:copycat_panel"}, {"aerocockpit:copycat_", "create:copycat_panel"},
             {"createpropulsion:copycat_wing", "create:copycat_panel"}, {"copycatplusadditions:adv_slope_layer", "create:copycat_panel"}, {"sim_copycats:super_light_copycat_slab", "copycats:copycat_slab|create:industrial_iron_block"}, {"sim_copycats:super_heavy_copycat_slab", "copycats:copycat_slab|create:industrial_iron_block"}, {"sim_copycats:super_light_copycat", "copycats:copycat_block|create:industrial_iron_block"},
-            // Concorde: motores, toberas, ruedas y cabina
+            // motores, toberas, ruedas y cabina de avión
             {"aerocockpit:f110_engine", "minecraft:polished_deepslate"}, {"aeroengineering:engine_exhaust_cone", "minecraft:blackstone"}, {"aerocockpit:seat", "create:gray_seat"}, {"aerocockpit:cockpit", "minecraft:lectern"}, {"aerocockpit:fuel_port", "minecraft:light_gray_concrete"}, {"aero_no_horizon:simple_wheel", "minecraft:black_concrete"},
             {"createendertransmission:", "create:andesite_casing"}, {"altitude_limiter:", "create:andesite_casing"},
-            // grúas
+            // otras piezas de mods de vehículos
             {"dndesires:omni_speed_controller", "create:gearbox"}, {"dndesires:fluid_hatch", "create:andesite_casing"}, {"sable_kardanwelle:", "create:shaft"}, {"aeroworks:control_desk", "minecraft:lectern"},
             {"dndecor:andesite_sheet_metal", "createdeco:andesite_sheet_metal|minecraft:polished_andesite"}, {"dndecor:industrial_plating_block", "create:industrial_iron_block"}, {"dndecor:diagonal_metal_support", "createdeco:industrial_iron_support|create:metal_girder"}, {"dndecor:orange_industrial_cogwheel", "minecraft:orange_concrete"},
-            {"tfmg:brass_truss", "createdeco:brass_support|create:brass_casing"}, {"tfmg:brass_frame", "createdeco:brass_support|create:brass_casing"}, {"tfmg:steel_encased_steel_cogwheel", "create:andesite_encased_cogwheel"}, {"tfmg:steel_casing", "create:industrial_iron_block"}, {"tfmg:large_steel_cogwheel", "create:large_cogwheel"}, {"tfmg:regular_engine", "create:industrial_iron_block"}, {"tfmg:steel_mechanical_pump", "create:mechanical_pump"},
             {"bits_n_bobs:girder_strut", "create:metal_girder"}, {"createthrusters:physics_gantry_shaft", "create:gantry_shaft"}, {"createthrusters:physics_gantry_belt_wheel", "create:cogwheel"},
-            // aeronaves e hidroavión
-            {"createcasing:industrial_iron_gearbox", "create:gearbox"}, {"createcasing:industrial_iron_encased_shaft", "create:andesite_encased_shaft"}, {"createcasing:industrial_iron_encased_andesite_cogwheel", "create:andesite_encased_cogwheel"}, {"createcasing:industrial_iron_encased_andesite_large_cogwheel", "create:andesite_encased_large_cogwheel"},
-            {"createcasing:industrial_iron_encased_chain_drive", "create:encased_chain_drive"}, {"createcasing:andesite_cogwheel", "create:cogwheel"}, {"createcasing:andesite_large_cogwheel", "create:large_cogwheel"}, {"createcasing:industrial_iron_gearshift", "create:gearshift"},
+            // aeronaves
             {"dndecor:stone_metal", "minecraft:smooth_stone"}, {"dndecor:industrial_sheet_metal", "createdeco:industrial_iron_sheet_metal|create:industrial_iron_block"}, {"dndecor:diagonal_girder", "create:metal_girder"}, {"dndecor:blue_large_metal_girder", "minecraft:blue_concrete"}, {"dndecor:breaker_switch", "minecraft:lever"},
             {"farmersdelight:oak_cabinet", "minecraft:barrel"}, {"createpropulsion:redstone_converter", "minecraft:light_gray_carpet"}, {"createpropulsion:redstone_transmission", "create:gearshift"},
-            {"bits_n_bobs:blue_chair", "create:blue_seat"}, {"interiors:kelp_", "create:green_seat"}, {"interiors:white_floor_chair", "create:white_seat"}, {"interiors:blue_floor_chair", "create:blue_seat"},
-            {"create_submarine:floater", "minecraft:white_concrete"}, {"create_submarine:ballast_tank", "minecraft:light_gray_concrete"},
+            {"bits_n_bobs:blue_chair", "create:blue_seat"},
             {"s_a_b:graysteelblock", "create:industrial_iron_block"}, {"s_a_b:greensteelblock", "minecraft:green_concrete"}, {"s_a_b:whitelightsteelblock", "minecraft:sea_lantern"},
             {"s_a_b:whitesteelblock", "minecraft:white_concrete"}, {"s_a_b:steelblockcoloredparade", "minecraft:yellow_concrete"}, {"s_a_b:", "minecraft:light_gray_concrete"},
             {"dndecor:brass_frontlight", "createdeco:yellow_brass_lamp|minecraft:end_rod"}, {"dndecor:copper_cross_bolt", "minecraft:polished_blackstone_button"}, {"dndecor:", "minecraft:green_concrete"},
-            {"chipped:small_gray_stained_glass", "minecraft:gray_stained_glass"}, {"chipped:woven_gray_stained_glass", "minecraft:gray_stained_glass"}, {"chipped:woven_white_stained_glass", "minecraft:white_stained_glass"}, {"chipped:", "minecraft:white_concrete"},
-            {"interiors:red_floor_chair", "create:red_seat"}, {"interiors:red_cushion", "minecraft:red_carpet"}, {"interiors:", "-"}, {"bits_n_bobs:light_blue_chair", "create:light_blue_seat"}, {"bits_n_bobs:", "-"}, {"railways:black_", "minecraft:black_concrete"}, {"railways:", "create:industrial_iron_block"},
-            {"createcasing:andesite_encased_fluid_pipe", "create:encased_fluid_pipe"}, {"createcasing:", "create:andesite_casing"}, {"createdieselgenerators:huge_diesel_engine", "create:industrial_iron_block"}, {"createdieselgenerators:powered_engine_shaft", "create:shaft"},
-            {"createframed:", "minecraft:black_stained_glass"}, {"aeronautics_utility_objects:", "create:shaft"}, {"create_dragons_plus:fluid_hatch", "minecraft:iron_trapdoor"}, {"create_dragons_plus:", "-"}, {"tfmg:cast_iron_mechanical_pump", "create:mechanical_pump"},
-            // barco: es decorado, basta con que se parezca
-            {"tfmg:white_concrete_stairs", "minecraft:smooth_quartz_stairs"}, {"tfmg:white_concrete", "minecraft:white_concrete"}, {"tfmg:green_concrete", "minecraft:green_concrete"}, {"tfmg:cable_tube", "minecraft:chain"}, {"tfmg:diagonal_cable_block", "minecraft:chain"},
-            {"tfmg:steel_casing_cable_hub", "create:industrial_iron_block"}, {"tfmg:aluminum_cable_hub", "minecraft:light_gray_concrete"}, {"tfmg:heavy_casing_door", "minecraft:iron_door"}, {"tfmg:heavy_plated_door", "minecraft:iron_door"}, {"tfmg:stator", "create:andesite_casing"}, {"tfmg:rotor", "create:shaft"},
-            {"tfmg:heavy_casing_encased_shaft", "create:andesite_encased_shaft"}, {"tfmg:aluminum_lamp", "minecraft:end_rod"}, {"tfmg:light_bulb", "minecraft:end_rod"}, {"tfmg:steel_trapdoor", "minecraft:iron_trapdoor"}, {"create_submarine:submarine_propeller", "create:industrial_iron_block"},
-            {"tfmg:", "create:fluid_pipe"}, {"drivebywiretypewriter:", "simulated:linked_typewriter"}, {"framedblocks:", "-"}, {"create_lnl:wheel", "minecraft:black_concrete"}, {"create_lnl:", "-"}, {"createbigcannons:", "-"},
-            {"createdeco:brown_placard", "create:placard"}, {"createdeco:decal_", "-"}, {"createdeco:", "minecraft:iron_block"}, {"drivebywire:", "-"}, {"createdieselgenerators:canister", "-"}, {"createdieselgenerators:pumpjack_head", "-"}, {"create_connected:dashboard", "-"}};
+            {"bits_n_bobs:light_blue_chair", "create:light_blue_seat"}, {"bits_n_bobs:", "-"}, {"railways:black_", "minecraft:black_concrete"}, {"railways:", "create:industrial_iron_block"},
+            {"createdieselgenerators:huge_diesel_engine", "create:industrial_iron_block"}, {"createdieselgenerators:powered_engine_shaft", "create:shaft"},
+            {"createframed:", "minecraft:black_stained_glass"}, {"aeronautics_utility_objects:", "create:shaft"}, {"create_dragons_plus:fluid_hatch", "minecraft:iron_trapdoor"}, {"create_dragons_plus:", "-"},
+            // ruedas y adornos
+            {"create_lnl:wheel", "minecraft:black_concrete"}, {"create_lnl:", "-"},
+            {"createdeco:brown_placard", "create:placard"}, {"createdeco:decal_", "-"}, {"createdeco:", "minecraft:iron_block"}, {"createdieselgenerators:canister", "-"}, {"createdieselgenerators:pumpjack_head", "-"}, {"create_connected:dashboard", "-"}};
 
     private static boolean known(String id) { ResourceLocation r = ResourceLocation.tryParse(id); return r != null && BuiltInRegistries.BLOCK.containsKey(r); }
 
@@ -227,20 +221,16 @@ public final class Vehicles {
         catch (RuntimeException | LinkageError x) { return ""; }
     }
 
-    /** Munición de Create Big Cannons puesta como bloque: nunca se coloca. */
-    private static final java.util.regex.Pattern AMMO = java.util.regex.Pattern.compile("minecraft:tnt|createbigcannons:.*(shell|cartridge|charge|_shot|grapeshot|mortar_stone|projectile|gunpowder|nitro|guncotton).*");
-
-    /** Limpia el esquema una sola vez: sustituye lo que falta, vacía los cañones y borra datos del mundo de origen. Devuelve el bloque imprescindible ausente, o null. */
+    /** Limpia el esquema una sola vez: sustituye lo que falta y borra datos del mundo de origen. Devuelve el bloque imprescindible ausente, o null. */
     private static String prepare(CompoundTag t) {
         thaw(t);
         ListTag pal = t.getList("palette", Tag.TAG_COMPOUND), blocks = t.getList("blocks", Tag.TAG_COMPOUND);
-        Set<Integer> gone = new HashSet<>(), guns = new HashSet<>();
+        Set<Integer> gone = new HashSet<>();
         Map<Integer, String> data = new HashMap<>(); // sustituidos: qué datos llevan ahora
         for (int i = 0; i < pal.size(); i++) {
             CompoundTag p = pal.getCompound(i);
             String n = p.getString("Name"), q = swap(n);
-            if (n.startsWith("createbigcannons:")) guns.add(i);
-            if (AMMO.matcher(n).matches()) { gone.add(i); continue; }
+            if (n.equals("minecraft:tnt")) { gone.add(i); continue; }
             if (q == null) return n;
             if (q.equals("-") || n.endsWith("air") && n.startsWith("minecraft:")) gone.add(i); else if (!q.equals(n)) data.put(i, suit(p, q));
             if (n.equals("minecraft:chest")) { p.putString("Name", "minecraft:barrel"); p.remove("Properties"); }
@@ -257,8 +247,6 @@ public final class Vehicles {
                 for (String k : new String[]{"Source", "Network", "Owner", "LastKnownPos", "neoforge:attachments", "Controller"}) n.remove(k);
                 if (n.contains("Speed")) n.putFloat("Speed", 0);
                 if (n.contains("Running")) n.putBoolean("Running", false); // su contraption ya se ha deshecho en bloques
-                // proyectil cargado en el tubo (State, Data, Pos) y peines de los cañones automáticos
-                if (guns.contains(c.getInt("state"))) for (String k : new String[]{"State", "Data", "Pos", "Input", "Output", "ContainedStack", "Ammo", "Tracers"}) n.remove(k);
                 if (n.getString("id").equals("minecraft:chest")) n.putString("id", "minecraft:barrel");
                 materials(n, id -> { String q = swap(id); return q == null || q.equals("-") ? "create:industrial_iron_block" : q; });
             }
@@ -288,7 +276,7 @@ public final class Vehicles {
         t.put("blocks", out);
     }
 
-    /** Deja del esquema solo el pegamento y convierte en bloques sueltos las piezas que se guardaron en marcha: cañones apuntando, hélices y timones. */
+    /** Deja del esquema solo el pegamento y convierte en bloques sueltos las piezas que se guardaron en marcha: hélices y timones. */
     private static void thaw(CompoundTag t) {
         ListTag ents = t.getList("entities", Tag.TAG_COMPOUND), glue = new ListTag(), pal = t.getList("palette", Tag.TAG_COMPOUND), blocks = t.getList("blocks", Tag.TAG_COMPOUND), size = t.getList("size", Tag.TAG_INT);
         Map<Integer, CompoundTag> at = null;
@@ -396,7 +384,6 @@ public final class Vehicles {
             case "create:fluid_tank" -> { CompoundTag f = n.getCompound("TankContent").getCompound("Fluid"); if (f.contains("amount")) f.putInt("amount", Math.max(250, (int) (f.getInt("amount") * r.d(.5, 1)))); }
             // con el depósito del motor cebado arranca solo; después hay que bombear con la manivela. Lo que vuela espera vacío: si no, despega solo
             case "createdieselgenerators:large_diesel_engine_tile_entity" -> { if (flies) { n.remove("TankContent"); return; } CompoundTag f = new CompoundTag(), k = new CompoundTag(); f.putString("id", "createdieselgenerators:diesel"); f.putInt("amount", r.i(600, 1000)); k.put("Fluid", f); n.put("TankContent", k); }
-            case "createaddition:modular_accumulator" -> { CompoundTag e = n.getCompound("EnergyContent"); if (e.contains("energy")) e.putInt("energy", (int) (e.getInt("energy") * r.d(.5, 1))); }
             default -> { }
         }
     }
@@ -582,22 +569,17 @@ public final class Vehicles {
             Entity g = glue.create(l);
             g.getClass().getMethod("setBounds", AABB.class).invoke(g, box);
             l.addFreshEntity(g);
-            BlockPos hub = null, desk = null;
             Map<String, BlockPos> starts = new java.util.LinkedHashMap<>(); // el primero de cada clase: no todos sirven para empezar
             for (BlockPos p : BlockPos.betweenClosed(at, BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1))) {
                 String id = id(l, p);
                 if (!l.getBlockState(p).isAir()) starts.putIfAbsent(id, p.immutable());
-                if (id.equals("drivebywire:controller_hub")) hub = p.immutable();
-                if (id.equals("create:lectern_controller")) desk = p.immutable();
             }
             Method join = Class.forName("dev.simulated_team.simulated.util.SimAssemblyHelper").getMethod("assembleFromSingleBlock", net.minecraft.world.level.Level.class, BlockPos.class, BlockPos.class, boolean.class, boolean.class);
             Object r = null;
-            for (String k : starts.keySet().stream().sorted(java.util.Comparator.comparing(k -> !k.equals("offroad:wheel_mount") && !k.equals("tracks:track_mount"))).limit(12).toList())
+            for (String k : starts.keySet().stream().sorted(java.util.Comparator.comparing(k -> !k.equals("offroad:wheel_mount"))).limit(12).toList())
                 if ((r = join.invoke(null, l, starts.get(k), starts.get(k), true, true)) != null) break;
             if (r == null) return null;
-            BlockPos off = (BlockPos) r.getClass().getMethod("offset").invoke(r);
-            if (hub != null && desk != null) wire(l, s, at.offset(off), hub.offset(off), desk.offset(off));
-            return off;
+            return (BlockPos) r.getClass().getMethod("offset").invoke(r);
         } catch (Throwable e) {
             FallenCities.LOG.warn("[FallenCities] no se pudo ensamblar {} en {}", s.name, at.toShortString(), e);
             return null;
@@ -605,31 +587,4 @@ public final class Vehicles {
     }
 
     private static String id(ServerLevel l, BlockPos p) { return BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString(); }
-
-    /** Los esquemas no guardan los cables de Drive By Wire: se tienden de nuevo del mando a la dirección y al inversor de marcha. */
-    private static void wire(ServerLevel l, Spec s, BlockPos at, BlockPos hub, BlockPos desk) throws Exception {
-        BlockEntity be = l.getBlockEntity(desk);
-        if (be != null) { CompoundTag n = be.saveWithoutMetadata(l.registryAccess()); n.putLong("DriveByWireHub", hub.asLong()); be.loadWithComponents(n, l.registryAccess()); be.setChanged(); l.sendBlockUpdated(desk, be.getBlockState(), be.getBlockState(), 2); }
-        Method c = Class.forName("edn.stratodonut.drivebywire.wire.WireNetworkManager").getMethod("createConnection", net.minecraft.world.level.Level.class, BlockPos.class, BlockPos.class, Direction.class, String.class);
-        Direction seat = l.getBlockState(desk).getValue(net.minecraft.world.level.block.LecternBlock.FACING); // el conductor mira al revés que el atril
-        for (BlockPos q : BlockPos.betweenClosed(at, at.offset(s.w - 1, s.h - 1, s.d - 1))) {
-            BlockPos p = q.immutable();
-            String id = id(l, p);
-            BlockState b = l.getBlockState(p);
-            if (id.equals("offroad:wheel_mount") && (p.getZ() - desk.getZ()) * seat.getStepZ() + (p.getX() - desk.getX()) * seat.getStepX() < 0) {
-                Direction f = b.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
-                c.invoke(null, l, hub, p, f.getCounterClockWise(), "keyLeft");
-                c.invoke(null, l, hub, p, f.getClockWise(), "keyRight");
-            } else if (id.equals("simulated:directional_gearshift")) {
-                Direction a = (Direction) call(b.getBlock(), "getLeftDirection", b), z = (Direction) call(b.getBlock(), "getRightDirection", b);
-                c.invoke(null, l, hub, p, s.flip ? z : a, "keyUp");
-                c.invoke(null, l, hub, p, s.flip ? a : z, "keyDown");
-            }
-        }
-    }
-
-    private static Object call(Object o, String m, BlockState b) throws Exception {
-        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) for (Method x : k.getDeclaredMethods()) if (x.getName().equals(m) && x.getParameterCount() == 1) { x.setAccessible(true); return x.invoke(o, b); }
-        throw new NoSuchMethodException(m);
-    }
 }

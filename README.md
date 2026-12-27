@@ -19,6 +19,8 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
 - **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT (placas, cables, barriles y vetas) e infectados o gente armada, según la mina.
+- **Minas gigantes** en las laderas de las montañas, en lugar de las de Minecraft: bocas dinamitadas, tres niveles de galerías anchas con vías y vagonetas, pozos con escalera, comedor, barracones, sala de máquinas, derrumbes, zonas inundadas, menas a la vista y una segunda salida por una gruta.
+- **Tuberías larguísimas**, poco frecuentes, entre refinerías, depuradoras y centrales nucleares: sobre pilotes, por galerías en los montes, con estaciones de bombeo y tramos reventados.
 - **Pozos sin fondo:** un tubo de 20 bloques de radio con una rampa en espiral que atraviesa la roca madre hasta el vacío.
 - **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
 - **Cráter nuclear:** muy de vez en cuando, una metrópolis con el centro arrasado por una bomba.
@@ -61,6 +63,13 @@ Las ciudades de las imágenes solo usan los edificios incluidos en el mod. Todas
 | [Create](https://modrinth.com/mod/create) | 6.0.7 o posterior (serie 6.0) |
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1 o posterior |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0 o posterior |
+| [Create Aeronautics](https://modrinth.com/mod/create-aeronautics) | 1.3.3 o posterior |
+| [Sable](https://modrinth.com/mod/sable) | 2.0.7 o posterior |
+| [Create: Copycats+](https://modrinth.com/mod/copycats) | 3.0 o posterior |
+| [Create: Connected](https://modrinth.com/mod/create-connected) | 1.3 o posterior |
+| [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) | 1.3.16 o posterior |
+
+Create Aeronautics 1.3.3 pide además NeoForge 21.1.247 y Create 6.0.10.
 
 Va instalado en el servidor y en los clientes.
 
@@ -71,7 +80,7 @@ La lista completa, con versiones y qué va en el servidor, está en [MODS.md](MO
 Si están, el mod los aprovecha; si faltan, usa bloques y objetos vanilla.
 
 - **Create Aeronautics** y sus complementos: vehículos utilizables.
-- **Steam 'n' Rails**, **FramedBlocks** y **Create: Copycats+**: trenes y estación a partir de esquemas.
+- **Steam 'n' Rails** y **Create: Copycats+**: trenes y estación a partir de esquemas.
 - **Railways Untold** e **Infinite Railways**: la estación se anuncia como parada de su red (experimental).
 - **Legendary Survival Overhaul**: vendas, botiquines, morfina, cantimploras y plantas medicinales en el loot.
 - **Undead Revamped** y **Fungal Infection: Spore**: zombies especiales en spawners y calles.
@@ -93,7 +102,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | Opción | Normal | Rango | Qué hace |
 | --- | --- | --- | --- |
 | **`[ciudades]`** | | | |
-| `separacion` | 4200 | 1200 – 12000 | Bloques entre ciudades vecinas, de media |
+| `separacion` | 6500 | 1200 – 12000 | Bloques entre ciudades vecinas, de media |
 | `probabilidad` | 0.9 | 0 – 1 | Probabilidad de ciudad en cada zona con terreno apto |
 | `metropolis` | 0.6 | 0 – 1 | Qué parte de las ciudades intenta ser metrópolis; el resto son pueblos |
 | `metropolis_radio_min` | 520 | 300 – 1000 | Radio mínimo de las metrópolis, con los suburbios |
@@ -104,19 +113,24 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `estructuras_permitidas` | `minecraft:stronghold` | | Estructuras que sí pueden generarse bajo una ciudad |
 | **`[afueras]`** | | | |
 | `tendido_electrico` | true | | Tendido eléctrico abandonado junto a las carreteras y las vías |
-| `torres_separacion` | 1100 | 400 – 12000 | Bloques entre torres de comunicación vecinas, de media |
+| `torres_separacion` | 2000 | 400 – 12000 | Bloques entre torres de comunicación vecinas, de media |
 | `nucleares_probabilidad` | 0.45 | 0 – 1 | Parte de las metrópolis que buscan sitio para una central nuclear. Sin un llano cerca no hay central |
 | `radiacion` | true | | Efectos de las zonas contaminadas: centrales, Prípiat y cráteres |
 | `torres_probabilidad` | 0.75 | 0 – 1 | Probabilidad de torre en cada zona con terreno apto. 0 = ninguna |
-| `casas_separacion` | 900 | 300 – 12000 | Bloques entre casas de campo, de media |
+| `casas_separacion` | 1600 | 300 – 12000 | Bloques entre casas de campo, de media |
 | `casas_probabilidad` | 0.8 | 0 – 1 | Probabilidad de casa de campo en cada zona con terreno apto |
-| `trenes_perdidos_separacion` | 1500 | 600 – 12000 | Bloques entre trenes abandonados en el campo, de media |
+| `trenes_perdidos_separacion` | 2600 | 600 – 12000 | Bloques entre trenes abandonados en el campo, de media |
 | `trenes_perdidos_probabilidad` | 0.7 | 0 – 1 | Probabilidad de tren abandonado en cada zona con terreno apto |
 | `represas_probabilidad` | 1.0 | 0 – 1 | Probabilidad de represa en cada zona con un río donde quepa |
 | `minas_probabilidad` | 0.8 | 0 – 1 | Parte de los pueblos que buscan sitio para una mina |
 | `minas_trampas` | 1.0 | 0 – 3 | Cantidad de trampas de TNT en las minas. 0 = ninguna |
-| `refugios_separacion` | 3600 | 1000 – 20000 | Bloques entre refugios secretos, de media |
+| `refugios_separacion` | 5600 | 1000 – 20000 | Bloques entre refugios secretos, de media |
 | `refugios_probabilidad` | 0.7 | 0 – 1 | Probabilidad de refugio en cada zona con una ladera apta |
+| `galerias_separacion` | 1100 | 700 – 20000 | Bloques entre minas gigantes (media) |
+| `galerias_probabilidad` | 0.85 | 0 – 1 | Probabilidad de mina en cada celda con montaña apta. 0 = ninguna |
+| `galerias_vagonetas` | 40 | 0 – 120 | Vagonetas en cada mina, como mucho |
+| `tuberias_probabilidad` | 0.7 | 0 – 1 | Probabilidad de que una refinería, depuradora o central nuclear saque una tubería hacia otra |
+| `tuberias_largo` | 8000 | 600 – 12000 | Distancia máxima, en bloques, entre las dos plantas |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
@@ -184,6 +198,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:farms` | Busca la casa de campo más cercana |
 | `/locate fallencities:crater` | Busca la metrópolis con cráter nuclear más cercana |
 | `/locate fallencities:mines` | Busca la mina a cielo abierto más cercana |
+| `/locate fallencities:mineshaft` | Busca la mina gigante más cercana |
 | `/locate fallencities:dams` | Busca la represa más cercana |
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
 | `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
@@ -247,14 +262,14 @@ La primera convierte los edificios de tu copia de DeceasedCraft y los deja en `c
 
 ## Vehículos
 
-Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Con la misma proporción hay blindados en las bases militares, aviones y helicópteros en los aeropuertos, un hidroavión en la dársena de las bases submarinas y, en los puertos, grúas y un acorazado, que es fijo y no navega. Los cañones no llevan munición. Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
+Unos 5 de cada 100 vehículos de la calle son de Create Aeronautics (`vehiculos_proporcion`). Con la misma proporción hay camiones y todoterrenos en las bases militares, y aviones y helicópteros en los aeropuertos. Llevan pintura variada, combustible y loot en sus barriles, y salen enteros; los demás son restos de adorno.
 
 Para no cargar el servidor, aparecen de uno en uno a unos 80 bloques del jugador, como bloques quietos, y la física solo se activa al acercarse a unos 24.
 
 Vienen dentro del mod. Para añadir otros o cambiar uno, pon su esquema `.nbt` en `config/fallencities/vehicles/` del servidor: si el nombre coincide, manda el tuyo. Los mods de los vehículos van en el servidor y en los clientes:
 
 - **Create Aeronautics** (incluye Simulated y Offroad) y **Sable**. Con las versiones probadas (1.3.3 y 2.0.7) hacen falta NeoForge 21.1.247 y Create 6.0.10, o posteriores.
-- Los que use cada esquema, por ejemplo Create: Copycats+, Create: Connected o Drive By Wire.
+- Los que use cada esquema, por ejemplo Create: Copycats+ o Create: Connected.
 
 Sable 2.0.7 no admite versiones de **Sodium** anteriores a la 0.8.14-beta.3: con una más antigua el juego no arranca. Con Sodium 0.8.15 hacen falta **TaCZ** 1.2.0-hotfix2 y **Flerovium** 1.2.1, o posteriores, si los usas.
 
@@ -269,14 +284,13 @@ Opcional, en la misma carpeta. Ajusta cada vehículo por el nombre de su archivo
 ```json
 {
   "mi_coche": {"peso": 10},
-  "mi_camion": {"peso": 2, "invertir": true, "altura": 1}
+  "mi_camion": {"peso": 2, "altura": 1}
 }
 ```
 
 | Clave | Normal | Qué hace |
 | --- | --- | --- |
 | `peso` | 10, o 2 si ocupa más de 90 bloques de planta | Frecuencia respecto a los demás |
-| `invertir` | false | Intercambia marcha adelante y marcha atrás |
 | `altura` | 1 | Altura a la que se coloca; 1 es sobre la calzada. En un barco, cuántas capas van bajo el agua |
 | `categoria` | `calle` | Dónde aparece: `calle`, `ejercito`, `avion` o `barco`. Una o una lista |
 | `exige` | | Mods sin los que se descarta. Uno o una lista |

@@ -274,7 +274,7 @@ public final class Blueprints {
             o.putString("id", id); o.put("Connections", t.get("Connections"));
             return o;
         }
-        if (!id.equals("create:copycat") && !id.startsWith("copycats:") && !id.startsWith("framedblocks:")) return null;
+        if (!id.equals("create:copycat") && !id.startsWith("copycats:")) return null;
         for (String x : new String[]{"Owner", "neoforge:attachments", "NeoForgeData", "ForgeCaps", "aeroclaims:Placer", "Items", "Inventory", "Source", "Network"}) t.remove(x);
         items(t);
         return t;

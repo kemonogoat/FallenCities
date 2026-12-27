@@ -49,7 +49,10 @@ abstract class ChunkGeneratorMixin {
 
     /** La última pasada natural deja toda la nieve en una capa: aquí vuelven los montículos de las ciudades frías. */
     @Inject(method = "applyBiomeDecoration", at = @At("RETURN"))
-    private void fallencities$snow(WorldGenLevel level, ChunkAccess chunk, StructureManager sm, CallbackInfo ci) { com.fallencities.gen.ClimateGen.after(chunk); }
+    private void fallencities$snow(WorldGenLevel level, ChunkAccess chunk, StructureManager sm, CallbackInfo ci) {
+        com.fallencities.gen.ClimateGen.after(chunk);
+        com.fallencities.gen.PipeGen.after(level, chunk, (ChunkGenerator) (Object) this); // la franja sin árboles
+    }
 
     @WrapOperation(method = "applyBiomeDecoration", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;placeWithBiomeCheck(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Z"))
     private boolean fallencities$nature(PlacedFeature f, WorldGenLevel l, ChunkGenerator g, RandomSource r, BlockPos p, Operation<Boolean> op, @Local(ordinal = 2) int step) {
@@ -82,8 +85,11 @@ abstract class ChunkGeneratorMixin {
     @Inject(method = "tryGenerateStructure", at = @At("HEAD"), cancellable = true)
     private void fallencities$reserve(StructureSet.StructureSelectionEntry e, StructureManager sm, RegistryAccess ra, RandomState rs, StructureTemplateManager tm, long seed, ChunkAccess chunk, ChunkPos pos, SectionPos sp, CallbackInfoReturnable<Boolean> cir) {
         WorldPlan p = WorldPlan.of((ChunkGenerator) (Object) this);
-        if (p == null || !p.reserved(pos.x, pos.z)) return;
+        if (p == null) return;
         String id = e.structure().unwrapKey().map(k -> k.location().toString()).orElse("");
+        // las minas de Minecraft las sustituyen las gigantes del mod (plan/Mineshafts); apagadas estas, vuelven
+        if (com.fallencities.Struct.MINESHAFT.on() && (id.equals("minecraft:mineshaft") || id.equals("minecraft:mineshaft_mesa"))) { cir.setReturnValue(false); return; }
+        if (!p.reserved(pos.x, pos.z)) return;
         // en una mina, en un pozo sin fondo o en una grieta, ni siquiera las permitidas: el hueco llega casi al fondo del mundo y las dejaría colgando
         if ((!FCConfig.STRUCTURES.get().contains(id) || p.quarries.keepsOut((pos.x << 4) + 8, (pos.z << 4) + 8) || p.landmarks.pit((pos.x << 4) + 8, (pos.z << 4) + 8) || com.fallencities.plan.Rift.keepsOut(p, (pos.x << 4) + 8, (pos.z << 4) + 8)) && !id.equals("fallencities:train_station")) cir.setReturnValue(false);
     }

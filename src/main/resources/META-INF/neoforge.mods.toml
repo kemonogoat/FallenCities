@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/kemonogoat/FallenCities/issues"
 
 [[mods]]
 modId="fallencities"
-version="2.9.0"
+version="2.10.0"
 displayName="Fallen Cities"
 logoFile="fallencities.png"
 authors="kemonogoat, Alined-henaid"
@@ -54,5 +54,40 @@ side="BOTH"
 modId="another_furniture"
 type="required"
 versionRange="[4.0.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.fallencities]]
+modId="aeronautics"
+type="required"
+versionRange="[1.3.3,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.fallencities]]
+modId="sable"
+type="required"
+versionRange="[2.0.7,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.fallencities]]
+modId="copycats"
+type="required"
+versionRange="[3.0.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.fallencities]]
+modId="create_connected"
+type="required"
+versionRange="[1.3,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.fallencities]]
+modId="createdieselgenerators"
+type="required"
+versionRange="[1.21.1-1.3.16,)"
 ordering="AFTER"
 side="BOTH"

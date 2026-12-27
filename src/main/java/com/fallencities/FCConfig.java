@@ -16,11 +16,12 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue MIN_RADIUS;
     public static final ModConfigSpec.IntValue MAX_RADIUS;
     public static final ModConfigSpec.BooleanValue ROADS, POWER;
-    public static final ModConfigSpec.IntValue MAST_SPACING;
+    public static final ModConfigSpec.IntValue MAST_SPACING, PIPE_LENGTH;
     public static final ModConfigSpec.IntValue BUNKER_SPACING;
     public static final ModConfigSpec.DoubleValue BUNKER_CHANCE, MINE_CHANCE;
-    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, DAM_CHANCE;
-    public static final ModConfigSpec.IntValue FARM_SPACING;
+    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, DAM_CHANCE, PIPE_CHANCE;
+    public static final ModConfigSpec.IntValue FARM_SPACING, GALLERY_SPACING, GALLERY_CARTS;
+    public static final ModConfigSpec.DoubleValue GALLERY_CHANCE;
     public static final ModConfigSpec.DoubleValue FARM_CHANCE;
     public static final ModConfigSpec.BooleanValue RADIATION;
     public static final ModConfigSpec.IntValue CONVOY_SPACING;
@@ -47,7 +48,7 @@ public final class FCConfig {
 
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
-        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 4200, 1200, 12000);
+        SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 6500, 1200, 12000);
         CHANCE = B.comment("Probabilidad de que haya ciudad en cada celda con terreno apto.").defineInRange("probabilidad", 0.9, 0, 1);
         MEGA = B.comment("De esas ciudades, cuántas son metrópolis; el resto son pueblos.").defineInRange("metropolis", 0.6, 0, 1);
         MIN_RADIUS = B.comment("Radio en bloques de las metrópolis, con los suburbios.").defineInRange("metropolis_radio_min", 520, 300, 1000);
@@ -60,17 +61,22 @@ public final class FCConfig {
         REVISION = B.comment("Lo usa el mod para actualizar los valores normales de un archivo antiguo sin tocar los cambiados a mano. No lo toques.").defineInRange("revision", 0, 0, 1000);
         B.pop().comment("Lo que hay lejos de las ciudades. Solo afecta a chunks nuevos.").push("afueras");
         POWER = B.comment("Tendido eléctrico abandonado junto a las carreteras y las vías.").define("tendido_electrico", true);
-        MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 1100, 400, 12000);
+        PIPE_CHANCE = B.comment("Probabilidad de que de una planta industrial (refineria, depuradora o central) salga una tuberia hacia otra. 0 = ninguna.").defineInRange("tuberias_probabilidad", .7, 0, 1);
+        PIPE_LENGTH = B.comment("Largo maximo en linea recta de una tuberia. Cuanto mayor, mas tarda en planearse.").defineInRange("tuberias_largo", 8000, 600, 12000);
+        MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 2000, 400, 12000);
         MAST_CHANCE = B.comment("Probabilidad de que haya torre en cada celda con terreno apto. 0 = ninguna.").defineInRange("torres_probabilidad", .75, 0, 1);
-        BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 3600, 1000, 20000);
+        BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 5600, 1000, 20000);
         BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
         MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
+        GALLERY_SPACING = B.comment("Bloques entre minas gigantes (las que sustituyen a las de Minecraft, en estructuras.mineshaft) vecinas (media).").defineInRange("galerias_separacion", 1100, 700, 20000);
+        GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con una montaña apta. 0 = ninguna.").defineInRange("galerias_probabilidad", .85, 0, 1);
+        GALLERY_CARTS = B.comment("Vagonetas en cada mina gigante, como mucho.").defineInRange("galerias_vagonetas", 40, 0, 120);
         DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con ríos (con 1, más o menos una por cada dos metrópolis). 0 = ninguna.").defineInRange("represas_probabilidad", 1., 0, 1);
-        FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 900, 300, 12000);
+        FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 1600, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
         NUCLEAR = B.comment("Parte de las metrópolis que buscan sitio para una central nuclear abandonada en las afueras; no todas encuentran un llano. 0 = ninguna.").defineInRange("nucleares_probabilidad", .45, 0, 1);
         RADIATION = B.comment("Las zonas contaminadas de las centrales y toda Prípiat debilitan, y en lo peor envenenan. Un casco, el traje de buzo de Create o la leche ayudan.").define("radiacion", true);
-        CONVOY_SPACING = B.comment("Bloques entre trenes abandonados en el campo (media).").defineInRange("trenes_perdidos_separacion", 1500, 600, 12000);
+        CONVOY_SPACING = B.comment("Bloques entre trenes abandonados en el campo (media).").defineInRange("trenes_perdidos_separacion", 2600, 600, 12000);
         CONVOY_CHANCE = B.comment("Probabilidad de que haya un tren abandonado en cada celda con terreno apto. 0 = ninguno.").defineInRange("trenes_perdidos_probabilidad", .7, 0, 1);
         B.pop().comment("Aspecto").push("aspecto");
         RUIN = B.comment("Cuánta destrucción (0 = casi intacta, 1 = normal, 2 = arrasada).").defineInRange("destruccion", 1.0, 0, 2);
@@ -126,14 +132,20 @@ public final class FCConfig {
      * cambian una sola vez por los nuevos; cualquier otro valor lo puso alguien y se respeta, igual que un 2800 escrito después.
      */
     static void loaded(net.neoforged.fml.event.config.ModConfigEvent.Loading e) {
-        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 3) return;
+        if (e.getConfig().getSpec() != SPEC || REVISION.get() >= 4) return;
         if (REVISION.get() < 1 && SPACING.get() == OLD_SPACING) {
             SPACING.set(SPACING.getDefault());
             FallenCities.LOG.info("[FallenCities] separacion pasa de {} a {}: es el nuevo valor normal", OLD_SPACING, SPACING.getDefault());
         }
         if (REVISION.get() < 2 && ROAMERS.get() == ROAMERS_OLD) ROAMERS.set(ROAMERS_NOW);
         if (VEHICLE_RATE.get() == .22 || REVISION.get() < 2 && VEHICLE_RATE.get() == .8) VEHICLE_RATE.set(VEHICLE_RATE.getDefault()); // lo normal de la 2.2, y de las 2.0 y 2.1
-        REVISION.set(3);
+        if (REVISION.get() < 4) { // la 2.10 separa mucho más las estructuras
+            int[] before = {4200, 1100, 3600, 900, 1500};
+            ModConfigSpec.IntValue[] gaps = {SPACING, MAST_SPACING, BUNKER_SPACING, FARM_SPACING, CONVOY_SPACING};
+            for (int i = 0; i < gaps.length; i++) if (gaps[i].get() == before[i]) gaps[i].set(gaps[i].getDefault());
+            for (Struct t : Struct.values()) t.widen();
+        }
+        REVISION.set(4);
         SPEC.save();
     }
 }

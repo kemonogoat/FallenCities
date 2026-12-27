@@ -218,7 +218,7 @@ public final class Models {
     /** Datos que se conservan: solo aspecto. Inventarios, órdenes, carteles, redes y demás se tiran. */
     private static final Set<String> KEEP = Set.of("create:copycat", "create:bogey", "create:simple_kinetic", "create:placard", "create:sliding_door", "railways:bogey", "railways:copycat_headstock", "create:track_station", "electroenergetics:rail_contact_shoe");
 
-    private static boolean keep(String id) { return KEEP.contains(id) || id.startsWith("copycats:") || id.startsWith("framedblocks:"); }
+    private static boolean keep(String id) { return KEEP.contains(id) || id.startsWith("copycats:"); }
 
     /** Sustituye lo que falta y borra datos del mundo de origen. Devuelve el bloque imprescindible ausente, o null. */
     private static String clean(CompoundTag t, boolean train) {
@@ -279,7 +279,11 @@ public final class Models {
         String f = p.getString("facing");
         int on = 0;
         for (String k : p.getAllKeys()) if (p.getString(k).equals("true") && k.contains("_")) on++;
-        boolean whole = kind.equals("stairs") || kind.equals("byte") && on > 2 || p.getString("type").equals("double");
+        // de octavos: si todos están en la misma mitad vertical, es un panel pegado a ese lado
+        String side = "";
+        if (kind.equals("byte") && on > 1) for (String d : new String[]{"north", "south", "east", "west"})
+            if (p.getAllKeys().stream().allMatch(k -> !k.contains("_") || !p.getString(k).equals("true") || k.contains(d))) side = d;
+        boolean whole = kind.equals("stairs") || kind.equals("byte") && on > 2 && side.isEmpty() || p.getString("type").equals("double");
         for (String k : new String[]{"layers", "negative_layers", "positive_layers"}) if (p.contains(k) && Integer.parseInt(p.getString(k)) > 4) whole = true;
         if (kind.endsWith("door") && !kind.endsWith("trapdoor")) {
             st.putString("Name", "create:framed_glass_door");
@@ -287,7 +291,8 @@ public final class Models {
             q.putString("open", "false");
         } else if (whole) st = mat;
         else {
-            if (kind.equals("board")) { f = "up"; for (Direction d : Direction.values()) if (p.getString(d.getName()).equals("true")) f = d.getOpposite().getName(); }
+            if (!side.isEmpty()) f = Direction.byName(side).getOpposite().getName();
+            else if (kind.equals("board")) { f = "up"; for (Direction d : Direction.values()) if (p.getString(d.getName()).equals("true")) f = d.getOpposite().getName(); }
             else if (kind.equals("slab")) { boolean top = p.getString("type").equals("top"); f = p.getString("axis").equals("x") ? top ? "west" : "east" : p.getString("axis").equals("z") ? top ? "north" : "south" : top ? "down" : "up"; }
             else if (Direction.byName(f) == null || kind.equals("half_layer") || kind.equals("slope_layer")) f = p.getString("half").equals("top") || p.getString("top_northeast").equals("true") || p.getString("top_southwest").equals("true") ? "down" : "up";
             else if (!kind.equals("layer")) f = Direction.byName(f).getOpposite().getName(); // estas miran hacia el lado al que se pegan; los paneles, al contrario
@@ -303,7 +308,7 @@ public final class Models {
         c.putInt("state", k);
     }
 
-    /** Bloques imitados por copycats y framed blocks: {"Name": id, "Properties": …} y su objeto {"id": id, "count": 1}. */
+    /** Bloques imitados por los copycats: {"Name": id, "Properties": …} y su objeto {"id": id, "count": 1}. */
     private static void materials(Tag t) {
         if (t instanceof CompoundTag c) {
             if (c.contains("Name", Tag.TAG_STRING)) {
