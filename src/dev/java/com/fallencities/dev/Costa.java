@@ -46,7 +46,7 @@ final class Costa {
             }
             case "pie" -> walk(v, "volumen", pts(a, 2, null), 0); // costa pie x y z  x y z ...: del primer punto a los demás, en el volumen
             case "anda" -> { // costa anda u alto v  u alto v ...: lo mismo en el mundo generado, sobre el plano de la elegida con hito ir
-                Landmarks.Spot s = Hito.s; int m = 8, y0 = s.g - 40; Vox q = new Vox(s.sizeX() + 2 * m, 170, s.sizeZ() + 2 * m, 0); BlockPos.MutableBlockPos o = new BlockPos.MutableBlockPos();
+                Landmarks.Spot s = Hito.s; int m = 80, y0 = s.g - 40; Vox q = new Vox(s.sizeX() + 2 * m, 170, s.sizeZ() + 2 * m, 0); BlockPos.MutableBlockPos o = new BlockPos.MutableBlockPos();
                 for (int x = 0; x < q.sx; x++) for (int z = 0; z < q.sz; z++) for (int y = 0; y < q.sy; y++) q.set(x, y, z, l.getBlockState(o.set(s.x0 - m + x, y0 + y, s.z0 - m + z)));
                 List<int[]> t = pts(a, 2, s); for (int[] k : t) { k[0] += m; k[1] += 40; k[2] += m; }
                 walk(q, "mundo", t, 0);
