@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 
 - El jar trae dentro [Structure Layout Optimizer](https://modrinth.com/mod/structure-layout-optimizer), que acelera las estructuras de piezas (aldeas y las de otros mods) al crear el mundo, y su librería Resourceful Config.
+- Red eléctrica: líneas de alta tensión entre ciudades vecinas, con sus subestaciones, a las que se enganchan las centrales que quedan lejos. Se caen menos torres.
 - Opción `ocultar_aviso_vias`: no se muestran los avisos ni las barras de Infinite Railways mientras planea sus vías.
 
 ### Corregido
