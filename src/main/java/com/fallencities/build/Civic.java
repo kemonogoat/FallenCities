@@ -54,6 +54,7 @@ final class Civic {
     }
 
     static Vox hospital(Rand r, int w, int d, double decay) {
+        if (w >= 46 && d >= 44) return Hospital.make(r, w, d, decay);
         int floors = r.i(4, 6), H = 5;
         Vox v = new Vox(w, 1 + floors * H + 14, d, 1);
         Arch a = new Arch(v, r);

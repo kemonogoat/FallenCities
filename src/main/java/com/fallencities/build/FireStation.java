@@ -133,6 +133,10 @@ final class FireStation {
             Finish.blast(v, r, r.i(4, 14), top, 25, r.d(3, 5));
             Finish.settle(v, r, .5);
             Finish.rubble(v, r, r.i(3, 14), 27, 4, 2, B.mix("bricks*2,cobblestone*2,gravel,stone"));
+            // el derrumbe se lleva lo que no tiene apoyo, peldaños incluidos: las escaleras se rehacen
+            a.stairs(43, 10, g, H);
+            a.stairs(43, 10, up, 5);
+            for (int f = 0; f < TOWER; f++) a.stairs(44 - 1, 29, g + f * 4, 4);
         }
         return v;
     }
