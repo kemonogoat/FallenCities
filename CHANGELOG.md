@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [2.10.0] - en desarrollo
+## [2.10.0] - sin publicar
 
 **Hay que empezar un mundo nuevo.**
 
