@@ -604,7 +604,13 @@ public final class MineshaftGen {
         // el paso de la gruta, continuo aunque cruce otras cuevas
         for (Step o : l.cave) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             int x = o.x() + dx, z = o.z() + dz;
-            if (w.in(x, z) && !w.get(x, o.y(), z).blocksMotion()) w.set(x, o.y(), z, rock(x, o.y(), z));
+            if (!w.in(x, z)) continue;
+            if (!w.get(x, o.y(), z).blocksMotion()) w.set(x, o.y(), z, rock(x, o.y(), z));
+            // y sin vigas a la altura de la cabeza donde cruza una galería
+            for (int h = 1; h <= 3; h++) {
+                BlockState b = w.get(x, o.y() + h, z);
+                if (!b.isAir() && b.getFluidState().isEmpty() && !b.is(Blocks.BEDROCK)) w.set(x, o.y() + h, z, Blocks.AIR.defaultBlockState());
+            }
         }
         Step e = l.cave.get(l.cave.size() - 1), a = l.cave.get(l.cave.size() - 6);
         boolean alongX = Math.abs(e.x() - a.x()) > Math.abs(e.z() - a.z());
