@@ -71,7 +71,29 @@ public final class Alba {
                     }
                 for (var e : turns.entrySet()) System.out.println("DEV alba giro " + b.kind() + " " + e.getKey() + ": " + e.getValue()[1] + " de " + e.getValue()[0] + " giran, hasta " + e.getValue()[2] + " rpm");
             }
-            default -> System.out.println("DEV alba: info, gen, ver, jugador, giro");
+            case "luz" -> { // dónde podría aparecer un monstruo: suelo válido, hueco y luz de bloque 0, dentro de lo generado
+                var where = new TreeMap<String, Integer>();
+                var sample = new ArrayList<String>();
+                var c = new net.minecraft.core.BlockPos.MutableBlockPos();
+                int dark = 0, seen = 0;
+                for (var ch : World.C.values()) for (int x = ch.getPos().getMinBlockX(); x <= ch.getPos().getMaxBlockX(); x++) for (int z = ch.getPos().getMinBlockZ(); z <= ch.getPos().getMaxBlockZ(); z++) {
+                    if (t.dist(x, z) > Tokyo.R - 3) continue;
+                    for (int y = t.top + 1; y < l.getMaxBuildHeight() - 2; y++) {
+                        var under = l.getBlockState(c.set(x, y - 1, z));
+                        if (under.isAir() || !under.isValidSpawn(l, c, net.minecraft.world.entity.EntityType.ZOMBIE)) continue;
+                        var at = l.getBlockState(c.set(x, y, z));
+                        if (!at.getCollisionShape(l, c).isEmpty() || !at.getFluidState().isEmpty() || !l.getBlockState(c.set(x, y + 1, z)).getCollisionShape(l, c).isEmpty()) continue;
+                        seen++;
+                        if (l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, c.set(x, y, z)) > 0) continue;
+                        dark++;
+                        byte code = plan.at(x - t.x, z - t.z);
+                        where.merge("plano " + code + (y > t.top + 3 ? " arriba" : " a ras"), 1, Integer::sum);
+                        if (sample.size() < 12 && dark % 37 == 1) sample.add((x - t.x) + "," + (y - t.top) + "," + (z - t.z) + " " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(under.getBlock()).getPath() + "/" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(at.getBlock()).getPath() + " plano " + code);
+                    }
+                }
+                System.out.println("DEV alba luz: " + dark + " sitios a oscuras de " + seen + " " + where + " p. ej. " + sample);
+            }
+            default -> System.out.println("DEV alba: info, gen, ver, jugador, giro, luz");
         }
     }
 

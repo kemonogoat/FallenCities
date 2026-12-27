@@ -87,6 +87,7 @@ public final class TokyoCityBuild {
         if (core != null) { core.open(v, top - 5); core.roof(v, top); }
         roof(v, n >= step ? high : low, top, b.variant(), armor, core);
         if (armor) armor(v, low, w, d, top);
+        else if (b.variant() == 1 && w >= 13 && n >= 6) sign(v, w, d, Math.min(step * 5 - 2, 24), r);
         return v;
     }
 
@@ -217,6 +218,17 @@ public final class TokyoCityBuild {
         if (variant == 1) for (int h = 1; h <= 7; h++) for (int z = 2; z < d - 2; z++) { if (s.in(1, z) && h <= 7 - Math.abs(z - d / 2) / 2) v.set(1, top + h, z, h % 3 == 0 ? GLASS : WHITE); }
     }
 
+    /** Cartel de neón apagado en la fachada sur: un panel negro con tubos sin encender que no dicen nada. */
+    private static void sign(Vox v, int w, int d, int high, Rand r) {
+        String tube = r.chance(.5) ? "pink_stained_glass" : "cyan_stained_glass";
+        for (int y = 7; y <= high; y++) for (int a = -2; a <= 2; a++) {
+            boolean frame = y == 7 || y == high || Math.abs(a) == 2;
+            int k = (y - 8) % 4;
+            boolean on = !frame && k != 3 && (k == 0 ? r.chance(.8) : a == 0 || r.chance(.3));
+            v.set(w / 2 + a, y, d - 1, frame ? GRAY : on ? tube : "black_concrete");
+        }
+    }
+
     /** Torres retráctiles: zócalo con franjas, aletas y placas de blindaje, como si fueran a hundirse. */
     private static void armor(Vox v, Shape s, int w, int d, int top) {
         for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
@@ -268,7 +280,7 @@ public final class TokyoCityBuild {
             v.set(1, 5, 1, "smooth_quartz_slab[type=top]");
         }
         for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) if (x == 0 || z == 0 || x == w - 1 || z == w - 1) v.set(x, top + 1, z, "smooth_quartz_slab[type=bottom]");
-        v.set(w / 2, top, w / 2, LIGHT); v.set(w / 2, top + 1, w / 2, "smooth_quartz_slab[type=bottom]");
+        for (int a : new int[]{2, w - 3}) v.set(a, top, a, LIGHT); // que en la azotea no salga nada
         if (b.variant() == 2) { v.set(1, top + 1, 1, "create:fluid_tank|cauldron"); v.set(1, top + 2, 1, "create:fluid_tank|cauldron"); }
         return v;
     }
