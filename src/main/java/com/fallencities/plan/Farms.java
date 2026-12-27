@@ -109,7 +109,7 @@ public final class Farms {
 
     /** ¿Lejos de carreteras, torres, centrales y trenes perdidos? Puede planear las carreteras de alrededor. */
     private boolean clear(Farm f) {
-        if (w.plants.near(f.x, f.z, PLANT) || w.dams.near(f.x, f.z, 110) != null || w.secret(f.x, f.z, 110)) return false;
+        if (w.plants.near(f.x, f.z, PLANT) || w.secret(f.x, f.z, 110)) return false;
         for (int k = 0; k < 5; k++) if (w.convoyNear(f.x + (k == 4 ? 0 : (k & 1) * 120 - 60), f.z + (k == 4 ? 0 : (k >> 1) * 120 - 60)) != null) return false;
         int s = FCConfig.MAST_SPACING.get();
         for (int i = Math.floorDiv(f.x - MAST, s); i <= Math.floorDiv(f.x + MAST, s); i++) for (int j = Math.floorDiv(f.z - MAST, s); j <= Math.floorDiv(f.z + MAST, s); j++) {

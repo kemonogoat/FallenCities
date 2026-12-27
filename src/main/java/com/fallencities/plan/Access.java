@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 
 /**
  * Carreteras de acceso: unen con la carretera o la ciudad más cercana la entrada de cada estructura de {@link Landmarks}, los dos extremos del puente gigante,
- * las represas, las centrales nucleares y Tokio-3. Van después de todo eso en el orden de prioridad y antes que las minas, así que aquí no se puede preguntar
+ * las centrales nucleares y Tokio-3. Van después de todo eso en el orden de prioridad y antes que las minas, así que aquí no se puede preguntar
  * por minas, refugios, torres, granjas ni líneas eléctricas.
  * Se trazan en dos vueltas. En la primera cada uno solo mira ciudades y carreteras. En la segunda, el que tropieza con otro anterior (por tipo y, dentro del
  * tipo, por celda) o no ha llegado a ninguna parte busca camino otra vez y puede desembocar en él. Así nadie depende de más de dos saltos ni se esperan entre sí.
@@ -32,10 +32,10 @@ public final class Access {
     private final WorldPlan w;
     private final java.util.EnumMap<Struct, Memo<List<Way>>> ways = new java.util.EnumMap<>(Struct.class);
     private final Memo<List<Way>> zones = new Memo<>(k -> zone(Memo.a(k), Memo.b(k)));
-    private final Memo<List<Way>> dams = new Memo<>(k -> dam(Memo.a(k), Memo.b(k))), plants = new Memo<>(k -> plant(Memo.a(k), Memo.b(k)));
+    private final Memo<List<Way>> plants = new Memo<>(k -> plant(Memo.a(k), Memo.b(k)));
     private volatile List<Way> tokyo;
-    /** Orden entre accesos: primero los de {@link Struct}, después represas, centrales y Tokio-3. */
-    private static final int DAMS = 1000, PLANTS = 1001, TOKYO = 1002;
+    /** Orden entre accesos: primero los de {@link Struct}, después centrales y Tokio-3. */
+    private static final int PLANTS = 1001, TOKYO = 1002;
 
     Access(WorldPlan w) {
         this.w = w;
@@ -56,7 +56,7 @@ public final class Access {
         final long seed;
         /** Lo que se separa el terreno de la cota a cada distancia del recinto. */
         final DoubleUnaryOperator fall;
-        /** Represa o central a la que sirve: no le estorba a su propio camino. */
+        /** Central o Tokio-3 a la que sirve: no le estorba a su propio camino. */
         final Object self;
         /** Asfalto entero, no camino gastado. */
         final boolean paved;
@@ -101,26 +101,6 @@ public final class Access {
         return new Way(s, s.type.key + " (otra punta)", s.type.ordinal(), s.gx, s.gz, 1, () -> w.landmarks.at(s.type, s.gx, s.gz) == s, door);
     }
 
-    /** Represa: la calzada de la coronación sigue por los dos extremos, cada uno con su camino. Si uno no llega, no hay represa. */
-    private List<Way> dam(int gx, int gz) {
-        Dams.Site d = w.dams.spotAt(gx, gz);
-        if (d == null) return List.of();
-        List<Way> l = new ArrayList<>(2);
-        for (int k = 0; k < 2; k++) {
-            int u = k == 0 ? -d.s.la() : d.s.ra();
-            int[] g = d.world(u, 0), q = d.world(u + (k == 0 ? -100 : 100), 0);
-            Door o = new Door(g[0], g[1], (q[0] - g[0]) / 100., (q[1] - g[1]) / 100., d.s.crown(), 4, d.seed + k, new int[]{d.x0, d.z0, d.x1, d.z1}, 0, e -> 0, d, false);
-            l.add(new Way(null, k == 0 ? "represa" : "represa (otro extremo)", DAMS, gx, gz, k, () -> w.dams.at(gx, gz) == d, o));
-        }
-        return List.copyOf(l);
-    }
-
-    /** ¿Enlazan los dos extremos de la coronación? Planea sus dos caminos: fuera del hilo del servidor. */
-    boolean linked(Dams.Site d) {
-        for (Way o : dams.get(Memo.key(d.gx, d.gz))) if (!o.arrives(o.own())) return false;
-        return true;
-    }
-
     /** Central nuclear: desde su puerta. La de Prípiat ya tiene su carretera. */
     private List<Way> plant(int gx, int gz) {
         Plants.Plant p = w.plants.normalAt(gx, gz);
@@ -133,7 +113,7 @@ public final class Access {
     /** Tokio-3: una sola autopista, hasta el pie de la rampa que mire a lo más cercano. */
     private List<Way> tokyo() {
         List<Way> l = tokyo;
-        if (l == null) synchronized (dams) {
+        if (l == null) synchronized (plants) {
             if ((l = tokyo) == null) {
                 Tokyo k = w.tokyo();
                 l = List.of();
@@ -159,7 +139,7 @@ public final class Access {
 
     /** El acceso de un sitio. Cada celda tiene uno por candidato, y solo sale el del que se confirma. */
     public final class Way {
-        /** La estructura de {@link Landmarks}, o null en represas, centrales y Tokio-3. */
+        /** La estructura de {@link Landmarks}, o null en centrales y Tokio-3. */
         public final Landmarks.Spot spot;
         public final String name;
         private final int rank, i, j, leg;
@@ -271,13 +251,6 @@ public final class Access {
 
         /** La carretera, o null si el sitio no se confirma o no hay por dónde. La primera vez planea las ciudades y carreteras de alrededor. */
         public Road road() {
-            Road r = own();
-            // en una represa van las dos o ninguna: se mira la otra punta sin tener nada cogido
-            if (r != null && rank == DAMS) for (Way o : dams.get(Memo.key(i, j))) if (!o.arrives(o.own())) return null;
-            return r;
-        }
-
-        private Road own() {
             if (!done) synchronized (this) {
                 if (!done) {
                     Road r = raw();
@@ -337,9 +310,7 @@ public final class Access {
             int g = s.gap(), q = REACH + PAD + m + Math.max(s.hw, s.hd);
             for (int j = Math.floorDiv(z - q, g); j <= Math.floorDiv(z + q, g); j++) for (int i = Math.floorDiv(x - q, g); i <= Math.floorDiv(x + q, g); i++) for (Way o : ways.get(s).get(Memo.key(i, j))) if (o.in(x, z, m * 3 / 2)) l.add(o);
         }
-        // represas, centrales y Tokio-3: su celda no dice dónde cae la entrada, así que se mira con margen
-        int q = REACH + PAD + m + Dams.REACH, cell = w.dams.cell;
-        for (int j = Math.floorDiv(z - q, cell); j <= Math.floorDiv(z + q, cell); j++) for (int i = Math.floorDiv(x - q, cell); i <= Math.floorDiv(x + q, cell); i++) add(l, dams.get(Memo.key(i, j)), x, z, m);
+        // centrales y Tokio-3: su celda no dice dónde cae la entrada, así que se mira con margen
         int far = REACH + PAD + m + PLANT_FAR, gap = w.spacing;
         for (int j = Math.floorDiv(z - far, gap); j <= Math.floorDiv(z + far, gap); j++) for (int i = Math.floorDiv(x - far, gap); i <= Math.floorDiv(x + far, gap); i++) add(l, plants.get(Memo.key(i, j)), x, z, m);
         add(l, tokyo(), x, z, m);
@@ -396,19 +367,9 @@ public final class Access {
         return ways.containsKey(s.type) ? ways.get(s.type).get(Memo.key(s.gx, s.gz)).stream().filter(o -> o.spot == s).toList() : List.of();
     }
 
-    public Way of(Dams.Site d) { List<Way> l = dams.get(Memo.key(d.gx, d.gz)); return l.isEmpty() ? null : l.get(0); }
-
     public Way of(Plants.Plant p) { List<Way> l = plants.get(Memo.key(p.site.gx(), p.site.gz())); return l.isEmpty() ? null : l.get(0); }
 
     public Way ofTokyo() { List<Way> l = tokyo(); return l.isEmpty() ? null : l.get(0); }
-
-    /** Los dos caminos de la represa, uno por cada extremo; el primero, el de {@link Dams.Site#arrival}. */
-    public List<Way> all(Dams.Site d) { return dams.get(Memo.key(d.gx, d.gz)); }
-
-    public List<Road> roads(Dams.Site d) {
-        if (!FCConfig.ROADS.get()) return List.of();
-        return all(d).stream().map(Way::road).filter(java.util.Objects::nonNull).toList();
-    }
 
     public Road road(Plants.Plant p) { Way o = FCConfig.ROADS.get() ? of(p) : null; return o == null ? null : o.road(); }
 
@@ -446,8 +407,7 @@ public final class Access {
             int cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2, m = Math.max(o.x1 - o.x0, o.z1 - o.z0) / 2;
             sites = w.sitesNear(cx, cz, m + 200);
             for (int x = o.x0 + 100; x < o.x1 + 100; x += 200) for (int z = o.z0 + 100; z < o.z1 + 100; z += 200) if (o.in(x, z, 60)) roads.addAll(w.mainRoads(x, z, 100));
-            // tampoco se desemboca en el camino de una represa: si su otra punta no enlaza, no se hace
-            for (Way q : others) { Road r = q.raw(); if (r != null && roads.add(r) && (!q.clear() || q.rank == DAMS && !(o.rank == DAMS && q.i == o.i && q.j == o.j))) unsure.add(r); }
+            for (Way q : others) { Road r = q.raw(); if (r != null && roads.add(r) && !q.clear()) unsure.add(r); }
             roads.removeIf(r -> !r.reaches(cx, cz, m));
             spots = w.landmarks.sites(cx, cz, m);
             for (Road r : roads) {
@@ -597,9 +557,7 @@ public final class Access {
             blocker = "vía";
             if (w.stationBlocks(a, b, e)) return true;
             blocker = "central";
-            if (!(s.self instanceof Plants.Plant p && p.dist(a, b) <= e + 20) && w.plants.near(a, b, e + 20)) return true;
-            Dams.Site d = w.dams.near(a, b, e + 6);
-            return d != null && d != s.self;
+            return !(s.self instanceof Plants.Plant p && p.dist(a, b) <= e + 20) && w.plants.near(a, b, e + 20);
         }
 
         private double town(double x, double z) { double v = 9; for (Site a : sites) v = Math.min(v, City.dist(a.seed(), a.R(), x - a.cx(), z - a.cz())); return v; }

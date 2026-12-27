@@ -28,15 +28,14 @@ public final class WorldPlan {
     private final Memo<Terminal> terminals = new Memo<>(k -> this.lines.get(Memo.key(Memo.a(k) >> 1, Memo.b(k) >> 1))[(Memo.a(k) & 1) + 2 * (Memo.b(k) & 1)]);
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
-    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && this.dams.near(m.x(), m.z(), Mast.REACH) == null && !this.secret(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
+    private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && !this.secret(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
     /** Centrales nucleares. */
     public final Plants plants = new Plants(this);
-    private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && !this.plants.near(c.x, c.z, Convoy.REACH) && this.dams.near(c.x, c.z, Convoy.REACH) == null && !this.secret(c.x, c.z, Convoy.REACH) && c.clear(this) ? c : null; });
+    private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && !this.plants.near(c.x, c.z, Convoy.REACH) && !this.secret(c.x, c.z, Convoy.REACH) && c.clear(this) ? c : null; });
     public final Bunkers bunkers = new Bunkers(this);
     public final Mineshafts mineshafts = new Mineshafts(this);
     public final Quarry.Map quarries = new Quarry.Map(this);
     /** Represas, y líneas de alta tensión desde las centrales hasta las ciudades. */
-    public final Dams dams = new Dams(this);
     /** Aeropuertos, puertos, bases militares, plataformas, campamentos… */
     public final Landmarks landmarks = new Landmarks(this);
     /** Carreteras que llegan hasta ellas. */
@@ -253,11 +252,11 @@ public final class WorldPlan {
         return false;
     }
 
-    /** ¿Hay una estructura grande con recinto (aeropuerto, base, central, represa...) a menos de m? En el hilo del servidor contesta con lo ya situado y encarga lo demás. */
+    /** ¿Hay una estructura grande con recinto (aeropuerto, base, central...) a menos de m? En el hilo del servidor contesta con lo ya situado y encarga lo demás. */
     public boolean bigKnown(int x, int z, int m) {
         if (tokyoNear(x, z, m)) return true;
-        if (serverThread() || far(x, z, 4000)) return landmarks.known(x, z, m) | plants.known(x, z, m) | dams.known(x, z, m);
-        return landmarks.near(x, z, m) || plants.near(x, z, m) || dams.near(x, z, m) != null;
+        if (serverThread() || far(x, z, 4000)) return landmarks.known(x, z, m) | plants.known(x, z, m);
+        return landmarks.near(x, z, m) || plants.near(x, z, m);
     }
 
     /** Hasta dónde se le sitúan las estaciones: son los destinos de sus líneas. */
@@ -400,7 +399,7 @@ public final class WorldPlan {
         return l;
     }
 
-    /** Lo mismo sin los accesos a las estructuras grandes. Es lo que deben mirar las centrales, represas y las propias estructuras: los accesos y las minas se colocan después que ellas y preguntarles aquí las haría esperarse entre sí. */
+    /** Lo mismo sin los accesos a las estructuras grandes. Es lo que deben mirar las centrales y las propias estructuras: los accesos y las minas se colocan después que ellas y preguntarles aquí las haría esperarse entre sí. */
     List<Road> mainRoads(int x, int z, int m) {
         List<Road> l = highways(x, z, m);
         for (Rail r : railsNear(x, z, m)) if (r.street != null) { if (l.isEmpty()) l = new ArrayList<>(3); l.add(r.street); }
@@ -603,7 +602,6 @@ public final class WorldPlan {
         if (inCity(x, z, 96) || tokyoNear(x, z, 48)) return true;
         for (Road r : roadsNear(x, z, 48)) if (r.near(chunkX, chunkZ, 3)) return true;
         if (!railsNear(x, z, 40).isEmpty()) return true;
-        if (dams.near(x, z, 32) != null) return true;
         if (plants.near(x, z, 60)) return true;
         if (landmarks.near(x, z, 40) || landmarks.pit(x, z)) return true;
         Convoy c = convoyNear(x, z);

@@ -2,7 +2,7 @@ package com.fallencities.plan;
 
 import com.fallencities.FCConfig;
 import com.fallencities.FallenCities;
-import com.fallencities.build.Dam;
+import com.fallencities.build.Substation;
 import com.fallencities.build.Theme;
 import com.fallencities.build.Vox;
 import com.fallencities.util.Memo;
@@ -60,7 +60,7 @@ public final class Grid {
     private final List<Source> sources = new ArrayList<>();
     private final ConcurrentHashMap<Long, Line> lines = new ConcurrentHashMap<>();
 
-    Grid(WorldPlan w) { this.w = w; sources.add(w.dams::outs); sources.add(this::nuclear); sources.add(this::landmarks); }
+    Grid(WorldPlan w) { this.w = w; sources.add(this::nuclear); sources.add(this::landmarks); }
 
     private final ConcurrentHashMap<Landmarks.Spot, Out> taps = new ConcurrentHashMap<>();
 
@@ -114,14 +114,14 @@ public final class Grid {
 
         private Station(int x, int z, int g, Direction front, long seed, Theme theme) {
             boolean swap = front.getAxis() == Direction.Axis.X;
-            int a = swap ? Dam.SD : Dam.SW, b = swap ? Dam.SW : Dam.SD;
+            int a = swap ? Substation.SD : Substation.SW, b = swap ? Substation.SW : Substation.SD;
             x0 = x - a / 2; z0 = z - b / 2; x1 = x0 + a - 1; z1 = z0 + b - 1;
             this.g = g; this.front = front; this.seed = seed; this.theme = theme;
         }
 
         public synchronized Vox vox() {
             Vox v = vox == null ? null : vox.get();
-            if (v == null) vox = new SoftReference<>(v = Dam.substation(new Rand(seed), theme).facing(front));
+            if (v == null) vox = new SoftReference<>(v = Substation.make(new Rand(seed), theme).facing(front));
             return v;
         }
 
@@ -130,8 +130,8 @@ public final class Grid {
         private double[][] ends() {
             double[][] p = new double[3][];
             for (int k = 0; k < 3; k++) {
-                int[] q = Dam.port(k);
-                int[] c = switch (front) { case EAST -> new int[]{Dam.SD - 1 - q[2], q[0]}; case SOUTH -> new int[]{Dam.SW - 1 - q[0], Dam.SD - 1 - q[2]}; case WEST -> new int[]{q[2], Dam.SW - 1 - q[0]}; default -> new int[]{q[0], q[2]}; };
+                int[] q = Substation.port(k);
+                int[] c = switch (front) { case EAST -> new int[]{Substation.SD - 1 - q[2], q[0]}; case SOUTH -> new int[]{Substation.SW - 1 - q[0], Substation.SD - 1 - q[2]}; case WEST -> new int[]{q[2], Substation.SW - 1 - q[0]}; default -> new int[]{q[0], q[2]}; };
                 p[k] = new double[]{x0 + c[0], g + q[1], z0 + c[1]};
             }
             return p;
@@ -226,7 +226,7 @@ public final class Grid {
     private boolean open(Set<Road> roads, int x, int z, int m) {
         Tokyo k = w.tokyo();
         if (k != null && k.near(x, z, m + 40)) return false;
-        if (w.dams.near(x, z, m + 2) != null || w.dams.inRiver(x, z, m) || w.railBlocks(x, z, m)) return false;
+        if (w.railBlocks(x, z, m)) return false;
         if (w.pipes.close(x, z, m + 4)) return false; // ni encima de una tubería
         if (w.plants.near(x, z, m + 2) || w.secret(x, z, m + 8) || w.farms.near(x, z, 56 + m) != null) return false;
         Plants.Plant a = w.plants.touching(x >> 4, z >> 4);
@@ -591,7 +591,6 @@ public final class Grid {
         for (Landmarks.Spot s : l.spots()) if (s.dist(x, z) < (s == l.out.spot ? s.apron() + 26 : 40) && w.landmarks.at(s.type, s.gx, s.gz) == s) return true;
         if (l.out.spot == null && w.landmarks.near(x, z, 40)) return true;
         if (w.railBlocks(x, z, 40) || w.plants.near(x, z, 20)) return true;
-        if (Math.hypot(x - l.out.x, z - l.out.z) > 130 && w.dams.near(x, z, 30) != null) return true;
         return w.inCity(x, z, 40) && (l.to == null || Math.hypot(x - l.to.cx(), z - l.to.cz()) > l.to.R() * 1.12 + 40);
     }
 

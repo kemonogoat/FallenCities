@@ -142,7 +142,6 @@ public final class Events {
                 .then(Commands.literal(FallenCities.ID + ":mineshaft").executes(c -> search(c.getSource(), "_place", (p, at) -> { var o = p.mineshafts.nearest(at.getX(), at.getZ(), 6); return o == null ? null : new Found(Component.translatable("fallencities.mineshaft"), o.arrival(), (int) o.f.toYRot()); })))
                 .then(Commands.literal(FallenCities.ID + ":bunkers").executes(c -> search(c.getSource(), "_bunker", (p, at) -> { var b = p.bunkers.nearest(at.getX(), at.getZ(), 6); return b == null ? null : new Found(Component.translatable("fallencities.bunker"), b.arrival(), (int) b.front.getOpposite().toYRot()); })))
                 .then(Commands.literal(FallenCities.ID + ":mines").executes(c -> search(c.getSource(), "_mine", (p, at) -> { var q = p.quarries.nearest(at.getX(), at.getZ(), 7); return q == null ? null : new Found(Component.translatable("fallencities.mine"), q.arrival(), q.yaw()); })))
-                .then(Commands.literal(FallenCities.ID + ":dams").executes(c -> dams(c.getSource())))
                 .then(Commands.literal(FallenCities.ID + ":nuclear").executes(c -> nuclear(c.getSource(), false, "_nuclear")))
                 .then(Commands.literal(FallenCities.ID + ":chernobyl").executes(c -> nuclear(c.getSource(), true, "_place")))
                 .then(Commands.literal(FallenCities.ID + ":pripyat").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Pripyat.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.literal(k.name), k.arrival(), -90); })));
@@ -167,10 +166,6 @@ public final class Events {
 
     private static int towers(CommandSourceStack s) {
         return search(s, "_tower", (p, at) -> { Mast m = p.nearestMast(at.getX(), at.getZ(), 7); return m == null ? null : new Found(Component.translatable("fallencities.tower"), m.arrival(), (int) m.front.getOpposite().toYRot()); });
-    }
-
-    private static int dams(CommandSourceStack s) {
-        return search(s, "_dam", (p, at) -> { var d = p.dams.nearest(at.getX(), at.getZ(), 5); return d == null ? null : new Found(Component.translatable("fallencities.dam"), d.arrival(), (int) d.yaw()); });
     }
 
     private static int farms(CommandSourceStack s) {

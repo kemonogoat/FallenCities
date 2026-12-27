@@ -266,7 +266,7 @@ final class World {
                 System.out.printf("DEV zombis cerca %d, en el mundo %d, tick medio %.2f ms%n", m.size(), all, s.getAverageTickTimeNanos() / 1e6);
             }
             case "metro" -> Tube.run(s, a);
-            case "presa" -> Presa.run(s, l, p, a);
+            case "red" -> Red.run(s, l, p, a);
             case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
             case "galerias" -> Galerias.run(s, l, p, a);

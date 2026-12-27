@@ -112,7 +112,7 @@ public final class RailFell {
 
     private static boolean down(Mast m) { return m.kind == Masts.Kind.FALLEN || m.kind == Masts.Kind.SNAPPED; }
 
-    /** Los tendidos que pueden tocar el chunk de centro (x,z): los mismos que miran Outskirts y DamGen al generarlo. */
+    /** Los tendidos que pueden tocar el chunk de centro (x,z): los mismos que miran Outskirts al generarlo. */
     private static List<PowerLine> lines(WorldPlan p, int x, int z) {
         List<PowerLine> o = new ArrayList<>();
         for (Road r : p.roadsNear(x, z, 48)) if (r.power != null) o.add(r.power);

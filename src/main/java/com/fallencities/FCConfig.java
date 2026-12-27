@@ -19,7 +19,7 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue MAST_SPACING, PIPE_LENGTH;
     public static final ModConfigSpec.IntValue BUNKER_SPACING;
     public static final ModConfigSpec.DoubleValue BUNKER_CHANCE, MINE_CHANCE;
-    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, DAM_CHANCE, PIPE_CHANCE;
+    public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, PIPE_CHANCE;
     public static final ModConfigSpec.IntValue FARM_SPACING, GALLERY_SPACING, GALLERY_CARTS;
     public static final ModConfigSpec.DoubleValue GALLERY_CHANCE;
     public static final ModConfigSpec.DoubleValue FARM_CHANCE;
@@ -71,7 +71,6 @@ public final class FCConfig {
         GALLERY_SPACING = B.comment("Bloques entre minas gigantes (las que sustituyen a las de Minecraft, en estructuras.mineshaft) vecinas (media).").defineInRange("galerias_separacion", 1100, 700, 20000);
         GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con una montaña apta. 0 = ninguna.").defineInRange("galerias_probabilidad", .85, 0, 1);
         GALLERY_CARTS = B.comment("Vagonetas en cada mina gigante, como mucho.").defineInRange("galerias_vagonetas", 40, 0, 120);
-        DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con ríos (con 1, más o menos una por cada dos metrópolis). 0 = ninguna.").defineInRange("represas_probabilidad", 1., 0, 1);
         FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 1600, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
         NUCLEAR = B.comment("Parte de las metrópolis que buscan sitio para una central nuclear abandonada en las afueras; no todas encuentran un llano. 0 = ninguna.").defineInRange("nucleares_probabilidad", .45, 0, 1);

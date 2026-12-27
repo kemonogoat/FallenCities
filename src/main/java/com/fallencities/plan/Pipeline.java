@@ -253,7 +253,6 @@ public final class Pipeline {
         if (w.tokyoNear(x, z, 60) || w.inCity(x, z, 48)) return "ciudad";
         if (w.stationBlocks(x, z, 32)) return "estación";
         if (w.plants.near(x, z, 34)) return "central";
-        if (w.dams.near(x, z, 34) != null) return "presa";
         if (!w.landmarks.touching(x, z, 34).isEmpty()) return "estructura";
         if (w.bunkers.spotNear(x, z, 34) || !w.quarries.near(x, z, 34).isEmpty()) return "refugio o mina";
         if (w.farms.near(x, z, 56) != null) return "granja";

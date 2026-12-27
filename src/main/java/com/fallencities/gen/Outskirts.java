@@ -34,10 +34,7 @@ final class Outskirts {
         com.fallencities.plan.Bunkers.Bunker b = p.bunkers.near(x, z);
         w.struct = com.fallencities.Struct.BUNKER;
         if (b != null) BunkerGen.run(w, b);
-        w.struct = com.fallencities.Struct.DAM;
-        DamGen.run(w, p);
         LandmarkGen.run(w, p);
-        DamGen.portals(w, p);
         w.struct = com.fallencities.Struct.MINESHAFT;
         MineshaftGen.run(w, p);
         var f = p.farms.near(x, z, com.fallencities.plan.Farms.REACH);

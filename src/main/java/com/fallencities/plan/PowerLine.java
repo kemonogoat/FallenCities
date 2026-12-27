@@ -389,7 +389,7 @@ public final class PowerLine {
                 if (w.tokyo() != null && w.tokyo().near(x, z, 40)) return false;
                 if (a.dist(x, z) < 1.14 || b.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
                 for (Lot o : r.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
-                return !w.railBlocks(x, z, m) && !t.wetBase(x, z, m); // ni en un río; a las represas no se les puede preguntar aquí
+                return !w.railBlocks(x, z, m) && !t.wetBase(x, z, m); // ni en un río
             }
         }, Rand.hash(r.seed, 0x7E1D, 0));
     }

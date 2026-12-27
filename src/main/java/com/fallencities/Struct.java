@@ -15,7 +15,6 @@ public enum Struct {
     SURVIVOR_BASE("survivor_base", "Grupo grande de supervivientes que ocupa un edificio entero de una metrópolis: uno por ciudad como mucho."),
     NUCLEAR("nuclear", "Centrales nucleares."),
     PRIPYAT("pripyat", "Prípiat: una metrópolis muy rara, abandonada entera, con la central de Chernóbil al lado. Todo es radiactivo."),
-    DAM("dam", "Represas."),
     AIRPORT("airport", "Aeropuertos gigantes.", 6000, .75, 420, 125, Place.LAND),
     MILITARY("military", "Bases militares.", 4600, .6, 90, 90, Place.LAND),
     HARBOR("harbor", "Ciudades costeras con playa, faro y un puerto con muelles y barcos grandes.", 2600, .85, 284, 140, Place.COAST),

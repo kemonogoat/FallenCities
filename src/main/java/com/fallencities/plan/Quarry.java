@@ -185,7 +185,7 @@ public final class Quarry {
     private static Quarry fit(WorldPlan w, City city, Try o) {
         int mid = level(w.t, city, o.x, o.z, o.R), g = Math.max(mid, w.t.sea + 3), low = Math.max(DEEPEST, w.gen.getMinY() + 16), turns = turns(o.size, g - low), out = (int) Math.ceil(o.R * WIDE);
         if (mid < w.t.sea || turns < TURNS[o.size] * 2 / 3) { WHY.incrementAndGet(o.size * 6 + 1); return null; }
-        if (w.railBlocks(o.x, o.z, out + 40) || w.plants.near(o.x, o.z, out + APRON + 40) || w.dams.near(o.x, o.z, out + APRON + 30) != null || w.landmarks.near(o.x, o.z, out + APRON + 10)) { WHY.incrementAndGet(o.size * 6 + 2); return null; }
+        if (w.railBlocks(o.x, o.z, out + 40) || w.plants.near(o.x, o.z, out + APRON + 40) || w.landmarks.near(o.x, o.z, out + APRON + 10)) { WHY.incrementAndGet(o.size * 6 + 2); return null; }
         Theme theme = Terrain.theme(w.t.biome(o.x, g, o.z));
         List<Road> roads = w.wayRoads(o.x, o.z, out + APRON);
         int why = 3;

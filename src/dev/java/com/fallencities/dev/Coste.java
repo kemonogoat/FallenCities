@@ -65,7 +65,6 @@ final class Coste {
         for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
             int x = (x0 >> 4) + i << 4 | 8, z = (z0 >> 4) + j << 4 | 8;
             time(by, "centrales", () -> { var o = p.plants.touching(x >> 4, z >> 4); g[0] = g[0] * 31 + (o == null ? 0 : o.arrival().hashCode()); });
-            time(by, "represas", () -> { var o = p.dams.near(x, z, 40); g[0] = g[0] * 31 + (o == null ? 0 : Objects.hash(o.x, o.z)); });
             time(by, "recintos", () -> { for (var o : p.landmarks.touching(x, z, Landmarks.APRON + 12)) g[0] = g[0] * 31 + Objects.hash(o.type.name(), o.x, o.z, o.g, o.front.name()); });
             time(by, "minas", () -> { for (var o : p.quarries.near(x, z, 0)) g[0] = g[0] * 31 + Objects.hash(o.x, o.z); });
             time(by, "refugios", () -> { var o = p.bunkers.near(x, z); g[0] = g[0] * 31 + (o == null ? 0 : Objects.hash(o.x, o.z, o.g)); });

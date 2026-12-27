@@ -146,7 +146,6 @@ final class Conexion {
             var o = p.landmarks.at(s, i, j);
             if (o != null && Math.max(Math.abs(o.x), Math.abs(o.z)) <= R) l0.addAll(p.access.all(o));
         }
-        for (int i = -R / p.dams.cell - 1; i <= R / p.dams.cell; i++) for (int j = -R / p.dams.cell - 1; j <= R / p.dams.cell; j++) { var d = p.dams.at(i, j); if (d != null && Math.max(Math.abs(d.x), Math.abs(d.z)) <= R) l0.addAll(p.access.all(d)); }
         for (int i = -R / p.spacing - 1; i <= R / p.spacing; i++) for (int j = -R / p.spacing - 1; j <= R / p.spacing; j++) { var c = p.plants.at(i, j); if (c != null && !c.giant && Math.max(Math.abs(c.x()), Math.abs(c.z())) <= R) l0.add(p.access.of(c)); }
         if (p.access.ofTokyo() != null) l0.add(p.access.ofTokyo());
         return l0;
@@ -206,7 +205,6 @@ final class Conexion {
             if (p.inCity(x, z, 0)) { g.setColor(new java.awt.Color(200, 60, 60, 120)); g.fillRect((int) ((x - x0 - step / 2) * f), (int) ((z - z0 - step / 2) * f), (int) (step * f), (int) (step * f)); }
         }
         for (Landmarks.Spot s : sp) { g.setColor(s.type.road() ? java.awt.Color.YELLOW : java.awt.Color.CYAN); g.drawRect((int) ((s.x0 - x0) * f), (int) ((s.z0 - z0) * f), (int) (s.sizeX() * f), (int) (s.sizeZ() * f)); g.drawString(s.type.key, (int) ((s.x0 - x0) * f), (int) ((s.z0 - z0) * f) - 2); if (s.type.road()) { int[] a = s.gate(); g.fillRect((int) ((a[0] - x0) * f) - 2, (int) ((a[1] - z0) * f) - 2, 5, 5); } }
-        for (int i = Math.floorDiv(x0, p.dams.cell) - 1; i <= (x0 + S) / p.dams.cell + 1; i++) for (int j = Math.floorDiv(z0, p.dams.cell) - 1; j <= (z0 + S) / p.dams.cell + 1; j++) { var d = p.dams.built(i, j); if (d == null) continue; g.setColor(java.awt.Color.ORANGE); g.drawRect((int) ((d.x0 - x0) * f), (int) ((d.z0 - z0) * f), (int) ((d.x1 - d.x0) * f), (int) ((d.z1 - d.z0) * f)); g.drawString("represa", (int) ((d.x0 - x0) * f), (int) ((d.z0 - z0) * f) - 2); }
         for (int i = Math.floorDiv(x0, p.spacing) - 1; i <= (x0 + S) / p.spacing + 1; i++) for (int j = Math.floorDiv(z0, p.spacing) - 1; j <= (z0 + S) / p.spacing + 1; j++) { var c = p.plants.at(i, j); if (c == null) continue; g.setColor(java.awt.Color.ORANGE); g.drawRect((int) ((c.x0 - x0) * f), (int) ((c.z0 - z0) * f), (int) (c.size * f), (int) (c.size * f)); g.drawString("central", (int) ((c.x0 - x0) * f), (int) ((c.z0 - z0) * f) - 2); }
         var tk = p.tokyo(); if (tk != null) { g.setColor(java.awt.Color.WHITE); g.drawOval((int) ((tk.x - 350 - x0) * f), (int) ((tk.z - 350 - z0) * f), (int) (700 * f), (int) (700 * f)); g.drawString("tokio", (int) ((tk.x - x0) * f) - 10, (int) ((tk.z - z0) * f)); }
         for (Road r : rs) for (int i = 0; i < r.n; i += Math.max(1, st / 2)) { int w = Math.max(r.hw == Road.HW ? 3 : 2, (int) ((2 * r.hw + 1) * f)); g.setColor(r.mode[i] == City.BRIDGE ? java.awt.Color.MAGENTA : r.mode[i] == City.TUNNEL ? java.awt.Color.CYAN : r.hw == Road.HW ? java.awt.Color.BLACK : r.quality[i] < 2 ? new java.awt.Color(120, 20, 160) : new java.awt.Color(220, 120, 20)); g.fillRect((int) ((r.x[i] - x0) * f) - w / 2, (int) ((r.z[i] - z0) * f) - w / 2, w, w); }
@@ -220,7 +218,7 @@ final class Conexion {
     private static void ask(WorldPlan p, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
         p.cols(cx, cz); p.reserved(cx, cz);
-        p.plants.touching(cx, cz); p.mastNear(x, z); p.convoyNear(x, z); p.quarries.near(x, z, 0); p.bunkers.near(x, z); p.dams.here(x, z);
+        p.plants.touching(cx, cz); p.mastNear(x, z); p.convoyNear(x, z); p.quarries.near(x, z, 0); p.bunkers.near(x, z);
         for (Grid.Line o : p.grid.near(x, z)) o.built();
         p.landmarks.touching(x, z, Landmarks.APRON + 12); p.farms.near(x, z, Farms.REACH);
     }

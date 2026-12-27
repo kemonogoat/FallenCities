@@ -469,7 +469,7 @@ public final class Landmarks {
         return Math.max(p.g + 2, Math.min(p.g + 10, (int) Math.round(y)));
     }
 
-    /** ¿Lejos de carreteras, centrales, represas y estructuras superiores? Puede planear carreteras. */
+    /** ¿Lejos de carreteras, centrales y estructuras superiores? Puede planear carreteras. */
     private boolean clear(Spot p) {
         if (p.type.place == Struct.Place.UNDER) return below(p);
         int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
@@ -477,7 +477,7 @@ public final class Landmarks {
         int n = p.type.place == Struct.Place.STRAIT ? 3 : harbor ? 2 : 0, r = harbor ? p.type.hd + 20 : n > 0 ? 2 * p.type.hw : m; // los puentes y el puerto son tan alargados que se miran por tramos, no con un círculo de su largo
         for (int k = -n; k <= n; k++) {
             int[] c = n == 0 ? new int[]{p.x, p.z} : harbor ? p.world(p.W / 2 - p.off + k * (p.type.hw - p.type.hd) / n, p.D / 2) : p.world(p.W / 2, p.D / 2 + k * p.type.hd / n);
-            if (w.plants.near(c[0], c[1], r + 70 + more) || w.dams.near(c[0], c[1], r + 50 + more) != null) return false;
+            if (w.plants.near(c[0], c[1], r + 70 + more)) return false;
             // lo que va al mar deja libre el fondeadero de los puertos
             int fleet = p.type.place == Struct.Place.SEA || p.type.place == Struct.Place.STRAIT ? 220 : 0;
             for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, c[0], c[1], r + 60 + (o == Struct.HARBOR ? fleet : 0)) != null) return false;
@@ -494,7 +494,7 @@ public final class Landmarks {
     /** Las de bajo tierra: solo estorba lo que pise su entrada, que está en el centro, y lo que también baje. */
     private boolean below(Spot p) {
         int m = Math.max(p.type.hw, p.type.hd);
-        if (w.plants.near(p.x, p.z, m + 40) || w.dams.near(p.x, p.z, m + 30) != null) return false;
+        if (w.plants.near(p.x, p.z, m + 40)) return false;
         for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 30) != null) return false;
         for (Road o : w.mainRoads(p.x, p.z, 60)) {
             for (int i = 0; i < o.n; i += 4) if (Math.hypot(p.x - o.x[i], p.z - o.z[i]) < Under.MOUTH + 14) return false;

@@ -33,7 +33,7 @@ public final class Outsiders {
         City c = p.cityNear(x, z, City.BLEND);
         if (c != null && Math.abs(c.shift(x, z)) >= 1) return true; // el campo de alrededor sube o baja: las casas quedarían enterradas o en el aire
         for (Road r : p.roadsNear(x, z, 32)) if (r.near(cx, cz, 0) || r.near(cx, cz, 1)) return true;
-        if (!p.railsNear(x, z, 24).isEmpty() || p.dams.near(x, z, 24) != null || p.plants.near(x, z, 24) || p.landmarks.near(x, z, 24) || p.landmarks.pit(x, z)) return true;
+        if (!p.railsNear(x, z, 24).isEmpty() || p.plants.near(x, z, 24) || p.landmarks.near(x, z, 24) || p.landmarks.pit(x, z)) return true;
         Convoy t = p.convoyNear(x, z);
         if (t != null && Math.abs(t.v(x, z)) < 24 && t.u(x, z) > t.from - 24 && t.u(x, z) < t.to + 24) return true;
         if (p.bunkers.spotNear(x, z, 8) || !p.quarries.near(x, z, 24).isEmpty() || p.farms.near(x, z, 56) != null) return true;

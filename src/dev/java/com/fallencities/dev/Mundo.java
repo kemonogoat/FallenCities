@@ -90,7 +90,7 @@ final class Mundo {
     /** Bloques hasta lo nuestro más cercano, sin las casas de campo ni las torres; 999 si no hay nada a menos de 200. */
     private static double gap(WorldPlan p, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8; double d = 999;
-        for (int m = 0; m <= 200; m += 8) if (p.inCity(x, z, m) || p.landmarks.near(x, z, m) || p.plants.near(x, z, m) || p.dams.near(x, z, m) != null || !p.quarries.near(x, z, m).isEmpty()) { d = m; break; }
+        for (int m = 0; m <= 200; m += 8) if (p.inCity(x, z, m) || p.landmarks.near(x, z, m) || p.plants.near(x, z, m) || !p.quarries.near(x, z, m).isEmpty()) { d = m; break; }
         for (Road r : p.roadsNear(x, z, 200)) for (int i = 0; i < r.n; i += 4) d = Math.min(d, Math.max(0, Math.hypot(Math.max(0, Math.abs(r.x[i] - x) - 8), Math.max(0, Math.abs(r.z[i] - z) - 8)) - 7));
         return d;
     }
@@ -204,7 +204,6 @@ final class Mundo {
         Map<String, int[]> at = new LinkedHashMap<>();
         CompletableFuture.runAsync(() -> {
             for (var s : com.fallencities.Struct.values()) if (s.place != null) try { var q = p.landmarks.nearest(s, 0, 0, 5); if (q != null) at.put(s.name(), new int[]{q.x, q.z}); } catch (RuntimeException e) { }
-            var d = p.dams.nearest(0, 0, 5); if (d != null) at.put("represa", new int[]{d.x, d.z});
             for (boolean g : new boolean[]{false, true}) { var n = p.plants.nearest(g, 0, 0, 4); if (n != null) at.put("central " + g, new int[]{n.arrival().getX(), n.arrival().getZ()}); }
             for (var k : com.fallencities.build.Homestead.Kind.values()) { var f = p.farms.nearest(0, 0, 4, k); if (f != null) at.put("granja " + k, new int[]{f.x, f.z}); }
             var m = p.nearestMast(0, 0, 6); if (m != null) at.put("torre", new int[]{m.x(), m.z()});

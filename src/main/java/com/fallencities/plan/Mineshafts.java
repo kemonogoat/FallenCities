@@ -294,7 +294,7 @@ public final class Mineshafts {
         good.sort((a, b) -> Double.compare(b.v, a.v));
         for (Try q : good) {
             int cx = q.x + q.f.getStepX() * MID, cz = q.z + q.f.getStepZ() * MID;
-            if (w.tokyoNear(cx, cz, 170) || w.inCity(cx, cz, 200) || w.railBlocks(cx, cz, 160) || w.plants.near(cx, cz, 220) || w.dams.near(cx, cz, 150) != null
+            if (w.tokyoNear(cx, cz, 170) || w.inCity(cx, cz, 200) || w.railBlocks(cx, cz, 160) || w.plants.near(cx, cz, 220)
                     || w.landmarks.near(cx, cz, 150) || w.bunkers.spotNear(cx, cz, 130)) continue;
             return new Mine(q.x, q.z, q.g, q.deep, q.f, exit(q.x, q.z, q.g, q.deep, q.f, r), r.next(), Terrain.theme(t.biome(q.x, q.g, q.z)));
         }
