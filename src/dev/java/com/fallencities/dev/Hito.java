@@ -53,6 +53,43 @@ final class Hito {
                 }
                 System.out.println("DEV estanco: aire " + dry + ", con agua al lado o encima " + n + b);
             }
+            case "aire" -> { // hito aire [margen]: en lo generado, celdas de aire bajo el nivel del mar con agua al lado, encima o debajo
+                if (s == null) return;
+                int m2 = a.length > 2 ? Integer.parseInt(a[2]) : 0, x0 = s.x0 - m2, z0 = s.z0 - m2, w = s.sizeX() + 2 * m2, d = s.sizeZ() + 2 * m2, lo = s.sea - 18, h = s.sea - lo + 1, n = 0; // la última capa solo sirve de vecina
+                byte[] k = new byte[w * d * h]; var b = new StringBuilder(); int[] per = new int[h];
+                for (int cx = x0 >> 4; cx <= x0 + w - 1 >> 4; cx++) for (int cz = z0 >> 4; cz <= z0 + d - 1 >> 4; cz++) {
+                    var c = l.getChunk(cx, cz);
+                    for (int x = Math.max(x0, cx << 4); x < Math.min(x0 + w, (cx << 4) + 16); x++) for (int z = Math.max(z0, cz << 4); z < Math.min(z0 + d, (cz << 4) + 16); z++) for (int y = 0; y < h; y++) {
+                        var q = c.getBlockState(new net.minecraft.core.BlockPos(x, lo + y, z)); k[(y * d + z - z0) * w + x - x0] = (byte) (q.isAir() ? 1 : q.getBlock() == net.minecraft.world.level.block.Blocks.WATER ? 2 : 0);
+                    }
+                }
+                // celdas de aire que tocan agua, agrupadas en manchas: las grandes primero
+                boolean[] wetAir = new boolean[k.length];
+                for (int y = 0; y < h - 1; y++) for (int z = 1; z < d - 1; z++) for (int x = 1; x < w - 1; x++) {
+                    int i = (y * d + z) * w + x;
+                    if (k[i] != 1 || !(k[i - 1] == 2 || k[i + 1] == 2 || k[i - w] == 2 || k[i + w] == 2 || k[i + w * d] == 2 && lo + y + 1 < s.sea || y > 0 && k[i - w * d] == 2)) continue;
+                    wetAir[i] = true; per[y]++; n++;
+                }
+                java.util.List<int[]> spots = new java.util.ArrayList<>(); // {celdas, x0, y0, z0, x1, y1, z1}
+                for (int i = 0; i < k.length; i++) {
+                    if (!wetAir[i]) continue;
+                    int[] q = {0, w, h, d, 0, 0, 0}; java.util.ArrayDeque<Integer> go = new java.util.ArrayDeque<>(); go.add(i); wetAir[i] = false;
+                    while (!go.isEmpty()) {
+                        int c2 = go.poll(), x = c2 % w, z = c2 / w % d, y = c2 / w / d;
+                        q[0]++; q[1] = Math.min(q[1], x); q[2] = Math.min(q[2], y); q[3] = Math.min(q[3], z); q[4] = Math.max(q[4], x); q[5] = Math.max(q[5], y); q[6] = Math.max(q[6], z);
+                        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) { int o = c2 + dx + dz * w + dy * w * d; if (o >= 0 && o < k.length && wetAir[o]) { wetAir[o] = false; go.add(o); } }
+                    }
+                    spots.add(q);
+                }
+                spots.sort((p1, p2) -> p2[0] - p1[0]);
+                for (int[] q : spots.subList(0, Math.min(14, spots.size()))) {
+                    int[] m0 = s.local(x0 + q[1], z0 + q[3]), m1 = s.local(x0 + q[4], z0 + q[6]);
+                    b.append(" [").append(q[0]).append(": u").append(Math.min(m0[0], m1[0])).append("..").append(Math.max(m0[0], m1[0])).append(" v").append(Math.min(m0[1], m1[1])).append("..").append(Math.max(m0[1], m1[1])).append(" y").append(lo + q[2] - s.sea).append("..").append(lo + q[5] - s.sea).append(']');
+                }
+                var t2 = new StringBuilder();
+                for (int y = 0; y < h - 1; y++) if (per[y] > 0) t2.append(' ').append(lo + y - s.sea).append(':').append(per[y]);
+                System.out.println("DEV aire bajo el mar junto a agua: " + n + " en " + spots.size() + " manchas (por altura" + t2 + ")" + b);
+            }
             case "macizo" -> { // hito macizo: compara lo generado con las piezas del sitio y busca huecos sin pared definida
                 if (s == null || !(s.cache instanceof com.fallencities.gen.Pieces q)) return;
                 java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> plan = new java.util.HashMap<>();

@@ -134,6 +134,7 @@ final class HarborGen {
                 int t = Math.min(l.top[(z & 15) << 4 | x & 15], l.top(x, z)), y = m == 0 ? s.g : sea - 1 + (int) Math.round(2 - m * 1.6 + Rand.at(sd ^ 0x81, x, z) * 2.2);
                 l.clear(x, z, y + 1);
                 for (int k = Math.min(t, y); k <= y; k++) w.set(x, k, z, cliff(sd, x, k, z));
+                for (int k = y + 1; k < sea; k++) w.set(x, k, z, "water"); // el pie del talud queda bajo el agua: sin esto quedaba aire
                 if (m == 0) {
                     w.set(x, s.g, z, SLAB.at(sd, x, s.g, z));
                     if ((mole(u - 1, v) > 0 || mole(u + 1, v) > 0 || mole(u, v - 1) > 0) && u < 138) w.set(x, s.g + 1, z, Math.floorMod(u + v, 13) == 0 ? "polished_blackstone" : "cobblestone_wall");
