@@ -20,7 +20,13 @@ final class TokyoGeoDev {
         Tokyo t = p.tokyo();
         if (t == null) { System.out.println("DEV geo: este mundo no tiene Tokio-3"); return; }
         switch (a[1]) {
-            case "info" -> System.out.println("DEV geo en " + t.x + " " + t.z + ", terreno " + t.ground + ", meseta " + t.top + ", colgantes " + t.hanging().size());
+            case "info" -> {
+                System.out.println("DEV geo en " + t.x + " " + t.z + ", terreno " + t.ground + ", meseta " + t.top + ", colgantes " + t.hanging().size());
+                var way = p.access.ofTokyo();
+                Road r = way == null ? null : way.road();
+                if (r == null) System.out.println("DEV geo autopista: ninguna");
+                else for (int i : new int[]{0, r.n - 1}) System.out.printf(Locale.ROOT, "DEV geo autopista: punta en x%+.0f z%+.0f cota %d%n", r.x[i] - t.x, r.z[i] - t.z, r.h2[i] / 2);
+            }
             case "gen" -> { // geo gen x0 z0 x1 z1 : los chunks de ese rectángulo
                 int x0 = t.x + n(a[2]) >> 4, z0 = t.z + n(a[3]) >> 4, x1 = t.x + n(a[4]) >> 4, z1 = t.z + n(a[5]) >> 4, k = 0;
                 com.fallencities.gen.TokyoGround.NANOS.reset(); com.fallencities.gen.TokyoGround.CHUNKS.reset();

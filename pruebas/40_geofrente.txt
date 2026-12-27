@@ -1,7 +1,8 @@
 # Ciudad de arriba y geofrente juntos: recorrido a pie, luz, barriles, tiempos y vistas (T=600 MEM=5g)
 geo info
-geo gen -368 -368 368 368
+geo gen -368 -368 448 368
 geo pie
+geo ver geo_41_autopista_desde_arriba.png 380 t+40 90 320 t-44 0 80
 geo ver geo_30_plaza_pozo.png 30 t+8 30 0 t+3 0 80
 geo ver geo_31_ciudad_arriba.png 0 t+230 330 0 t+0 0 70
 geo ver geo_32_rampa_sur_arriba.png 4 t+6 262 0 t+3 200 80
