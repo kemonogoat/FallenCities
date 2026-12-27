@@ -382,7 +382,7 @@ public final class Waterworks {
             int cx = 5, cz = 3 + k * 8;
             for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) for (int h = 2; h < 12; h++) { double l = Math.hypot(i, j), q = h < 4 ? h - .6 : h == 11 ? 2.3 : 3.3; if (l <= q) v.set(cx + i, y + h, cz + j, h > 3 && h < 11 && l < 2.3 ? B.AIR : h == 8 ? B.s(band[k]) : B.mix("white_concrete*6,light_gray_concrete").at(s, i, h, cz + j)); }
             for (int i : new int[]{-2, 2}) for (int j : new int[]{-2, 2}) v.fill(cx + i, y, cz + j, cx + i, y + 3, cz + j, Works.HULL);
-            v.set(cx, y + 1, cz, "create:fluid_pipe[up=true,down=true]|iron_bars"); v.set(cx, y, cz, "hopper"); v.fill(cx + 1, y, cz, 11, y, cz, "create:fluid_pipe[east=true,west=true]|waxed_copper_block");
+            v.set(cx, y + 1, cz, "create:fluid_pipe[up=true,down=true]|iron_bars"); v.set(cx, y, cz, "hopper[enabled=false]"); v.fill(cx + 1, y, cz, 11, y, cz, "create:fluid_pipe[east=true,west=true]|waxed_copper_block");
         }
         v.fill(12, y, 2, 12, y, 21, B.mix(PIPE), s); m.loot(9, y, 8, "industrial"); m.loot(9, y, 15, "waterworks");
     }

@@ -89,8 +89,15 @@ public final class TaczNpcs {
         m.getPersistentData().remove(LATE);
         // en el tick siguiente: el chunk todavía se está cargando
         l.getServer().tell(new net.minecraft.server.TickTask(l.getServer().getTickCount() + 1, () -> {
-            if (!m.isRemoved()) replace(new FinalizeSpawnEvent(m, l, m.getX(), m.getY(), m.getZ(), l.getCurrentDifficultyAt(m.blockPosition()), kind, null, null));
+            if (!m.isRemoved()) replace(new Late(m, l, kind));
         }));
+    }
+
+    /** La aparición repetida: el mob ya está en el mundo y cancelarla como se hace al nacer lanza una excepción, así que se quita. */
+    private static final class Late extends FinalizeSpawnEvent {
+        Late(Mob m, ServerLevel l, MobSpawnType kind) { super(m, l, m.getX(), m.getY(), m.getZ(), l.getCurrentDifficultyAt(m.blockPosition()), kind, null, null); }
+
+        @Override public void setSpawnCancelled(boolean cancel) { if (cancel) getEntity().discard(); }
     }
 
     private static void replace(FinalizeSpawnEvent e) {

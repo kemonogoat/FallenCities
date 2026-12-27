@@ -146,7 +146,7 @@ public final class PripyatPlaza {
         for (int s = 0; s < 2; s++) {
             int z = s == 0 ? z0 : z1;
             v.fill(6, y + 3, z, 8, y + 4, z, "white_concrete");
-            v.set(7, y + 3, s == 0 ? z + 1 : z - 1, "hopper");
+            v.set(7, y + 3, s == 0 ? z + 1 : z - 1, "hopper[enabled=false]");
         }
         for (int z = z0 + 2; z <= z1 - 2; z++) if (z % 5 != 0) { v.fill(x1, y, z, x1, y + 3, z, B.f("ladder", W)); for (int h = 5; h <= 8; h++) PripyatHomes.glass(a, 0, y + h, z); }
         v.set(3, y, z1 - 3, "white_wool"); v.set(4, y, z1 - 3, "white_wool"); v.set(3, y, z1 - 4, "blue_wool");

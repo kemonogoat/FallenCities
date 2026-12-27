@@ -101,7 +101,7 @@ final class Civic {
         int x1 = x0 + w - 1, z1 = z0 + d - 1, g = v.g;
         v.fill(x0, g, z0, x1, g, z1, B.mix("green_terracotta*4,green_concrete,moss_block"), a.seed);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if ((x == x0 || x == x1 || z == z0 || z == z1 || x == (x0 + x1) / 2) && r.chance(.85)) v.set(x, g, z, "white_concrete");
-        for (int x : new int[]{x0, x1}) { int z = (z0 + z1) / 2; v.fill(x, g + 1, z, x, g + 3, z, "polished_blackstone_wall"); v.fill(x, g + 4, z - 1, x, g + 5, z + 1, "white_concrete"); v.set(x + (x == x0 ? 1 : -1), g + 4, z, "hopper"); }
+        for (int x : new int[]{x0, x1}) { int z = (z0 + z1) / 2; v.fill(x, g + 1, z, x, g + 3, z, "polished_blackstone_wall"); v.fill(x, g + 4, z - 1, x, g + 5, z + 1, "white_concrete"); v.set(x + (x == x0 ? 1 : -1), g + 4, z, "hopper[enabled=false]"); }
     }
 
     static Vox police(Rand r, int w, int d, double decay) {
