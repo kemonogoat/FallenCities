@@ -54,6 +54,7 @@ Cambiar las reglas 2 y 3 entre versiones corta las ciudades a medio generar de l
 
 De mayor a menor prioridad:
 
+0. `Tokyo` (la ciudad de la meseta, una por mundo): solo mira el terreno y los demás planos se apartan con `tokyoNear`. `TokyoGen` se ejecuta el último en cada chunk
 1. Ciudades, carreteras y vías
 2. `Plants` (centrales nucleares)
 3. `Dams` (represas)
@@ -157,6 +158,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Crater` | Cráter nuclear de una de cada doce metrópolis. Fórmulas sobre la semilla y el suelo: no guarda nada |
 | `Rift` | Grieta de algunas metrópolis: trazado, ramas, pasos y edificios vencidos. Quien ofrezca o monte algo en una ciudad pregunta antes a `Rift.of` (`at`, `hits`, `cuts`) |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
+| `Tokyo` | Sitio de Tokio-3: meseta, ciudad y geofrente. `gen/TokyoGround` hace el terreno y lo de abajo, `gen/TokyoCity` y `build/TokyoCity*` lo de arriba |
 | `Bunkers` | Refugios secretos en laderas |
 | `Farms` | Casas de campo aisladas, por piezas |
 | `Grid` | Líneas de alta tensión desde cada central y cada estructura con corriente hasta la ciudad, o hasta un tendido que ya llegue a una. Mínimo, 4 torres en la estación de lanzamiento y 2 en las demás |

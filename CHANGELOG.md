@@ -8,13 +8,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
+- Tokio-3, única en cada mundo (`/locate fallencities:tokyo3`): sobre una meseta con muralla y rampas, una ciudad blanca y vacía de trazado hexagonal, con dos torres gemelas unidas por un aro de luz, mástiles y naves con maquinaria de Create en marcha. Debajo, un geofrente con cielo artificial, bosque, lago, edificios colgantes y un cuartel general con cámara acorazada. Se baja desde la plaza central por escalera o ascensor de agua. Tiene el mejor botín (`tokyo3` y `tokyo3_vault`). Cabe en los límites normales de altura del mundo.
+- Caminos: las represas, las centrales nucleares, Tokio-3 y las dos puntas del Golden Gate quedan unidas a la red de carreteras.
 - El jar trae dentro [Structure Layout Optimizer](https://modrinth.com/mod/structure-layout-optimizer), que acelera las estructuras de piezas (aldeas y las de otros mods) al crear el mundo, y su librería Resourceful Config.
 - Red eléctrica: líneas de alta tensión entre ciudades vecinas, con sus subestaciones, a las que se enganchan las centrales que quedan lejos. Se caen menos torres.
 - Puerto: muelle mucho más largo, con dos pantalanes, rompeolas con faro, grúas y contenedores, y una flota fondeada (petrolero, carguero, ferri, veleros, pesqueros, remolcadores y barcos encallados o hundidos). Con Aeronautics, barcas en los atraques que se pueden usar. Puede mover las estructuras de mar.
 - Opción `ocultar_aviso_vias`: no se muestran los avisos ni las barras de Infinite Railways mientras planea sus vías.
 
+### Cambiado
+
+- Las tolvas decorativas salen desactivadas, para que no busquen objetos en cada tick.
+- La nieve se calcula algo más rápido al generar, con el mismo resultado.
+
 ### Corregido
 
+- Con TaCZ NPCs, cambiar un mob de una estructura ya no da error: antes podía desaparecer sin sustituto.
+- Los puentes de los caminos ya no salen rotos.
 - El fuerte al pie de los puentes rojos ya no excava un foso rectangular en las laderas: donde no cabe, no se construye, y los desmontes junto al puente son irregulares.
 
 ## [2.8.0] - sin publicar

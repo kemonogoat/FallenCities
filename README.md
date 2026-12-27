@@ -128,6 +128,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `molinos` | true | | Pone a girar los molinos y aerogeneradores enteros al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
+| `ocultar_aviso_vias` | true | | No mostrar los avisos ni las barras de Infinite Railways mientras planea sus vías |
 
 En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `alcantarillas` y `laboratorios`), con el formato `"mod:mob*peso"`. Los mobs de mods ausentes se ignoran.
 
@@ -177,6 +178,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | Orden | Qué hace |
 | --- | --- |
 | `/locate fallencities:towns` | Busca el pueblo más cercano |
+| `/locate fallencities:tokyo3` | Busca Tokio-3. Solo hay una por mundo |
 | `/locate fallencities:metropolis` | Busca la metrópolis más cercana |
 | `/locate fallencities:towers` | Busca la torre de comunicación más cercana, lejos de las ciudades |
 | `/locate fallencities:farms` | Busca la casa de campo más cercana |

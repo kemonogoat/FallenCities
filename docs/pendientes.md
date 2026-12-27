@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que falta por probar y por mejorar, a partir de la 2.8.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
+Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto, bórralo de aquí y anótalo en el [CHANGELOG](../CHANGELOG.md).
 
 **Prioridad.** Alta: puede estropear una partida o un mundo. Media: afecta a parte del contenido o al mantenimiento. Baja: pulido.
 
@@ -8,6 +8,10 @@ Lo que falta por probar y por mejorar, a partir de la 2.8.0. Al cerrar un punto,
 
 | Prioridad | Qué | Cómo |
 | --- | --- | --- |
+| Alta | Tokio-3 en el juego | Subir por las rampas, bajar por la escalera y el ascensor de agua, ver mobs, luz, maquinaria y rendimiento. En servidor se genera y un recorrido automático llega a todas partes |
+| Media | Red eléctrica de la 2.9.0 en un cliente | Ver los cables y las subestaciones; el visor de pruebas no dibuja cables |
+| Media | Barcas del puerto | Montarse y conducirlas. En servidor tres se ensamblan y flotan |
+| Media | Avisos de Infinite Railways ocultos | Entrar en un mundo nuevo mientras planea y comprobar que no salen mensajes ni barras |
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
@@ -64,6 +68,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.8.0. Al cerrar un punto,
 - **Tirón al talar junto a nuestras vías** la primera vez que se carga la zona: hasta 53 ms en un tick en bosque denso. Se podría repartir más.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
 
+- **Líneas troncales cortadas** en mar abierto y profundo; algunas líneas de estructuras conservan pocos vanos enteros.
+- **La meseta de Tokio-3 se nieva** si cae en un bioma frío.
 - **Planear por primera vez una zona** cuesta entre el doble y el triple que sin carreteras de acceso ni líneas: `Access` busca estructuras a unos 3 km. Se nota solo al llegar a terreno nuevo. Acortar `Access.REACH` lo bajaría, a costa de dejar sitios sin carretera.
 
 - **La primera visita a una ciudad desconocida** espera a que se planee entera, varios segundos según el equipo. No para el servidor, pero los chunks de esa ciudad tardan.
@@ -73,7 +79,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.8.0. Al cerrar un punto,
 ### Baja
 
 - **Interiores de las casas costeras:** entre un 3 % y un 9 % de las plantas y entre un 6 % y un 13 % de los barriles no se alcanzan andando.
-- **Las estructuras en islas** pueden quedar sin carretera ni luz, y las represas no tienen carretera de acceso.
+- **Las estructuras en islas** pueden quedar sin carretera ni luz. En una prueba a 6000 bloques, 54 de 56 quedaron unidas: fallaron dos puertos con mar por medio.
 - **A veces crece un árbol** en los parches rotos de una carretera.
 - **Con ReTerraForged y un solo continente puede no haber ningún coliseo en todo el mundo.** Hay poco desierto y con desnivel, y las carreteras tienen prioridad. De 7 semillas probadas, solo 2 (1004 y 1006) tenían uno al alcance de `/locate`.
 - **Estación de lanzamiento:** uno o dos barriles de la torre quedan tapados dentro de los contenedores en 7 de cada 10 semillas, y en el cohete pesado puede faltar un tramo de barandilla.

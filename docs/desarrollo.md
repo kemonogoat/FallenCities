@@ -191,6 +191,12 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `grande cuenta n`, `grande ir TIPO [x z]`, `grande gen` | Recintos grandes (`STADIUM`, `MALL`, `EIFFEL`): cuántos hay, elegir uno y generarlo con sus tiempos |
 | `grande ver salida u alto v u alto v [fov]` | Vista entre dos puntos en coordenadas de su plano |
 | `grande suelto TIPO [semilla] [desgaste] [clima]`, `grande foto …`, `grande anda`, `grande capa y…` | El edificio sin generar mundo: vista, recorrido a pie y plano de cada altura |
+| `alba info`, `alba gen r`, `alba ver salida du dy dv hacia du dy dv`, `alba luz` | La ciudad de Tokio-3, con medidas respecto a su centro y su calle; `jugador TIPO k` y `giro TIPO k` prueban a pie y la maquinaria |
+| `geo ...` | Meseta y geofrente de Tokio-3: recorrido a pie, luz y ascensor (`dev.TokyoGeoDev`) |
+| `rend empieza`, `rend informe NOMBRE` | Mide los ticks, lo cargado y el procesador del hilo del servidor |
+| `rend vuela x1 z1 x2 z2 ticks y`, `rend clima R archivo` | El jugador de prueba cruza en línea recta; coste del grosor de nieve y columnas que cambian |
+| `rend jfr empieza`, `rend jfr para archivo [clase]` | Perfil: muestras del hilo del servidor, o de lo que pase por esa clase, y esperas entre hilos |
+| `conexion via x z prefijo` | El camino que llega a ese punto, dibujado |
 | `tuneles [n] [salida k]` | Túneles que no siguen bien su carretera, y vistas de uno |
 | `paso [salida]` | Calles de la ciudad por las que cabe un coche entre los objetos |
 | `pisa salida apoyo\|torre\|pilar …`, `limpia [n]` | Pone una vía ajena sobre una torre nuestra y mira si se retira; qué queda encima de las vías de `n` estaciones |
