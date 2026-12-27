@@ -500,7 +500,7 @@ public final class MineshaftGen {
         return new Box(Math.min(ax, bx), ya, Math.min(az, bz), Math.max(ax, bx), yb, Math.max(az, bz));
     }
 
-    private Box rampBox() { return flat(-9, -30, 9, m.start(), m.deep, m.g + 9); }
+    private Box rampBox() { return flat(-9, -34, 9, m.start(), m.deep, m.g + 9); }
 
     /** Columna de la explanada o de la cuesta: suelo a y, relleno hasta el terreno y despejado por encima. */
     private void column(int x, int y, int z, int up, BlockState floor) {
@@ -530,12 +530,16 @@ public final class MineshaftGen {
                 for (Direction d : Direction.Plane.HORIZONTAL) if (w.in(x + d.getStepX(), z + d.getStepZ()) && w.get(x + d.getStepX(), y, z + d.getStepZ()).isAir()) { w.set(x, y, z, rock(x, y, z)); break; }
             }
         }
-        // cuesta hasta el terreno de delante
-        int target = Math.max(p.t.sea, (int) Math.round(p.t.at(m.wx(0, -26), m.wz(0, -26)))); // en la costa, no bajar al fondo del mar
-        for (int k = 1; k <= 24; k++) {
-            int y = g + Math.max(-k, Math.min(k, target - g));
-            for (int u = -2; u <= 2; u++) column(m.wx(u, -10 - k), y, m.wz(u, -10 - k), 7, B.s(Rand.at(s ^ 23, u, k) < .6 ? "coarse_dirt" : "cobblestone"));
-            if (y == target && k >= 8) break;
+        // cuesta hasta el terreno de delante: cada columna se ajusta a lo que tiene de verdad, porque el plano no lo sabe
+        // con exactitud. Se aparta de la boca como mucho uno por bloque, y en la costa no baja al fondo del mar
+        for (int k = 1; k <= 24; k++) for (int u = -2; u <= 2; u++) {
+            int x = m.wx(u, -10 - k), z = m.wz(u, -10 - k);
+            if (!w.in(x, z)) continue;
+            int top = Math.min(w.max - 2, g + 40);
+            while (top > g - 41 && !W.ground(w.get(x, top, z))) top--;
+            int y = Math.max(Math.min(p.t.sea, g), Math.max(g - k, Math.min(g + k, top)));
+            if (y == top && k > 8) continue; // terreno a mano: se deja como está
+            column(x, y, z, top > y ? Math.min(top - y + 3, 16) : 7, B.s(Rand.at(s ^ 23, u, k) < .6 ? "coarse_dirt" : "cobblestone"));
         }
         // cascotes de la voladura
         for (int u = -7; u <= 7; u++) for (int v = -9; v <= 0; v++) {

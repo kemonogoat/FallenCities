@@ -158,6 +158,10 @@ final class Galerias {
 
     /** Celdas a las que se llega andando desde start: se sube de uno en uno y se baja hasta tres. */
     private static Set<Long> flood(BlockPos start, int limit, boolean covered) {
+        return flood(start, limit, covered ? o -> roof(o.getX(), o.getY(), o.getZ()) : o -> true);
+    }
+
+    private static Set<Long> flood(BlockPos start, int limit, java.util.function.Predicate<BlockPos> ok) {
         var y = m.layout();
         var seen = new HashSet<Long>(); var q = new ArrayDeque<BlockPos>();
         q.add(start); seen.add(start.asLong());
@@ -168,8 +172,8 @@ final class Galerias {
                 if (x < y.x0 || x > y.x1 || z < y.z0 || z > y.z1 || Math.abs(x - start.getX()) > limit || Math.abs(z - start.getZ()) > limit) continue;
                 for (int h = o.getY() + 1; h >= o.getY() - 3; h--) {
                     if (!floor(x, h - 1, z) || !free(x, h, z) || !free(x, h + 1, z) || h > o.getY() && !free(o.getX(), o.getY() + 2, o.getZ())) continue;
-                    if (covered && !roof(x, h, z)) continue;
                     var n = new BlockPos(x, h, z);
+                    if (!ok.test(n)) continue;
                     if (seen.add(n.asLong())) q.add(n);
                     break;
                 }
@@ -188,14 +192,57 @@ final class Galerias {
         return false;
     }
 
-    /** A pie: entrar desde el terreno de delante, recorrer las salas bajo techo y salir por la gruta. */
+    private static void trace(String what, Set<Long> seen, int ax, int az, int bx, int bz, int floor) {
+        int n = Math.max(Math.abs(bx - ax), Math.abs(bz - az)), sx = Integer.signum(bx - ax), sz = Integer.signum(bz - az), last = -1;
+        for (int k = 0; k <= n; k++) if (around(seen, ax + sx * k, floor, az + sz * k, 2, 2)) last = k;
+        StringBuilder b = new StringBuilder("DEV   " + what + ": galería de " + ax + "," + az + " a " + bx + "," + bz + ", se anda hasta " + last + " de " + n);
+        for (int k = Math.max(0, last + 1); k <= Math.min(n, last + 3); k++) { b.append(" | ").append(k).append(':'); for (int h = 0; h <= 3; h++) b.append(' ').append(BuiltInRegistries.BLOCK.getKey(get(ax + sx * k, floor + h, az + sz * k).getBlock()).getPath()); }
+        System.out.println(b);
+    }
+
+    /** El pasillo de la rampa principal, que arriba puede quedar a cielo abierto. */
+    private static boolean ramp(BlockPos o) {
+        for (int v = -2; v <= m.start(); v++) if (Math.abs(o.getX() - m.wx(0, v)) <= 3 && Math.abs(o.getZ() - m.wz(0, v)) <= 3) return true;
+        return false;
+    }
+
+    /** Desde qué celdas se llega andando hasta start: el recorrido al revés (se sube de uno en uno y se baja hasta tres). */
+    private static Set<Long> into(BlockPos start, int limit) {
+        var seen = new HashSet<Long>(); var q = new ArrayDeque<BlockPos>();
+        q.add(start); seen.add(start.asLong());
+        while (!q.isEmpty()) {
+            var o = q.poll();
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int x = o.getX() + d[0], z = o.getZ() + d[1];
+                if (Math.abs(x - start.getX()) > limit || Math.abs(z - start.getZ()) > limit) continue;
+                for (int h = o.getY() - 1; h <= o.getY() + 3; h++) {
+                    if (!floor(x, h - 1, z) || !free(x, h, z) || !free(x, h + 1, z) || o.getY() > h && !free(x, h + 2, z)) continue;
+                    boolean fall = true; for (int k = o.getY() + 2; k <= h + 1; k++) fall &= free(o.getX(), k, o.getZ());
+                    if (!fall) continue;
+                    var n = new BlockPos(x, h, z);
+                    if (seen.add(n.asLong())) q.add(n);
+                }
+            }
+        }
+        return seen;
+    }
+
+    /** A pie: entrar desde el monte de delante hasta el pozo principal, recorrer las salas bajo techo y salir por la gruta. */
     private static void walk(boolean where) {
         var y = m.layout();
-        int sx = m.wx(0, -30), sz = m.wz(0, -30), sy = m.g + 14;
-        while (sy > m.g - 20 && !(floor(sx, sy - 1, sz) && free(sx, sy, sz) && free(sx, sy + 1, sz))) sy--;
-        var in = flood(new BlockPos(sx, sy, sz), 4096, false);
+        // una celda pisable junto a la vía, ya dentro de la boca
+        int sx = m.wx(1, 3), sz = m.wz(1, 3), sy = m.floor(3) + 1;
+        while (sy < m.floor(3) + 4 && !(floor(sx, sy - 1, sz) && free(sx, sy, sz) && free(sx, sy + 1, sz))) sy++;
+        var door = new BlockPos(sx, sy, sz);
+        // de fuera adentro: vale cualquier celda a cielo abierto a 40 bloques de la boca desde la que se llegue
+        int far = 0; long wild = 0;
+        for (long q : into(door, 56)) {
+            var o = BlockPos.of(q); int d = Math.max(Math.abs(o.getX() - m.x), Math.abs(o.getZ() - m.z));
+            if (d > far && !roof(o.getX(), o.getY(), o.getZ())) { far = d; wild = q; }
+        }
         var pit = y.rooms.stream().filter(o -> o.zone() == Mineshafts.Zone.PIT_HEAD).findFirst().orElseThrow();
-        String mouth = around(in, pit.x(), pit.y() + 1, pit.z(), 3, 2) ? "se entra por la boca" : "NO se entra por la boca";
+        String mouth = far >= 40 && around(flood(door, 4096, o -> ramp(o) || roof(o.getX(), o.getY(), o.getZ())), pit.x(), pit.y() + 1, pit.z(), 3, 2) ? "se entra por la boca" : "NO se entra por la boca";
+        mouth += " (desde fuera, a " + far + " bloques" + (wild == 0 ? "" : ", " + BlockPos.of(wild).toShortString()) + ")";
         int by = pit.y() + 1;
         while (by < pit.y() + 4 && !(floor(pit.x() + 2, by - 1, pit.z() + 2) && free(pit.x() + 2, by, pit.z() + 2))) by++;
         var seen = flood(new BlockPos(pit.x() + 2, by, pit.z() + 2), 4096, true);
@@ -207,17 +254,42 @@ final class Galerias {
             for (int d = -6; d <= 6 && !got; d++) for (int e : new int[]{-6, -5, 5, 6}) got |= seen.contains(BlockPos.asLong(o.x() + d, h + 1, o.z() + e)) || seen.contains(BlockPos.asLong(o.x() + e, h + 1, o.z() + d));
             if (got) decks++; else miss.append(" pozo@").append(o.x()).append(',').append(h).append(',').append(o.z());
         }
-        String cave = "sin gruta";
+        String cave = "sin gruta"; Set<Long> path = null;
         if (!y.cave.isEmpty()) {
             var e = y.cave.get(y.cave.size() - 1); var b = y.cave.get(y.cave.size() - 9);
-            cave = around(seen, b.x(), b.y(), b.z(), 2, 3) ? "por dentro se llega a la gruta" : "por dentro NO se llega a la gruta";
+            // como la rampa, el final de la gruta puede ir a cielo abierto: se sigue por donde hay techo o por sus pasos
+            int last = -1;
+            for (int i = 0; i < y.cave.size(); i++) if (around(seen, y.cave.get(i).x(), y.cave.get(i).y(), y.cave.get(i).z(), 2, 3)) last = i;
+            path = flood(new BlockPos(pit.x() + 2, by, pit.z() + 2), 4096, o -> y.cave.stream().anyMatch(c -> Math.abs(o.getX() - c.x()) <= 3 && Math.abs(o.getZ() - c.z()) <= 3 && Math.abs(o.getY() - c.y()) <= 4) || roof(o.getX(), o.getY(), o.getZ()));
+            cave = (around(path, b.x(), b.y(), b.z(), 2, 3) ? "por dentro se llega a la gruta" : "por dentro NO se llega a la gruta") + " (techado hasta el paso " + last + " de " + y.cave.size() + ")";
             int ey = e.y() + 1;
             while (ey < e.y() + 4 && !(floor(e.x(), ey - 1, e.z()) && free(e.x(), ey, e.z()))) ey++;
             boolean out = false;
             for (long q : flood(new BlockPos(e.x(), ey, e.z()), 24, false)) { var o = BlockPos.of(q); out |= Math.hypot(o.getX() - e.x(), o.getZ() - e.z()) > 16 && !roof(o.getX(), o.getY(), o.getZ()); }
             cave += out ? " y se sale al monte" : " pero NO se sale al monte";
         }
+        if (where) { // dónde se corta lo que no se alcanza
+            for (var o : y.rooms) if (!around(seen, o.x(), o.y() + 1, o.z(), 3, 2)) for (var g : y.galleries) {
+                boolean a0 = Math.abs(g.x0() - o.x()) <= o.half() + 2 && Math.abs(g.z0() - o.z()) <= o.half() + 2, a1 = Math.abs(g.x1() - o.x()) <= o.half() + 2 && Math.abs(g.z1() - o.z()) <= o.half() + 2;
+                if (a0 == a1) continue;
+                trace("sala " + o.zone() + " " + o.x() + "," + o.y() + "," + o.z(), seen, a0 ? g.x1() : g.x0(), a0 ? g.z1() : g.z0(), a0 ? g.x0() : g.x1(), a0 ? g.z0() : g.z1(), g.y());
+            }
+            if (path != null) for (int i = 0; i < y.cave.size(); i++) { var c = y.cave.get(i); if (around(path, c.x(), c.y(), c.z(), 2, 3)) continue;
+                System.out.println("DEV   gruta cortada en el paso " + i + " " + c.x() + "," + c.y() + "," + c.z() + " (" + i + " de " + y.cave.size() + ")");
+                for (int k = Math.max(0, i - 3); k < Math.min(y.cave.size(), i + 4); k++) { var d = y.cave.get(k); StringBuilder b = new StringBuilder("DEV     paso " + k + " " + d.x() + "," + d.y() + "," + d.z() + ":"); for (int h = -1; h <= 4; h++) b.append(' ').append(BuiltInRegistries.BLOCK.getKey(get(d.x(), d.y() + h, d.z()).getBlock()).getPath()); System.out.println(b); }
+                break; }
+        }
         System.out.println("DEV galerias anda: " + mouth + "; bajo techo " + seen.size() + " celdas, salas " + rooms + "/" + y.rooms.size() + ", rellanos " + decks + "/" + total + ", " + cave + (miss.length() == 0 ? "" : "; faltan" + miss));
-        if (where) for (int v = -30; v <= m.start(); v += 3) { int got = -999; for (int h = m.g + 12; h >= m.deep - 2; h--) if (in.contains(BlockPos.asLong(m.wx(1, v), h, m.wz(1, v)))) { got = h; break; } System.out.println("DEV   v " + v + " alto " + (got == -999 ? "-" : got - m.g)); }
+        if (where) {
+            // la rampa, desde la boca hacia abajo: a qué altura se llega y qué hay en la celda
+            var down = flood(door, 4096, o -> ramp(o) || roof(o.getX(), o.getY(), o.getZ()));
+            System.out.println("DEV   puerta " + door.toShortString() + " " + get(door.getX(), door.getY(), door.getZ()) + " sobre " + get(door.getX(), door.getY() - 1, door.getZ()) + ", suelo de la mina " + m.g + ", celdas " + down.size());
+            for (int v = -2; v <= m.start() + 2; v += 2) {
+                StringBuilder b = new StringBuilder("DEV   rampa v " + v + " suelo " + (m.floor(v) - m.g) + ":");
+                for (int u = -3; u <= 3; u++) { int got = -999; for (int h = m.floor(v) + 5; h >= m.floor(v) - 2; h--) if (down.contains(BlockPos.asLong(m.wx(u, v), h, m.wz(u, v)))) { got = h; break; } b.append(' ').append(got == -999 ? "-" : "" + (got - m.floor(v))); }
+                for (int h = 0; h <= 4; h++) b.append(" | ").append(BuiltInRegistries.BLOCK.getKey(get(m.wx(1, v), m.floor(v) + h, m.wz(1, v)).getBlock()).getPath());
+                System.out.println(b);
+            }
+        }
     }
 }
