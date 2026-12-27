@@ -60,8 +60,8 @@ public final class FCConfig {
         REVISION = B.comment("Lo usa el mod para actualizar los valores normales de un archivo antiguo sin tocar los cambiados a mano. No lo toques.").defineInRange("revision", 0, 0, 1000);
         B.pop().comment("Lo que hay lejos de las ciudades. Solo afecta a chunks nuevos.").push("afueras");
         POWER = B.comment("Tendido eléctrico abandonado junto a las carreteras y las vías.").define("tendido_electrico", true);
-        PIPE_CHANCE = B.comment("Probabilidad de que de una planta industrial (refineria, depuradora o central) salga una tuberia hacia otra. 0 = ninguna.").defineInRange("tuberias_probabilidad", .5, 0, 1);
-        PIPE_LENGTH = B.comment("Largo maximo en linea recta de una tuberia. Cuanto mayor, mas tarda en planearse.").defineInRange("tuberias_largo", 4500, 600, 12000);
+        PIPE_CHANCE = B.comment("Probabilidad de que de una planta industrial (refineria, depuradora o central) salga una tuberia hacia otra. 0 = ninguna.").defineInRange("tuberias_probabilidad", .7, 0, 1);
+        PIPE_LENGTH = B.comment("Largo maximo en linea recta de una tuberia. Cuanto mayor, mas tarda en planearse.").defineInRange("tuberias_largo", 5000, 600, 12000);
         MAST_SPACING = B.comment("Bloques entre torres de comunicación vecinas (media).").defineInRange("torres_separacion", 1100, 400, 12000);
         MAST_CHANCE = B.comment("Probabilidad de que haya torre en cada celda con terreno apto. 0 = ninguna.").defineInRange("torres_probabilidad", .75, 0, 1);
         BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 3600, 1000, 20000);

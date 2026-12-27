@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -61,6 +62,8 @@ public final class PipeGen {
     /** Terreno o árbol que estorba: se quita. Lo construido por otros se respeta. */
     private static boolean natural(BlockState s) { return W.ground(s) || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.SNOW) || s.canBeReplaced() && !s.isAir(); }
 
+    private static boolean tree(BlockState s) { return s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(Blocks.VINE) || s.is(Blocks.MANGROVE_ROOTS) || s.is(Blocks.BEE_NEST); }
+
     private static void clear(W w, int x, int y, int z) { if (natural(w.get(x, y, z))) w.set(x, y, z, B.AIR); }
 
     private static void slice(W w, Outskirts.Land land, Pipeline.Line l, int i) {
@@ -69,15 +72,19 @@ public final class PipeGen {
         int y = l.y[i];
         if (!c.in(w, -4) && !c.in(w, -1) && !c.in(w, 1) && !c.in(w, 4)) return;
         boolean buried = c.in(w, 0) && land.top(c.x(0), c.z(0)) >= y;
-        // hueco a su alrededor: ramas, copas y, si va enterrada, una galería con sitio para andar a un lado
-        for (int lat = -2; lat <= 3; lat++) {
+        // la franja de servicio: sin árboles hasta cuatro bloques a cada lado
+        for (int lat = -4; lat <= 4; lat++) {
             int x = c.x(lat), z = c.z(lat);
             if (!w.in(x, z)) continue;
-            if (land.top(x, z) >= y - 2 || buried) {
-                for (int h = -1; h <= 2; h++) clear(w, x, y + h, z);
-                if (lat >= 2 && W.ground(w.get(x, y - 2, z))) w.set(x, y - 2, z, B.mix("stone_bricks*3,cracked_stone_bricks*2,cobblestone,gravel").at(l.seed, x, y - 2, z));
-                else if (lat >= 2 && land.top(x, z) >= y + 2) w.set(x, y - 2, z, B.s("cobblestone"));
-            } else for (int h = -2; h <= 3; h++) { BlockState s = w.get(x, y + h, z); if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)) w.set(x, y + h, z, B.AIR); }
+            for (int h = land.top(x, z) + 1, up = h + 32; h < up; h++) { BlockState s = w.get(x, h, z); if (tree(s)) w.set(x, h, z, B.AIR); }
+        }
+        // hueco a su alrededor y, si va enterrada, una galería con sitio para andar a un lado
+        for (int lat = -2; lat <= 3; lat++) {
+            int x = c.x(lat), z = c.z(lat);
+            if (!w.in(x, z) || !buried && land.top(x, z) < y - 2) continue;
+            for (int h = -1; h <= 2; h++) clear(w, x, y + h, z);
+            if (lat >= 2 && W.ground(w.get(x, y - 2, z))) w.set(x, y - 2, z, B.mix("stone_bricks*3,cracked_stone_bricks*2,cobblestone,gravel").at(l.seed, x, y - 2, z));
+            else if (lat >= 2 && land.top(x, z) >= y + 2) w.set(x, y - 2, z, B.s("cobblestone"));
         }
         if (buried && i % 8 == 4) { // cuadros de la galería
             for (int h = -1; h <= 2; h++) { frame(w, c, -3, y + h); frame(w, c, 4, y + h); }

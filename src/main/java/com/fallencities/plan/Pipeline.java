@@ -7,10 +7,13 @@ import com.fallencities.util.Memo;
 import com.fallencities.util.Rand;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.TreeSet;
@@ -116,6 +119,16 @@ public final class Pipeline {
         return List.copyOf(out);
     }
 
+    /** Para las pruebas: las plantas a menos de r, con quién se emparejan y qué pasa al trazar. */
+    public List<String> report(int x, int z, int r) {
+        List<String> l = new ArrayList<>();
+        for (Node a : nodes(x, z, r)) {
+            Node p = confirm(a), b = partner(a);
+            l.add((a.type == null ? "nuclear" : a.type.key) + " " + a.x() + "," + a.z() + (p == null ? " no se construye" : b == null ? " no saca tubería" : " -> " + b.x() + "," + b.z() + (route(port(p, b), port(b, p)) == null ? " (sin camino)" : " (vale)")));
+        }
+        return l;
+    }
+
     /* ---------- parejas ---------- */
 
     private static final Struct[] PLANTS = {Struct.REFINERY, Struct.WATERWORKS};
@@ -151,23 +164,29 @@ public final class Pipeline {
         return p == null ? null : node(p);
     }
 
-    private final Memo<java.util.concurrent.ConcurrentHashMap<Long, java.util.Optional<Node>>> partners = new Memo<>(k -> new java.util.concurrent.ConcurrentHashMap<>());
+    private final ConcurrentHashMap<Long, Optional<Node>> sured = new ConcurrentHashMap<>(), partners = new ConcurrentHashMap<>();
 
-    private Node choose(Node a) {
-        if (!new Rand(Rand.hash(w.seed ^ 0x9199L, a.gx, a.gz, (int) a.key())).chance(FCConfig.PIPE_CHANCE.get())) return null;
-        var c = partners.get(a.key());
-        var o = c.get(a.key());
-        if (o == null) {
-            int max = FCConfig.PIPE_LENGTH.get();
-            Node best = null;
-            double d = max;
-            for (Node b : nodes(a.x(), a.z(), max)) {
-                double q = Math.hypot(b.x() - a.x(), b.z() - a.z());
-                if (b.key() != a.key() && q >= MIN && q <= d) { d = q; best = b; }
-            }
-            c.put(a.key(), o = java.util.Optional.ofNullable(best));
-        }
+    /** La planta ya confirmada, o null si al final no se construye. Puede planear carreteras. */
+    private Node confirm(Node n) {
+        Optional<Node> o = sured.get(n.key());
+        if (o == null) sured.put(n.key(), o = Optional.ofNullable(sure(n)));
         return o.orElse(null);
+    }
+
+    /** La planta construida más cercana a la que puede salir una tubería desde a, o null si no le toca o no hay. */
+    private Node choose(Node a) {
+        Optional<Node> o = partners.get(a.key());
+        if (o != null) return o.orElse(null);
+        Node best = null, from = new Rand(Rand.hash(w.seed ^ 0x9199L, a.gx, a.gz, (int) a.key())).chance(FCConfig.PIPE_CHANCE.get()) ? confirm(a) : null;
+        if (from != null) {
+            int max = FCConfig.PIPE_LENGTH.get();
+            List<Node> l = nodes(from.x(), from.z(), max);
+            l.removeIf(b -> { double q = Math.hypot(b.x() - from.x(), b.z() - from.z()); return b.key() == a.key() || q < MIN || q > max; });
+            l.sort(Comparator.comparingDouble(b -> Math.hypot(b.x() - from.x(), b.z() - from.z())));
+            for (int i = 0; i < l.size() && best == null; i++) best = confirm(l.get(i));
+        }
+        partners.put(a.key(), Optional.ofNullable(best));
+        return best;
     }
 
     /** Planta a la que sale la tubería de a; si las dos se eligen entre sí, solo la saca una. */
@@ -185,10 +204,10 @@ public final class Pipeline {
         synchronized Line of(Node a, Node b) {
             if (!done) {
                 long t = System.nanoTime();
-                Node p = sure(a), q = p == null ? null : sure(b);
-                line = q == null ? null : build(p, q);
+                Node p = confirm(a);
+                line = p == null ? null : build(p, b);
                 done = true;
-                if (line != null) FallenCities.LOG.info("[FallenCities] tubería de {},{} a {},{}: {} bloques, {} estaciones, en {} ms", p.x(), p.z(), q.x(), q.z(), line.n, line.stations.size(), (System.nanoTime() - t) / 1_000_000);
+                if (line != null) FallenCities.LOG.info("[FallenCities] tubería de {},{} a {},{}: {} bloques, {} estaciones, en {} ms", p.x(), p.z(), b.x(), b.z(), line.n, line.stations.size(), (System.nanoTime() - t) / 1_000_000);
             }
             return line;
         }
@@ -221,13 +240,17 @@ public final class Pipeline {
         return s.stream().mapToInt(i -> i).toArray();
     }
 
-    /** ¿Hay algo que rodear? */
-    private boolean taken(int x, int z) {
-        if (w.tokyoNear(x, z, 60) || w.inCity(x, z, 48) || w.stationBlocks(x, z, 32)) return true;
-        if (w.plants.near(x, z, 34) || w.dams.near(x, z, 34) != null || w.secret(x, z, 34)) return true;
-        if (w.farms.near(x, z, 56) != null) return true;
+    /** ¿Hay algo que rodear? Devuelve qué, o null. Solo cuentan las estructuras que se construyen de verdad. */
+    private String taken(int x, int z) {
+        if (w.tokyoNear(x, z, 60) || w.inCity(x, z, 48)) return "ciudad";
+        if (w.stationBlocks(x, z, 32)) return "estación";
+        if (w.plants.near(x, z, 34)) return "central";
+        if (w.dams.near(x, z, 34) != null) return "presa";
+        if (!w.landmarks.touching(x, z, 34).isEmpty()) return "estructura";
+        if (w.bunkers.spotNear(x, z, 34) || !w.quarries.near(x, z, 34).isEmpty()) return "refugio o mina";
+        if (w.farms.near(x, z, 56) != null) return "granja";
         Mast m = w.mastNear(x, z);
-        return m != null && Math.hypot(x - m.x(), z - m.z()) < 70;
+        return m != null && Math.hypot(x - m.x(), z - m.z()) < 70 ? "torre" : null;
     }
 
     /** El camino menos malo de la casilla (xs[sx], zs[sz]) a la otra, en tramos rectos y con pocos codos. */
@@ -262,7 +285,7 @@ public final class Pipeline {
                 double v = len / G * (1 + up * 3 + up * up * 6) + (k == d ? 0 : 5);
                 if (y < t.sea - 1) v += y < t.sea - 14 ? 20 : 4;
                 if (o != goal) {
-                    if (bad[o] == 0) bad[o] = (byte) (taken(x, z) ? 2 : 1);
+                    if (bad[o] == 0) bad[o] = (byte) (taken(x, z) != null ? 2 : 1);
                     if (bad[o] == 2) continue;
                 }
                 if (o == goal && k != last) v += 5;
@@ -270,7 +293,12 @@ public final class Pipeline {
                 if (cost[s] + v < cost[u]) { cost[u] = cost[s] + v; from[u] = s; open.add(new double[]{cost[u] + (double) (Math.abs(x - ex) + Math.abs(z - ez)) / G, u, cost[u]}); }
             }
         }
-        if (end < 0) return null;
+        if (end < 0) {
+            Map<String, Integer> why = new HashMap<>();
+            for (int o = 0; o < n * m; o++) if (bad[o] == 2) why.merge(String.valueOf(taken(xs[o % n], zs[o / n])), 1, Integer::sum);
+            FallenCities.LOG.info("[FallenCities] tubería sin camino de {},{} a {},{}: cerradas {} de {} casillas", p[0], p[1], q[0], q[1], why, n * m);
+            return null;
+        }
         List<int[]> l = new ArrayList<>();
         for (int s = end; s >= 0; s = from[s]) l.add(new int[]{xs[s / 4 % n], zs[s / 4 / n]});
         l.add(new int[]{p[0], p[1]});
@@ -384,7 +412,7 @@ public final class Pipeline {
                 }
                 for (int q = i - 9; q <= i + 9 && ok; q++) ok = !l.road[q] && !l.broken[q] && l.y[q] == l.y[i];
                 int g = (int) Math.round((lo + hi) / 2);
-                if (!ok || hi - lo > 4 || l.y[i] - g < 2 || l.y[i] - g > 7 || taken(l.x[i], l.z[i])) continue;
+                if (!ok || hi - lo > 4 || l.y[i] - g < 2 || l.y[i] - g > 7 || taken(l.x[i], l.z[i]) != null) continue;
                 l.stations.add(new Station(i, g));
                 at = i + r.i(300, 600);
                 done = true;
