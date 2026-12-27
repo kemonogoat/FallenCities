@@ -1,0 +1,26 @@
+# Minas gigantes: cuántas hay, la más cercana, recorrido a pie, menas y vagonetas
+galerias cuenta 3
+galerias ir 0 0
+galerias gen
+wait 100
+galerias menas
+galerias vagonetas
+galerias anda
+cmd locate structure minecraft:mineshaft
+cmd locate structure minecraft:mineshaft_mesa
+galerias ver boca.png 9 -26 12 0 2 2
+galerias ver boca2.png 1 -15 4 0 3 2
+galerias planta planta0.png 0
+galerias planta planta1.png 1
+galerias planta planta2.png 2
+galerias sala EXTRACT 0 extraccion.png
+galerias sala STORE 0 almacen.png
+galerias sala CANTEEN 0 comedor.png
+galerias sala BARRACKS 0 barracones.png
+galerias sala MACHINES 0 maquinas.png
+galerias sala COLLAPSE 0 derrumbe.png
+galerias sala FLOODED 0 inundada.png
+galerias sala PIT_HEAD 0 cargadero.png
+galerias galeria 0 galeria.png
+galerias pozo 0 pozo.png
+galerias gruta gruta.png
