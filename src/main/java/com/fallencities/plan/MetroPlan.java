@@ -138,7 +138,7 @@ final class MetroPlan {
         final int y = best.y;
         int left = 0;
         for (Leg g : best.legs) { g.stops.removeIf(s -> s.hall - y - 2 > DROP); left += g.stops.size(); }
-        if (left == 0 || y < -50) return;
+        if (left < 2 || y < -50) return; // una estación sola no lleva a ninguna parte
         for (Leg g : best.legs) for (Stop s : g.stops) for (int k = 0; k < s.lots.size(); k++) claim(s, k, r);
         for (int k = 0; k < best.pts.size(); k++) {
             int[] p = best.pts.get(k);
@@ -372,6 +372,12 @@ final class MetroPlan {
         // a una estación de Create solo se llega en un sentido: el tren vuelve a la suya si la otra queda hacia u creciente
         if (at >= 0 && (from.leg == to.leg ? from.u > to.u : to.mouths.size() > from.mouths.size())) { Stop t = from; from = to; to = t; }
         int style = r.i(4);
+        // de la primera a la última estación la vía es una sola: tramos, curvas y el lado que queda libre en cada tramo
+        int n0 = q.legs.indexOf(all.get(0).leg), n1 = q.legs.indexOf(all.get(all.size() - 1).leg), home = q.legs.indexOf(from.leg);
+        int[] clear = new int[q.legs.size()];
+        clear[home] = 1;
+        for (int k = home + 1; k < clear.length; k++) clear[k] = clear[k - 1] * q.bends.get(k - 1)[2] * q.bends.get(k - 1)[3];
+        for (int k = home - 1; k >= 0; k--) clear[k] = clear[k + 1] * q.bends.get(k)[2] * q.bends.get(k)[3];
         List<long[]> rails = new ArrayList<>();
         List<Metro> mine = new ArrayList<>();
         for (Leg g : q.legs) {
@@ -389,7 +395,17 @@ final class MetroPlan {
             // el tren para con la cabeza al principio del andén y lo que no cabe asoma por el túnel, hacia u creciente
             if (f && t) m.keep(from.u - H, from == to ? tail(g, from.u) : to.u + H);
             else if (f || t) { int u = (f ? from : to).u; boolean up = (q.legs.indexOf(f ? to.leg : from.leg) > q.legs.indexOf(g)) == g.d > 0; if (up) m.keep(u - H, g.b); else m.keep(g.a, tail(g, u)); } // sigue por la curva
-            if (m.intact(m.first())) for (int u = m.first() - 3 >> 4; u <= m.last() + 3 >> 4; u++) for (int o = -4; o <= 4; o += 8) rails.add(g.x ? new long[]{u, g.line + o >> 4} : new long[]{g.line + o >> 4, u});
+            int k0 = q.legs.indexOf(g);
+            if (k0 >= n0 && k0 <= n1) {
+                int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                for (Stop s : g.stops) { lo = Math.min(lo, s.u); hi = Math.max(hi, s.u); }
+                boolean before = k0 > n0, after = k0 < n1; // ¿sigue la vía unida hacia el tramo anterior o el siguiente?
+                boolean low = g.d > 0 ? before : after, high = g.d > 0 ? after : before;
+                int c0 = low ? g.a : lo - H, c1 = high ? g.b : tail(g, hi);
+                m.join(c0, c1);
+                m.clear = clear[k0];
+                for (int u = c0 - 3 >> 4; u <= c1 + 3 >> 4; u++) for (int o = -4; o <= 4; o += 8) rails.add(g.x ? new long[]{u, g.line + o >> 4} : new long[]{g.line + o >> 4, u});
+            }
             m.rails = rails;
             if (f && to != from) { int e = to.u + (t ? Metro.HALF - 8 : 8 - Metro.HALF), o = to.leg.line + 7; m.end = to.leg.x ? new int[]{e, o} : new int[]{o, e}; }
             mine.add(m);
@@ -398,8 +414,10 @@ final class MetroPlan {
         for (int k = 0; k < q.bends.size(); k++) {
             int[] b = q.bends.get(k);
             Bend o = new Bend(b[0], b[1], b[2], b[3], b[4], q.y, r.next(), n, k == turn);
+            o.joined = k >= n0 && k < n1;
+            o.ended = k == n0 - 1 || k == n1;
             bends.add(o);
-            if (k != turn) continue;
+            if (!o.joined) continue;
             Set<Long> s = new HashSet<>();
             for (int[] p : o.rails) if (s.add(Memo.key(p[0] >> 4, p[1] >> 4))) rails.add(new long[]{p[0] >> 4, p[1] >> 4});
             for (Bend.Arc p : o.arcs) for (int x = Math.min(p.x1(), p.x2()) >> 4; x <= Math.max(p.x1(), p.x2()) >> 4; x++) for (int z = Math.min(p.z1(), p.z2()) >> 4; z <= Math.max(p.z1(), p.z2()) >> 4; z++) if (s.add(Memo.key(x, z))) rails.add(new long[]{x, z});

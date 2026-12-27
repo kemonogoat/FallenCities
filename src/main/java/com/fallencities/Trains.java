@@ -28,8 +28,9 @@ final class Trains extends SavedData {
     /**
      * Un tren por montar. at = bloque de estación; el tren sale de él hacia dir y ocupa len bloques; name = nombre de la parada.
      * cars = vagones que tiene que llevar; chunks = los de toda la vía unida; tracks = un bloque de cada vía que hay que apuntar en la red; end = estación de destino, o null.
+     * line = nombre de la línea que comparten dos estaciones de superficie, o null: unida una vez, la otra estación ya no la pide entera.
      */
-    record Stop(BlockPos at, Direction dir, int len, int cars, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end) {}
+    record Stop(BlockPos at, Direction dir, int len, int cars, String name, List<ChunkPos> chunks, List<BlockPos> tracks, BlockPos end, String line) {}
 
     private final CompoundTag done;
     private static final Map<BlockPos, Integer> TRIES = new HashMap<>();
@@ -65,7 +66,7 @@ final class Trains extends SavedData {
 
     private static String key(BlockPos p) { return p.getX() + "," + p.getZ(); }
 
-    static void clear() { TRIES.clear(); FAR.clear(); }
+    static void clear() { TRIES.clear(); FAR.clear(); SEEDS.clear(); }
 
     private static BlockPos pos(Metro m) {
         int u = m.stations.get(0).u() + MetroGen.STOP;
@@ -79,42 +80,54 @@ final class Trains extends SavedData {
         List<Models.Part> p = MetroGen.parts(m, m.stations.get(0));
         List<BlockPos> t = new ArrayList<>();
         for (int o = -3; o <= 3; o += 6) t.add(m.alongX ? new BlockPos(u, m.y, m.line + o) : new BlockPos(m.line + o, m.y, u));
-        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(p), p.size(), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]));
+        return new Stop(pos(m), m.alongX ? Direction.EAST : Direction.SOUTH, Models.length(p), p.size(), m.stations.get(0).name(), l, t, m.end == null ? null : new BlockPos(m.end[0], m.y + 3, m.end[1]), null);
     }
 
-    static Stop stop(Rail r) { return new Stop(r.stop(), r.out(), 78, r.train().size(), r.city.name, r.chunks(), List.of(r.first()), null); }
+    static Stop stop(Rail r) {
+        var a = r.h.site();
+        var b = r.h.mate();
+        boolean first = r.head();
+        String line = "linea " + (first ? a.gx() + " " + a.gz() + " " + b.gx() + " " + b.gz() : b.gx() + " " + b.gz() + " " + a.gx() + " " + a.gz());
+        return new Stop(r.stop(), r.out(), 78, first ? r.train().size() : 0, r.city.name, r.chunks(), List.of(r.first()), null, line);
+    }
 
     /**
      * Apunta las vías en la red de Create, que las recorre enteras: si faltara algún chunk lo generaría en el acto y
      * pararía el servidor. Por eso se piden antes en segundo plano y se espera a tenerlos todos.
      */
     static boolean rails(ServerLevel l, List<ChunkPos> chunks, List<BlockPos> tracks) {
-        boolean all = true;
+        int missing = 0;
         for (ChunkPos p : chunks) {
-            l.getChunkSource().addRegionTicket(RAILS, p, 0, p);
-            all &= l.getChunkSource().getChunkNow(p.x, p.z) != null;
+            // por tandas: una línea entre ciudades son cientos de chunks y pedirlos de golpe frenaría a los jugadores
+            boolean here = l.getChunkSource().getChunkNow(p.x, p.z) != null;
+            if (!here) missing++;
+            if (here || missing <= BATCH) l.getChunkSource().addRegionTicket(RAILS, p, 0, p);
         }
-        if (!all) return false;
-        long t = System.nanoTime();
-        if (!reach(l, tracks)) return false;
-        for (BlockPos p : tracks) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
-        FallenCities.LOG.debug("[FallenCities] vía unida en {} ms", (System.nanoTime() - t) / 1000000);
+        if (missing > 0) return false;
+        List<BlockPos> way = reach(l, tracks);
+        if (way == null) return false;
+        // Create deja de seguir la vía a las mil piezas: se le apunta por trozos a lo largo, uno por llamada para no notarse
+        int i = SEEDS.getOrDefault(tracks.get(0), 0);
+        for (BlockPos p : i == 0 ? tracks : List.of(way.get(Math.min(i * STEP, way.size() - 1)))) if (l.getBlockState(p).getBlock() instanceof ITrackBlock) TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
+        if (i * STEP < way.size() - 1) { SEEDS.put(tracks.get(0), i + 1); return false; }
+        SEEDS.remove(tracks.get(0));
         return true;
     }
 
-    /** Chunks que puede llegar a pedir una sola vía: más allá no se une. */
-    private static final int REACH = 400;
+    /** Chunks sin cargar que se piden a la vez, y los que puede llegar a pedir una sola vía: más allá no se une. */
+    private static final int BATCH = 32, REACH = 6000, STEP = 300;
+    private static final Map<BlockPos, Integer> SEEDS = new HashMap<>();
     private static final java.util.Set<BlockPos> FAR = new java.util.HashSet<>();
 
     /**
-     * ¿Está cargado todo lo que Create va a recorrer? Sigue la vía de verdad, que puede ir más lejos de lo planeado (mundos
+     * La vía que Create va a recorrer, de cerca a lejos, o null si aún no está toda cargada. Sigue la vía de verdad, que puede ir más lejos de lo planeado (mundos
      * empezados con otra versión, vías de jugadores), sin leer nunca un chunk que falte: lo pide en segundo plano.
      */
-    private static boolean reach(ServerLevel l, List<BlockPos> tracks) {
-        if (FAR.containsAll(tracks) && !tracks.isEmpty()) return false;
+    private static List<BlockPos> reach(ServerLevel l, List<BlockPos> tracks) {
+        if (FAR.containsAll(tracks) && !tracks.isEmpty()) return null;
         Map<Long, net.minecraft.world.level.chunk.LevelChunk> got = new HashMap<>();
         java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>(tracks);
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>(tracks);
+        java.util.Set<BlockPos> seen = new java.util.LinkedHashSet<>(tracks);
         List<ChunkPos> miss = new ArrayList<>();
         while (!q.isEmpty()) {
             BlockPos p = q.poll();
@@ -130,15 +143,15 @@ final class Trains extends SavedData {
                 if (c != null && !seen.contains(o) && c.getBlockState(o).getBlock() instanceof ITrackBlock) { BlockPos n = o.immutable(); seen.add(n); q.add(n); }
             }
         }
-        if (miss.isEmpty()) return true;
+        if (miss.isEmpty()) return new ArrayList<>(seen);
         if (got.size() > REACH) {
             FAR.addAll(tracks);
             FallenCities.LOG.warn("[FallenCities] la vía de {} sigue más de {} chunks: no se une y ese tren no sale", tracks.get(0).toShortString(), REACH);
-            return false;
+            return null;
         }
         for (ChunkPos p : got.keySet().stream().map(ChunkPos::new).toList()) l.getChunkSource().addRegionTicket(RAILS, p, 0, p); // también los que ya están, que no se vayan
         FallenCities.LOG.debug("[FallenCities] la vía sigue {} chunks más allá, hacia {}: se esperan antes de unirla", miss.size(), miss.get(0));
-        return false;
+        return null;
     }
 
     /** Devuelve true si el tren quedó montado (ahora o antes). */
@@ -159,9 +172,21 @@ final class Trains extends SavedData {
         if (k.end != null && !l.isPositionEntityTicking(k.end)) { here = false; l.getChunkSource().addRegionTicket(RAILS, new ChunkPos(k.end), 2, new ChunkPos(k.end)); }
         if (!here) return false;
         if (!(l.getBlockEntity(at) instanceof StationBlockEntity s)) return false;
-        if (!TRIES.containsKey(at) && !rails(l, k.chunks, k.tracks)) return false;
+        if (!TRIES.containsKey(at) && (k.line == null || !data.done.contains(k.line))) {
+            long t0 = System.nanoTime();
+            if (!rails(l, k.chunks, k.tracks)) return false;
+            if (k.line != null) { data.done.putBoolean(k.line, true); data.setDirty(); FallenCities.LOG.info("[FallenCities] {} unida por vía con la estación de enfrente ({} chunks, {} ms)", k.name, k.chunks.size(), (System.nanoTime() - t0) / 1000000); }
+        }
         int n = TRIES.merge(at, 1, Integer::sum);
         if (n < 3) return false; // deja que la estación encuentre su vía
+        if (k.cars == 0) { // la otra punta: solo se une y se le pone nombre, el tren vendrá
+            if (s.getStation() == null && n < 12) return false;
+            if (s.getStation() != null) s.getStation().name = k.name;
+            data.done.putBoolean(key, true);
+            data.setDirty();
+            TRIES.remove(at);
+            return true;
+        }
         boolean ok = false;
         int cars = 0;
         long t = System.nanoTime();

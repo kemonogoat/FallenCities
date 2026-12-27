@@ -23,11 +23,13 @@ public final class Metro {
     public final boolean open0, open1;
     /** Puntos donde se cruza con otra línea, por arriba o por abajo. */
     final List<Integer> over = new ArrayList<>();
-    /** Chunks que pisa la vía intacta de toda la línea, curvas incluidas. */
+    /** Chunks que pisa la vía unida de toda la línea, curvas incluidas. */
     public List<long[]> rails = List.of();
     /** x, z de la otra estación a la que llega el tren de este tramo (puede estar tras la curva), o null. */
     public int[] end;
-    private int a = 1, b = 0;
+    /** Lado (1 o -1) de la vía que queda libre de vagones de una estación a la otra. */
+    public int clear = 1;
+    private int a = 1, b = 0, c0 = 1, c1 = 0;
 
     /** Estación centrada en u; works = conserva luz y tren; at = vestíbulo y bocas. */
     public record Station(int u, String name, boolean works, Halt at) {}
@@ -43,7 +45,14 @@ public final class Metro {
 
     void keep(int from, int to) { a = from; b = to; }
 
-    /** Entre dos estaciones vecinas la vía está intacta: por ahí circula el tren que funciona. Vacío en los demás tramos. */
+    void join(int from, int to) { c0 = from; c1 = to; }
+
+    /** La vía no tiene cortes entre la primera y la última estación de la línea. */
+    public boolean joined(int u) { return u >= c0 && u <= c1; }
+
+    public boolean joined(int from, int to) { return from <= c1 && to >= c0; }
+
+    /** Entre las dos estaciones en servicio el túnel está entero: por ahí circula el tren que funciona. Vacío en los demás tramos. */
     public boolean intact(int u) { return u >= a && u <= b; }
 
     public int first() { return a; }

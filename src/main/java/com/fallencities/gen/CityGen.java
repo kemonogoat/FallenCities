@@ -73,6 +73,7 @@ public final class CityGen {
         CraterGen.run(q.w, p, q.city);
         RiftGen.run(q.w, p, q.city);
         FloatGen.run(q.w, p, q.city);
+        if (q.city != null) MetroGen.relay(q.w, q.city);
         q.w.struct = kind;
         t = step(2, t);
         Outskirts.run(q.w, p);
@@ -80,7 +81,7 @@ public final class CityGen {
         Cable cable = p.cableNear(q.x0 + 8, q.z0 + 8);
         if (cable != null) CableGen.run(q.w, cable, p.t);
         t = step(4, t);
-        for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r);
+        for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r, q.c);
         step(5, t);
         TokyoGen.run(q.w, p); // lo último: su meseta tapa lo que hubiera
         int[] now = floor(ch);
@@ -292,7 +293,7 @@ public final class CityGen {
                 if (river.under(x, z, y)) { RailGen.trestle(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], top[(z - z0) * 16 + x - x0]); return; }
                 BlockState nat = w.get(x, top[(z - z0) * 16 + x - x0], z); level(x, z, y); RailGen.bed(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], soil(nat)); }
             case Cols.TRESTLE -> RailGen.trestle(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], top[(z - z0) * 16 + x - x0]);
-            case Cols.TUNNEL -> tunnel(x, z, y, half, off, hw, aux, c.along[k], wear, fine);
+            case Cols.TUNNEL -> { if (c.ref[k] instanceof Rail r) RailGen.tunnel(w, r, x, y, z, half, aux, c.along[k], top[(z - z0) * 16 + x - x0]); else tunnel(x, z, y, half, off, hw, aux, c.along[k], wear, fine); }
             default -> {}
         }
     }

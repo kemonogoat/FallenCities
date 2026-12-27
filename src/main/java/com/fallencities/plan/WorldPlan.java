@@ -24,7 +24,8 @@ public final class WorldPlan {
     private final Memo<Site> sites = new Memo<>(this::site);
     private final Memo<City> cities = new Memo<>(this::city);
     private final Memo<Road> roads = new Memo<>(this::road);
-    private final Memo<Terminal> terminals = new Memo<>(k -> { Site s = this.sites.get(k); return s == null ? null : Terminal.find(this, s); });
+    private final Memo<Terminal[]> lines = new Memo<>(this::lines);
+    private final Memo<Terminal> terminals = new Memo<>(k -> this.lines.get(Memo.key(Memo.a(k) >> 1, Memo.b(k) >> 1))[(Memo.a(k) & 1) + 2 * (Memo.b(k) & 1)]);
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
     private final Memo<Cable> cables = new Memo<>(this::cable);
     private final Memo<Mast> spots = new Memo<>(k -> Mast.spot(this, Memo.a(k), Memo.b(k))), masts = new Memo<>(k -> { Mast m = spots.get(k); return m != null && !this.plants.near(m.x(), m.z(), Mast.REACH) && this.dams.near(m.x(), m.z(), Mast.REACH) == null && !this.secret(m.x(), m.z(), Mast.REACH) && m.clear(this) ? m : null; });
@@ -425,6 +426,27 @@ public final class WorldPlan {
 
     /* ---------- estaciones de tren ---------- */
 
+    /** Parejas de una manzana de 2 x 2 celdas: en horizontal y en vertical; juntas, las dos de un sentido ocupan las cuatro. */
+    private static final int[][][] PAIRS = {{{0, 1}, {2, 3}}, {{0, 2}, {1, 3}}};
+
+    /** Las estaciones de una manzana de 2 x 2 celdas: solo la tienen las metrópolis que se pueden unir por vía a otra. */
+    private Terminal[] lines(long k) {
+        int gx = Memo.a(k) * 2, gz = Memo.b(k) * 2, first = new Rand(Rand.hash(seed ^ 0x2A11, gx, gz)).i(0, 1), top = 0;
+        Site[] s = new Site[4];
+        for (int i = 0; i < 4; i++) { Site o = siteAt(gx + (i & 1), gz + (i >> 1)); if (o != null && o.mega()) s[i] = o; }
+        Terminal[] best = new Terminal[4];
+        for (int t = 0; t < 2 && top < 2; t++) {
+            Terminal[] out = new Terminal[4];
+            int n = 0;
+            for (int[] p : PAIRS[(first + t) & 1]) {
+                Terminal[] l = s[p[0]] == null || s[p[1]] == null ? null : Terminal.link(this, s[p[0]], s[p[1]]);
+                if (l != null) { out[p[0]] = l[0]; out[p[1]] = l[1]; n++; }
+            }
+            if (n > top) { top = n; best = out; }
+        }
+        return best;
+    }
+
     /** Dónde va la estación de la celda, si la hay. No planea la ciudad. */
     public Terminal terminalAt(int gx, int gz) { return terminals.get(Memo.key(gx, gz)); }
 
@@ -434,19 +456,6 @@ public final class WorldPlan {
         if (terminals.ready(k)) return true;
         if (askedTerminals.add(k)) net.minecraft.Util.backgroundExecutor().execute(() -> { try { terminals.get(k); } catch (Throwable e) { FallenCities.LOG.warn("[FallenCities] no se pudo situar una estación", e); } });
         return false;
-    }
-
-    /** Estaciones cuya parada anunciada puede estar a menos de m del punto (en X y en Z). En el hilo del servidor, solo las ya situadas. */
-    public List<Terminal> terminalsNear(int x, int z, int m) {
-        List<Terminal> l = new ArrayList<>(1);
-        boolean away = far(x, z, STATIONS), wait = !serverThread();
-        int far = m + FCConfig.MAX_RADIUS.get() * 13 / 10 + 200 + Terminal.MARK, a = Math.floorDiv(x - far, spacing), b = Math.floorDiv(x + far, spacing), c = Math.floorDiv(z - far, spacing), d = Math.floorDiv(z + far, spacing);
-        for (int j = c; j <= d; j++) for (int i = a; i <= b; i++) {
-            if (!mayBeMega(i, j) || (away ? !terminals.ready(Memo.key(i, j)) : !wait && !terminalKnown(i, j))) continue;
-            Terminal h = terminalAt(i, j);
-            if (h != null && Math.max(Math.abs(h.markX() - x), Math.abs(h.markZ() - z)) <= m) l.add(h);
-        }
-        return l;
     }
 
     /** Sitúa en segundo plano las ciudades y estaciones a r celdas del punto, y las minas más cercanas, para poder contestar luego sin esperar. */
@@ -466,7 +475,7 @@ public final class WorldPlan {
         List<Rail> l = null;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             Site s = siteAt(gx + i, gz + j);
-            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > s.R() * 1.3 + Terminal.MARK + m) continue;
+            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > spacing + m) continue; // la media línea no llega más lejos
             Terminal h = terminalAt(gx + i, gz + j);
             if (h == null || !h.near(x, z, m)) continue;
             Rail r = rails.get(Memo.key(gx + i, gz + j));
@@ -485,7 +494,7 @@ public final class WorldPlan {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             Site s = siteAt(gx + i, gz + j);
-            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > s.R() * 1.3 + Terminal.MARK + m) continue;
+            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > spacing + m) continue; // la media línea no llega más lejos
             Terminal h = terminalAt(gx + i, gz + j);
             if (h != null && h.blocks(x, z, m)) return true;
         }

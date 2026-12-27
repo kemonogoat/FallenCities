@@ -30,9 +30,14 @@ public class DevHook {
     /** Conduce todos los trenes montados durante left ticks, en el sentido de dir. */
     public static int left, dir = 1;
 
+    private static long last, worst;
+    private static int slow, ticks;
+
     public static void drive() {
+        long now = System.nanoTime();
+        if (last != 0) { worst = Math.max(worst, now - last); if (now - last > 100_000_000L) slow++; ticks++; }
+        last = now;
         if (trial != null) trial.tick();
-        bait();
         if (wire != null) { wire.outboundMessages().clear(); fake.doTick(); } // nadie más lo hace: no tiene conexión de verdad
         if (left <= 0) return;
         left--;
@@ -45,7 +50,68 @@ public class DevHook {
         }
     }
 
+    /** Nodos de la red de Create dentro de una caja, con cuántas uniones tiene cada uno. */
+    public static void graph(int x0, int z0, int x1, int z1) {
+        for (var g : com.simibubi.create.Create.RAILWAYS.trackNetworks.values()) {
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (var n : g.getNodes()) {
+                var v = n.getLocation();
+                if (v.x < x0 || v.x > x1 || v.z < z0 || v.z > z1) continue;
+                var node = g.locateNode(n);
+                l.add(String.format(java.util.Locale.ROOT, "(%.1f %.1f %.1f)->%s", v.x, v.y, v.z, g.getConnectionsFrom(node).keySet().stream().map(o -> String.format(java.util.Locale.ROOT, "%.0f,%.0f", o.getLocation().getLocation().x, o.getLocation().getLocation().z)).toList()));
+            }
+            java.util.Collections.sort(l);
+            System.out.println("DEV grafo " + g.getNodes().size() + " nodos; en la caja " + l);
+        }
+    }
+
+    /** Apunta una vía en la red de Create, como al unir una línea. */
+    public static void add(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos p) {
+        long t = System.nanoTime();
+        com.simibubi.create.content.trains.track.TrackPropagator.onRailAdded(l, p, l.getBlockState(p));
+        System.out.println("DEV radd " + p.toShortString() + " " + l.getBlockState(p).getBlock() + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+    }
+
+    /** Une la vía como al llegar un jugador y comprueba en la red de Create que desde la primera parada se llega a las demás. */
+    public static void join(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> chunks, java.util.List<net.minecraft.core.BlockPos> tracks, java.util.List<net.minecraft.core.BlockPos> ends) {
+        long t = System.nanoTime(), worst = 0;
+        int calls = 0;
+        boolean ok = false;
+        while (!ok && calls++ < 60) { long a = System.nanoTime(); ok = Trains.rails(l, chunks, tracks); worst = Math.max(worst, System.nanoTime() - a); }
+        System.out.println("DEV unir " + (ok ? "hecho" : "SIN TERMINAR") + " en " + calls + " llamadas, " + (System.nanoTime() - t) / 1000000 + " ms, la peor " + worst / 1000000 + " ms; redes " + com.simibubi.create.Create.RAILWAYS.trackNetworks.size());
+        for (var g : com.simibubi.create.Create.RAILWAYS.trackNetworks.values()) {
+            var seen = new java.util.HashSet<com.simibubi.create.content.trains.graph.TrackNode>();
+            var q = new java.util.ArrayDeque<com.simibubi.create.content.trains.graph.TrackNode>();
+            com.simibubi.create.content.trains.graph.TrackNode first = near(g, ends.get(0));
+            if (first == null) continue;
+            seen.add(first);
+            q.add(first);
+            while (!q.isEmpty()) for (var n : g.getConnectionsFrom(q.poll()).keySet()) if (seen.add(n)) q.add(n);
+            var all = g.getNodes().stream().map(g::locateNode).filter(seen::contains).toList();
+            StringBuilder b = new StringBuilder();
+            for (var e : ends) b.append(' ').append(e.toShortString()).append(all.stream().anyMatch(n -> close(n, e)) ? " SI;" : " NO;");
+            System.out.println("DEV unir red de " + g.getNodes().size() + " nodos, unidos al primero " + seen.size() + ":" + b);
+        }
+    }
+
+    public static void join(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Metro m, java.util.List<net.minecraft.core.BlockPos> ends) {
+        var s = Trains.stop(m);
+        join(l, s.chunks(), s.tracks(), ends);
+    }
+
+    private static boolean close(com.simibubi.create.content.trains.graph.TrackNode n, net.minecraft.core.BlockPos p) {
+        var v = n.getLocation().getLocation();
+        double dx = Math.abs(v.x - p.getX() - .5), dz = Math.abs(v.z - p.getZ() - .5);
+        return Math.abs(v.y - p.getY()) < 3 && Math.min(dx, dz) < 1.5 && Math.max(dx, dz) < 20;
+    }
+
+    private static com.simibubi.create.content.trains.graph.TrackNode near(com.simibubi.create.content.trains.graph.TrackGraph g, net.minecraft.core.BlockPos p) {
+        return g.getNodes().stream().map(g::locateNode).filter(n -> close(n, p)).findFirst().orElse(null);
+    }
+
     public static void state() {
+        System.out.println("DEV   ticks " + ticks + ", peor " + worst / 1000000 + " ms, de mas de 100 ms " + slow);
+        worst = 0; slow = 0; ticks = 0;
         for (var t : com.simibubi.create.Create.RAILWAYS.trains.values()) {
             StringBuilder b = new StringBuilder();
             for (var c : t.carriages) { var p = c.getLeadingPoint().getPosition(t.graph); b.append(String.format(java.util.Locale.ROOT, " (%.0f %.0f %.0f)", p.x, p.y, p.z)); c.forEachPresentEntity(e -> b.append("+")); }
@@ -198,39 +264,6 @@ public class DevHook {
     public static void cross(net.minecraft.server.level.ServerLevel l, java.util.List<net.minecraft.world.level.ChunkPos> c) { Lines.force(l, c); }
 
     public static java.util.List<String> done() { return Lines.LOG; }
-
-    /** Cuánto ha costado buscar y unir la vía, y si ya está unida. */
-    public static void link(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) {
-        System.out.printf(java.util.Locale.ROOT, "DEV enlace: %s; peor tick de búsqueda %.2f ms, de obra %.2f ms%n", RailLink.state(l, r), RailLink.worstHunt / 1e6, RailLink.worstJob / 1e6);
-        var g = com.simibubi.create.Create.RAILWAYS.trackNetworks;
-        System.out.println("DEV   redes " + g.size() + " con " + g.values().stream().map(o -> o.getNodes().size() + "").collect(java.util.stream.Collectors.joining(" ")) + " nodos");
-    }
-
-    /** Deja un cofre con un diamante en mitad de la primera ruta que se elija; después dice si sigue ahí. */
-    private static com.fallencities.plan.Rail trap;
-    private static net.minecraft.core.BlockPos chest;
-
-    public static void chest(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) {
-        if (trap == null) { trap = r; return; }
-        System.out.println("DEV cofre " + (chest == null ? "sin poner" : chest.toShortString() + " " + l.getBlockState(chest) + " diamantes " + (l.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c ? c.getItem(0).getCount() : -1)));
-    }
-
-    private static void bait() {
-        if (trap == null || chest != null) return;
-        var at = RailLink.halfway(trap);
-        if (at == null) return;
-        var l = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().overworld();
-        chest = at;
-        l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
-        ((net.minecraft.world.level.block.entity.ChestBlockEntity) l.getBlockEntity(at)).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
-        System.out.println("DEV cofre puesto en " + at.toShortString());
-    }
-
-    /** Tiempo de la búsqueda antigua, de una vez en el hilo del servidor (solo si está su clase). */
-    public static void old(net.minecraft.server.level.ServerLevel l, com.fallencities.plan.Rail r) throws Exception {
-        var m = Class.forName("com.fallencities.OldLink").getDeclaredMethod("search", net.minecraft.server.level.ServerLevel.class, com.fallencities.plan.Rail.class);
-        for (int i = 0; i < 3; i++) { long t = System.nanoTime(); Object o = m.invoke(null, l, r); System.out.printf("DEV búsqueda antigua %.1f ms, %s%n", (System.nanoTime() - t) / 1e6, o == null ? "sin ruta" : "con ruta"); }
-    }
 
     /** Molinos: los que esperan, los montados, lo gastado en total y en la peor pasada (ms). */
     public static double[] rotors() { return new double[]{Rotors.waiting(), Rotors.made, Rotors.nanos / 1e6, Rotors.worst / 1e6}; }

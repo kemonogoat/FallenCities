@@ -15,6 +15,8 @@ public final class Bend {
     public final int end;
     public final long seed;
     public final boolean intact;
+    /** joined: la línea tiene estaciones a ambos lados y la vía no se corta. ended: queda justo después de la última y sí se corta. */
+    public boolean joined, ended;
     public final int x0, z0, size;
     private final byte[] kind, off;
     private final short[] run;

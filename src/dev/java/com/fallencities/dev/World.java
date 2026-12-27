@@ -314,7 +314,7 @@ final class World {
                     if (h == null || k-- > 0) continue;
                     city = p.cityAt(q); t0 = System.nanoTime();
                     rail = p.railsNear(h.x(20, 0), h.z(20, 0), 0).get(0);
-                    System.out.println("DEV estacion de " + city.name + " nivel " + rail.level + " tramos " + rail.cells + "/" + rail.whole + " alturas " + Arrays.toString(rail.y) + " ejes " + Arrays.toString(h.path()) + " calle " + (rail.street == null ? "NO" : "" + rail.street.n) + " parada " + rail.stop() + " final " + rail.stub() + " " + (System.nanoTime() - t0) / 1000000 + " ms");
+                    System.out.println("DEV estacion de " + city.name + " nivel " + rail.level + " tramos " + rail.cells + " alturas " + Arrays.toString(rail.y) + " ejes " + Arrays.toString(h.path()) + " calle " + (rail.street == null ? "NO" : "" + rail.street.n) + " parada " + rail.stop() + " encuentro " + h.x(h.end(), h.path()[h.cells()]) + " " + h.z(h.end(), h.path()[h.cells()]) + " pareja " + h.mate().cx() + " " + h.mate().cz() + " " + (System.nanoTime() - t0) / 1000000 + " ms");
                 }
             }
             case "accesos" -> { // accesos [n] : calle de cada estación en n celdas a la redonda, cuánto va en puente o túnel y lo que más se separa del suelo
@@ -337,6 +337,35 @@ final class World {
                 }
                 System.out.println("DEV accesos: " + all + " estaciones, sin calle " + none + ", MAL " + bad);
             }
+            case "linea" -> { if (a.length > 1 && a[1].equals("metro")) Linea.metro(l, city); else Linea.run(l, p, rail, a); }
+            case "otra" -> { // otra [cabeza] : pasa a la estación de enfrente; con cabeza, solo si la elegida no es la que tiene el tren
+                if (a.length < 2 || !rail.head()) { Terminal m = p.terminalAt(rail.h.mate().gx(), rail.h.mate().gz()); rail = p.railsNear(m.x(20, 0), m.z(20, 0), 0).get(0); city = rail.city; }
+                System.out.println("DEV otra: " + city.name + ", parada " + rail.stop().toShortString() + (rail.head() ? ", tiene el tren" : ", sin tren propio"));
+            }
+            case "lcuenta" -> { // lcuenta [n] : cuántas metrópolis hay a n celdas, cuántas tienen vecina y cuántas estación
+                int m = Integer.parseInt(a[1]), cells = 0, mega = 0, near = 0, st = 0;
+                for (int i = -m; i < m; i++) for (int j = -m; j < m; j++) {
+                    Site q = p.siteAt(i, j); cells++;
+                    if (q == null || !q.mega()) continue;
+                    mega++;
+                    boolean n = false;
+                    for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { Site o = p.siteAt(i + d[0], j + d[1]); n |= o != null && o.mega(); }
+                    if (n) near++;
+                    if (p.terminalAt(i, j) != null) st++;
+                }
+                System.out.println("DEV lcuenta: " + cells + " celdas, metropolis " + mega + ", con otra al lado " + near + ", con estacion " + st);
+            }
+            case "grafo" -> com.fallencities.DevHook.graph(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
+            case "radd" -> com.fallencities.DevHook.add(l, a.length > 3 ? new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3])) : rail.first());
+            case "lvista" -> { // lvista salida f [alto atras lado] : la vía de superficie vista desde detrás del punto f
+                double[] c = rail.at(Integer.parseInt(a[2])), d = rail.at(Integer.parseInt(a[2]) + 8);
+                double n = Math.max(1e-6, Math.hypot(d[0] - c[0], d[2] - c[2])), ux = (d[0] - c[0]) / n, uz = (d[2] - c[2]) / n;
+                double up = a.length > 3 ? Integer.parseInt(a[3]) : 18, back = a.length > 4 ? Integer.parseInt(a[4]) : 30, side = a.length > 5 ? Integer.parseInt(a[5]) : 10;
+                C.clear(); run(s, new String[]{"gen", "" + (int) c[0], "" + (int) c[2], "6"});
+                double x = c[0] - ux * back - uz * side, z = c[2] - uz * back + ux * side, tx = c[0] + ux * 12, tz = c[2] + uz * 12;
+                System.out.println("DEV vista " + a[1] + " via en " + (int) c[0] + " " + (int) c[1] + " " + (int) c[2] + " suelo " + p.t.at((int) c[0], (int) c[2]));
+                shotAt(l, a[1], x, c[1] + up, z, Math.toDegrees(Math.atan2(-(tx - x), tz - z)), Math.toDegrees(Math.atan2(up - 1, Math.hypot(tx - x, tz - z))), 75, p);
+            } // la vía hasta la estación de enfrente; ver Linea
             case "rmap" -> { Terminal h = rail.h; int f = Integer.parseInt(a[2]); run(s, new String[]{"map", a[1], "" + h.x(f, 0), "" + h.z(f, 0), a[3], a[4]}); }
             case "rgen" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); run(s, new String[]{"gen", "" + h.x(f, 0), "" + h.z(f, 0), a[2]}); }
             case "rforce" -> { Terminal h = rail.h; for (int f = Integer.parseInt(a[1]); f <= Integer.parseInt(a[2]); f += 16) run(s, new String[]{"force", "" + h.x(f, 0), "" + h.z(f, 0), a[3]}); }
@@ -354,10 +383,10 @@ final class World {
                     st++;
                     Rail k = p.railsNear(h.x(20, 0), h.z(20, 0), 0).get(0);
                     var l1 = com.fallencities.gen.RailProbe.dead(k);
-                    if (l1.isEmpty()) { none++; System.out.println("DEV sin muertos: tramos " + k.whole + "/" + k.cells + " " + Arrays.toString(k.y) + " " + Arrays.toString(h.path()) + " pasos " + java.util.stream.IntStream.range(Terminal.START, k.good()).filter(k::crossed).boxed().toList()); }
+                    if (l1.isEmpty()) { none++; System.out.println("DEV sin muertos: tramos " + k.cells + " " + Arrays.toString(k.y) + " " + Arrays.toString(h.path()) + " pasos " + java.util.stream.IntStream.range(Terminal.START, h.end()).filter(k::crossed).boxed().toList()); }
                     for (int[] d : l1) {
                         all++;
-                        boolean no = d[0] < Terminal.START + 24 || d[0] + d[1] > k.good();
+                        boolean no = d[0] < Terminal.START + 24 || d[0] + d[1] > h.end();
                         
                         int hang = 0;
                         for (int f = d[0] - 4; f <= d[0] + d[1] + 4; f++) { no |= k.crossed(f); double g = p.t.at(h.x(f, d[2]), h.z(f, d[2])) + k.city.shift(h.x(f, d[2]), h.z(f, d[2])); if (d[3] - g > 5) hang++; }
@@ -382,7 +411,7 @@ final class World {
                     Terminal h = p.terminalAt(i, j);
                     if (h == null) continue;
                     Rail o = p.railsNear(h.x(20, 0), h.z(20, 0), 0).get(0);
-                    for (int f = Terminal.START; f < o.good(); f++) if (o.crossed(f) && !o.crossed(f - 1) && k-- == 0) {
+                    for (int f = Terminal.START; f < h.end(); f++) if (o.crossed(f) && !o.crossed(f - 1) && k-- == 0) {
                         double[] c = o.at(f); int q = (int) Math.round(h.q((int) c[0], (int) c[2]));
                         System.out.println("DEV paso a nivel en f " + f + " " + (int) c[0] + " " + (int) c[1] + " " + (int) c[2]);
                         run(s, new String[]{"gen", "" + (int) c[0], "" + (int) c[2], "4"});
@@ -422,9 +451,6 @@ final class World {
             }
             case "cruce" -> Vias.cross(l, p, a);
             case "rotulo" -> { for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(rail.stop()).inflate(60))) { var t = e.saveWithoutId(new net.minecraft.nbt.CompoundTag()); System.out.println("DEV rótulo " + t.getString("text") + " en " + e.position() + " giro " + e.getYRot() + " " + t.getCompound("transformation").get("scale")); } }
-            case "cofre" -> com.fallencities.DevHook.chest(l, rail);
-            case "antes" -> com.fallencities.DevHook.old(l, rail);
-            case "enlace" -> com.fallencities.DevHook.link(l, rail);
             case "trains" -> com.fallencities.DevHook.state();
             case "loot" -> { // loot [corto]: tira cada tabla 200 veces. Por barril: montones y balas o flechas, armas y comida
                 var keys = l.getServer().reloadableRegistries().getKeys(net.minecraft.core.registries.Registries.LOOT_TABLE).stream().filter(k -> k.getNamespace().equals("fallencities")).sorted().toList();
@@ -563,12 +589,12 @@ final class World {
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
                     Terminal h = p.terminalAt(i, j); if (h == null) continue; st++;
                     var rl = p.railsNear(h.x(20, 0), h.z(20, 0), 0); float[] rx = rl.isEmpty() ? new float[0] : rl.get(0).route().x(), rz = rl.isEmpty() ? new float[0] : rl.get(0).route().z();
-                    for (int f = 0; f <= Terminal.END; f += 64) for (Road r : p.roadsNear(h.x(f, 0), h.z(f, 0), 120)) if (seen.add(r) && r.power != null) for (PowerLine.Support o : r.power.supports) {
+                    for (int f = 0; f <= h.end(); f += 64) for (Road r : p.roadsNear(h.x(f, 0), h.z(f, 0), 120)) if (seen.add(r) && r.power != null) for (PowerLine.Support o : r.power.supports) {
                         sup++; int len = o.stands() ? 0 : o.h() + 4; boolean no = false;
                         for (int c = 0; c <= len; c += 4) { int x = o.x() + o.fx() * c, z = o.z() + o.fz() * c, u = h.f(x, z), q = h.q(x, z); no |= u > -Terminal.FORE && u < Terminal.DEPTH + 44 && q > Terminal.LEFT - o.model().pad && q < Terminal.RIGHT + o.model().pad; for (int k = 0; k < rx.length && !no; k++) no = Math.hypot(rx[k] - x, rz[k] - z) < o.model().pad + 5; if (o.stands()) break; }
                         if (no) { bad++; sb.append(' ').append(o.x()).append(',').append(o.z()); }
                     }
-                    for (int f = 0; f <= Terminal.END; f += 32) { Mast m = p.mastNear(h.x(f, 0), h.z(f, 0)); if (m == null || !ms.add(m)) continue; mst++; boolean down = m.kind.name().matches("FALLEN|SNAPPED"), no = false; for (int c = 0; c <= (down ? m.h() + 10 : 0); c += 4) for (int k = 0; k < rx.length && !no; k++) no = Math.hypot(rx[k] - m.x() - m.fx * c, rz[k] - m.z() - m.fz * c) < (c == 0 ? 24 : 12); if (no) badM++; }
+                    for (int f = 0; f <= h.end(); f += 32) { Mast m = p.mastNear(h.x(f, 0), h.z(f, 0)); if (m == null || !ms.add(m)) continue; mst++; boolean down = m.kind.name().matches("FALLEN|SNAPPED"), no = false; for (int c = 0; c <= (down ? m.h() + 10 : 0); c += 4) for (int k = 0; k < rx.length && !no; k++) no = Math.hypot(rx[k] - m.x() - m.fx * c, rz[k] - m.z() - m.fz * c) < (c == 0 ? 24 : 12); if (no) badM++; }
                 }
                 System.out.println("DEV vias: " + st + " estaciones, " + sup + " apoyos de carreteras cercanas, SOBRE LA VIA " + bad + "; torres cercanas " + mst + ", MAL " + badM + sb);
             }
@@ -618,7 +644,7 @@ final class World {
 
     /** Las curvas de Create no son bloques: se marcan con raíles para verlas. */
     private static synchronized boolean curve(int x, int y, int z) {
-        if (bent == null) { bent = new HashSet<>(); for (var b : rail.curves) if (rail.h.f(b.bePositions.getSecond().getX(), b.bePositions.getSecond().getZ()) <= rail.good()) for (int i = 0; i <= 90; i++) { var v = b.getPosition(i / 90.0); bent.add(BlockPos.asLong((int) Math.floor(v.x), (int) Math.floor(v.y + .01), (int) Math.floor(v.z))); } }
+        if (bent == null) { bent = new HashSet<>(); for (var b : rail.curves) for (int i = 0; i <= 90; i++) { var v = b.getPosition(i / 90.0); bent.add(BlockPos.asLong((int) Math.floor(v.x), (int) Math.floor(v.y + .01), (int) Math.floor(v.z))); } }
         return bent.contains(BlockPos.asLong(x, y, z));
     }
 

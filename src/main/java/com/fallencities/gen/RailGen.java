@@ -4,6 +4,7 @@ import com.fallencities.FCConfig;
 import com.fallencities.Models;
 import com.fallencities.build.B;
 import com.fallencities.build.Depot;
+import com.fallencities.plan.Cols;
 import com.fallencities.plan.Terminal;
 import com.fallencities.plan.Rail;
 import com.fallencities.plan.Road;
@@ -20,20 +21,20 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Vía de superficie: balasto, viaductos, vías y trenes de la estación de {@link Rail}. */
+/** Vía de superficie: balasto, viaductos, túneles, vías y trenes de la estación de {@link Rail}. */
 public final class RailGen {
     /** Balasto de una columna de la plataforma. d = distancia al eje, en décimas. y = bloque de suelo; half = medio bloque más. */
     static void bed(W w, Rail r, int x, int y, int z, boolean half, int aux, int f, BlockState nat) {
         double d = (aux & 255) / 10.0, k = Rand.at(r.seed ^ 0x61, x, z), n = Noise.fbm(r.seed ^ 0x62, x * .09, z * .09);
         if ((aux & 256) != 0) { w.set(x, y, z, B.mix(CityGen.ASPHALT[1]).at(r.seed, x, y, z)); return; } // paso a nivel
-        boolean wild = f > r.good(), stone = d < 2.3 - (wild ? n * 1.2 : 0) || d < 3 && k < .3;
-        w.set(x, y, z, stone ? wild && n > .6 && k < .5 ? B.s("coarse_dirt") : B.mix("andesite*4,cobblestone*2,tuff*2,stone").at(r.seed, x, y, z) : k < .3 ? B.s("coarse_dirt") : nat);
+        boolean stone = d < 2.3 || d < 3 && k < .3;
+        w.set(x, y, z, stone ? B.mix("andesite*4,cobblestone*2,tuff*2,stone").at(r.seed, x, y, z) : k < .3 ? B.s("coarse_dirt") : nat);
         if (half) w.set(x, y + 1, z, stone ? B.mix("andesite_slab*3,cobblestone_slab*2").at(r.seed, x, y, z) : B.s("cobblestone_slab"));
-        else if (k > .97 - (wild ? .25 : .06) * FCConfig.GREEN.get() && d > 1.7) {
+        else if (k > .97 - .06 * FCConfig.GREEN.get() && d > 1.7) {
             if (stone) w.set(x, y, z, "coarse_dirt"); // la hierba no aguanta sobre la grava
-            w.set(x, y + 1, z, k > .985 ? d > (wild ? 1.7 : 2.6) ? "tall_grass[half=lower]" : "short_grass" : "short_grass");
+            w.set(x, y + 1, z, k > .985 && d > 2.6 ? "tall_grass[half=lower]" : "short_grass");
         }
-        if (!half && k > .985 && d > (wild ? 1.7 : 2.6)) w.set(x, y + 2, z, "tall_grass[half=upper]");
+        if (!half && k > .985 && d > 2.6) w.set(x, y + 2, z, "tall_grass[half=upper]");
     }
 
     /** Pavimento de la explanada: paso central hasta la puerta, cuadrícula y grietas con hierba. */
@@ -117,13 +118,48 @@ public final class RailGen {
         else if (d < .8 && Math.floorMod(f, 14) % 4 == 0) w.set(x, y - 1, z, "create:metal_girder|iron_bars");
     }
 
-    static void run(W w, Rail r) {
+    /** Túnel: caja de piedra con el hueco del tren. y = balasto; t = suelo natural. */
+    static void tunnel(W w, Rail r, int x, int y, int z, boolean half, int aux, int f, int t) {
+        double d = (aux & 255) / 10.0, k = Rand.at(r.seed ^ 0x67, x, z);
+        boolean wall = d > Rail.HW;
+        int roof = y + 7;
+        if (t <= roof) w.set(x, roof + 1, z, "dirt"); // donde el monte no llega, tierra sobre la bóveda
+        for (int q = t + 1; q < y; q++) w.set(x, q, z, "stone");
+        B.Mix lining = B.mix("stone_bricks*6,cracked_stone_bricks,mossy_stone_bricks,andesite*2,cobblestone");
+        for (int q = wall ? y : roof; q <= roof; q++) w.set(x, q, z, lining.at(r.seed, x, q, z));
+        if (wall) return;
+        w.set(x, y - 1, z, "stone");
+        w.set(x, y, z, B.mix("andesite*4,cobblestone*2,tuff*2,stone").at(r.seed, x, y, z));
+        for (int q = y + 1; q < roof; q++) w.set(x, q, z, d > 2.8 && q == roof - 1 ? lining.at(r.seed, x, q, z) : B.AIR);
+        if (half) w.set(x, y + 1, z, "cobblestone_slab");
+        if (d < .8 && Math.floorMod(f, 16) == 0) w.set(x, roof - 1, z, k < .35 ? "lantern[hanging=true]" : "cobweb");
+    }
+
+    /** Donde la vía pasa muy por encima o por debajo de una carretera: la calzada se queda y aquí va el puente o el paso. */
+    private static void separated(W w, Rail r, Cols c) {
+        for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+            int k = c.i(x, z);
+            if (c.kind[k] != Cols.ROAD || !(c.ref[k] instanceof Road)) continue;
+            int[] n = r.nearest(x, z);
+            if (n == null || n[0] > Rail.HW * 10) continue;
+            int y = n[1] - 1, road = Math.floorDiv(c.h2[k], 2), f = r.h.f(x, z);
+            if (y - road > 4) { // puente sin pilas sobre la calzada
+                double d = n[0] / 10.0;
+                w.set(x, y, z, d > 2.5 ? "create:industrial_iron_block|stone_bricks" : "spruce_planks");
+                for (int q = y + 1; q < y + 7; q++) w.set(x, q, z, B.AIR);
+                if (d > 2.5) { w.set(x, y - 1, z, "create:industrial_iron_block|stone_bricks"); w.set(x, y + 1, z, "createdeco:industrial_iron_bars|iron_bars"); }
+            } else if (road - y > 4) tunnel(w, r, x, y, z, false, n[0], f, road);
+        }
+    }
+
+    static void run(W w, Rail r, Cols c) {
+        separated(w, r, c); // antes que las vías
         Terminal h = r.h;
         Direction out = r.out();
         String track = "create:track[shape=" + (h.dx() != 0 ? "xo" : "zo") + "]|rail";
         for (int[] s : r.straight) for (int f = Math.max(s[0], Terminal.DEPTH); f <= s[1]; f++) {
             int x = h.x(f, s[2]), z = h.z(f, s[2]);
-            if (w.in(x, z) && !gone(r, f)) w.set(x, s[3], z, B.s(track));
+            if (w.in(x, z)) w.set(x, s[3], z, B.s(track));
         }
         for (int[] s : r.stubs) for (int f = s[0]; f <= s[1]; f++) {
             int x = h.x(f, s[2]), z = h.z(f, s[2]);
@@ -135,7 +171,6 @@ public final class RailGen {
         Map<BlockPos, ListTag> ends = new HashMap<>();
         for (BezierConnection b : r.curves) {
             BlockPos p = b.bePositions.getFirst(), q = b.bePositions.getSecond();
-            if (h.f(q.getX(), q.getZ()) > r.good()) continue; // tramo perdido
             if (w.in(p.getX(), p.getZ())) ends.computeIfAbsent(p, k -> new ListTag()).add(b.write(p));
             if (w.in(q.getX(), q.getZ())) ends.computeIfAbsent(q, k -> new ListTag()).add(b.secondary().write(q));
         }
@@ -148,17 +183,10 @@ public final class RailGen {
         forecourt(w, r);
         trains(w, r, out);
         crossings(w, r);
-        if (r.whole < r.cells || !Rail.LIVE) wreck(w, r, out);
         for (Dead d : dead(r)) TrainGen.train(w, d.parts, h.dx() != 0, h.x(d.f, d.q), d.y, h.z(d.f, d.q), h.dx() + h.dz(), d.seed, 1.1, "metro", false, d.off);
     }
 
-    /** Pasado el tramo bueno faltan vías: primero alguna y al final casi todas. Los 3 primeros bloques nunca están, para cortar la red. */
-    private static boolean gone(Rail r, int f) {
-        int o = f - r.good();
-        return o > 0 && (o < 4 || Noise.n2(r.seed ^ 0x64, f / 6.0, 1) < .25 + o * .006 || Rand.at(r.seed ^ 0x65, f, 0) < .1);
-    }
-
-    /** Uno en marcha en la vía principal y restos en otras dos. */
+    /** Uno en marcha en la vía principal, solo en una punta de la línea, y restos en otras dos. */
     private static void trains(W w, Rail r, Direction out) {
         Terminal h = r.h;
         Rand q = new Rand(r.seed ^ 0x7E1);
@@ -167,7 +195,7 @@ public final class RailGen {
         for (int k = 0, n = 0; k < 4; k++) {
             boolean main = Terminal.BAYS[k] == Terminal.MAIN;
             Rand own = q.fork(k + 1);
-            if (!main && n++ == skip) continue;
+            if (main ? !r.head() : n++ == skip) continue;
             int f = Depot.STOP + 1 + (main ? 0 : own.i(0, 4));
             TrainGen.train(w, main ? r.train() : Models.train(own, own.i(24, 36), false), ax, h.x(f, Terminal.BAYS[k]), r.level + 1, h.z(f, Terminal.BAYS[k]), dir, Rand.hash(r.seed, k, 9), main ? 0 : 1, "metro");
         }
@@ -190,14 +218,6 @@ public final class RailGen {
             if (!l.isEmpty()) o.add(new Dead(s[0] + 3 + own.i(0, Math.max(0, room - 1 - Models.length(l))), s[2], s[3], l, own.chance(.35) ? own.pick(-1, 1) : 0, own.next()));
         }
         return o;
-    }
-
-    /** Un convoy que se quedó en el campo, donde empieza a faltar la vía. */
-    private static void wreck(W w, Rail r, Direction out) {
-        if (r.cells <= r.whole + 1 || r.y[r.whole] != r.y[r.whole + 1] || r.h.path()[r.whole] != r.h.path()[r.whole + 1]) return;
-        int f = r.good() + 6, q = r.h.path()[r.whole];
-        Rand own = new Rand(r.seed ^ 0x7E2);
-        TrainGen.train(w, Models.train(own, 24, false), r.h.dx() != 0, r.h.x(f, q), r.y[r.whole], r.h.z(f, q), r.h.dx() + r.h.dz(), r.seed ^ 5, 1.6, "metro");
     }
 
     private RailGen() {}

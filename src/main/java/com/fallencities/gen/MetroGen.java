@@ -7,6 +7,7 @@ import com.fallencities.plan.City;
 import com.fallencities.plan.Metro;
 import com.fallencities.plan.Stand;
 import com.fallencities.util.Rand;
+import com.simibubi.create.content.trains.track.ITrackBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,6 +44,29 @@ public final class MetroGen {
         }
         for (Object o : l) if (o instanceof Stand s) new MetroGen(w, s.m()).stand(s);
         for (Object o : l) if (o instanceof Metro m) new MetroGen(w, m).trains(); // asoman por los túneles: no caben en el andén
+    }
+
+    /**
+     * Vuelve a tender la vía que une las estaciones donde un cráter, una grieta o una isla flotante se la hayan llevado: queda
+     * colgando sobre una viga.
+     */
+    static void relay(W w, City c) {
+        for (Object o : c.metroIn(w.x0 >> 4, w.z0 >> 4)) {
+            if (o instanceof Bend b && b.joined) MetroTunnel.relay(w, b);
+            if (!(o instanceof Metro m)) continue;
+            for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+                int u = m.alongX ? x : z, side = (m.alongX ? z : x) - m.line;
+                if (side != 3 * m.clear || u < m.u0 || u > m.u1 || !m.joined(u) || w.get(x, m.y, z).getBlock() instanceof ITrackBlock) continue;
+                support(w, x, m.y - 1, z, m.alongX);
+                w.set(x, m.y, z, B.s("create:track[shape=" + (m.alongX ? "xo" : "zo") + "]|rail"));
+            }
+        }
+    }
+
+    /** Viga bajo una vía que ha quedado en el aire. */
+    static void support(W w, int x, int y, int z, boolean alongX) {
+        BlockState s = w.get(x, y, z);
+        if (s.isAir() || !s.getFluidState().isEmpty()) w.set(x, y, z, B.s("create:metal_girder[" + (alongX ? "x" : "z") + "=true]|polished_deepslate_slab[type=top]"));
     }
 
     private void leg() {
@@ -109,7 +133,7 @@ public final class MetroGen {
             int from = s.u() + STOP + 1;
             if (from - 4 > hi || from + Models.LONGEST < lo) continue;
             boolean works = s.works();
-            int side = works ? 1 : m.intact(s.u()) ? -1 : new Rand(Rand.hash(seed, s.u(), 79)).pick(-1, 1); // nunca en la vía del tren que funciona
+            int side = works ? 1 : m.joined(s.u()) ? -m.clear : new Rand(Rand.hash(seed, s.u(), 79)).pick(-1, 1); // nunca en la vía que queda libre
             TrainGen.train(w, parts(m, s), m.alongX, x(from, 3 * side), m.y, z(from, 3 * side), 1, Rand.hash(seed, s.u(), 78), works ? 0 : 1, "metro", !works, 0);
         }
         for (int k = Math.floorDiv(lo - Models.LONGEST, SLOT); k <= Math.floorDiv(hi, SLOT); k++) lost(k);
@@ -132,6 +156,7 @@ public final class MetroGen {
         if (from - 6 < m.u0 || end + 4 > m.u1 || m.first() <= end + 4 && m.last() >= from - 6) return null;
         for (Metro.Station s : m.stations) if (end > s.u() - Metro.HALF - 4 && from - 4 < s.u() + STOP + (m.intact(s.u()) ? Metro.HALF * 2 : 112)) return null;
         double q = r.d();
+        if (m.joined(from - 6, end + 4)) side = -m.clear;
         return new Lost(from, side, l, q < .4 ? -side : 0, r.d(.8, 1.5), r.next());
     }
 

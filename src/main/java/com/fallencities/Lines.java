@@ -62,6 +62,8 @@ final class Lines extends SavedData {
     private final LongOpenHashSet todo = new LongOpenHashSet(), rails = new LongOpenHashSet(), used = new LongOpenHashSet(), fell = new LongOpenHashSet();
     /** Chunks ya trabajados a los que después les ha llegado una rampa o el hueco de una vía vecina. */
     private final LongOpenHashSet again = new LongOpenHashSet();
+    /** Chunks de nuestra línea que aún no se han podido despejar porque faltaban vecinos. */
+    private final LongOpenHashSet late = new LongOpenHashSet();
     /** Cruces con nuestras carreteras, por carretera: una vez decididos no cambian, para que todos los chunks hagan la misma rampa. */
     private final Map<Long, List<Crossing>> cross = new HashMap<>();
     /** Chunks con un tren abandonado sobre la propia línea, de versiones anteriores: los que circulan se dan la vuelta antes. */
@@ -98,6 +100,7 @@ final class Lines extends SavedData {
         for (long k : t.getLongArray("fell")) fell.add(k);
         for (long k : t.getLongArray("shut")) shut.add(k);
         for (long k : t.getLongArray("again")) again.add(k);
+        for (long k : t.getLongArray("late")) late.add(k);
         for (Tag c : t.getList("cross", Tag.TAG_COMPOUND)) { Crossing q = Crossing.load((CompoundTag) c); cross.computeIfAbsent(q.road(), k -> new ArrayList<>()).add(q); }
         CompoundTag r = t.getCompound("runs"), a = t.getCompound("anchors");
         for (String k : r.getAllKeys()) runs.put(UUID.fromString(k), new LineTrains.Run(r.getInt(k)));
@@ -111,6 +114,7 @@ final class Lines extends SavedData {
         t.putLongArray("fell", fell.toLongArray());
         t.putLongArray("shut", shut.toLongArray());
         t.putLongArray("again", again.toLongArray());
+        t.putLongArray("late", late.toLongArray());
         net.minecraft.nbt.ListTag x = new net.minecraft.nbt.ListTag();
         for (List<Crossing> q : cross.values()) for (Crossing c : q) x.add(c.save());
         t.put("cross", x);
@@ -154,7 +158,7 @@ final class Lines extends SavedData {
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post e) {
-        if (!Rail.LIVE && FRESH.isEmpty()) { tick++; return; }
+        if (!Rail.LIVE && FRESH.isEmpty() && tick % 20 != 0) { tick++; return; }
         ServerLevel l = e.getServer().overworld();
         tick++;
         WorldPlan plan = WorldPlan.of(l);
@@ -162,7 +166,7 @@ final class Lines extends SavedData {
         Lines d = get(l);
         if (Rail.LIVE) LineTrains.drive(d.runs, tick, d::open);
         long t0 = System.nanoTime();
-        try { d.work(l, plan); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] fallo junto a una vía ajena", x); }
+        try { if (tick % 20 == 0) d.late(l, plan); d.work(l, plan); } catch (Throwable x) { FallenCities.LOG.warn("[FallenCities] fallo junto a una vía ajena", x); }
         worst = Math.max(worst, System.nanoTime() - t0);
         if (!Rail.LIVE) return;
         t0 = System.nanoTime();
@@ -189,7 +193,8 @@ final class Lines extends SavedData {
     /** Un chunk recién generado, ya con toda la vía puesta: se apunta lo que haya que hacer. */
     private void arrive(ServerLevel l, WorldPlan plan, LevelChunk c) {
         ChunkPos p = c.getPos();
-        line(l, plan, c);
+        if (around(l, p)) line(l, plan, c);
+        else if (!plan.railsNear(p.getMiddleBlockX(), p.getMiddleBlockZ(), 16).isEmpty() && late.add(p.toLong())) setDirty();
         if (!Rail.LIVE) return;
         Seen own = Keep.holds(p.toLong()) ? new Seen(List.of(), List.of(), List.of(), 0) : seen(l, plan, c); // la de un recinto la quita Keep
         if (!own.rails.isEmpty()) {
@@ -202,6 +207,27 @@ final class Lines extends SavedData {
         List<Quarry> pits = pits(plan, p);
         if (!own.rails.isEmpty() || RailCross.any(plan.cols(p.x, p.z)) || pits == null || !pits.isEmpty()) { todo.add(p.toLong()); setDirty(); }
         ready(p);
+    }
+
+    /**
+     * Quitar un árbol en el borde de lo cargado haría que otros mods, al avisarles del cambio, generasen el vecino en el acto y
+     * parasen el servidor: se espera a que estén los ocho de alrededor.
+     */
+    private static boolean around(ServerLevel l, ChunkPos p) {
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (l.getChunkSource().getChunkNow(p.x + i, p.z + j) == null) return false;
+        return true;
+    }
+
+    private void late(ServerLevel l, WorldPlan plan) {
+        int n = 0;
+        for (var i = late.iterator(); i.hasNext() && n < 8; ) {
+            ChunkPos p = new ChunkPos(i.nextLong());
+            if (!around(l, p)) continue;
+            i.remove();
+            line(l, plan, l.getChunkSource().getChunkNow(p.x, p.z));
+            setDirty();
+            n++;
+        }
     }
 
     /** Trabaja un chunk si ya están los de alrededor. Devuelve si ha costado algo. */

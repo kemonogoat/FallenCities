@@ -43,13 +43,13 @@ final class MetroTunnel {
     MetroTunnel(W w, Metro m) { this.w = w; this.m = m; du = m.alongX ? Direction.EAST : Direction.SOUTH; dv = m.alongX ? Direction.SOUTH : Direction.EAST; }
 
     /**
-     * ¿Sigue ahí la vía? Va unida en tramos de unos 340 bloques con cortes de 2 o 3 entre ellos. El tramo del tren queda cortado del resto: Create recorre toda la vía unida, y así solo mira
-     * esos chunks (Trains.rails). Por lo mismo ningún tramo es más largo.
+     * ¿Sigue ahí la vía? De la primera a la última estación es una sola, y Trains pide todos sus chunks antes de apuntarla en Create. Más allá va en tramos de unos 340 bloques con
+     * cortes de 2 o 3 entre ellos, el primero pegado a la parte unida: Create recorre toda la vía unida y no debe salir de ahí.
      */
     static boolean railed(Metro m, int u, int o) {
         if (Math.abs(o) != 3) return false;
-        if (m.intact(u)) return true;
-        if (m.intact(u - 2) || m.intact(u - 1) || m.intact(u + 1) || m.intact(u + 2)) return false;
+        if (m.joined(u)) return true;
+        if (m.joined(u - 2) || m.joined(u - 1) || m.joined(u + 1) || m.joined(u + 2)) return false;
         for (int k = Math.floorDiv(u - 36, WHOLE); k <= Math.floorDiv(u + 36, WHOLE); k++) {
             long q = Rand.hash(m.seed ^ 3, k, o);
             int c = k * WHOLE + (int) Math.floorMod(q, 57L) - 28;
@@ -235,11 +235,27 @@ final class MetroTunnel {
             cell(w, x, z, b.y, s, k == 2 ? 7 : o, k == 2, b.intact, b.seed, h);
             if (k == 1 && Math.abs(o) == 6 && Math.floorMod(s, 14) == 6) w.set(x, b.y + 4, z, b.intact || Rand.at(b.seed, x, z) < .12 ? "createdeco:yellow_iron_lamp[facing=down,lit=true]|lantern[hanging=true]" : "cobweb");
         }
-        int cut = b.intact || r.chance(.5) ? -99 : r.i(12, 40); // como mucho un corte corto
+        int cut = b.joined || !b.ended && r.chance(.5) ? -99 : r.i(12, 40); // como mucho un corte corto
         for (int[] t : b.rails) {
             if (!w.in(t[0], t[1]) || Math.abs(b.run(t[0], t[1]) - cut) < 2 && !joint(b, t)) continue;
             w.set(t[0], b.y, t[1], rail(b, t[2], false));
         }
+        arcs(w, b);
+    }
+
+    /** La vía de una curva que se ha llevado un cráter o una grieta. */
+    static void relay(W w, Bend b) {
+        boolean gone = false;
+        for (int[] t : b.rails) {
+            if (!w.in(t[0], t[1]) || w.get(t[0], b.y, t[1]).getBlock() instanceof com.simibubi.create.content.trains.track.ITrackBlock) continue;
+            MetroGen.support(w, t[0], b.y - 1, t[1], t[2] != 1);
+            w.set(t[0], b.y, t[1], rail(b, t[2], false));
+            gone = true;
+        }
+        if (gone) arcs(w, b); // los extremos de las curvas guardan la unión
+    }
+
+    private static void arcs(W w, Bend b) {
         for (Bend.Arc a : b.arcs) {
             if (!w.in(a.x1(), a.z1()) && !w.in(a.x2(), a.z2())) continue;
             BlockPos p = new BlockPos(a.x1(), b.y, a.z1()), t = new BlockPos(a.x2(), b.y, a.z2());
