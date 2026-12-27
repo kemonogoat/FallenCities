@@ -25,6 +25,10 @@ final class Costa {
                     case "hundido" -> { v = Ship.wreck(s, th); water = Ship.WSINK; }
                     case "pesquero" -> { v = Ship.trawler(s, th); water = Ship.SDRAFT - 1; }
                     case "remolcador" -> { v = Ship.tug(s, th); water = Ship.SDRAFT - 1; }
+                    case "petrolero" -> { v = Ship.tanker(s, th); water = Ship.DRAFT - 1; }
+                    case "ferri" -> { v = Ship.ferry(s, th); water = Ship.FDRAFT - 1; }
+                    case "velero" -> { v = Ship.sailer(s, th); water = Ship.VDRAFT - 1; }
+                    case "encallado" -> { v = Ship.aground(s, th); water = Ship.SDRAFT + 1; }
                     case "grua" -> { v = Port.crane(s, th, true); water = -1; }
                     case "caida" -> { v = Port.fallen(s, th); water = -1; }
                     case "patio" -> { v = Port.yard(s, th); water = -1; }
