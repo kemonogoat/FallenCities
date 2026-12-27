@@ -524,7 +524,7 @@ public final class Grid {
                 if (ni < 0 || nj < 0 || ni >= n || nj >= m) continue;
                 int j = nj * n + ni, px = ox + ni * G, pz = oz + nj * G, y = t.near(px, pz);
                 double d = Math.hypot(a, b), sl = Math.abs(Math.max(y, t.sea) - h) / d, v = d * (1 + sl * .02 + sl * sl * .003);
-                if (y < t.sea - 1) v += d * 1.6;
+                if (y < t.sea - 1) v += d * (o.stages == null ? 5 : 1.6); // las troncales rodean las bahías
                 if (tokyo != null && tokyo.near(px, pz, 60)) continue;
                 if (bad[j] == 0) bad[j] = (byte) (blocked(l, px, pz) ? 2 : 1);
                 if (bad[j] == 2) v += 14;

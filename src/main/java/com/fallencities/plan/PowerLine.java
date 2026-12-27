@@ -263,10 +263,10 @@ public final class PowerLine {
         int sign = alongX ? tx > 0 ? 1 : -1 : tz > 0 ? -1 : 1;
         // hay tramos enteros derribados y otros casi intactos
         double bad = Noise.fbm(seed ^ 0x22, i / 210.0, 2.5), down = solo ? Math.max(.05, Math.min(.5, (bad - .48) * 2)) : Math.max(.07, Math.min(.8, (bad - .4) * 2.4)), u = first && solo ? 1 : r.d();
-        if (place.wreck()) down = Math.max(.16, Math.min(.5, down + .1));
+        if (place.wreck()) down = Math.max(.07, Math.min(.22, down)); // abandonada, pero la mayoría sigue en pie
         if (solo) down = place.ruin(down);
         if (fell) u = 0;
-        State st = u < down ? r.chance(.62) ? State.FALLEN : State.SNAPPED : u < down + (place.wreck() ? .24 : .16) ? State.LEAN : State.UP;
+        State st = u < down ? r.chance(.62) ? State.FALLEN : State.SNAPPED : u < down + (place.wreck() ? .2 : .16) ? State.LEAN : State.UP;
         int fx = 0, fz = 0, h = switch (m) { case LATTICE -> r.i(33, 38); case H -> r.i(14, 16); case POLE -> r.i(10, 12); };
         if (st == State.LEAN) { // siempre hacia fuera del recorrido
             if (alongX) fz = pz > z[i] ? 1 : -1; else fx = px > x[i] ? 1 : -1;
