@@ -30,13 +30,43 @@ public final class PipeGen {
         for (Pipeline.Line l : lines) {
             int[] segs = l.segments(cx, cz);
             if (segs == null) continue;
-            if (land == null) land = new Outskirts.Land(w);
+            // los lagos se generan después: uno de lava junto a la tubería taparía la estación
+            if (land == null) { land = new Outskirts.Land(w); CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER); }
             for (int s : segs) for (int i = s * Pipeline.SEG; i < Math.min(l.n, (s + 1) * Pipeline.SEG); i++) slice(w, land, l, i);
             for (Pipeline.Station s : l.stations) if (Math.abs(l.x[s.i()] - w.x0 - 8) < 24 && Math.abs(l.z[s.i()] - w.z0 - 8) < 24) station(w, land, l, s);
             end(w, land, l, 0);
             end(w, land, l, l.n - 1);
         }
         if (land != null) { NANOS.add(System.nanoTime() - t); CHUNKS.increment(); }
+    }
+
+    /**
+     * La franja de servicio. Los árboles crecen después de construir, así que se quitan al acabar la decoración del chunk: nada de troncos ni hojas
+     * a cuatro bloques de la tubería (seis en las estaciones). Lo que un chunk vecino decorado más tarde deje caer dentro se queda.
+     */
+    public static void after(net.minecraft.world.level.WorldGenLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk, net.minecraft.world.level.chunk.ChunkGenerator g) {
+        WorldPlan p = WorldPlan.of(g);
+        if (p == null) return;
+        W w = null;
+        long t = System.nanoTime();
+        int cx = chunk.getPos().x, cz = chunk.getPos().z;
+        for (Pipeline.Line l : p.pipes.near(cx << 4, cz << 4)) {
+            int[] segs = l.segments(cx, cz);
+            if (segs == null) continue;
+            if (w == null) w = new W(level, chunk);
+            for (int s : segs) for (int i = s * Pipeline.SEG; i < Math.min(l.n, (s + 1) * Pipeline.SEG); i++) {
+                Cut c = new Cut(l, i, l.alongX(i));
+                int wide = 4;
+                for (Pipeline.Station st : l.stations) if (Math.abs(st.i() - i) <= 9) wide = 7;
+                for (int lat = -wide; lat <= wide; lat++) {
+                    int x = c.x(lat), z = c.z(lat);
+                    // con terreno encima es un túnel: el bosque de arriba no se toca
+                    if (!w.in(x, z) || W.ground(w.get(x, l.y[i] + 3, z))) continue;
+                    for (int h = l.y[i] - 12; h < l.y[i] + 28; h++) if (tree(w.get(x, h, z))) w.set(x, h, z, B.AIR);
+                }
+            }
+        }
+        if (w != null) NANOS.add(System.nanoTime() - t);
     }
 
     /** Del punto i, a lo largo de lat (hacia un lado) y a la altura h respecto al eje. */
@@ -72,12 +102,6 @@ public final class PipeGen {
         int y = l.y[i];
         if (!c.in(w, -4) && !c.in(w, -1) && !c.in(w, 1) && !c.in(w, 4)) return;
         boolean buried = c.in(w, 0) && land.top(c.x(0), c.z(0)) >= y;
-        // la franja de servicio: sin árboles hasta cuatro bloques a cada lado
-        for (int lat = -4; lat <= 4; lat++) {
-            int x = c.x(lat), z = c.z(lat);
-            if (!w.in(x, z)) continue;
-            for (int h = land.top(x, z) + 1, up = h + 32; h < up; h++) { BlockState s = w.get(x, h, z); if (tree(s)) w.set(x, h, z, B.AIR); }
-        }
         // hueco a su alrededor y, si va enterrada, una galería con sitio para andar a un lado
         for (int lat = -2; lat <= 3; lat++) {
             int x = c.x(lat), z = c.z(lat);

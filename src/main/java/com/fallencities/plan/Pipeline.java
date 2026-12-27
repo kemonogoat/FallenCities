@@ -107,15 +107,19 @@ public final class Pipeline {
         long t = System.nanoTime();
         int zx0 = i * ZONE, zz0 = j * ZONE, zx1 = zx0 + ZONE, zz1 = zz0 + ZONE, max = FCConfig.PIPE_LENGTH.get();
         List<Line> out = new ArrayList<>();
-        for (Node a : nodes(zx0 + ZONE / 2, zz0 + ZONE / 2, ZONE / 2 + max + MARGIN)) {
+        List<Node> all = nodes(zx0 + ZONE / 2, zz0 + ZONE / 2, ZONE / 2 + max + MARGIN);
+        long spots = System.nanoTime() - t;
+        for (Node a : all) {
+            // confirmar plantas planea carreteras: solo las que, con alguna candidata, podrían pasar por la zona
+            if (!between(a, a, zx0, zz0, zx1, zz1) && nodes(a.x(), a.z(), max).stream().noneMatch(b -> Math.hypot(b.x() - a.x(), b.z() - a.z()) <= max && between(a, b, zx0, zz0, zx1, zz1))) continue;
             Node b = partner(a);
-            if (b == null || Math.min(a.x(), b.x()) - MARGIN > zx1 || Math.max(a.x(), b.x()) + MARGIN < zx0 || Math.min(a.z(), b.z()) - MARGIN > zz1 || Math.max(a.z(), b.z()) + MARGIN < zz0) continue;
+            if (b == null || !between(a, b, zx0, zz0, zx1, zz1)) continue;
             Line l = lines.get(a.key()).of(a, b);
             if (l != null && l.x0 - 8 < zx1 && l.x1 + 8 >= zx0 && l.z0 - 8 < zz1 && l.z1 + 8 >= zz0) out.add(l);
         }
         t = System.nanoTime() - t;
         NANOS.add(t);
-        if (t > 50_000_000) FallenCities.LOG.info("[FallenCities] tuberías de la zona {},{}: {} en {} ms", i, j, out.size(), t / 1_000_000);
+        if (t > 50_000_000) FallenCities.LOG.info("[FallenCities] tuberías de la zona {},{}: {} en {} ms ({} en buscar plantas)", i, j, out.size(), t / 1_000_000, spots / 1_000_000);
         return List.copyOf(out);
     }
 
@@ -130,6 +134,10 @@ public final class Pipeline {
     }
 
     /* ---------- parejas ---------- */
+
+    private static boolean between(Node a, Node b, int x0, int z0, int x1, int z1) {
+        return Math.min(a.x(), b.x()) - MARGIN <= x1 && Math.max(a.x(), b.x()) + MARGIN >= x0 && Math.min(a.z(), b.z()) - MARGIN <= z1 && Math.max(a.z(), b.z()) + MARGIN >= z0;
+    }
 
     private static final Struct[] PLANTS = {Struct.REFINERY, Struct.WATERWORKS};
 
@@ -249,6 +257,8 @@ public final class Pipeline {
         if (!w.landmarks.touching(x, z, 34).isEmpty()) return "estructura";
         if (w.bunkers.spotNear(x, z, 34) || !w.quarries.near(x, z, 34).isEmpty()) return "refugio o mina";
         if (w.farms.near(x, z, 56) != null) return "granja";
+        // las casas de las carreteras y de los accesos: la calzada se cruza por encima, las parcelas se rodean
+        for (Road o : w.wayRoads(x, z, 120)) for (Lot q : o.lots) if (x >= q.x0 - 28 && x <= q.x1 + 28 && z >= q.z0 - 28 && z <= q.z1 + 28) return "parcela";
         Mast m = w.mastNear(x, z);
         return m != null && Math.hypot(x - m.x(), z - m.z()) < 70 ? "torre" : null;
     }

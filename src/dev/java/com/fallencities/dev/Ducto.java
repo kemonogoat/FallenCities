@@ -72,14 +72,19 @@ final class Ducto {
 
     /** Puntos del eje, en lo generado, donde no hay tubo ni está reventado. */
     private static void holes(ServerLevel l, Pipeline.Line line, int px, int pz) {
-        int bad = 0, all = 0;
+        int bad = 0, all = 0, trees = 0;
         String where = "";
         for (int i = 0; i < line.n; i++) {
             if (Math.abs(line.x[i] - px) > 70 || Math.abs(line.z[i] - pz) > 70 || line.broken[i] || line.broken[Math.max(0, i - 1)] || line.broken[Math.min(line.n - 1, i + 1)]) continue;
             all++;
+            boolean ax = line.alongX(i);
+            for (int lat = -4; lat <= 4; lat++) for (int h = -1; h <= 4; h++) {
+                var b = l.getBlockState(new BlockPos(line.x[i] + (ax ? 0 : lat), line.y[i] + h, line.z[i] + (ax ? lat : 0)));
+                if (b.is(net.minecraft.tags.BlockTags.LOGS) || b.is(net.minecraft.tags.BlockTags.LEAVES)) trees++;
+            }
             if (l.getBlockState(new BlockPos(line.x[i], line.y[i] + 1, line.z[i])).isAir()) { bad++; where = line.x[i] + " " + line.y[i] + " " + line.z[i]; }
         }
-        System.out.println("DEV ducto huecos " + bad + " de " + all + " " + where);
+        System.out.println("DEV ducto huecos " + bad + " de " + all + " " + where + "; bloques de árbol junto a la tubería " + trees);
     }
 
     /** Plano: relieve y agua, ciudades en gris, la tubería en naranja, estaciones en amarillo, roturas en rojo y galerías en blanco. */
