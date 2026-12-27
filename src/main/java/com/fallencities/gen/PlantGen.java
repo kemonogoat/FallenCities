@@ -3,6 +3,7 @@ package com.fallencities.gen;
 import com.fallencities.build.B;
 import com.fallencities.build.Vox;
 import com.fallencities.plan.Plants;
+import com.fallencities.plan.Road;
 import com.fallencities.util.Noise;
 import com.fallencities.util.Rand;
 import net.minecraft.tags.BlockTags;
@@ -14,18 +15,20 @@ final class PlantGen {
     static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), CHUNKS = new java.util.concurrent.atomic.LongAdder();
     static final java.util.concurrent.atomic.LongAccumulator WORST = new java.util.concurrent.atomic.LongAccumulator(Math::max, 0);
 
-    static void run(W w, Plants.Plant p, int sea) {
+    /** way = su carretera de acceso; null si no la hay, y entonces queda la vereda de siempre. */
+    static void run(W w, Plants.Plant p, Road way, int sea) {
         long t0 = System.nanoTime();
-        build(w, p, sea);
+        build(w, p, way, sea);
         long t = System.nanoTime() - t0;
         NANOS.add(t); CHUNKS.increment(); WORST.accumulate(t);
     }
 
-    private static void build(W w, Plants.Plant p, int sea) {
+    private static void build(W w, Plants.Plant p, Road way, int sea) {
         Outskirts.Land l = new Outskirts.Land(w);
         int in = 0;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             double d = p.dist(x, z), e = p.flat(x, z);
+            if (d > 0 && way != null && way.covers(x, z)) continue; // su carretera ya tiene la cota buena
             if (e <= p.apron()) {
                 if (d == 0) in++;
                 // llano junto a la valla, tendido después y libre a lo lejos, donde manda el monte
@@ -34,7 +37,7 @@ final class PlantGen {
                 if (t < sea - 6 && y < sea) continue; // agua honda: se queda
                 MastGen.level(w, l, x, z, y, d < 3, sea);
             }
-            if (d > 1) { if (p.giant) road(w, l, p, x, z, sea); else lane(w, l, p, x, z, sea); }
+            if (d > 1) { if (p.giant) road(w, l, p, x, z, sea); else if (way == null) lane(w, l, p, x, z, sea); }
         }
         if (in == 0) return;
         CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (in > 60 ? CityGen.NATURE : 0));

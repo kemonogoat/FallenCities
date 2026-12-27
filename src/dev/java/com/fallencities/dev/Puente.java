@@ -11,15 +11,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** «hito puente …», para los puentes gigantes: los elige por su estado, genera solo su franja y los cruza a pie. */
 final class Puente {
-    static Landmarks.Spot find(WorldPlan p, Strait.State want, int n) {
+    static Landmarks.Spot find(WorldPlan p, Strait.State want, int n, boolean slope) {
         Landmarks.Spot best = null;
         for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
             var o = p.landmarks.at(Struct.GOLDEN_GATE, i, j);
             if (o == null) continue;
             var q = Strait.shape(p.t, o);
             Road r = p.access.road(o);
-            System.out.println("DEV puente " + q.state() + " en " + o.x + " " + o.z + " frente " + o.front + ", extremos " + q.e0() + " y " + q.e1() + ", tablero " + q.deck() + ", fondo " + q.bed() + ", carretera " + (r == null ? "ninguna" : r.n + " puntos"));
-            if (q.state() == want && (best == null || Math.hypot(o.x, o.z) < Math.hypot(best.x, best.z))) best = o;
+            System.out.println("DEV puente " + q.state() + " en " + o.x + " " + o.z + " frente " + o.front + ", extremos " + q.e0() + " y " + q.e1() + ", tablero " + q.deck() + ", fondo " + q.bed() + ", fuerte " + (q.fort() == Strait.NO_FORT ? "no (ladera)" : q.fort()) + ", carretera " + (r == null ? "ninguna" : r.n + " puntos"));
+            if ((slope ? q.fort() == Strait.NO_FORT : q.state() == want) && (best == null || Math.hypot(o.x, o.z) < Math.hypot(best.x, best.z))) best = o;
         }
         return best;
     }

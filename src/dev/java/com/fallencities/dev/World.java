@@ -26,6 +26,7 @@ final class World {
         WorldPlan p = WorldPlan.of(l);
         switch (a[0]) {
             case "conexion" -> Conexion.run(s, l, p, a);
+            case "alba" -> Alba.run(s, l, p, a);
             case "town" -> { Site b = null; int k = Integer.parseInt(a[1]); for (int i = -3; i <= 3 && k >= 0; i++) for (int j = -3; j <= 3 && k >= 0; j++) { Site q = p.siteAt(i, j); if (q != null && !q.mega() && k-- == 0) b = q; } run(s, new String[]{"city", "" + b.cx(), "" + b.cz()}); }
             case "big" -> { // la mayor ciudad de las celdas cercanas (opcional: clima)
                 Site b = null;
@@ -159,6 +160,7 @@ final class World {
             }
             case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
             case "olvida" -> C.clear();
+            case "rend" -> Rend.run(s, l, a); // rend ... : ticks, vuelo y muestreo, ver Rend
             case "clima" -> Clima.run(l, p, city, C.values(), a); // clima [no|si] : apaga o enciende la arena y la nieve; sin nada, bloques sin apoyo, calles y puertas a las que se llega, y tiempo
             case "pisa" -> Pisa.run(l, p, city, a); // pisa salida apoyo MODELO ESTADO [k] | torre MODELO | pilar i : pone una vía ajena sobre una torre nuestra y mira si se retira entera
             case "paso" -> Paso.run(p, city, a); // paso [salida.png] : calles por las que puede pasar un coche entre los objetos

@@ -41,6 +41,22 @@ final class PowerGen {
         for (Hook h : c) hook(w, h);
     }
 
+    /** Varias líneas a la vez: donde dos comparten un conector (la junta de una troncal), se juntan sus cables. */
+    static void run(W w, List<PowerLine> lines) {
+        java.util.Map<Long, Hook> hooks = new java.util.LinkedHashMap<>();
+        for (PowerLine l : lines) {
+            List<Support> s = l.supportsAt(w.x0 >> 4, w.z0 >> 4);
+            if (!s.isEmpty()) { Outskirts.Land p = new Outskirts.Land(w); for (Support o : s) new Art(p, o).draw(); }
+        }
+        for (PowerLine l : lines) for (Hook h : l.hooksAt(w.x0 >> 4, w.z0 >> 4))
+            hooks.merge(net.minecraft.core.BlockPos.asLong(h.x(), h.y(), h.z()), h, (a, b) -> {
+                java.util.List<Link> links = new java.util.ArrayList<>(a.links());
+                links.addAll(b.links());
+                return new Hook(a.x(), a.y(), a.z(), links);
+            });
+        for (Hook h : hooks.values()) hook(w, h);
+    }
+
     private static void hook(W w, Hook h) { w.set(h.x(), h.y(), h.z(), B.f(CONNECTOR, side(w, h)), Link.tag(h.links())); }
 
     /** Pórtico del que sale la línea de una estructura: dos postes con travesaño, y los tres cables colgados de sus aisladores. Va después de allanar el recinto. */

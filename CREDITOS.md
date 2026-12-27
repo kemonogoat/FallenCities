@@ -4,6 +4,15 @@ El código de Fallen Cities es de kemonogoat y Alined-henaid (licencia Apache 2.
 
 Si alguno es tuyo y quieres que se corrija la mención o que se retire, abre una incidencia en <https://github.com/kemonogoat/FallenCities/issues>.
 
+## Mods que van dentro del jar
+
+Sin cambios, tal como los publican sus autores.
+
+| Mod | Autor | Licencia |
+| --- | --- | --- |
+| [Structure Layout Optimizer](https://github.com/TelepathicGrunt/StructureLayoutOptimizer) 1.0.14 | TelepathicGrunt | MIT |
+| [Resourceful Config](https://modrinth.com/mod/resourceful-config) 3.0.11 | Team Resourceful | MIT |
+
 ## Edificios
 
 | Paquete | Mapa de origen | Autor | Licencia |

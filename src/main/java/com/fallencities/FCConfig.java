@@ -31,7 +31,7 @@ public final class FCConfig {
     public static final ModConfigSpec.DoubleValue GREEN;
     public static final ModConfigSpec.DoubleValue LOOT;
     public static final ModConfigSpec.DoubleValue SPAWNERS;
-    public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES, ROTORS;
+    public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES, ROTORS, QUIET;
     public static final ModConfigSpec.DoubleValue VEHICLE_RATE;
     public static final ModConfigSpec.IntValue ROAMERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
@@ -82,6 +82,7 @@ public final class FCConfig {
         VEHICLE_RATE = B.comment("Proporcion de coches de la calle, y de plazas de bases militares, aeropuertos y puertos, que son vehiculos utilizables, enteros.").defineInRange("vehiculos_proporcion", .05, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROTORS = B.comment("Poner a girar los molinos y aerogeneradores enteros al acercarse un jugador. Si no, se quedan como bloques quietos.").define("molinos", true);
+        QUIET = B.comment("No mostrar los avisos ni las barras de Infinite Railways mientras planea sus vías.").define("ocultar_aviso_vias", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");
         WALKERS = list("caminantes", "minecraft:zombie*10", "minecraft:zombie_villager*4", "minecraft:husk*2", "spore:inf_human*2", "spore:inf_villager*1");

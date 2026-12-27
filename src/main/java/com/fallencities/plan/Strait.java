@@ -16,6 +16,8 @@ public final class Strait {
     public static final int W = 92, D = 580, C = W / 2, A1 = 88, T1 = 160, T2 = 386, A2 = 458, P2 = 508, R = 100, END = 586;
     /** Alto de las torres sobre el tablero; sus plantas miden 8 desde ahí hacia abajo. */
     public static final int TALL = 64;
+    /** Valor de {@link Shape#fort} cuando el fuerte no cabe sin excavar. */
+    public static final int NO_FORT = Integer.MIN_VALUE;
     /** Paso de la malla con que se busca. */
     private static final int STEP = 48;
 
@@ -24,7 +26,7 @@ public final class Strait {
 
     /**
      * Cotas y estado de un puente. Las alturas son de superficie: el primer bloque libre. e0 y e1, los extremos; deck, el tablero en las torres; base, lo alto de
-     * los pilares de cada torre; fort, la explanada del fuerte; bed, el fondo bajo el vano. bad es la torre inclinada, 0 o 1.
+     * los pilares de cada torre; fort, la explanada del fuerte o {@link #NO_FORT}; bed, el fondo bajo el vano. bad es la torre inclinada, 0 o 1.
      */
     public record Shape(long seed, int sea, int e0, int e1, int deck, int[] base, int fort, int bed, State state, int bad) {}
 
@@ -66,6 +68,7 @@ public final class Strait {
         }
         if (low > 4) return null;
         int f = ground(t, s, C - 14, (A2 + P2) / 2), fort = Math.max(sea + 2, Math.min(deck - 27, f + 1));
+        dig: for (int u = C - 44; u <= C + 16; u += 15) for (int v = A2 + 5; v <= A2 + 45; v += 20) if (ground(t, s, u, v) > fort + 4) { fort = NO_FORT; break dig; } // en ladera habría que hacerle un foso
         Rand r = new Rand(seed ^ 0x6A7EL);
         boolean dry = wet < 2 && desert(t, s.x, s.z), hurt = r.chance(.45);
         return new Shape(seed, sea, e0, e1, deck, base, fort, bed, dry ? State.DRY : hurt ? State.BROKEN : State.WHOLE, r.i(2));
