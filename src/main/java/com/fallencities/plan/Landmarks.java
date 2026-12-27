@@ -152,6 +152,7 @@ public final class Landmarks {
         Spot p = new Spot(s, gx, gz, bx, bz, bg, bf, r.next(), Terrain.theme(t.biome(bx, bg, bz)));
         p.sea = t.sea;
         if (s == Struct.HARBOR) p.door = door(p);
+        if (s == Struct.DERINKUYU) { int[] a = p.world(p.W / 2, p.D / 2 - Under.MOUTH - 3); p.door = (int) Math.round(t.at(a[0], a[1])); } // se llega a ras del suelo de ese punto
         return p;
     }
 

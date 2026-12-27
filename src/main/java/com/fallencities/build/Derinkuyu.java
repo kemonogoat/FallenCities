@@ -12,7 +12,7 @@ import net.minecraft.core.Direction;
 /**
  * Ciudad excavada en toba, de 120 x 120 y de ocho a diez niveles. Primero se planea cada nivel (salas, pasos y escaleras a los vecinos) y luego se talla.
  * Las salas de un nivel se unen con un árbol de túneles más algunos lazos; entre dos niveles hay hasta tres escaleras, cada una con su puerta de piedra redonda.
- * Los pozos de ventilación bajan hasta el agua del fondo; el del centro sale a la plaza y a su alrededor baja la escalera de entrada.
+ * Los pozos de ventilación bajan hasta el agua del fondo; el del centro llega al suelo y a su alrededor baja la escalera de entrada.
  * Todo el bloque es macizo, así que no le entran cuevas ni agua. Función pura de la semilla y de lo que haya hasta la superficie.
  */
 public final class Derinkuyu {
@@ -87,7 +87,7 @@ public final class Derinkuyu {
     /** depth = bloques que hay bajo la calle hasta el fondo del mundo. */
     public static Vox make(long seed, Theme t, int cover, int depth) {
         Derinkuyu q = new Derinkuyu(seed, cover, depth);
-        q.plan(); q.carve(); q.stone(); q.stairs(); q.furnish(); q.town();
+        q.plan(); q.carve(); q.stone(); q.stairs(); q.furnish(); // arriba no construye nada: la boca la adapta DerinkuyuGen al terreno
         Finish.connect(q.v);
         return q.v;
     }
@@ -423,7 +423,7 @@ public final class Derinkuyu {
                 case HALL -> table(o, q);
                 case TOMB -> tomb(o, q);
                 case VENT -> { if (r.chance(.4)) q.each(1, "decorated_pot"); }
-                case ENTRY -> { q.each(2, "decorated_pot"); q.loot("derinkuyu"); }
+                case ENTRY -> { q.each(2, "decorated_pot"); for (int k = 0; k < 3; k++) q.loot("derinkuyu"); }
                 case SCHOOL -> school(o, q);
                 case CHAPEL -> chapel(o, q);
             }
@@ -565,47 +565,5 @@ public final class Derinkuyu {
         for (int b = 2; b <= 8; b += 2) for (int a = -2; a <= 2; a++) { int[] m = turn(o, a, b); if (a != 0 && free(m[0], q.y, m[1])) v.set(m[0], q.y, m[1], B.f("sandstone_stairs", o.turn ? E : SO)); }
         for (int a = -3; a <= 3; a += 6) for (int b : new int[]{1, -7}) { int[] m = turn(o, a, b); for (int h = 0; h < 6; h++) if (!rock(m[0], q.y + h, m[1])) v.set(m[0], q.y + h, m[1], h == 0 || h == 4 ? "chiseled_sandstone" : "cut_sandstone"); }
         q.each(3, "candle[candles=4,lit=true]"); q.loot("church"); q.loot("derinkuyu"); q.loot("derinkuyu"); q.mob();
-    }
-
-    /* ---------- en la calle ---------- */
-
-    /** Plaza con el brocal del pozo, la casa de la bajada y otras dos. */
-    private void town() {
-        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
-            var s = v.get(C + x, g, C + z);
-            if (s != B.AIR && (s == null || !(s.getBlock() instanceof net.minecraft.world.level.block.StairBlock))) v.set(C + x, g, C + z, (Noise.n2(seed ^ 0x9d, x / 4., z / 4.) > .5 ? B.mix("coarse_dirt*4,packed_mud") : B.mix("sandstone*3,smooth_sandstone*2")).at(seed, x, 0, z));
-        }
-        // brocal, con reja: por ahí se cae hasta el agua del fondo
-        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {
-            boolean rim = Math.max(Math.abs(a), Math.abs(b)) == 2;
-            if (rim) { v.set(C + a, g + 1, C + b, WALL.at(seed, a, 1, b)); if (Math.abs(a) == 2 && b == 0) for (int h = 2; h <= 4; h++) v.set(C + a, g + h, C + b, "oak_fence"); }
-            else v.set(C + a, g + 1, C + b, a == 0 && b == 0 ? "chain" : "iron_bars");
-            if (b == 0) v.set(C + a, g + 5, C, "stripped_oak_log[axis=x]");
-        }
-        for (int h = -1; h <= 4; h++) v.set(C, g + h, C, h < 0 ? "cauldron" : "chain");
-        house(-9, -9, 0, -3, 4, SO, -4, true); // cubre el arranque de la bajada
-        house(3, -10, 9, -5, 3, SO, 6, false);
-        house(-10, 4, -5, 10, 3, E, 7, false);
-        for (int[] m : new int[][]{{4, 8}, {8, 5}, {7, -2}, {-3, 4}, {1, 8}}) if (r.chance(.7) && v.empty(C + m[0], g + 1, C + m[1])) v.set(C + m[0], g + 1, C + m[1], r.pick("decorated_pot", "decorated_pot", "hay_block", "composter"));
-        put.loot(C + 8, g + 1, C - 7, "derinkuyu"); put.loot(C - 9, g + 1, C + 9, "derinkuyu");
-    }
-
-    /** Casa de piedra de una planta, encalada; at = dónde cae la puerta en su lado. */
-    private void house(int x0, int z0, int x1, int z1, int h, Direction door, int at, boolean tiles) {
-        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
-            boolean w = x == x0 || x == x1 || z == z0 || z == z1, corner = (x == x0 || x == x1) && (z == z0 || z == z1);
-            int X = C + x, Z = C + z;
-            for (int y = w ? -2 : 1; y <= h; y++) if (y > 0 || !air(X, g + y, Z)) v.set(X, g + y, Z, !w ? B.AIR : corner ? B.s("cut_sandstone") : WALL.at(seed, x, y, z));
-            if (tiles) { // a dos aguas, a lo largo de x
-                int t = g + h + 1 + Math.min(z - z0, z1 - z); boolean mid = z - z0 == z1 - z;
-                if (x == x0 || x == x1) for (int y = g + h + 1; y < t; y++) v.set(X, y, Z, WALL.at(seed, x, y, z));
-                v.set(X, t, Z, mid ? B.s("brick_slab") : B.f("brick_stairs", z - z0 < z1 - z ? SO : N));
-            } else { v.set(X, g + h + 1, Z, w ? B.s("cut_sandstone") : WALL.at(seed, x, 9, z)); if (w && (corner || (x + z & 1) == 0)) v.set(X, g + h + 2, Z, "sandstone_slab"); }
-        }
-        int dx = door.getAxis() == Direction.Axis.X ? door == E ? x1 : x0 : at, dz = door.getAxis() == Direction.Axis.Z ? door == SO ? z1 : z0 : at;
-        v.set(C + dx, g, C + dz, "cut_sandstone"); v.set(C + dx, g + 1, C + dz, B.AIR); v.set(C + dx, g + 2, C + dz, B.AIR); v.set(C + dx, g + 3, C + dz, "chiseled_sandstone");
-        int wx = (x0 + x1) / 2, wz = (z0 + z1) / 2;
-        for (int[] q : new int[][]{{wx, z0}, {wx + 1, z1}, {x0, wz}, {x1, wz}}) if (v.solid(C + q[0], g + 2, C + q[1]) && (q[0] != dx || q[1] != dz)) v.set(C + q[0], g + 2, C + q[1], "iron_bars");
-        candle(C + x1 - 1, g + 1, C + z1 - 1, 3);
     }
 }

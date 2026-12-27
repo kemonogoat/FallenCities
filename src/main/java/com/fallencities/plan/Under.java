@@ -17,6 +17,12 @@ public final class Under {
         return wet > 6 ? null : new double[]{Math.max(0, hi - lo - 2) + wet * .5, Math.round(sum / 9f)};
     }
 
+    /** Cota de la boca de Derinkuyu: algo por debajo del terreno donde arranca su escalera, para que nada asome del suelo. */
+    public static int entry(Terrain t, Landmarks.Spot s) {
+        int[] a = s.world(s.W / 2 - 6, s.D / 2 - 6);
+        return Math.max(s.g - 8, Math.min(s.g + 8, (int) Math.round(t.at(a[0], a[1])) - 2));
+    }
+
     /** Lo más bajo que llega el terreno sobre el plano: el techo debe quedar por debajo. */
     public static int lowest(Terrain t, Landmarks.Spot s) {
         int lo = s.g;
