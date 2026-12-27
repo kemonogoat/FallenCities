@@ -13,6 +13,8 @@ public final class Port {
     /** Patio de contenedores. */
     public static final int YW = 97, YD = 36;
     public static final int LIGHT = 15, TOWER = 15, TANK = 19;
+    /** Grúa de pantalán: la pluma sale hacia el norte. */
+    public static final int JW = 5, JD = 14;
     private static final String LADDER = "createdeco:industrial_iron_ladder|ladder", GLASS = "light_blue_stained_glass_pane", FLOOR = "createdeco:industrial_iron_sheet_metal|smooth_stone";
 
     private Port() {}
@@ -78,6 +80,33 @@ public final class Port {
             if (x + 1 - sag >= 0) v.set(y, x + 1 - sag, z, a.get(x, y, z));
         }
         return done(v, r, 1, .5, th);
+    }
+
+    /** Pila de contenedores de un pantalán: 4 de ancho y 12 de largo (z). */
+    public static Vox boxes(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Vox v = new Vox(4, 9, 12, 0);
+        Rooms m = new Rooms(v, r);
+        Works.container(v, m, 0, 1, 0, 12, false, r.pick(Works.PAINT), r.chance(.4), "harbor");
+        if (r.chance(.6)) Works.container(v, m, 0, 5, 0, 12, false, r.pick(Works.PAINT), false, "storage");
+        return done(v, r, .7, .25, th);
+    }
+
+    /** Grúa pequeña de Create: mástil de vigas, pluma, polea con su gancho y la rueda que la mueve. */
+    public static Vox jib(long seed, Theme th) {
+        Rand r = new Rand(seed);
+        Vox v = new Vox(JW, 16, JD, 0);
+        v.fill(1, 1, 10, 3, 1, 12, "create:andesite_casing|polished_andesite");
+        v.fill(2, 2, 11, 2, 11, 11, "create:metal_girder|iron_bars");
+        v.set(2, 12, 11, "create:gearbox[axis=x]|create:andesite_casing|polished_andesite");
+        v.fill(2, 12, 2, 2, 12, 10, "create:metal_girder|iron_bars"); v.fill(2, 12, 12, 2, 12, 13, "create:industrial_iron_block|iron_block");
+        v.set(1, 12, 11, "create:large_cogwheel[axis=x]|iron_bars"); v.set(3, 12, 11, "create:cogwheel[axis=x]|iron_bars");
+        Works.line(v, 2, 15, 11, 2, 13, 3, B.mix("chain"), 0); v.fill(2, 13, 11, 2, 15, 11, "create:metal_girder|iron_bars");
+        v.set(2, 11, 2, "create:rope_pulley[axis=x]|composter");
+        v.fill(2, 6, 2, 2, 10, 2, "chain"); v.set(2, 5, 2, "create:cardboard_block|composter");
+        v.set(1, 2, 11, "create:hand_crank[facing=west]|lever[face=wall,facing=west]");
+        new Rooms(v, r).loot(2, 2, 10, "harbor");
+        return done(v, r, .5, .1, th);
     }
 
     public static Vox yard(long seed, Theme th) {

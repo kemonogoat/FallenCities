@@ -31,7 +31,7 @@ record Berth(Vehicles.Spec ship, int u, int v, boolean quay) {
             Rand r = new Rand(Rand.hash(s.seed ^ 0xBA2L, k, 0));
             if (!r.chance(FCConfig.VEHICLE_RATE.get())) continue;
             Vehicles.Spec c = Vehicles.fit(r, Vehicles.SHIP, LONG, WIDE, 99);
-            if (c != null && c.lift() <= DEEP) return new Berth(c, k == 0 ? 2 : 20, k == 0 ? QUAY - c.d() : 2, k == 0);
+            if (c != null && c.lift() <= DEEP) return new Berth(c, k == 0 ? 9 : 20, k == 0 ? QUAY - c.d() : -170, k == 0);
         }
         return null;
     }

@@ -1,5 +1,6 @@
 package com.fallencities.gen;
 
+import com.fallencities.Struct;
 import com.fallencities.Vehicles;
 import com.fallencities.build.B;
 import com.fallencities.build.Buildings;
@@ -33,7 +34,6 @@ final class HarborGen {
         Direction N = Direction.NORTH;
         Berth own = Berth.of(s); // el barco del esquema ocupa el sitio del carguero o el del hundido
         boolean quay = own != null && own.quay();
-        if (own == null || quay) q.add(20, 4, Ship.WLEN, Ship.BEAM, -1, N, () -> Ship.wreck(a, s.theme));
         if (!quay) q.add(8, 48, Ship.LEN, Ship.BEAM, -1, N, () -> Ship.cargo(b, s.theme));
         q.add(139, 28, Ship.SBEAM, Ship.TLEN, -1, Direction.WEST, () -> Ship.trawler(c, s.theme));
         q.add(139, 65, Ship.SBEAM, Ship.GLEN, -1, Direction.WEST, () -> Ship.tug(d, s.theme));
@@ -48,7 +48,11 @@ final class HarborGen {
         q.add(130, 106, Port.TANK, Port.TANK, 0, N, () -> Port.tank(m, s.theme, false));
         // 60 = media eslora; los barcos pequeños se abordan por el costado
         if (!quay) q.add(63, 68, 9, 5, 0, N, Port::gangway);
-        if (own != null) own.add(q, s);
+        if (quay) own.add(q, s);
+        // contenedores al pie del pantalán de levante, donde se ensancha
+        long box = r.next();
+        q.add(120, 46, 4, 12, 0, N, () -> Port.boxes(box, s.theme));
+        q.add(120, 59, 4, 12, 0, N, () -> Port.boxes(box + 1, s.theme));
         q.add(137, 45, 3, 2, 0, N, Port::plank);
         q.add(137, 77, 3, 2, 0, N, Port::plank);
         int[][] at = {{108, 146}, {113, 172}, {104, 88}};
@@ -65,13 +69,129 @@ final class HarborGen {
 
     static java.util.List<Bays.Bay> bays(Landmarks.Spot s) { return Pieces.of(s, q -> plan(q, s)).bays; }
 
-    /** ¿Hay muelle sobre pilotes en (u,v)? */
-    private static boolean pier(int u, int v) { return v < LAND && v >= 0 && u >= 0 && (v >= QUAY && u <= QU || u >= 126 && u <= 137 && v >= 20); }
+    /** ¿Hay muelle sobre pilotes en (u,v)? El muelle corrido, dos pantalanes con sus atraques, el espigón y la pasarela que los une; v negativa es mar adentro. */
+    private static boolean pier(int u, int v) {
+        if (v >= LAND || u < 0) return false;
+        if (v >= QUAY) return u <= QU || u >= 126 && u <= 137;
+        if (u <= 6 && v >= -56 || u <= 24 && v >= -56 && v <= -46) return true; // pantalán de poniente y su cabeza
+        if (u <= 34 && (in(v, 30) || in(v, 2) || in(v, -28))) return true;
+        if (u >= 112 && u <= 118 && v >= -44 || u >= 112 && u <= 124 && v >= 44) return true; // pantalán de levante
+        if (u >= 112 ? false : u >= 90 && in(v, 38) || u >= 70 && u <= 111 && (in(v, 8) || in(v, -24))) return true;
+        return u >= 126 && u <= 137 && v >= 20 || u > 118 && u < 126 && in(v, -20); // espigón y pasarela
+    }
+
+    private static boolean in(int v, int v0) { return v >= v0 && v <= v0 + 2; }
+
+    /** Cuánto se sale (u,v) del rompeolas de escollera: 0 dentro. Sigue al espigón mar adentro y dobla a poniente hasta el faro. */
+    private static double mole(int u, int v) {
+        double arm = Math.hypot(Math.max(0, Math.max(TIP_U - u, u - 137)), Math.max(0, Math.max(TIP_V - 5 - v, v - TIP_V - 5)));
+        double leg = Math.hypot(Math.max(0, Math.max(126 - u, u - 137)), Math.max(0, Math.max(TIP_V - v, v - 19)));
+        return Math.min(Math.min(arm, leg), Math.max(0, Math.hypot(u - TIP_U, v - TIP_V) - 9));
+    }
+
+    /* ---------- mar ---------- */
+
+    /** Centro de la punta del rompeolas, donde está el faro. */
+    private static final int TIP_U = 74, TIP_V = -65;
+
+    /** Lo que queda delante del recinto: dársena, pantalanes, rompeolas y los barcos fondeados. Va aparte porque llega más lejos que el margen de las estructuras. */
+    static void offshore(W w, WorldPlan p) {
+        int gap = Struct.HARBOR.gap();
+        for (int j = Math.floorDiv(w.z0 - 360, gap); j <= Math.floorDiv(w.z0 + 376, gap); j++) for (int i = Math.floorDiv(w.x0 - 360, gap); i <= Math.floorDiv(w.x0 + 376, gap); i++) {
+            Landmarks.Spot s = p.landmarks.at(Struct.HARBOR, i, j);
+            if (s == null) continue;
+            int[] a = s.local(w.x0 + 8, w.z0 + 8);
+            if (a[1] > 12 || a[1] < -270 || a[0] < -130 || a[0] > 340) continue;
+            Struct old = w.struct;
+            w.struct = Struct.HARBOR;
+            sea(w, s, p);
+            w.struct = old;
+        }
+    }
+
+    private static void sea(W w, Landmarks.Spot s, WorldPlan p) {
+        Town town = town(s, p);
+        Outskirts.Land l = new Outskirts.Land(w);
+        int sea = p.t.sea, floor = sea - CoastPlan.DEEP;
+        long sd = s.seed;
+        for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
+            int[] a = s.local(x, z);
+            int u = a[0], v = a[1];
+            if (v >= 0 || v < -110) continue;
+            // dársena dragada delante de los pantalanes, con el fondo subiendo hacia fuera
+            double e = Math.hypot(Math.max(0, Math.max(-4 - u, u - 168)), Math.max(0, -76 - v));
+            if (e <= SLOPE) {
+                int y = floor + (int) Math.round(e * .75 + e * e * .02), t = l.top(x, z);
+                if (t > y) {
+                    l.clear(x, z, Math.max(sea, y + 1));
+                    for (int k = y + 1; k < sea; k++) w.set(x, k, z, "water");
+                    w.set(x, y, z, y >= sea - 1 ? "sand" : "gravel");
+                    l.top[(z & 15) << 4 | x & 15] = y;
+                }
+            }
+            double m = mole(u, v);
+            if (m <= 7) { // escollera: corona llana a la cota del muelle y roca suelta en talud
+                int t = Math.min(l.top[(z & 15) << 4 | x & 15], l.top(x, z)), y = m == 0 ? s.g : sea - 1 + (int) Math.round(2 - m * 1.6 + Rand.at(sd ^ 0x81, x, z) * 2.2);
+                l.clear(x, z, y + 1);
+                for (int k = Math.min(t, y); k <= y; k++) w.set(x, k, z, cliff(sd, x, k, z));
+                if (m == 0) {
+                    w.set(x, s.g, z, SLAB.at(sd, x, s.g, z));
+                    if ((mole(u - 1, v) > 0 || mole(u + 1, v) > 0 || mole(u, v - 1) > 0) && u < 138) w.set(x, s.g + 1, z, Math.floorMod(u + v, 13) == 0 ? "polished_blackstone" : "cobblestone_wall");
+                }
+            } else if (pier(u, v)) quay(w, l, s, x, z, u, v, l.top(x, z), sea);
+        }
+        town.sea.draw(w);
+    }
+
+    /** Volúmenes del mar: el faro, lo que carga el pantalán, las barcas amarradas y la flota. */
+    private static void fleet(Pieces o, Landmarks.Spot s, WorldPlan p) {
+        Rand r = new Rand(s.seed ^ 0x9A14L);
+        Direction N = Direction.NORTH, O = Direction.WEST, E = Direction.EAST;
+        long li = r.next(), j1 = r.next(), j2 = r.next(), bx = r.next(), sa = r.next(), tr = r.next(), tg = r.next();
+        o.add(TIP_U - 7, TIP_V - 7, Port.LIGHT, Port.LIGHT, 0, E, () -> Port.lighthouse(li, s.theme));
+        o.add(2, -63, Port.JW, Port.JD, 0, N, () -> Port.jib(j1, s.theme));
+        o.add(12, -54, 12, 4, 0, E, () -> Port.boxes(bx, s.theme));
+        o.add(113, -50, Port.JW, Port.JD, 0, N, () -> Port.jib(j2, s.theme));
+        // amarrados al abrigo
+        o.add(42, -40, Ship.VLEN, Ship.VBEAM, -1, N, () -> Ship.sailer(sa, s.theme));
+        o.add(40, -11, Ship.TLEN, Ship.SBEAM, -1, N, () -> Ship.trawler(tr, s.theme));
+        o.add(38, 17, Ship.GLEN, Ship.SBEAM, -1, N, () -> Ship.tug(tg, s.theme));
+        // barcas que se pueden soltar, entre atraques
+        for (int v : new int[]{-22, -6, 8, 22}) Bays.add(o.bays, s, "lancha", 9, v, 20, v + 5, 8, E, 9, false, s.sea - 1);
+        for (int v : new int[]{-36, -6, 14, 30}) Bays.add(o.bays, s, "lancha", 98, v, 109, v + 5, 8, O, 9, false, s.sea - 1);
+        // mar adentro
+        long[] z = new long[9];
+        for (int k = 0; k < z.length; k++) z[k] = r.next();
+        far(o, s, p, -40, -205, Ship.OLEN, Ship.OBEAM, () -> Ship.tanker(z[0], s.theme));
+        far(o, s, p, 110, -225, Ship.LEN, Ship.BEAM, () -> Ship.cargo(z[1], s.theme));
+        far(o, s, p, -50, -135, Ship.FLEN, Ship.FBEAM, () -> Ship.ferry(z[2], s.theme));
+        far(o, s, p, 190, -140, Ship.VLEN, Ship.VBEAM, () -> Ship.sailer(z[3], s.theme));
+        far(o, s, p, -60, -90, Ship.TLEN, Ship.SBEAM, () -> Ship.trawler(z[4], s.theme));
+        far(o, s, p, 135, -160, Ship.GLEN, Ship.SBEAM, () -> Ship.tug(z[5], s.theme));
+        far(o, s, p, 150, -108, Ship.TLEN, Ship.SBEAM, () -> Ship.aground(z[6], s.theme));
+        far(o, s, p, 176, -86, Ship.WLEN, Ship.BEAM, () -> Ship.wreck(z[7], s.theme));
+        Berth own = Berth.of(s);
+        if (own != null && !own.quay() && afloat(p, s, own.u(), own.v(), own.ship().w(), own.ship().d())) own.add(o, s);
+    }
+
+    /** Fondea un barco donde toca o, si ahí hay tierra o un puente, algo más afuera; si tampoco, no está. */
+    private static void far(Pieces o, Landmarks.Spot s, WorldPlan p, int u, int v, int w, int d, java.util.function.Supplier<com.fallencities.build.Vox> make) {
+        for (int k = 0; k < 3; k++) if (afloat(p, s, u, v - k * 25, w, d)) { o.add(u, v - k * 25, w, d, -1, Direction.NORTH, make); return; }
+    }
+
+    private static boolean afloat(WorldPlan p, Landmarks.Spot s, int u, int v, int w, int d) {
+        for (int i = 0; i <= 4; i++) for (int j = 0; j <= 2; j++) {
+            int[] c = s.world(u + (w - 1) * i / 4, v + (d - 1) * j / 2);
+            if (p.t.at(c[0], c[1]) > p.t.sea - 3) return false;
+            for (Road way : p.roadsNear(c[0], c[1], 8)) if (way.covers(c[0], c[1])) return false;
+        }
+        return true;
+    }
 
     /* ---------- ciudad ---------- */
 
     /** El trazado y los volúmenes de la ciudad: se calculan con el primer chunk que la toca. */
-    private record Town(CoastPlan plan, Pieces pieces) {}
+    private record Town(CoastPlan plan, Pieces pieces, Pieces sea) {}
 
     private static Town town(Landmarks.Spot s, WorldPlan p) {
         Pieces q = Pieces.of(s, o -> plan(o, s));
@@ -81,7 +201,9 @@ final class HarborGen {
                 Pieces o = new Pieces(s);
                 for (CoastPlan.Lot l : c.lots) o.add(l.u(), l.v(), l.w(), l.d(), l.y() - s.g, l.turn(), () -> CoastHomes.house(l.seed(), s.theme, l.plan()));
                 props(o, c, s);
-                q.extra = new Town(c, o);
+                Pieces f = new Pieces(s);
+                fleet(f, s, p);
+                q.extra = new Town(c, o, f);
             }
             return (Town) q.extra;
         }
@@ -137,8 +259,6 @@ final class HarborGen {
         CoastPlan c = town.plan;
         int sea = p.t.sea;
         long sd = s.seed;
-        Berth own = Berth.of(s);
-        boolean bank = own == null || own.quay();
         Road way = p.access.road(s);
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] a = s.local(x, z);
@@ -158,7 +278,6 @@ final class HarborGen {
             if (k != CoastPlan.WATER) for (int y = Math.max(low, g - 40); y < g; y++) w.set(x, y, z, k == CoastPlan.ROCK ? cliff(sd, x, y, z) : (k == CoastPlan.SAND ? B.mix("sand") : MASON).at(sd, x, y, z));
             l.top[(z & 15) << 4 | x & 15] = g;
             top(w, c, s, x, z, u, v, g, k, low, sd);
-            if (bank && u >= 20 && u < 98 && v >= 4 && v < 25) for (int y = g + 1; y <= sea - 19 + (u - 20) / 6; y++) w.set(x, y, z, "gravel"); // banco de arena bajo el barco hundido
             if (pier(u, v)) quay(w, l, s, x, z, u, v, g, sea);
             if (c.deck[i] > 0) deck(w, c, s, x, z, u, v, g, sd);
         }
@@ -212,6 +331,7 @@ final class HarborGen {
         w.set(x, s.g, z, (v == 74 || v == 89) && u <= QU ? B.s("polished_deepslate") : SLAB.at(sd, x, s.g, z)); w.set(x, s.g - 1, z, WALL.at(sd, x, 0, z));
         if (Math.floorMod(u, 7) < 2 && Math.floorMod(v, 7) < 2) for (int k = t; k < s.g - 1; k++) w.set(x, k, z, WALL.at(sd, x, k, z));
         boolean edge = !pier(u - 1, v) || !pier(u + 1, v) || !pier(u, v - 1);
+        if (edge && v < QUAY - 2 && Math.floorMod(u + v, 16) == 2) { for (int k = 1; k <= 3; k++) w.set(x, s.g + k, z, "polished_blackstone_wall"); w.set(x, s.g + 4, z, "lantern"); return; }
         if (edge && v < LAND - 1 && (u + v) % 9 == 0) w.set(x, s.g + 1, z, "polished_blackstone_wall");
         else if (edge && v < LAND - 1 && (u + v) % 9 == 4) for (int k = s.g - 2; k > sea - 2; k--) w.set(x, k, z, "black_wool");
     }
