@@ -32,6 +32,7 @@ public final class WorldPlan {
     public final Plants plants = new Plants(this);
     private final Memo<Convoy> lost = new Memo<>(k -> Convoy.spot(this, Memo.a(k), Memo.b(k))), convoys = new Memo<>(k -> { Convoy c = lost.get(k); return c != null && !this.plants.near(c.x, c.z, Convoy.REACH) && this.dams.near(c.x, c.z, Convoy.REACH) == null && !this.secret(c.x, c.z, Convoy.REACH) && c.clear(this) ? c : null; });
     public final Bunkers bunkers = new Bunkers(this);
+    public final Mineshafts mineshafts = new Mineshafts(this);
     public final Quarry.Map quarries = new Quarry.Map(this);
     /** Represas, y líneas de alta tensión desde las centrales hasta las ciudades. */
     public final Dams dams = new Dams(this);
@@ -594,7 +595,7 @@ public final class WorldPlan {
         if (landmarks.near(x, z, 40) || landmarks.pit(x, z)) return true;
         Convoy c = convoyNear(x, z);
         if (c != null && Math.abs(c.v(x, z)) < 40 && c.u(x, z) > c.from - 24 && c.u(x, z) < c.to + 24) return true;
-        if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z)) return true;
+        if (bunkers.keepsOut(x, z) || quarries.keepsOut(x, z) || mineshafts.mouth(x, z)) return true;
         if (farms.near(x, z, 56) != null) return true;
         Mast m = mastNear(x, z);
         return m != null && Math.max(Math.abs(x - m.x()), Math.abs(z - m.z())) < 48;

@@ -20,7 +20,8 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue BUNKER_SPACING;
     public static final ModConfigSpec.DoubleValue BUNKER_CHANCE, MINE_CHANCE;
     public static final ModConfigSpec.DoubleValue MAST_CHANCE, NUCLEAR, DAM_CHANCE;
-    public static final ModConfigSpec.IntValue FARM_SPACING;
+    public static final ModConfigSpec.IntValue FARM_SPACING, GALLERY_SPACING, GALLERY_CARTS;
+    public static final ModConfigSpec.DoubleValue GALLERY_CHANCE;
     public static final ModConfigSpec.DoubleValue FARM_CHANCE;
     public static final ModConfigSpec.BooleanValue RADIATION;
     public static final ModConfigSpec.IntValue CONVOY_SPACING;
@@ -65,6 +66,9 @@ public final class FCConfig {
         BUNKER_SPACING = B.comment("Bloques entre refugios subterraneos secretos vecinos (media).").defineInRange("refugios_separacion", 3600, 1000, 20000);
         BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
         MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
+        GALLERY_SPACING = B.comment("Bloques entre minas gigantes (las que sustituyen a las de Minecraft, en estructuras.mineshaft) vecinas (media).").defineInRange("galerias_separacion", 1100, 700, 20000);
+        GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con una montaña apta. 0 = ninguna.").defineInRange("galerias_probabilidad", .85, 0, 1);
+        GALLERY_CARTS = B.comment("Vagonetas en cada mina gigante, como mucho.").defineInRange("galerias_vagonetas", 40, 0, 120);
         DAM_CHANCE = B.comment("Probabilidad de que haya represa en cada zona con ríos (con 1, más o menos una por cada dos metrópolis). 0 = ninguna.").defineInRange("represas_probabilidad", 1., 0, 1);
         FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 900, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);

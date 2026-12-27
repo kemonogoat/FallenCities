@@ -35,6 +35,8 @@ final class Outskirts {
         DamGen.run(w, p);
         LandmarkGen.run(w, p);
         DamGen.portals(w, p);
+        w.struct = com.fallencities.Struct.MINESHAFT;
+        MineshaftGen.run(w, p);
         var f = p.farms.near(x, z, com.fallencities.plan.Farms.REACH);
         w.struct = com.fallencities.Struct.FARM;
         if (f != null) FarmGen.run(w, f, p.t.sea);
