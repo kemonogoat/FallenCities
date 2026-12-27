@@ -210,12 +210,16 @@ public final class Access {
             return false;
         }
 
-        private boolean before(Way o) {
+        private boolean before(Way o) { return order(o) < 0; }
+
+        /** Orden de los accesos. Los suplentes de un mismo sitio comparten celda: los separa dónde caen. */
+        private int order(Way o) {
             int c = Integer.compare(rank, o.rank);
             if (c == 0) c = Integer.compare(i, o.i);
             if (c == 0) c = Integer.compare(j, o.j);
             if (c == 0) c = Integer.compare(leg, o.leg);
-            return c < 0;
+            if (c == 0) c = Integer.compare(x0, o.x0);
+            return c != 0 ? c : Integer.compare(z0, o.z0);
         }
 
         /** Primera vuelta: solo con ciudades y carreteras. */
@@ -249,7 +253,7 @@ public final class Access {
             java.util.function.BiConsumer<Double, Double> at = (x, z) -> { for (Way q : maybe((int) (double) x, (int) (double) z, m)) if (q.before(this) && !l.contains(q)) l.add(q); };
             if (r != null) for (int i = 0; i < r.n; i += 40) at.accept((double) r.x[i], (double) r.z[i]);
             else { at.accept((double) gx, (double) gz); for (double[] a : aims) for (double f = 0; f <= 1; f += 100 / Math.max(100, a[2])) at.accept(gx + (a[0] - gx) * f, gz + (a[1] - gz) * f); }
-            l.sort((a, b) -> a == b ? 0 : a.before(b) ? -1 : 1);
+            l.sort(Way::order);
             return l;
         }
 
@@ -339,7 +343,7 @@ public final class Access {
         int far = REACH + PAD + m + PLANT_FAR, gap = w.spacing;
         for (int j = Math.floorDiv(z - far, gap); j <= Math.floorDiv(z + far, gap); j++) for (int i = Math.floorDiv(x - far, gap); i <= Math.floorDiv(x + far, gap); i++) add(l, plants.get(Memo.key(i, j)), x, z, m);
         add(l, tokyo(), x, z, m);
-        l.sort((a, b) -> a == b ? 0 : a.before(b) ? -1 : 1);
+        l.sort(Way::order);
         return l.isEmpty() ? List.of() : l;
     }
 
@@ -357,7 +361,7 @@ public final class Access {
             if (!l.contains(o)) l.add(o);
         }
         if (l == null) return List.of();
-        l.sort((a, b) -> a == b ? 0 : a.before(b) ? -1 : 1);
+        l.sort(Way::order);
         return l;
     }
 
