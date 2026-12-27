@@ -1,5 +1,6 @@
 package com.fallencities.gen;
 
+import com.fallencities.Blueprints;
 import com.fallencities.Struct;
 import com.fallencities.build.B;
 import com.fallencities.build.Port;
@@ -61,7 +62,8 @@ final class Terminal {
         Direction N = Direction.NORTH;
         long ship = r.next();
         q.add(SHIP_U, SHIP_V, Ship.SULEN, Ship.SUBEAM, -1, N, () -> Ship.supertanker(ship, s.theme));
-        for (int v : new int[]{71, 85}) { long z = r.next(); q.add(BIG - 1, v, Port.AW, Port.AD, 0, N, () -> Port.arm(z, s.theme)); }
+        // los brazos, con el poste en el muelle y la manguera sobre la cubierta
+        for (int u : new int[]{TAKE - 8, TAKE + 6}) { long z = r.next(); q.add(u, SHIP_V + Ship.SUBEAM - 7, Port.AW, Port.AD, 0, N, () -> Port.arm(z, s.theme)); }
         for (int u : TANKS) { long z = r.next(); boolean burst = r.chance(.2); q.add(u - TR, TV - TR, Port.OT, Port.OT, 0, N, () -> Port.oiltank(z, s.theme, burst)); }
     }
 
@@ -76,6 +78,13 @@ final class Terminal {
             int[] a = s.local(x, z);
             int u = a[0], v = a[1];
             if (u >= 0) continue;
+            // el último tramo de la tubería larga, de la toma (fuera del recinto) a la refinería, con el mismo tubo hueco de cobre
+            if (u <= RU + 2 && Math.abs(v - Landmarks.PLANT_V) <= 1 && longPipe()) {
+                String tube = Math.floorMod(u, 8) == 0 ? "create:industrial_iron_block|polished_deepslate" : "waxed_weathered_cut_copper";
+                for (int h = 2; h <= 4; h++) w.set(x, s.g + h, z, h == 3 && v == Landmarks.PLANT_V ? "air" : tube);
+                if (v == Landmarks.PLANT_V && Math.floorMod(u, 8) == 4) w.set(x, s.g + 1, z, "polished_deepslate_wall");
+                continue;
+            }
             boolean pipe = PIPE.contains(key(u, v)), big = !pipe && u == BIG && v >= 72 && v <= TV + TR; // donde se cruzan manda la de Create
             if (!pipe && !big) continue;
             if (big) {
@@ -90,6 +99,8 @@ final class Terminal {
                 for (int y = s.g + 1; y < s.g + H; y++) w.set(x, y, z, "polished_deepslate_wall");
         }
     }
+
+    private static boolean longPipe() { return Struct.REFINERY.on() && Struct.PIPELINE.on() && Blueprints.has(RefineryGen.MODEL); }
 
     private static boolean joins(int u, int v) { return PIPE.contains(key(u, v)) || ENDS.contains(key(u, v)); }
 

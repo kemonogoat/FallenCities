@@ -26,6 +26,8 @@ public final class Landmarks {
      * Su entrada sigue en la u {@link #HARBOR_GATE}, a la que llega la calle de atrás de la ciudad.
      */
     public static final int OIL = 176, HARBOR_GATE = 160;
+    /** Fila del plano del puerto por la que sale de su refinería la tubería larga, hacia fuera. */
+    public static final int PLANT_V = 180;
     /** Dónde sale a flote el acceso de la base submarina, en su plano. */
     public static final int[] BUOY = {80, 80};
     private final WorldPlan w;
@@ -69,6 +71,12 @@ public final class Landmarks {
             W = type.hw * 2; D = type.hd * 2;
             boolean swap = front.getAxis() == Direction.Axis.X;
             x0 = x - (swap ? type.hd : type.hw); z0 = z - (swap ? type.hw : type.hd);
+        }
+
+        /** La toma de la refinería del puerto h, para quien la busque (las tuberías): un recinto de una celda. Por él no se dibuja ni se aplana nada. */
+        private Spot(Spot h, int[] c) {
+            type = Struct.REFINERY; gx = h.gx; gz = h.gz; g = door = h.g; front = h.front; seed = h.seed; theme = h.theme; sea = h.sea; off = 0;
+            x = x0 = c[0]; z = z0 = c[1]; W = D = 1;
         }
 
         public int sizeX() { return front.getAxis() == Direction.Axis.X ? D : W; }
@@ -513,7 +521,10 @@ public final class Landmarks {
     }
 
     /** El sitio elegido en esa celda, con sus suplentes; null si no hay. No planea nada. */
-    Spot first(Struct s, int gx, int gz) { return s.odds() == 0 ? null : spots.get(s).get(Memo.key(gx, gz)); }
+    Spot first(Struct s, int gx, int gz) { return s.odds() == 0 ? null : s == Struct.REFINERY ? plant(first(Struct.HARBOR, gx, gz)) : spots.get(s).get(Memo.key(gx, gz)); }
+
+    /** La refinería no tiene sitio propio: va en el recinto del puerto de su celda. Null sin el modelo. */
+    private static Spot plant(Spot h) { return h == null || !Blueprints.has("refinery_v3") ? null : new Spot(h, h.world(1 - OIL, PLANT_V)); }
 
     /** Todos los sitios elegidos a menos de m, con sus suplentes. No planea nada. */
     List<Spot> sites(int x, int z, int m) {
@@ -577,7 +588,7 @@ public final class Landmarks {
     }
 
     /** La de esa celda, o null. Fuera del hilo del servidor. */
-    public Spot at(Struct s, int gx, int gz) { return s.odds() == 0 ? null : all.get(s).get(Memo.key(gx, gz)); }
+    public Spot at(Struct s, int gx, int gz) { return s.odds() == 0 ? null : s == Struct.REFINERY ? plant(at(Struct.HARBOR, gx, gz)) : all.get(s).get(Memo.key(gx, gz)); }
 
     /** La más cercana de ese tipo. Tarda: fuera del hilo del servidor. */
     public Spot nearest(Struct s, int x, int z, int rings) {

@@ -230,7 +230,7 @@ public final class Pipeline {
         Direction best = null;
         double v = -1e9;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            if (d == a.front) continue;
+            if (d == a.front || a.type == Struct.REFINERY && d != a.front.getCounterClockWise()) continue; // la del puerto solo tiene libre el lado de fuera
             double s = d.getStepX() * (b.x() - a.x()) + d.getStepZ() * (b.z() - a.z());
             if (s > v) { v = s; best = d; }
         }

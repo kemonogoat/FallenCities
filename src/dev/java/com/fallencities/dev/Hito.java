@@ -97,7 +97,6 @@ final class Hito {
                 java.util.Set<net.minecraft.core.BlockPos> seen = new java.util.HashSet<>(); java.util.ArrayDeque<net.minecraft.core.BlockPos> go = new java.util.ArrayDeque<>(); var b = new StringBuilder();
                 if (pipe(l.getBlockState(start)) != null) { go.add(start); seen.add(start); }
                 else System.out.println("DEV tubo: en la salida hay " + l.getBlockState(start));
-                for (int k : new int[]{1, 20, 40}) { int[] e = s.world(Integer.parseInt(a[2]), Integer.parseInt(a[4]) + k); System.out.println("DEV   +" + k + " " + l.getBlockState(new net.minecraft.core.BlockPos(e[0], start.getY(), e[1]))); }
                 int[] lo = {9999, 9999}, hi = {-9999, -9999}; int cut = 0;
                 while (!go.isEmpty()) {
                     var o = go.poll(); int[] q = s.local(o.getX(), o.getZ());

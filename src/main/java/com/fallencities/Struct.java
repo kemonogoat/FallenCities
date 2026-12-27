@@ -105,7 +105,7 @@ public enum Struct {
 
     public List<? extends String> mobs() { return mobs.get(); }
 
-    public int gap() { return gap.get(); }
+    public int gap() { return this == REFINERY ? HARBOR.gap.get() : gap.get(); } // la refinería va en la celda de su puerto
 
     public double odds() { return on() ? odds.get() : 0; }
 }
