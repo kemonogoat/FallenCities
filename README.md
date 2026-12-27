@@ -129,7 +129,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `galerias_probabilidad` | 0.85 | 0 – 1 | Probabilidad de mina en cada celda con montaña apta. 0 = ninguna |
 | `galerias_vagonetas` | 40 | 0 – 120 | Vagonetas en cada mina, como mucho |
 | `tuberias_probabilidad` | 0.7 | 0 – 1 | Probabilidad de que una refinería, depuradora o central nuclear saque una tubería hacia otra |
-| `tuberias_largo` | 8000 | 600 – 12000 | Distancia máxima, en bloques, entre las dos plantas |
+| `tuberias_largo` | 5000 | 600 – 12000 | Distancia máxima, en bloques, entre las dos plantas |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |

@@ -465,6 +465,8 @@ public final class WorldPlan {
         net.minecraft.Util.backgroundExecutor().execute(() -> {
             for (int q = 0; q <= r; q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) terminalAt(gx + i, gz + j);
             for (int q = 0; q <= Math.min(r, 2); q++) for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) quarries.at(gx + i, gz + j);
+            // las tuberías de la zona tardan varios segundos la primera vez: que no las espere el primer chunk
+            pipes.near(x, z);
         });
     }
 
