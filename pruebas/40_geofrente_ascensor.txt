@@ -1,0 +1,5 @@
+# Ascensor del pozo: sube un objeto y el agua no se sale
+geo gen -40 -40 40 40
+geo asc
+wait 400
+geo asc2
