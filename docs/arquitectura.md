@@ -600,7 +600,7 @@ El barco es distinto: `gen/Berth` lo escribe como bloques, chunk a chunk, y no s
 
 El marcador desaparece al terminar, así que no se repite. Si falta el esquema o su mod, se queda esperando.
 
-Sable, Simulated y Drive By Wire se usan por reflexión: el mod compila y arranca sin ellos, pero una versión nueva puede romper el ensamblado sin que falle la compilación.
+Sable y Simulated se usan por reflexión: el mod compila y arranca sin ellos, pero una versión nueva puede romper el ensamblado sin que falle la compilación.
 
 ## Loot
 

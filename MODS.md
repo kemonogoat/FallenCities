@@ -15,29 +15,17 @@ Sin ellos el juego no arranca.
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1.3 |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0.3 |
 
-## 2. Vehículos
+## 2. Vehículos (obligatorios)
 
-Para que aparezcan los veintinueve y se puedan conducir (el barco del puerto, el avión de pasajeros y la grúa torre son fijos). Si falta uno imprescindible, los vehículos que lo piden no salen y su sitio queda como estaba; los mods solo decorativos se sustituyen por bloques corrientes.
+Los cinco primeros son **obligatorios**: sin ellos el juego no arranca. Van aparte, no dentro del jar.
 
 | Mod | Versión | Para qué |
 | --- | --- | --- |
 | [Create Aeronautics](https://modrinth.com/mod/create-aeronautics) | 1.3.3 | Motores, dirección y ruedas (incluye Simulated y Offroad) |
 | [Sable](https://modrinth.com/mod/sable) | 2.0.7 | Física |
 | [Create: Copycats+](https://modrinth.com/mod/copycats) | 3.0.11 | Carrocería |
-| [Create: Connected](https://modrinth.com/mod/create-connected) | 1.3.4 | Transmisión de cinco vehículos |
-| [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) | 1.3.16 | Motor del Humvee y del camión |
-| [Create Crafts & Additions](https://modrinth.com/mod/createaddition) | 1.7.2 | Coche híbrido |
-| [Drive-By-Wire with Sable](https://modrinth.com/mod/drive-by-wire-sable) | 0.3.0 | Conducir desde el asiento |
-| [Create Big Cannons](https://modrinth.com/mod/create-big-cannons) | 5.11.7 | Imprescindible para los blindados nuevos y el barco; en el resto, solo los cañones |
-| [Ritchie's Projectile Library](https://modrinth.com/mod/rpl) | 2.1.2 | Lo pide Create Big Cannons |
-| [Create: Tracks](https://modrinth.com/mod/create-tracks) | 1.0.1 | Orugas de los tanques Sturmtiger y Sandlizard |
-| [TFMG](https://modrinth.com/mod/create-tfmg) | 1.2.0 | Barco del puerto |
-| [Create Deep Seas](https://modrinth.com/mod/create-deep-seas) | 3.4.8 | Barco del puerto. En los jugadores necesita Sodium (tabla 5) |
-| [Interiors](https://modrinth.com/mod/interiors) | 0.6.1 | Asientos de dos coches (decorativo) |
-| [Chipped](https://modrinth.com/mod/chipped) | 4.0.2 | Cristales y chapa de dos coches (decorativo) |
-| [Athena](https://modrinth.com/mod/athena-ctm) | 4.0.6 | Lo pide Chipped |
-| [Resourceful Lib](https://modrinth.com/mod/resourceful-lib) | 3.0.12 | Lo pide Chipped |
-| [Create Encased](https://modrinth.com/mod/create-encased) | 1.10.1-fix1 | Transmisión de un coche de carreras (con sustituto) |
+| [Create: Connected](https://modrinth.com/mod/create-connected) | 1.3.4 | Transmisión del camión y del avión |
+| [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) | 1.3.16 | Motor del avión; sus depósitos se llenan con cubetas |
 
 Los vehículos vienen dentro del mod. Los esquemas `.nbt` de `config/fallencities/vehicles/` son opcionales, solo hacen falta en el servidor y tienen preferencia.
 
@@ -48,8 +36,7 @@ Opcionales. Sin ellos, el metro usa los vagones propios del mod y la estación d
 | Mod | Versión | Para qué |
 | --- | --- | --- |
 | [Steam 'n' Rails](https://modrinth.com/mod/create-steam-n-rails-1.21.1) | 0.3.0-beta.2 | Bogies y chapa de los trenes. A la 0.2.1 le faltan piezas |
-| [FramedBlocks](https://modrinth.com/mod/framedblocks) | 10.6.3 | Estación de cuatro andenes |
-| Create: Copycats+ | el de arriba | Carrocería de los trenes |
+| Create: Copycats+ | el de arriba | Carrocería de los trenes y estación de cuatro andenes |
 | [Create: Infinite Railways](https://modrinth.com/mod/create-infinite-railways) | 0.3.1 | Red de trenes en el campo. La unión con la estación es experimental. Necesita el siguiente |
 | [Railways Untold](https://modrinth.com/project/R7r9n6Wu) | **1.2.2** | Con una versión posterior, Infinite Railways 0.3.1 no arranca |
 

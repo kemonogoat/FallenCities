@@ -2,6 +2,25 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.10.0] - en desarrollo
+
+**Hay que empezar un mundo nuevo.**
+
+### Añadido
+
+- Un clic con una cubeta llena o vacía los depósitos de Create: Diesel Generators.
+
+### Cambiado
+
+- Las estructuras quedan bastante más separadas (ciudades, de 4200 a 6500 bloques; el resto, parecido), con más naturaleza entre ellas. Una configuración con los valores anteriores sin tocar pasa sola a los nuevos.
+- Ahora son obligatorios Create Aeronautics, Sable, Copycats+, Create: Connected y Diesel Generators.
+- La estación de cuatro andenes usa Copycats+.
+
+### Quitado
+
+- El apoyo a Create Crafts & Additions, FramedBlocks, Drive-By-Wire, Create Big Cannons (y Ritchie's), Create: Tracks, TFMG, Create Deep Seas, Interiors, Chipped (y Athena y Resourceful Lib) y Create Encased, con los vehículos que los usaban. Quedan seis; ya no hay barco, submarino ni grúas.
+- La opción `invertir` de `vehicles.json`.
+
 ## [2.9.0] - sin publicar
 
 **Hay que empezar un mundo nuevo.**

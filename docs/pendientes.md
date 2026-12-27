@@ -15,7 +15,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
-| Media | Conducir los vehículos cuyo nombre no empieza por `ats_`, incluidos blindados y aviones | Subir, girar, marcha atrás y repostar. En las pruebas no responden a las órdenes, que solo sirven para Drive By Wire |
+| Media | Conducir los vehículos en el juego, incluidos el avión y el helicóptero | Subir, girar, marcha atrás y repostar |
 | Media | Trampas de TNT de las minas en el juego | Ver si se distinguen, cuánto daño hacen y si la cantidad de mobs es la adecuada |
 | Media | Vías de Infinite Railways o Railways Untold junto a una estructura | Probado con una línea real en un puerto. De 13 rutas, hubo 13 cruces con recintos: ver si se pueden evitar más. Falta ver en partida cómo queda la vía cortada en el borde y qué hacen sus trenes |
 | Media | Campamentos de azotea y minas ocupadas en el juego | Ver si la cantidad de gente es la adecuada y si disparan desde arriba |
@@ -29,7 +29,6 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
-| Media | Conducir y pilotar los vehículos de la 2.7.0 | Coche policial, todoterreno, camión grúa, helicóptero, aeronaves e hidroavión. En servidor se ensamblan sin bloques sueltos; el avión de pasajeros y la grúa torre son decorado |
 | Media | Estructuras de la 2.7.0 en el juego | Antena, Duga, refinería, parque eólico, molino de montaña, área de servicio, desguace y depuradora: subir, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
 | Media | Estructuras y ciudades de la 2.8.0 en el juego | Costa, islas griegas, ciudades subterráneas, grietas, ciudad desconocida, puentes, parque, mina de sal, cristales, cisterna, ciudad excavada, dunas y nieve: recorrerlas a pie, abrir barriles y ver mobs y luz. En servidor se generan bien con ReTerraForged y Terralith |
 | Baja | Islas griegas | Menos casas si se ven apiñadas (salen 97-171 solares); alguna puerta tapada (3 de unas 1.500) y hasta 9 barriles sin acceso por archipiélago; verlas en un océano helado |
@@ -57,13 +56,13 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 
 - **`loot` y `spawners` no añaden por encima de 1** en los edificios propios: solo reducen.
 - **Los planos no se liberan** hasta parar el servidor. En una partida larga que recorra muchas ciudades, la memoria solo crece. Medirlo antes de complicar `Memo`.
-- **El ensamblado de vehículos depende de clases internas** de Simulated y Drive By Wire. Cada actualización de esos mods hay que probarla con las órdenes `aero`.
+- **El ensamblado de vehículos depende de clases internas** de Simulated. Cada actualización de esos mods hay que probarla con las órdenes `aero`.
 - **No hay pruebas automáticas.** Los guiones de `src/dev` imprimen resultados, pero alguien tiene que leerlos. Un primer paso sería que `todo` y `walk` terminaran con error si algo falla.
 
 - **Autores sin identificar** en [CREDITOS.md](../CREDITOS.md), y casi todas las licencias sin confirmar.
 - **Los barriles del vestíbulo del metro** pueden quedar en la zona de paso. Se colocan en `MetroStation`: deberían ir contra la pared y lejos de las escaleras.
 
-- **La cisterna de `camelus` se suelta** del camión unos 3 segundos después de colocarlo. `ats_hmwv2_armed` y `camelus` pierden además un par de palancas.
+- **La cisterna de `camelus` se suelta** del camión unos 3 segundos después de colocarlo, y pierde además un par de palancas.
 - **Un paso a nivel puede caer dentro de una estación de Infinite Railways:** la carretera cruza el andén y alguna señal queda sobre un banco.
 - **Tirón al talar junto a nuestras vías** la primera vez que se carga la zona: hasta 53 ms en un tick en bosque denso. Se podría repartir más.
 - **Los trenes de otros mods atraviesan a los dañados** que haya en la vía de una estación: Create no choca con bloques. Los del propio mod se dan la vuelta antes solo en la vía ajena.
@@ -87,7 +86,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **Base submarina en un océano helado:** los icebergs quedan cortados en vertical alrededor del recinto.
 - **El casco de Create Deco** (`Works.HULL`) sobresale medio bloque y puede parpadear contra otros bloques en Chernóbil, el aeropuerto y las salas de servidores. En la base submarina ya no se usa.
 - **Barriles sin acceso a pie en la plataforma petrolífera:** entre 2 y 25 de unos 300, según la semilla. Se ven con `mar suelto OIL_RIG n` y `mar pie 20`.
-- **Las plazas militares alargadas** (21x10, 21x8 y 25x9) solo admiten `ats_hmwv2_armed`: los demás blindados miran hacia el otro lado y no caben.
+- **En las plazas militares solo caben `offroad_car_mk3_open_top` y `cargo_truck_mk2`**; las estrechas y atravesadas pueden quedar vacías.
 - **El agua del cráter se ve azul:** su color depende del bioma.
 - **Torre Eiffel dentro de un cráter:** sin probar.
 - **`/locate` del molino de montaña puede tardar.** Con Terralith, buscar sitio costó 11 y 55 segundos con el equipo cargado. La orden no está probada.
