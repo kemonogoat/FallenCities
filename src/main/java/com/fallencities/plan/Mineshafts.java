@@ -167,6 +167,7 @@ public final class Mineshafts {
             for (Gallery o : galleries) grow(o.box(), 2);
             for (Shaft o : shafts) grow(o.box(), 2);
             for (Step o : cave) grow(new Box(o.x, o.y, o.z, o.x, o.y, o.z), 8);
+            if (!cave.isEmpty()) { Step o = cave.get(cave.size() - 1); grow(new Box(o.x, o.y, o.z, o.x, o.y, o.z), 40); }
             grow(new Box(m.wx(-12, -30), 0, m.wz(-12, -30), m.wx(-12, -30), 0, m.wz(-12, -30)), 2);
             grow(new Box(m.wx(12, m.start()), 0, m.wz(12, m.start()), m.wx(12, m.start()), 0, m.wz(12, m.start())), 2);
         }
@@ -310,6 +311,9 @@ public final class Mineshafts {
             int h = (int) Math.round(t.at(x + sx * u + fx * v, z + sz * u + fz * v));
             double len = Math.hypot(u - side * 2 * GRID, v - start);
             if (h < t.sea + 4 || h - deep < 6 || (h - deep) * 1.9 > len) continue;
+            // más allá el monte no puede subir: la gruta saldría enterrada
+            double du = (u - side * 2 * GRID) / len, dv = (v - start) / len;
+            for (int k = 8; k <= 24; k += 8) if (t.at(x + sx * (u + du * k) + fx * (v + dv * k), z + sz * (u + du * k) + fz * (v + dv * k)) > h + 2) continue next;
             for (double k = .2; k < .75; k += .18) {
                 int mu = (int) (side * 2 * GRID + (u - side * 2 * GRID) * k), mv = (int) (start + (v - start) * k);
                 if (t.near(x + sx * mu + fx * mv, z + sz * mu + fz * mv) < deep + (h - deep) * k + 9) continue next;

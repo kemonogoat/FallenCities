@@ -604,6 +604,18 @@ public final class MineshaftGen {
         }
         Step e = l.cave.get(l.cave.size() - 1), a = l.cave.get(l.cave.size() - 6);
         boolean alongX = Math.abs(e.x() - a.x()) > Math.abs(e.z() - a.z());
+        // una senda hasta el terreno de fuera: cada columna se ajusta a lo que tiene encima, porque el plano no lo sabe
+        // con exactitud. Baja de uno en uno y sube uno cada dos hasta asomar
+        int sx = alongX ? Integer.signum(e.x() - a.x()) : 0, sz = alongX ? 0 : Integer.signum(e.z() - a.z());
+        for (int k = 1; k <= 40; k++) for (int c = -1; c <= 1; c++) {
+            int x = e.x() + sx * k + sz * c, z = e.z() + sz * k + sx * c;
+            if (!w.in(x, z)) continue;
+            int top = Math.min(w.max - 2, e.y() + 40);
+            while (top > e.y() - 41 && !W.ground(w.get(x, top, z))) top--;
+            int y = Math.max(e.y() - k, Math.min(e.y() + k / 2, top));
+            if (y == top) continue; // terreno a mano: se deja como está
+            column(x, y, z, top > y ? Math.min(top - y + 3, 16) : 5, B.s(Rand.at(s ^ 27, x, z) < .6 ? "coarse_dirt" : "gravel"));
+        }
         for (int c = -3; c <= 3; c++) {
             int x = a.x() + (alongX ? 0 : c), z = a.z() + (alongX ? c : 0);
             if (Math.abs(c) == 3) for (int y = a.y() + 1; y <= a.y() + 4; y++) put(x, y, z, "stripped_" + wood + "_log");

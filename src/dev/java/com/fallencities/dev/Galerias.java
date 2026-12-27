@@ -94,7 +94,17 @@ final class Galerias {
                 var y = m.layout(); if (y.cave.size() < 16) { System.out.println("DEV galerias: sin gruta"); return; }
                 var e = y.cave.get(y.cave.size() - 1); var b = y.cave.get(y.cave.size() - 15);
                 double dx = e.x() - b.x(), dz = e.z() - b.z(), n = Math.hypot(dx, dz);
-                shot(l, p, a[2], e.x() + dx / n * 16, e.y() + 9, e.z() + dz / n * 16, e.x(), e.y() + 2, e.z(), 70);
+                boolean ax = Math.abs(dx) > Math.abs(dz); int ux = ax ? (int) Math.signum(dx) : 0, uz = ax ? 0 : (int) Math.signum(dz);
+                StringBuilder sb = new StringBuilder("DEV galerias salida: suelo " + e.y() + ", columna de techo a suelo cada 2 bloques hacia fuera:");
+                for (int k = 0; k <= 24; k += 2) {
+                    int x = e.x() + ux * k, z = e.z() + uz * k;
+                    for (int h = e.y() + 40; h > e.y() - 20; h--) { BlockState q = get(x, h, z); if (q != null && q.blocksMotion()) { sb.append(' ').append(h - e.y()).append(':').append(BuiltInRegistries.BLOCK.getKey(q.getBlock()).getPath()); break; } }
+                    sb.append('/'); for (int h = 1; h <= 3; h++) { BlockState q = get(x, e.y() + h, z); sb.append(q == null ? "?" : q.isAir() ? "." : BuiltInRegistries.BLOCK.getKey(q.getBlock()).getPath()).append(','); }
+                }
+                System.out.println(sb);
+                double cx = e.x() + dx / n * 16, cz = e.z() + dz / n * 16; int cy = e.y() + 9;
+                for (int h = e.y() + 60; h > cy - 3; h--) { BlockState q = get((int) Math.floor(cx), h, (int) Math.floor(cz)); if (q != null && q.blocksMotion()) { cy = h + 4; break; } }
+                shot(l, p, a[2], cx, cy, cz, e.x(), e.y() + 2, e.z(), 70);
             }
             case "planta" -> { // galerias planta salida nivel : la mina cortada a media altura de ese nivel, desde arriba
                 var y = m.layout(); int cut = m.deep - 16 * Integer.parseInt(a[3]) + 4;
