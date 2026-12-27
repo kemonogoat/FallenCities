@@ -10,6 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - El jar trae dentro [Structure Layout Optimizer](https://modrinth.com/mod/structure-layout-optimizer), que acelera las estructuras de piezas (aldeas y las de otros mods) al crear el mundo, y su librería Resourceful Config.
 - Red eléctrica: líneas de alta tensión entre ciudades vecinas, con sus subestaciones, a las que se enganchan las centrales que quedan lejos. Se caen menos torres.
+- Puerto: muelle mucho más largo, con dos pantalanes, rompeolas con faro, grúas y contenedores, y una flota fondeada (petrolero, carguero, ferri, veleros, pesqueros, remolcadores y barcos encallados o hundidos). Con Aeronautics, barcas en los atraques que se pueden usar. Puede mover las estructuras de mar.
 - Opción `ocultar_aviso_vias`: no se muestran los avisos ni las barras de Infinite Railways mientras planea sus vías.
 
 ### Corregido
