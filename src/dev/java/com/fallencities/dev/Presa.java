@@ -59,6 +59,7 @@ final class Presa {
                 System.out.println("DEV rios: " + found + " sitios en " + 4 * n * n + " celdas, " + ok + " represas, " + real + " con agua seguida a los dos lados");
             }
             case "mapa" -> River.map(p, l, Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), a[5], a.length > 6); // presa mapa x z R nombre [real]
+            case "camino" -> River.walk(l, p, d, Integer.parseInt(a[2]), a.length > 3 ? a[3] : null); // presa camino bloques [prefijo]: a pie desde la coronación por sus dos caminos
             case "gen" -> {
                 long t = System.nanoTime(); var v = Dam.make(d.s, d.seed, d.theme);
                 System.out.println("DEV volumen " + v.sx + "x" + v.sy + "x" + v.sz + " en " + (System.nanoTime() - t) / 1000000 + " ms");

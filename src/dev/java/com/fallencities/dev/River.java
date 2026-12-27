@@ -58,6 +58,100 @@ final class River {
         return out;
     }
 
+    /**
+     * A pie, sobre los bloques generados: de la coronación a cada uno de sus dos caminos (los primeros len bloques) y la llegada de cada camino a su enlace.
+     * Sube escalones de medio bloque y baja de uno como mucho: sin saltar.
+     */
+    static void walk(net.minecraft.server.level.ServerLevel l, WorldPlan p, Dams.Site d, int len, String png) throws Exception {
+        com.fallencities.gen.DamGen.NANOS.reset(); com.fallencities.gen.DamGen.CHUNKS.reset();
+        var roads = p.access.roads(d);
+        var all = p.access.all(d);
+        System.out.println("DEV camino represa " + d.gx + "," + d.gz + " en " + d.x + " " + d.z + " " + d.s.kind() + ": " + roads.size() + " caminos");
+        for (int k = 0; k < roads.size(); k++) {
+            Road r = roads.get(k);
+            int far = Math.min(len, r.n - 1), bridge = 0, tunnel = 0;
+            for (int i = 0; i < r.n; i++) { if (r.mode[i] == City.BRIDGE) bridge++; if (r.mode[i] == City.TUNNEL) tunnel++; }
+            // del centro de la coronación hacia fuera, pasando por la puerta
+            int u = (k == 0 ? -d.s.la() : d.s.ra()) + (k == 0 ? 6 : -6);
+            int[] s = d.world(u, d.s.curve(u));
+            String out = trip(l, d, r, s[0], s[1], d.s.crown() + 1, 0, far);
+            int from = Math.max(far, r.n - 1 - len);
+            String in = trip(l, null, r, (int) r.x[from], (int) r.z[from], r.h2[from] / 2.0 + 1, from, r.n - 1);
+            System.out.println("DEV camino " + k + " (" + all.get(k).end + "): " + r.n + " bloques, puente " + bridge + ", túnel " + tunnel + "; coronación->" + far + " " + out + "; " + from + "->enlace " + in);
+            if (png == null) continue;
+            load(l, d.x, d.z, 12);
+            double tx = r.x[Math.min(r.n - 1, 30)] - r.x[0], tz = r.z[Math.min(r.n - 1, 30)] - r.z[0], q = Math.hypot(tx, tz);
+            tx /= q; tz /= q;
+            int[] end = d.world(k == 0 ? -d.s.la() : d.s.ra(), 0);
+            double cx = end[0] - tx * 26 - tz * 10, cz = end[1] - tz * 26 + tx * 10;
+            World.shotAt(l, png + "_" + k + "a.png", cx, d.s.crown() + 14, cz, Math.toDegrees(Math.atan2(-(end[0] + tx * 14 - cx), end[1] + tz * 14 - cz)), 20, 85, p);
+            cx = end[0] + tx * 45 - tz * 40; cz = end[1] + tz * 45 + tx * 40;
+            World.shotAt(l, png + "_" + k + "b.png", cx, d.s.crown() + 38, cz, Math.toDegrees(Math.atan2(-(end[0] + tx * 20 - cx), end[1] + tz * 20 - cz)), 34, 85, p);
+            int e = r.n - 1, m = Math.max(0, e - 45);
+            load(l, (int) r.x[e], (int) r.z[e], 8);
+            double ex = r.x[e] - r.x[m], ez = r.z[e] - r.z[m], w = Math.hypot(ex, ez);
+            ex /= w; ez /= w;
+            cx = r.x[e] - ex * 40 - ez * 22; cz = r.z[e] - ez * 40 + ex * 22;
+            World.shotAt(l, png + "_" + k + "c.png", cx, r.h2[e] / 2.0 + 28, cz, Math.toDegrees(Math.atan2(-(r.x[e] - cx), r.z[e] - cz)), 30, 85, p);
+        }
+        System.out.printf(Locale.ROOT, "DEV camino: represa %d chunks, %.2f ms cada uno%n", com.fallencities.gen.DamGen.CHUNKS.sum(), com.fallencities.gen.DamGen.NANOS.sum() / 1e6 / Math.max(1, com.fallencities.gen.DamGen.CHUNKS.sum()));
+    }
+
+    /** Carga lo que va a salir en la foto: el visor solo dibuja lo apuntado en World.C. */
+    private static void load(net.minecraft.server.level.ServerLevel l, int x, int z, int r) {
+        World.C.clear();
+        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) World.C.put(com.fallencities.util.Memo.key((x >> 4) + i, (z >> 4) + j), l.getChunk((x >> 4) + i, (z >> 4) + j));
+    }
+
+    /** ¿Se llega andando desde (sx,sz) hasta el punto to del camino sin salir de él (ni de la coronación)? */
+    private static String trip(net.minecraft.server.level.ServerLevel l, Dams.Site d, Road r, int sx, int sz, double sy, int from, int to) {
+        var q = new ArrayDeque<double[]>();
+        var seen = new java.util.HashMap<Long, Double>();
+        double y0 = floor(l, sx, sz, sy + 2.5, 5);
+        if (Double.isNaN(y0)) return "sin suelo al empezar en " + sx + " " + sz;
+        q.add(new double[]{sx, sz, y0, from});
+        seen.put(com.fallencities.util.Memo.key(sx, sz), y0);
+        int best = from;
+        double[] at = q.peek();
+        while (!q.isEmpty()) {
+            double[] c = q.poll();
+            for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int x = (int) c[0] + o[0], z = (int) c[1] + o[1], i = -1;
+                double near = r.hw + 1.5;
+                for (int k = Math.max(0, (int) c[3] - 6); k <= Math.min(r.n - 1, (int) c[3] + 8); k++) { double h = Math.hypot(x - r.x[k], z - r.z[k]); if (h < near) { near = h; i = k; } }
+                if (i < 0 && d != null && Math.abs(d.v(x, z) - d.s.curve(d.u(x, z))) <= 3 && d.u(x, z) >= -d.s.la() && d.u(x, z) <= d.s.ra()) i = 0;
+                if (i < 0) continue;
+                double y = floor(l, x, z, c[2] + .6, 1.85);
+                long key = com.fallencities.util.Memo.key(x, z);
+                if (Double.isNaN(y) || seen.containsKey(key) && Math.abs(seen.get(key) - y) < .1) continue;
+                seen.put(key, y);
+                if (i > best) { best = i; at = new double[]{x, z, y}; }
+                if (i >= to - 1) return "si";
+                q.add(new double[]{x, z, y, i});
+            }
+        }
+        return "NO, se queda en " + best + " (" + (int) at[0] + " " + at[2] + " " + (int) at[1] + ")";
+    }
+
+    /** El suelo pisable más alto que no pase de top y quede como mucho deep por debajo, con hueco para una persona; NaN si no hay. */
+    private static double floor(net.minecraft.server.level.ServerLevel l, int x, int z, double top, double deep) {
+        var p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int y = (int) Math.floor(top); y >= Math.floor(top - deep) - 1; y--) {
+            var sh = l.getBlockState(p.set(x, y, z)).getCollisionShape(l, p);
+            if (sh.isEmpty()) continue;
+            double f = y + sh.max(net.minecraft.core.Direction.Axis.Y);
+            if (f > top + .01 || f < top - deep) continue;
+            boolean clear = true;
+            for (int k = y + 1; k < f + 1.8 && clear; k++) {
+                var up = l.getBlockState(p.set(x, k, z));
+                var s2 = up.getCollisionShape(l, p);
+                clear = s2.isEmpty() || k + s2.min(net.minecraft.core.Direction.Axis.Y) >= f + 1.8 || up.getBlock() instanceof net.minecraft.world.level.block.DoorBlock;
+            }
+            if (clear) return f;
+        }
+        return Double.NaN;
+    }
+
     /** Agua según el plano (azul), bioma de río (rojo, o magenta si además hay agua). Con real, los bloques de verdad hasta el paso de cuevas. */
     static void map(WorldPlan p, net.minecraft.server.level.ServerLevel level, int cx, int cz, int rad, String png, boolean real) throws Exception {
         Terrain t = p.t;
