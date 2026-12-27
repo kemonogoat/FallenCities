@@ -21,6 +21,8 @@ public final class Dams {
     /** Lo más lejos del centro que llega algo de la represa. */
     public static final int REACH = 118;
     private static final int STEP = 64, LONG = 74;
+    /** Lo que tiene que seguir el agua desde el muro a cada lado, la rejilla con que se sigue y cuántos puntos se miran como mucho. */
+    private static final int RIVER = 512, SEEK = 4, MOST = 2500;
     private final WorldPlan w;
     /** Bloques entre celdas; una represa como mucho en cada una. */
     public final int cell;
@@ -82,7 +84,7 @@ public final class Dams {
                 int[] a = world(g[0], g[2]), b = world(t[0], t[2]);
                 st[0][k] = new double[]{a[0], g[1], a[1]}; st[1][k] = new double[]{b[0], t[1], b[1]};
             }
-            return out = new Grid.Out((int) st[1][1][0], (int) st[1][1][2], up.getOpposite(), Rand.hash(seed, 0x6D, 1), st, () -> at(gx, gz) != null);
+            return out = new Grid.Out((int) st[1][1][0], (int) st[1][1][2], up.getOpposite(), Rand.hash(seed, 0x6D, 1), st, () -> built(gx, gz) != null);
         }
     }
 
@@ -113,20 +115,30 @@ public final class Dams {
         int sea = t.sea, e = REACH + 24, n = (cell - 2 * e) / STEP;
         double[] best = null;
         int tried = 0;
+        List<int[]> dry = new ArrayList<>(); // cauces ya descartados: no se repite el recorrido por cada punto suyo
+        java.util.Map<Long, Boolean> water = new java.util.HashMap<>(); // lo ya preguntado siguiendo el agua: un cauce se recorre desde varios cortes
         // recorre la celda en un orden fijo pero salteado y se queda con lo mejor de los primeros ríos que encuentre
         int a = n * n, at = r.i(a), hop = 1;
         for (int p : new int[]{617, 401, 211, 97}) if (a % p != 0 && p < a) { hop = p; break; }
-        for (int k = 0; k < a && tried < 4 && seen < 60; k++, at = (at + hop) % a) {
+        for (int k = 0; k < a && tried < 2 && seen < 60; k++, at = (at + hop) % a) {
             int x = gx * cell + e + at % n * STEP, z = gz * cell + e + at / n * STEP;
-            if (t.near(x, z) >= sea - 2 || !river(x, z)) continue;
+            if (t.near(x, z) >= sea - 1 || !gorge(x, z)) continue;
+            if (dry.stream().anyMatch(q -> Math.abs(q[0] - x) < 192 && Math.abs(q[1] - z) < 192)) continue;
             seen++;
-            double[] b = null;
-            for (int axis = 0; axis < 2; axis++) for (int v = -64; v <= 64; v += 16) {
+            List<double[]> cuts = new ArrayList<>();
+            for (int axis = 0; axis < 2; axis++) for (int v = -48; v <= 48; v += 16) {
                 double[] q = section(axis == 0 ? x : x + v, axis == 0 ? z + v : z, axis == 0, tall);
-                if (q != null && (b == null || q[0] > b[0])) b = q;
+                if (q != null) cuts.add(q);
             }
-            if (b == null) continue;
-            if (w.inCity((int) b[1], (int) b[2], 200) || w.railBlocks((int) b[1], (int) b[2], 90) || w.plants.near((int) b[1], (int) b[2], REACH + Plants.APRON)) continue;
+            cuts.sort((p, q) -> Double.compare(q[0], p[0]));
+            double[] b = null;
+            for (int c = 0; c < Math.min(3, cuts.size()) && b == null; c++) {
+                double[] q = cuts.get(c);
+                if (w.inCity((int) q[1], (int) q[2], 200) || w.railBlocks((int) q[1], (int) q[2], 90) || w.plants.near((int) q[1], (int) q[2], REACH + Plants.APRON)) continue;
+                boolean alongX = Direction.from2DDataValue((int) q[3]).getAxis() == Direction.Axis.Z;
+                if (flows((int) q[1], (int) q[2], alongX, -1, water) && flows((int) q[1], (int) q[2], alongX, 1, water)) b = q;
+            }
+            if (b == null) { if (!cuts.isEmpty()) dry.add(new int[]{x, z}); continue; }
             tried++;
             if (best == null || b[0] > best[0]) best = b;
         }
@@ -134,7 +146,7 @@ public final class Dams {
         int x = (int) best[1], z = (int) best[2], crown = (int) best[4], wide = (int) best[5], l = (int) best[6], rt = (int) best[7];
         Direction up = Direction.from2DDataValue((int) best[3]);
         long seed = r.next();
-        int bed = (int) Math.min(t.at(x, z), Math.min(t.at(x + up.getStepX() * 16, z + up.getStepZ() * 16), t.at(x - up.getStepX() * 24, z - up.getStepZ() * 24)));
+        int bed = Math.min(t.exact(x, z), Math.min(t.exact(x + up.getStepX() * 16, z + up.getStepZ() * 16), t.exact(x - up.getStepX() * 24, z - up.getStepZ() * 24)));
         // la escalera baja cuatro bloques por vuelta y tiene que acabar en el fondo
         int floor = Math.max(sea - 13, Math.min(sea - 9, bed)), bank = wide / 2;
         // la central ocupa la orilla y algo del cauce, y deja libre al menos la mitad; crece si la ladera da para ello
@@ -147,24 +159,75 @@ public final class Dams {
         return new Site(gx, gz, x, z, up, new Dam.Shape(Math.max(l, 11 - edge + apron) + 8, Math.max(rt, edge + 30), l, rt, crown, sea, floor, apron, edge, bank, arch, kind), seed, Terrain.theme(t.biome(x, sea, z)));
     }
 
-    /** Ni mar ni lago: alrededor manda la tierra, y el agua sigue por dos lados opuestos. */
-    private boolean river(int x, int z) {
+    /** ¿Sube el terreno a los dos lados, por algún eje? Descarta de un vistazo mar, lagos y tierras llanas. */
+    private boolean gorge(int x, int z) {
         Terrain t = w.t;
-        int wet = 0;
-        // el cuadro de alrededor cae en la misma rejilla de búsqueda: casi siempre está ya medido
-        for (int i = -2; i <= 2 && wet <= 6; i++) for (int j = -2; j <= 2; j++) if (Math.max(Math.abs(i), Math.abs(j)) == 2 && t.near(x + i * STEP, z + j * STEP) < t.sea - 1) wet++;
-        return wet >= 1 && wet <= 6;
+        axis: for (int axis = 0; axis < 2; axis++) {
+            for (int f = -1; f <= 1; f += 2) {
+                boolean high = false;
+                for (int d = 32; d <= 80 && !high; d += 16) high = t.near(x + (1 - axis) * f * d, z + axis * f * d) >= t.sea + 9;
+                if (!high) continue axis;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private boolean wet(int x, int z) { return w.t.exact(x, z) < w.t.sea - 1; }
+
+    private boolean wet(int x, int z, java.util.Map<Long, Boolean> known) { return known.computeIfAbsent(Memo.key(x, z), k -> wet(x, z)); }
+
+    /**
+     * ¿Es un río por el lado f del muro (cortado por el eje dado)? Se sigue el agua, bloque de verdad a bloque de verdad, sin volver a cruzar la línea del
+     * muro, hasta alejarse RIVER bloques. Una charca, un lago cerrado o un cauce seco no llegan; y por el camino tiene que haber orillas, no mar abierto.
+     */
+    private boolean flows(int x, int z, boolean alongX, int f, java.util.Map<Long, Boolean> water) {
+        java.util.PriorityQueue<int[]> q = new java.util.PriorityQueue<>((a, b) -> a[2] != b[2] ? b[2] - a[2] : a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]);
+        java.util.Map<Long, Long> from = new java.util.HashMap<>();
+        for (int u = -32; u <= 32; u += SEEK) {
+            int px = x + (alongX ? u : 8 * f), pz = z + (alongX ? 8 * f : u);
+            if (wet(px, pz, water) && wet(x + (alongX ? u : 0), z + (alongX ? 0 : u), water)) { q.add(new int[]{(px - x) / SEEK, (pz - z) / SEEK, 0}); from.put(Memo.key((px - x) / SEEK, (pz - z) / SEEK), null); }
+        }
+        java.util.Set<Long> no = new java.util.HashSet<>();
+        for (int k = 0; !q.isEmpty() && k < MOST; k++) {
+            int[] c = q.poll();
+            if (c[2] >= RIVER) return banked(x, z, from, Memo.key(c[0], c[1]), water);
+            for (int o = 0; o < 9; o++) {
+                int i = c[0] + o % 3 - 1, j = c[1] + o / 3 - 1, px = x + i * SEEK, pz = z + j * SEEK, along = alongX ? pz - z : px - x, across = alongX ? px - x : pz - z;
+                long key = Memo.key(i, j);
+                if (from.containsKey(key) || no.contains(key)) continue;
+                if (along * f <= 4 && Math.abs(across) <= LONG + 8 || !wet(px, pz, water)) { no.add(key); continue; }
+                from.put(key, Memo.key(c[0], c[1]));
+                q.add(new int[]{i, j, (int) Math.hypot(px - x, pz - z)});
+            }
+        }
+        return false;
+    }
+
+    /** ¿Van los primeros 384 bloques del recorrido entre orillas? Con agua en casi todo el redondel es mar o un lago grande. */
+    private boolean banked(int x, int z, java.util.Map<Long, Long> from, long end, java.util.Map<Long, Boolean> water) {
+        int open = 0, all = 0, k = 0;
+        for (Long c = end; c != null; c = from.get((long) c), k++) {
+            int px = x + Memo.a(c) * SEEK, pz = z + Memo.b(c) * SEEK;
+            double d = Math.hypot(px - x, pz - z);
+            if (k % 6 != 0 || d < 48 || d > 384) continue;
+            int n = 0;
+            for (int o = 0; o < 9; o++) if (o != 4 && wet(px + (o % 3 - 1) * (o % 2 == 0 ? 34 : 48), pz + (o / 3 - 1) * (o % 2 == 0 ? 34 : 48), water)) n++;
+            all++;
+            if (n >= 5) open++;
+        }
+        return open * 4 <= all;
     }
 
     /** {nota, x, z, embalse, coronación, ancho del agua, izquierda, derecha} del corte por el eje dado, o null si ahí no cabe. */
     private double[] section(int x, int z, boolean alongX, int tall) {
         Terrain t = w.t;
         int ax = alongX ? 1 : 0, az = 1 - ax, sea = t.sea;
-        if (t.at(x, z) >= sea - 1) return null;
-        int a = 0, b = 0;
-        while (a < 44 && t.at(x - ax * a, z - az * a) < sea) a += 4;
-        while (b < 44 && t.at(x + ax * b, z + az * b) < sea) b += 4;
-        if (a >= 44 || b >= 44 || a + b < 12 || a + b > 62) return null;
+        if (!wet(x, z)) return null;
+        int a = 0, b = 0; // ancho del agua, con las alturas de verdad: un río estrecho no sale en la rejilla de 16
+        while (a < 44 && wet(x - ax * (a + 2), z - az * (a + 2))) a += 2;
+        while (b < 44 && wet(x + ax * (b + 2), z + az * (b + 2))) b += 2;
+        if (a >= 44 || b >= 44 || a + b < 8 || a + b > 62) return null;
         int c = (b - a) / 2, half = (a + b) / 2;
         x += ax * c; z += az * c;
         // lo más alto a lo que llega cada orilla sin pasarse de largo
@@ -174,16 +237,6 @@ public final class Dams {
         if (crown < sea + 10) return null;
         int[] len = new int[2];
         for (int s = 0; s < 2; s++) { int d = half; while (d < LONG && t.at(x + (2 * s - 1) * ax * d, z + (2 * s - 1) * az * d) < crown + 1) d += 2; len[s] = d + 6; }
-        // el río sigue por delante y por detrás
-        for (int f = -1; f <= 1; f += 2) {
-            int wet = 0;
-            for (int v = 32; v <= 112; v += 16) {
-                boolean any = false;
-                for (int u = -64; u <= 64 && !any; u += 16) any = t.at(x + ax * u + az * v * f, z + az * u + ax * v * f) < sea - 1;
-                if (any) wet++;
-            }
-            if (wet < 4) return null;
-        }
         // la central va siempre en la orilla izquierda: aguas abajo queda hacia donde haya que excavar menos para ponerla
         double[] dig = new double[2];
         for (int s = 0; s < 2; s++) {
@@ -244,8 +297,17 @@ public final class Dams {
         return false;
     }
 
+    /**
+     * La represa que de verdad se construye en la celda: con la calzada de la coronación enlazada por los dos extremos. Planea sus caminos, así que no se
+     * puede llamar al planear carreteras ni accesos (para eso está {@link #at}).
+     */
+    public Site built(int gx, int gz) {
+        Site d = at(gx, gz);
+        return d == null || FCConfig.ROADS.get() && !w.access.linked(d) ? null : d;
+    }
+
     /** La que hay que dibujar en el chunk de centro (x,z). */
-    public Site here(int x, int z) { Site d = near(x, z, 24); return d == null ? null : at(d.gx, d.gz); }
+    public Site here(int x, int z) { Site d = near(x, z, 24); return d == null ? null : built(d.gx, d.gz); }
 
     List<Grid.Out> outs(int x, int z, int m) {
         List<Grid.Out> l = new ArrayList<>();
@@ -265,7 +327,7 @@ public final class Dams {
             for (int j = -q; j <= q; j++) for (int i = -q; i <= q; i++) if (Math.max(Math.abs(i), Math.abs(j)) == q) ring.add(Memo.key(gx + i, gz + j));
             for (Site d : ring.parallelStream().map(spots::get).filter(o -> o != null).sorted(java.util.Comparator.comparingDouble(o -> Math.hypot(x - o.x, z - o.z))).toList()) {
                 if (best != null && Math.hypot(x - best.x, z - best.z) <= Math.hypot(x - d.x, z - d.z)) break;
-                d = at(d.gx, d.gz);
+                d = built(d.gx, d.gz);
                 if (d != null) { best = d; break; }
             }
             if (best != null && Math.hypot(x - best.x, z - best.z) <= (double) q * cell + edge) break;
