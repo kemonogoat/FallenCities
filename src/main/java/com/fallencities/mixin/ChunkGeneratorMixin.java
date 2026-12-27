@@ -82,8 +82,11 @@ abstract class ChunkGeneratorMixin {
     @Inject(method = "tryGenerateStructure", at = @At("HEAD"), cancellable = true)
     private void fallencities$reserve(StructureSet.StructureSelectionEntry e, StructureManager sm, RegistryAccess ra, RandomState rs, StructureTemplateManager tm, long seed, ChunkAccess chunk, ChunkPos pos, SectionPos sp, CallbackInfoReturnable<Boolean> cir) {
         WorldPlan p = WorldPlan.of((ChunkGenerator) (Object) this);
-        if (p == null || !p.reserved(pos.x, pos.z)) return;
+        if (p == null) return;
         String id = e.structure().unwrapKey().map(k -> k.location().toString()).orElse("");
+        // las minas de Minecraft las sustituyen las gigantes del mod (plan/Mineshafts); apagadas estas, vuelven
+        if (com.fallencities.Struct.MINESHAFT.on() && (id.equals("minecraft:mineshaft") || id.equals("minecraft:mineshaft_mesa"))) { cir.setReturnValue(false); return; }
+        if (!p.reserved(pos.x, pos.z)) return;
         // en una mina, en un pozo sin fondo o en una grieta, ni siquiera las permitidas: el hueco llega casi al fondo del mundo y las dejaría colgando
         if ((!FCConfig.STRUCTURES.get().contains(id) || p.quarries.keepsOut((pos.x << 4) + 8, (pos.z << 4) + 8) || p.landmarks.pit((pos.x << 4) + 8, (pos.z << 4) + 8) || com.fallencities.plan.Rift.keepsOut(p, (pos.x << 4) + 8, (pos.z << 4) + 8)) && !id.equals("fallencities:train_station")) cir.setReturnValue(false);
     }
