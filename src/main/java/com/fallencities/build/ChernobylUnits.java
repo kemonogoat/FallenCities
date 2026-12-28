@@ -183,7 +183,7 @@ final class ChernobylUnits {
 
     private static void ruin(Vox v, Rand r, Arch a, int g, int top, long s) {
         Rooms m = a.rooms;
-        B.Mix soot = B.mix(SOOT), slag = B.mix(GRAPHITE), junk = B.mix(RUBBLE), tomb = B.mix(TOMB), roof = B.mix("gray_concrete*8,cyan_terracotta*3,polished_deepslate");
+        B.Mix soot = B.mix(SOOT), slag = B.mix(GRAPHITE + "," + Energy.URANITE + "," + Energy.LEAD), junk = B.mix(RUBBLE), tomb = B.mix(TOMB), roof = B.mix("gray_concrete*8,cyan_terracotta*3,polished_deepslate");
         for (int x = 1; x <= 52; x++) for (int z = 1; z <= 53; z++) for (int y = top + 1; y < top + tomb(z); y++) v.set(x, y, z, B.AIR);
         // foso abierto hasta el suelo y mordiscos de la explosión
         air(v, 17, g + 1, 17, 36, top, 36);
@@ -451,7 +451,7 @@ final class ChernobylUnits {
 
     /* ---------- sala de control ---------- */
 
-    private static final String PANEL = "light_blue_terracotta*7,light_gray_concrete*5,redstone_lamp*2,lime_concrete,red_concrete,yellow_concrete,black_concrete*2,observer[facing=north]";
+    private static final String PANEL = "light_blue_terracotta*7,light_gray_concrete*5,redstone_lamp*2,lime_concrete,red_concrete,yellow_concrete,black_concrete*2,observer[facing=north]," + Energy.CASING + "," + Energy.SHIELD;
 
     /**
      * Sala de control de un bloque, 31 x 15 desde (x0,z0): cuadro mural en arco, pupitres que lo siguen y cristalera al pasillo.
@@ -481,6 +481,9 @@ final class ChernobylUnits {
         }
         for (int x = x0 + 5; x < x1; x += 5) v.set(x, f + 6, z0 + 6, burnt ? lamp(r, .2) : lamp(r, .5));
         v.fill(x0, y, z0, x0, y + 1, z0 + 2, HULL);
+        // mando del reactor, apagado, delante del cuadro
+        v.set(c, y, z1 - 1, "createnuclear:reactor_controller[facing=north,active=false,assembled=false]|observer[facing=north]");
+        for (int x : new int[]{c - 8, c - 4, c + 4, c + 8}) { int u = Math.abs(x - c), pz = z1 - (int) Math.round(u * u / 34.); Energy.device(v, x, y + 2, pz - 1, x < c ? "powergrid:voltage_gauge" : "powergrid:current_gauge", Direction.NORTH, "observer"); }
         m.loot(x1, y, z0, "nuclear"); m.loot(x1, y, z0 + 2, "electronics"); m.loot(x0, y, z0 + 4, burnt ? "nuclear_core" : "nuclear");
         m.spawner(x1 - 2, y, z0 + 1, burnt ? Mobs.Kind.SPECIAL : Mobs.Kind.INFECTED_LAB);
         for (int k = 0; k < (burnt ? 22 : 10); k++) { int x = r.i(x0 + 2, x1 - 2), z = r.i(z0 + 1, z0 + 8); if (v.empty(x, y, z)) v.set(x, y, z, burnt ? r.pick("gravel", "light_gray_carpet", "cobblestone_slab", "cobweb") : r.pick("white_carpet", "light_gray_carpet", "cobweb")); }

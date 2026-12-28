@@ -71,17 +71,18 @@ public final class SolarField {
         for (int k = 0; k < 2; k++) { // transformadores
             int x = 5 + k * 15; boolean burnt = r.chance(.4);
             v.fill(x - 1, G, 5, x + 8, G, 12, "smooth_stone");
-            v.fill(x + 1, G + 1, 7, x + 6, G + 5, 10, B.mix(burnt ? "cobbled_deepslate*2,black_concrete*2,gray_concrete" : "light_gray_concrete*4,andesite"), s);
+            v.fill(x + 1, G + 1, 7, x + 6, G + 5, 10, B.mix(burnt ? "cobbled_deepslate*2,black_concrete*2,gray_concrete" : Energy.WINDING + "*3," + Energy.CASING + "," + Energy.COPPER), s);
             for (int a = 1; a <= 6; a++) if (a % 2 == 1) for (int z : new int[]{6, 11}) v.fill(x + a, G + 2, z, x + a, G + 5, z, burnt ? "polished_blackstone" : "gray_concrete");
             v.fill(x + 1, G + 6, 8, x + 3, G + 6, 9, Works.STEEL); // depósito de aceite
-            for (int a = 4; a <= 6; a++) for (int z : new int[]{7, 10}) if (!burnt || r.chance(.4)) { v.set(x + a, G + 6, z, "brown_terracotta"); v.set(x + a, G + 7, z, "terracotta"); v.set(x + a, G + 8, z, "lightning_rod"); a++; }
+            for (int a = 4; a <= 6; a++) for (int z : new int[]{7, 10}) if (!burnt || r.chance(.4)) { v.set(x + a, G + 6, z, Energy.COPPER); v.set(x + a, G + 7, z, "brown_stained_glass_pane"); Energy.insulator(v, x + a, G + 8, z); a++; }
             if (burnt) Works.scorch(v, s ^ k, x + 3, G + 1, 8, 5);
             v.fill(x + 7, G + 1, 8, x + 7, G + 2, 9, "create:andesite_casing|iron_block");
         }
         for (int x : new int[]{4, 16, 28}) { v.fill(x, G + 1, 18, x, G + 12, 18, Works.STEEL); v.set(x, G, 18, "smooth_stone"); } // pórtico
         v.fill(3, G + 12, 18, 29, G + 12, 18, Works.STEEL); v.fill(3, G + 10, 18, 29, G + 10, 18, "iron_bars");
         for (int x = 7; x <= 26; x += 3) if (x != 16) { v.set(x, G + 9, 18, "chain"); v.set(x, G + 8, 18, "terracotta"); }
-        for (int x = 7; x <= 25; x += 6) { v.fill(x, G, 15, x, G + 1, 15, "smooth_stone"); v.fill(x, G + 2, 15, x, G + 3, 15, "brown_terracotta"); v.set(x, G + 4, 15, "lightning_rod"); }
+        for (int x = 7; x <= 25; x += 6) { v.fill(x, G, 15, x, G + 1, 15, "smooth_stone"); v.fill(x, G + 2, 15, x, G + 3, 15, Energy.WINDING); v.set(x, G + 4, 15, "lightning_rod"); }
+        Energy.transformer(v, 10, G + 1, 14, net.minecraft.core.Direction.Axis.X, 2);
         m.loot(14, G + 1, 13, "solar"); m.loot(31, G + 1, 3, "industrial"); m.spawner(17, G + 1, 14, Mobs.Kind.WALKERS);
         return finish(th, .08);
     }
@@ -95,10 +96,11 @@ public final class SolarField {
         v.fill(1, G + 1, 1, INV_W - 2, G + 3, INV_D - 2, B.AIR);
         v.fill(0, G + 4, 0, INV_W - 1, G + 4, INV_D - 1, battery ? "light_gray_concrete" : "smooth_stone_slab");
         for (int x = 1; x < INV_W - 1; x++) {
-            if (x != 4) v.set(x, G + 1, 3, battery ? "create:brass_casing|iron_block" : "create:andesite_casing|iron_block");
+            if (x != 4) v.set(x, G + 1, 3, battery ? Energy.WINDING : Energy.CASING);
             if (x % 2 == 0 && x != 4) v.set(x, G + 2, 3, battery ? "redstone_block" : "observer");
             if (x % 3 == 0) v.set(x, G + 2, INV_D - 1, B.f("create:encased_fan|iron_block", SO));
         }
+        Energy.device(v, 6, G + 2, 3, battery ? "powergrid:current_gauge" : "powergrid:voltage_gauge", N, "observer");
         v.fill(4, G + 1, 0, 4, G + 2, 0, B.AIR); v.door(4, G + 1, 0, "createdeco:industrial_iron_door|spruce_door", N, r.chance(.6), false);
         v.set(1, G + 3, 0, "yellow_concrete"); v.set(2, G + 3, 0, "yellow_concrete");
         if (r.chance(.75)) m.loot(1, G + 1, 1, "solar");
@@ -114,9 +116,9 @@ public final class SolarField {
         int e = YARD - 1;
         v.fill(0, G, 0, e, G, e, B.mix("gravel*5,andesite,light_gray_concrete_powder"), s);
         for (int x = 0; x <= e; x++) for (int z = 0; z <= e; z++) if ((x == 0 || z == 0 || x == e || z == e) && !(z == 0 && x > 4 && x < 9) && r.chance(.92)) v.fill(x, G + 1, z, x, G + 2, z, LaunchControl.FENCE);
-        v.fill(3, G, 3, 10, G, 8, "smooth_stone"); v.fill(4, G + 1, 4, 9, G + 4, 7, B.mix("light_gray_concrete*5,andesite"), s);
+        v.fill(3, G, 3, 10, G, 8, "smooth_stone"); v.fill(4, G + 1, 4, 9, G + 4, 7, B.mix(Energy.WINDING + "*3," + Energy.CASING + "*2,light_gray_concrete"), s);
         for (int x = 4; x < 10; x += 2) for (int z : new int[]{3, 8}) v.fill(x, G + 2, z, x, G + 4, z, "gray_concrete");
-        for (int x = 4; x < 10; x += 2) { v.set(x, G + 5, 6, "brown_terracotta"); v.set(x, G + 6, 6, "terracotta"); v.set(x, G + 7, 6, "lightning_rod"); }
+        for (int x = 4; x < 10; x += 2) { v.set(x, G + 5, 6, Energy.COPPER); v.set(x, G + 6, 6, "brown_stained_glass_pane"); Energy.insulator(v, x, G + 7, 6); }
         for (int x : new int[]{2, 11}) v.fill(x, G, 11, x, G + 11, 11, Works.STEEL);
         v.fill(1, G + 11, 11, 12, G + 11, 11, Works.STEEL); v.fill(3, G + 9, 11, 10, G + 9, 11, "iron_bars");
         for (int x = 4; x < 11; x += 2) { v.set(x, G + 8, 11, "chain"); v.set(x, G + 7, 11, "terracotta"); }

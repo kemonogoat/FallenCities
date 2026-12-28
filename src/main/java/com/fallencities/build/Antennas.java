@@ -111,7 +111,7 @@ public final class Antennas {
                 int x = (int) Math.round(cx + Math.cos(g) * 7.2), z = (int) Math.round(cz + Math.sin(g) * 7.2);
                 if (!Works.room(v, x, y, z)) continue;
                 if (k == 2 || k == 6) { m.loot(x, y, z, f == 0 ? "industrial" : f == 1 ? "electronics" : "observatory"); continue; }
-                v.set(x, y, z, f == 0 ? r.pick("create:andesite_casing|smooth_stone", "iron_block", "create:fluid_tank|iron_block") : f == 1 ? "gray_concrete" : "black_concrete");
+                v.set(x, y, z, f == 0 ? r.pick(Energy.CASING, Energy.WINDING, "create:fluid_tank|iron_block") : f == 1 ? "gray_concrete" : "black_concrete");
                 v.set(x, y + 1, z, f == 0 ? B.AIR : k % 2 == 0 ? B.f("observer", E) : B.s(f == 1 ? "air" : "create:brass_casing|note_block"));
             }
             for (int[] c : new int[][]{{-3, 1}, {-3, -2}}) if (f == 1) m.chair(cx + c[0], y, cz + c[1], WE);

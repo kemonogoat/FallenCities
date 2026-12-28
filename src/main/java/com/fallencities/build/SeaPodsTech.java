@@ -118,7 +118,7 @@ final class SeaPodsTech extends SeaPods {
                 if (!inner(C + a, G + y, C + b) && y > 0) continue;
                 boolean cap = y < 1 || y == 4 || y > 7;
                 if (cap ? y > 8 && d > 1.1 : false) continue; // por arriba, solo la tubería
-                put(a, y, b, cap ? METAL : d < 1.5 ? "sea_lantern" : "cyan_stained_glass");
+                put(a, y, b, cap ? METAL : d < 1.5 ? y == 2 ? Energy.REACTOR_CORE : "sea_lantern" : "cyan_stained_glass");
             }
         }
         // pasarela en anillo pegada a la pared, con su escalera
@@ -128,9 +128,9 @@ final class SeaPodsTech extends SeaPods {
         // maquinaria bajo el anillo: turbina, bombas y depósitos
         for (int o = 0; o < 2; o++) { int a = 6 + o * 2; for (int y = 1; y <= 3; y++) put(a, y, -7, "create:fluid_tank|iron_block"); }
         for (int a = -9; a <= -6; a++) { if (a != -7) put(a, 1, 6, METAL); put(a, 2, 6, a == -9 ? METAL : "create:shaft[axis=x]|iron_bars"); }
-        put(-7, 2, 6, "create:flywheel[axis=x]|iron_block"); put(-5, 1, 6, "create:andesite_casing|iron_block"); put(-5, 2, 6, "create:brass_casing|iron_block");
+        put(-7, 2, 6, "create:flywheel[axis=x]|iron_block"); put(-5, 1, 6, Energy.CASING); put(-5, 2, 6, Energy.WINDING);
         put(-6, 1, 8, "create:mechanical_pump[facing=east]|iron_block"); put(-5, 1, 8, "create:fluid_tank|iron_block"); put(-5, 2, 8, "create:fluid_tank|iron_block"); put(-7, 1, 8, "create:fluid_tank|iron_block");
-        for (int b = -6; b <= -4; b++) { put(8, 1, b, "create:andesite_casing|iron_block"); put(8, 2, b, b == -5 ? "redstone_lamp" : "create:industrial_iron_block|iron_block"); }
+        for (int b = -6; b <= -4; b++) { put(8, 1, b, Energy.COPPER); put(8, 2, b, b == -5 ? "redstone_lamp" : "create:industrial_iron_block|iron_block"); }
         // panel de mandos, de cara al núcleo
         for (int a = 3; a <= 7; a++) { put(a, 1, 7, "gray_concrete"); put(a, 2, 7, r.pick("lever[face=floor]", "stone_button[face=floor]", "daylight_detector", "lever[face=floor,powered=true]")); if (a % 2 == 0) m.chair(C + a, G + 1, C + 8, N); }
         rails(5);

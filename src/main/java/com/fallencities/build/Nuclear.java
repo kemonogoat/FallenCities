@@ -219,10 +219,15 @@ public final class Nuclear {
         }
         // foso del núcleo: barras bajo el agua, tapa con mecanismos y barandilla
         ring(v, c, c, 0, 7.4, 1, 1, dark);
-        ring(v, c, c, 6.4, 7.4, 2, g, mix("iron_block,polished_deepslate*3", s));
+        ring(v, c, c, 6.4, 7.4, 2, g, mix(Energy.COOLER + "*3," + Energy.SHIELD + "*2," + Energy.LEAD, s));
         ring(v, c, c, 0, 6.4, 2, g, (x, y, z) -> B.s("water"));
         ring(v, c, c, 0, 5.4, 2, 2, (x, y, z) -> B.s((x + z & 1) == 0 ? "verdant_froglight" : HULL));
         ring(v, c, c, 0, 4.6, 3, 5, (x, y, z) -> (x + z & 1) == 0 ? B.s("lightning_rod[facing=up,waterlogged=true]") : y == 3 && (x & 1) == 0 ? B.s("sea_lantern") : B.s("water"));
+        // la vasija: núcleo, blindaje y anillo de refrigeración (pocos bloques con block entity)
+        ring(v, c, c, 0, 2.2, 3, 4, (x, y, z) -> B.s(Energy.REACTOR_CORE));
+        ring(v, c, c, 2.3, 3.2, 3, 3, (x, y, z) -> B.s(Energy.REACTOR_CASING));
+        ring(v, c, c, 2.3, 3.2, 2, 2, (x, y, z) -> B.s(Energy.SHIELD));
+        ring(v, c, c, 4.7, 5.5, 3, 4, (x, y, z) -> B.s(Energy.COOLER));
         for (int x = c - 6; x <= c + 6; x++) { v.set(x, g + 1, c, CATWALK); v.set(x, g + 1, c + 1, CATWALK); }
         for (int k = 0; k < 28; k++) { double t = k * Math.PI / 14; int x = (int) Math.round(c + Math.cos(t) * 7.6), z = (int) Math.round(c + Math.sin(t) * 7.6); if (Math.abs(z - c) > 1 && Math.abs(x - c) > 1) v.set(x, g + 1, z, "createdeco:industrial_iron_bars|iron_bars"); }
         for (int x = c - 3; x <= c + 3; x += 2) for (int z : new int[]{c - 3, c - 2, c + 3, c + 4}) { v.set(x, g + 1, z, "end_rod"); v.set(x, g, z, "waxed_copper_grate"); }
@@ -230,9 +235,10 @@ public final class Nuclear {
         int[][] sg = {{c - 11, c - 9}, {c + 11, c - 9}, {c - 11, c + 7}, {c + 11, c + 7}};
         for (int[] q : sg) {
             int dx = Integer.signum(c - q[0]);
-            ring(v, q[0], q[1], 0, 2.5, g + 1, g + 5, mix("waxed_weathered_copper*3,waxed_exposed_copper", s));
+            ring(v, q[0], q[1], 0, 2.5, g + 1, g + 5, mix(Energy.COOLER + "*4," + Energy.COPPER, s));
+            ring(v, q[0], q[1], 0, 2.5, g + 3, g + 3, mix(Energy.COPPER, s));
             ring(v, q[0], q[1], 0, 3.3, g + 6, g + 12, mix("iron_block*2,light_gray_concrete*3", s));
-            ring(v, q[0], q[1], 0, 2.4, g + 13, g + 13, mix("polished_andesite", s));
+            ring(v, q[0], q[1], 0, 2.4, g + 13, g + 13, mix(Energy.SHIELD, s));
             v.set(q[0], g + 14, q[1], B.mix(PIPE).first());
             pipe(v, q[0] + 3 * dx, g + 2, q[1], c - 6 * dx, g + 2, q[1], s); // tubo del circuito primario
             pipe(v, c - 6 * dx, g + 1, q[1], c - 6 * dx, g + 2, q[1], s);
@@ -260,6 +266,9 @@ public final class Nuclear {
         for (int k = 0; k < 8; k++) { double t = (k + .5) * Math.PI / 4; int x = (int) Math.round(c + Math.cos(t) * 17.4), z = (int) Math.round(c + Math.sin(t) * 17.4); if (v.empty(x, cy + 3, z)) v.set(x, cy + 3, z, "createdeco:green_industrial_iron_lamp[facing=down,lit=true]|verdant_froglight"); }
         // pupitres, bidones y botín
         for (int x = c - 5; x <= c + 5; x++) if (Math.abs(x - c) > 2) { v.set(x, g + 1, c - 15, "smooth_quartz"); v.set(x, g + 2, c - 15, r.pick("lever[face=floor,facing=north]", "stone_button[face=floor,facing=south]", "heavy_weighted_pressure_plate")); }
+        for (int x : new int[]{c - 4, c + 4}) Energy.device(v, x, g + 2, c - 15, "powergrid:voltage_gauge", S_, "observer");
+        for (int z : new int[]{c - 2, c + 2}) v.fill(c - 14, g + 1, z, c - 13, g + 2, z, Energy.COOLER); // bombas
+        for (int z : new int[]{c - 2, c + 2}) v.fill(c + 13, g + 1, z, c + 14, g + 1, z, Energy.LEAD);
         m.loot(c - 8, g + 1, c - 3, "nuclear_core"); m.loot(c + 8, g + 1, c + 3, "nuclear_core"); m.loot(c + 1, g + 1, c + 9, "nuclear_core");
         m.loot(c - 15, g + 1, c + 3, "nuclear"); m.loot(c + 16, g + 1, c - 1, "medicine"); m.loot(c + 15, cy + 1, c + 6, "nuclear"); m.loot(c - 15, cy + 1, c - 6, "nuclear");
         m.spawner(c - 14, g + 1, c - 2, Mobs.Kind.INFECTED_LAB); m.spawner(c + 14, g + 1, c + 2, Mobs.Kind.INFECTED_LAB); m.spawner(c + 5, g + 1, c - 13, Mobs.Kind.WALKERS); m.spawner(c + 16, cy + 1, c + 2, Mobs.Kind.SPECIAL);
@@ -280,13 +289,13 @@ public final class Nuclear {
             double d = Math.hypot(x - c, z - c);
             if (d > 6.4) continue;
             double n = Noise.n2(s ^ 5, x * .4, z * .4), h = 3 + n * 4 * (1 - d / 9);
-            for (int y = 2; y <= g + 1; y++) v.set(x, y, z, y > h ? B.AIR : y + 1 > h && n > .42 ? B.s(Rand.at(s, x, z) < .3 ? "verdant_froglight" : "magma_block") : B.mix(GRAPHITE).at(s, x, y, z));
+            for (int y = 2; y <= g + 1; y++) v.set(x, y, z, y > h ? B.AIR : y + 1 > h && n > .42 ? B.s(Rand.at(s, x, z) < .3 ? "verdant_froglight" : "magma_block") : B.mix(GRAPHITE + "," + Energy.URANITE + "," + Energy.LEAD).at(s, x, y, z));
             if (d < 5 && Rand.at(s ^ 6, x, z) < .16) for (int y = (int) h + 1; y < h + 1 + 4 * Rand.at(s ^ 7, x, z); y++) if (y > 2) v.set(x, y, z, "lightning_rod");
         }
         // el humo se ve de lejos
         for (int[] q : new int[][]{{c - 2, c + 1}, {c + 3, c - 2}}) { v.set(q[0], 5, q[1], "hay_block"); v.fill(q[0], 7, q[1], q[0], g + 1, q[1], B.AIR); v.set(q[0], 6, q[1], "campfire[lit=true,signal_fire=true]"); }
         // tapa del reactor, volcada sobre el foso
-        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) { double d = Math.hypot(x, z); if (d <= 6.2) for (int k = 0; k < 2; k++) { int y = g + 5 + (int) Math.round(x * .95) + k; if (y > g - 3) v.set(c - 3 + x, y, c + z, d > 5.3 ? B.s("polished_deepslate") : B.mix("iron_block*2,polished_andesite*3,waxed_weathered_copper").at(s, x, k, z)); } }
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) { double d = Math.hypot(x, z); if (d <= 6.2) for (int k = 0; k < 2; k++) { int y = g + 5 + (int) Math.round(x * .95) + k; if (y > g - 3) v.set(c - 3 + x, y, c + z, d > 5.3 ? B.s("polished_deepslate") : B.mix(Energy.SHIELD + "*2," + Energy.LEAD + "*2,polished_andesite,waxed_weathered_copper").at(s, x, k, z)); } }
         for (int k = 0; k < 9; k++) { double t = r.d(0, Math.PI * 2), q = r.d(9, 21); Finish.rubble(v, r, (int) (c + Math.cos(t) * q), (int) (c + Math.sin(t) * q), r.i(3, 6), r.i(2, 6), B.mix(k % 2 == 0 ? GRAPHITE : RUBBLE)); }
         for (int k = 0; k < 90; k++) Finish.drop(v, r.i(2, 44), g + 6, r.i(2, 44), B.mix(GRAPHITE).get(r));
         // los barriles y generadores del suelo sobreviven a los escombros
@@ -341,7 +350,7 @@ public final class Nuclear {
         for (int x = x0 + 1; x < x1; x++) for (int z = z1 - 5; z < z1; z++) { v.set(x, my, z, CATWALK); if (z == z1 - 5 && !(x % 62 == 40 || x % 62 == 41)) rail(v, x, my + 1, z, N); }
         for (int x = x0 + 5; x < x1; x += 6) post(v, x, g + 1, z1 - 5, my - 1);
         for (int q = 40; q < w; q += 62) for (int k = 0; k < 7; k++) for (int x = q; x <= q + 1; x++) { v.set(x, g + 1 + k, z1 - 12 + k, B.f("polished_andesite_stairs", S_)); if (k > 0) v.set(x, g + k, z1 - 12 + k, "polished_andesite"); v.fill(x, g + 2 + k, z1 - 12 + k, x, g + 4 + k, z1 - 12 + k, B.AIR); }
-        for (int x = x0 + 4; x < x1 - 3; x += 9) { m.loot(x, my + 1, z1 - 1, r.pick("electronics", "workshop", "nuclear")); v.fill(x + 2, my + 1, z1 - 1, x + 4, my + 2, z1 - 1, r.pick(HULL, "create:railway_casing|iron_block", "create:brass_casing|iron_block")); decal(v, x + 3, my + 1, z1 - 2, "electrical", N); }
+        for (int x = x0 + 4; x < x1 - 3; x += 9) { m.loot(x, my + 1, z1 - 1, r.pick("electronics", "workshop", "nuclear")); v.fill(x + 2, my + 1, z1 - 1, x + 4, my + 2, z1 - 1, r.pick(Energy.CASING, "create:railway_casing|iron_block", Energy.WINDING)); decal(v, x + 3, my + 1, z1 - 2, "electrical", N); }
         for (int x = x0 + 12; x < w; x += 62) m.spawner(x, my + 1, z1 - 2, Mobs.Kind.SPECIAL);
         int bx = r.i(14, 54);
         v.fill(x0 + 1, g + 15, z0 + 1, x1 - 1, g + 15, z0 + 1, girder(true)); v.fill(x0 + 1, g + 15, z1 - 1, x1 - 1, g + 15, z1 - 1, girder(true));
@@ -369,20 +378,20 @@ public final class Nuclear {
                 double t = Math.hypot(dy, dz);
                 if (t > q + .3) continue;
                 if (bare && x > 5 && x < 19 && x != 12 && dy >= 0) continue; // carcasa quitada: se ven los rotores
-                v.set(ox + x, y + dy, cz + dz, gen ? B.s(x == 20 || x == 25 ? "polished_deepslate" : "create:industrial_iron_block|green_terracotta") : B.mix(x % 7 == 6 || x == 4 ? "iron_block" : "light_gray_concrete*3,waxed_exposed_copper," + STEEL + "*3").at(s, x, dy, dz));
+                v.set(ox + x, y + dy, cz + dz, gen ? B.s(x == 20 || x == 25 ? Energy.CASING : t < q - .9 ? Energy.WINDING : dy != 0 && dz != 0 ? Energy.stator(dz > 0 ? N : S_, dy > 0) : Energy.COPPER) : B.mix(x % 7 == 6 || x == 4 ? "iron_block" : "light_gray_concrete*3,waxed_exposed_copper," + STEEL + "*3").at(s, x, dy, dz));
             }
             if (bare && x > 5 && x < 19 && x != 12) v.set(ox + x, y, cz, x % 3 == 1 ? "create:flywheel[axis=x]|iron_block" : "create:shaft[axis=x]|iron_bars");
         }
         for (int x : new int[]{8, 15}) { pipe(v, ox + x, g + 9, cz, ox + x, g + 12, cz, s); }
         pipe(v, ox + 8, g + 12, cz - 1, ox + 15, g + 12, cz, s); pipe(v, ox + 2, g + 7, cz, ox + 2, g + 12, cz, s); pipe(v, ox + 2, g + 12, cz, ox + 8, g + 12, cz, s);
-        for (int x = ox + 7; x <= ox + 17; x += 3) { v.set(x, g + 1, cz + 5, "waxed_copper_grate"); v.set(x, g + 1, cz - 5, HULL); }
+        for (int x = ox + 7; x <= ox + 17; x += 3) { v.set(x, g + 1, cz + 5, "waxed_copper_grate"); v.set(x, g + 1, cz - 5, Energy.CASING); }
         m.loot(ox + 22, g + 1, cz + 6, "nuclear"); m.loot(ox + 3, g + 1, cz - 6, "industrial");
         m.spawner(ox + 13, g + 1, cz + 7, Mobs.Kind.WALKERS);
     }
 
     /* ---------- sala de control ---------- */
 
-    private static final String PANEL = "light_blue_terracotta*6,light_gray_concrete*5,redstone_lamp*2,observer[facing=north],lime_concrete,red_concrete,yellow_concrete,black_concrete*2,create:brass_casing|iron_block";
+    private static final String PANEL = "light_blue_terracotta*6,light_gray_concrete*5,redstone_lamp*2,observer[facing=north],lime_concrete,red_concrete,yellow_concrete,black_concrete*2," + Energy.CASING + "," + Energy.SHIELD;
 
     static Vox control(Rand r, double decay) {
         int w = 31, d = 24, g = 2, h = 7;
@@ -405,7 +414,7 @@ public final class Nuclear {
         v.fill(x0 + 1, g, 8, x1 - 1, g, z1 - 1, B.mix("white_concrete*5,light_gray_concrete*4"), s);
         v.fill(x0 + 1, y, 7, x1 - 1, g + h - 1, 7, "white_concrete");
         for (int x : new int[]{12, 18}) v.fill(x, y, z0 + 1, x, g + h - 1, 6, "white_concrete");
-        for (int x : new int[]{4, 8, 21, 25}) v.fill(x, y + 1, 7, x + 2, y + 2, 7, r.chance(.4) ? B.AIR : B.s("glass_pane")); // cristalera de los supervisores
+        for (int x : new int[]{4, 8, 21, 25}) v.fill(x, y + 1, 7, x + 2, y + 2, 7, r.chance(.4) ? B.AIR : B.s(Energy.GLASS)); // cristalera de los supervisores
         a.innerDoor(12, y, 4, W); a.innerDoor(18, y, 4, E);
         v.fill(14, y, 7, 16, y + 2, 7, B.AIR);
         m.furnish("server", x0 + 1, z0 + 1, 11, 6, y, h - 1); m.furnish("office", 19, z0 + 1, x1 - 1, 6, y, h - 1);
@@ -417,6 +426,11 @@ public final class Nuclear {
             if (k > 0 && k < 4 && t >= 2.9 && r.chance(.4)) v.set(x, y + k, pz - 1, r.pick("lever[face=wall,facing=north]", "stone_button[face=wall,facing=north]", "polished_blackstone_button[face=wall,facing=north]", "lever[face=wall,facing=north,powered=true]"));
         }
         for (int z = 11; z < pz - 1; z++) for (int x : new int[]{x0 + 1, x1 - 1}) for (int k = 0; k < 3; k++) v.set(x, y + k, z, B.mix(PANEL).get(r));
+        v.fill(x0 + 1, g, 8, x1 - 1, g, 8, Energy.URANITE_CUT);
+        // mando del reactor, apagado, con sus instrumentos y alarmas
+        v.set(15, y, pz - 1, "createnuclear:reactor_controller[facing=north,active=false,assembled=false]|observer[facing=north]");
+        for (int x : new int[]{5, 25}) v.set(x, y + 3, pz - 1, "createnuclear:reactor_alarm|redstone_lamp");
+        for (int x : new int[]{4, 7, 10, 20, 23, 26}) Energy.device(v, x, y + 2, pz - 1, x % 2 == 0 ? "powergrid:voltage_gauge" : "powergrid:current_gauge", N, "observer");
         // pupitres en arco y sillas
         for (int q = 0; q < 2; q++) {
             double rad = 9 + q * 4.2;
@@ -425,6 +439,7 @@ public final class Nuclear {
                 if (Math.abs(x - 15) == 0 && q == 1 || (x - 15) * (x - 15) * .55 > rad * rad * .8 || z < 9) continue;
                 v.set(x, y, z, B.mix("smooth_quartz*3,light_gray_concrete").get(r));
                 if (r.chance(.8)) v.set(x, y + 1, z, r.pick("lever[face=floor,facing=north]", "stone_button[face=floor,facing=north]", "black_stained_glass_pane", "light_weighted_pressure_plate", "polished_blackstone_button[face=floor]", "redstone_torch[lit=false]"));
+                if ((x == 11 || x == 19) && v.solid(x, y, z)) Energy.device(v, x, y + 1, z, "powergrid:crt", N, "black_stained_glass_pane");
                 if (x % 3 == 0 && v.empty(x, y, z - 1) && r.chance(.85)) m.chair(x, y, z - 1, r.chance(.8) ? S_ : r.pick(E, W));
             }
         }
@@ -446,14 +461,15 @@ public final class Nuclear {
         long s = r.next();
         Rooms m = new Rooms(v, r);
         v.fill(0, g, 0, w - 1, g, w - 1, B.mix("smooth_stone*3,polished_andesite*2"), s);
-        v.fill(5, 0, 5, 20, g, 20, B.mix("polished_deepslate*3,deepslate_tiles"), s);
+        v.fill(5, 0, 5, 20, g, 20, B.mix("polished_deepslate*2,deepslate_tiles," + Energy.LEAD), s);
         v.fill(6, 1, 6, 19, g, 19, "white_concrete");
         v.fill(7, 2, 7, 18, g, 18, "water");
         for (int x = 7; x <= 18; x++) for (int z = 7; z <= 18; z++) { // bastidores
             if (x % 4 == 2 || z % 4 == 2) continue;
             boolean rod = (x + z & 1) == 0;
-            v.set(x, 2, z, rod ? "sea_lantern" : HULL);
-            v.set(x, 3, z, rod ? "lightning_rod[facing=up,waterlogged=true]" : HULL);
+            v.set(x, 2, z, rod ? "sea_lantern" : Energy.COOLER);
+            if (rod && Rand.at(s, x, z) < .4) v.set(x, 3, z, Energy.URANITE_PILLAR); // combustible gastado
+            else v.set(x, 3, z, rod ? "lightning_rod[facing=up,waterlogged=true]" : Energy.SHIELD);
         }
         v.set(10, 2, 14, "barrel[facing=up]"); m.loot(10, 2, 14, "nuclear_core", Direction.UP); m.loot(14, 2, 10, "nuclear_core", Direction.UP); // al fondo, para quien se atreva
         for (int k = 6; k <= 19; k++) { if (k < 11 || k > 14) { v.set(k, g + 1, 6, "iron_bars"); v.set(k, g + 1, 19, "iron_bars"); } v.set(6, g + 1, k, "iron_bars"); v.set(19, g + 1, k, "iron_bars"); }
@@ -514,10 +530,10 @@ public final class Nuclear {
         for (int x = 3; x < w - 3; x += 4) for (int z = 4; z < d - 2; z++) for (int q = 0; q < 2; q++) for (int k = 0; k < 2; k++) { // bidones en filas de dos
             if (z % 6 == 3 || r.chance(.14 + k * .25) || v.empty(x + q, g + k, z)) continue;
             if (r.chance(.035)) { m.loot(x + q, g + 1 + k, z, "nuclear", Direction.UP); continue; }
-            v.set(x + q, g + 1 + k, z, r.chance(.12) ? "waxed_exposed_copper" : "yellow_concrete");
+            v.set(x + q, g + 1 + k, z, r.chance(.12) ? "waxed_exposed_copper" : Rand.at(s ^ 9, x + q, k, z) < .14 ? Energy.LEAD : "yellow_concrete");
             if (q == 1 && r.chance(.35)) decal(v, x + 2, g + 1 + k, z, "radioactive", E);
         }
-        for (int k = 0; k < 4; k++) { int x = r.i(3, w - 4), z = r.i(3, d - 4); for (int q = 0; q < 9; q++) { int a = x + r.i(-2, 2), b = z + r.i(-2, 2); v.set(a, g, b, r.pick("verdant_froglight", "lime_concrete", "moss_block", "lime_terracotta")); } } // derrames
+        for (int k = 0; k < 4; k++) { int x = r.i(3, w - 4), z = r.i(3, d - 4); for (int q = 0; q < 9; q++) { int a = x + r.i(-2, 2), b = z + r.i(-2, 2); v.set(a, g, b, r.pick("verdant_froglight", "lime_concrete", "moss_block", Energy.URANITE)); } } // derrames
         m.loot(2, g + 1, 3, "nuclear"); m.spawner(w - 3, g + 1, 3, Mobs.Kind.WALKERS);
         return v;
     }
@@ -533,6 +549,7 @@ public final class Nuclear {
             decal(v, cx + 2, 4, 1, "fluid", N);
         }
         pipe(v, 13, 3, 7, 18, 4, 8, s);
+        v.fill(14, 2, 11, 17, 3, 13, Energy.COOLER); v.fill(14, 4, 12, 17, 4, 12, Energy.COPPER); // intercambiador
         new Rooms(v, r).loot(15, 2, 3, "industrial");
         if (r.chance(.6)) Finish.blast(v, r, 28, 8, 5, 4);
         return v;
@@ -557,9 +574,9 @@ public final class Nuclear {
             int x = 4 + k * 15, z = 21;
             boolean burnt = r.chance(.3);
             v.fill(x - 1, g, z - 1, x + 9, g, z + 7, B.mix(CONC), s);
-            v.fill(x + 1, g + 1, z + 1, x + 7, g + 5, z + 5, burnt ? B.mix("polished_basalt,blackstone*2,create:weathered_iron_block|iron_block") : B.mix("create:weathered_iron_block|gray_concrete*4,gray_concrete"), s);
+            v.fill(x + 1, g + 1, z + 1, x + 7, g + 5, z + 5, burnt ? B.mix("polished_basalt,blackstone*2,create:weathered_iron_block|iron_block") : B.mix(Energy.WINDING + "*3," + Energy.CASING + "*2,create:weathered_iron_block|gray_concrete"), s);
             for (int q = x + 1; q <= x + 7; q += 2) { v.fill(q, g + 1, z, q, g + 4, z, "createdeco:industrial_iron_bars|iron_bars"); v.fill(q, g + 1, z + 6, q, g + 4, z + 6, "createdeco:industrial_iron_bars|iron_bars"); }
-            for (int q = x + 2; q <= x + 6; q += 2) { v.set(q, g + 6, z + 2, "waxed_copper_block"); v.set(q, g + 7, z + 2, "quartz_pillar"); v.set(q, g + 8, z + 2, "lightning_rod"); }
+            for (int q = x + 2; q <= x + 6; q += 2) { v.set(q, g + 6, z + 2, Energy.COPPER); v.set(q, g + 7, z + 2, "quartz_pillar"); Energy.insulator(v, q, g + 8, z + 2); }
             v.fill(x + 3, g + 6, z + 5, x + 6, g + 7, z + 5, HULL);
             v.fill(x + 11, g + 1, z - 1, x + 11, g + 7, z + 8, B.mix(CONC), s);
             decal(v, x + 2, g + 3, z, "electrical", N); decal(v, x + 4, g + 2, z, "warning", N);
@@ -567,9 +584,10 @@ public final class Nuclear {
         }
         for (int k = 0; k < 9; k++) { // interruptores y seccionadores
             int x = 5 + k * 7;
-            for (int z : new int[]{9, 13}) { v.set(x, g + 1, z, "polished_andesite"); v.set(x, g + 2, z, "quartz_pillar"); v.set(x, g + 3, z, "waxed_cut_copper"); v.set(x, g + 4, z, "lightning_rod"); }
+            for (int z : new int[]{9, 13}) { v.set(x, g + 1, z, "polished_andesite"); v.set(x, g + 2, z, "quartz_pillar"); v.set(x, g + 3, z, Energy.WINDING); v.set(x, g + 4, z, "lightning_rod"); }
             v.fill(x, g + 5, 9, x, g + 5, 13, girder(false));
         }
+        for (int x : new int[]{13, 49}) Energy.transformer(v, x, g + 1, 15, Direction.Axis.X, 2);
         v.fill(28, g + 1, 29, 36, g + 4, 33, B.mix(CONC), s); v.fill(29, g + 1, 30, 35, g + 3, 32, B.AIR); v.fill(32, g + 1, 29, 32, g + 2, 29, B.AIR);
         m.loot(29, g + 1, 32, "electronics"); m.loot(35, g + 1, 32, "nuclear"); m.spawner(34, g + 1, 30, Mobs.Kind.WALKERS);
         if (r.chance(.5)) { Finish.blast(v, r, c + 26, top, 17, 4); Finish.settle(v, r, .3); }

@@ -34,6 +34,16 @@ class Nuke {
                 double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw)), cp = Math.cos(Math.toRadians(pitch)), sp = Math.sin(Math.toRadians(pitch));
                 Shot.render(g, new int[]{-4, 0, -4}, new int[]{v.sx + 4, v.sy, v.sz + 4}, new double[]{v.sx / 2. + n * cp * R, v.g + (top - v.g) * .45 + sp * R, v.sz / 2. - c * cp * R}, yaw, pitch, 50, 760, 640, new File(a[1]));
             }
+            // solar salida TIPO ancho fondo semilla yaw pitch : un edificio de energía suelto. TIPO = un tipo de Buildings, «estacion» o «solar»
+            case "solar" -> {
+                int w = Integer.parseInt(a[3]), d = Integer.parseInt(a[4]); long seed = Long.parseLong(a[5]);
+                Vox v = a[2].equals("estacion") ? Substation.make(new com.fallencities.util.Rand(seed), Theme.TEMPERATE) : a[2].equals("solar") ? SolarField.substation(seed, Theme.TEMPERATE) : Buildings.make(a[2], w, d, 1, seed, .45, Theme.TEMPERATE);
+                BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+                Shot.Grid g = (x, y, z) -> { BlockState b = v.get(x, y, z); return b != null ? b : y == v.g ? grass : null; };
+                double yaw = Double.parseDouble(a[6]), pitch = Double.parseDouble(a[7]), R = Math.hypot(v.sx, v.sz) * 1.25 + 4;
+                double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw)), cp = Math.cos(Math.toRadians(pitch)), sp = Math.sin(Math.toRadians(pitch));
+                Shot.render(g, new int[]{-4, 0, -4}, new int[]{v.sx + 4, v.sy, v.sz + 4}, new double[]{v.sx / 2. + n * cp * R, v.g + 5 + sp * R, v.sz / 2. - c * cp * R}, yaw, pitch, 50, 900, 700, new File(a[1]));
+            }
             // centrales [n] : reparto y tiempos en n celdas a la redonda
             case "centrales" -> {
                 int n = Integer.parseInt(a[1]), mega = 0, spot = 0, ok = 0, giants = 0; long t = System.nanoTime(), worst = 0; StringBuilder b = new StringBuilder();

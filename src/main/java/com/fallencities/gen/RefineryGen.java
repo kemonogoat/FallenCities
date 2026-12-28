@@ -84,6 +84,11 @@ final class RefineryGen {
             BlockState f = w.get(x, s.g, z);
             if (!f.is(Blocks.WHITE_CONCRETE) && !f.is(Blocks.SMOOTH_STONE)) continue;
             double k = Rand.at(s.seed ^ 13, x, z);
+            // grupos electrógenos sueltos por la losa: motor, cuadro y aislador, apagados
+            if (k > .002 && k < .0032) {
+                w.set(x, s.g + 1, z, B.s(k < .0026 ? Energy.WINDING : Energy.CASING));
+                if (k < .0023 && w.get(x, s.g + 2, z).isAir()) w.set(x, s.g + 2, z, B.s("powergrid:heavy_wire_connector[facing=down]|lightning_rod[facing=up]"));
+            }
             if (k < .0011) w.set(x, s.g + 1, z, B.s("barrel[facing=up]"), Blueprints.loot(k < .0008 ? "industrial" : "workshop", Rand.hash(s.seed, x, z)));
             else if (k < .0016 && Rand.at(s.seed ^ 14, x, z) < FCConfig.SPAWNERS.get()) w.set(x, s.g + 1, z, B.s("spawner"), Mobs.spawner(Mobs.Kind.WALKERS, new Rand(Rand.hash(s.seed ^ 15, x, z))));
         }

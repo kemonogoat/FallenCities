@@ -368,8 +368,8 @@ public final class Masts {
         v.set(8, 2, 9, "polished_deepslate_slab");
         // generador y bidones
         v.fill(2, 1, 13, 6, 1, 17, "smooth_stone");
-        v.fill(3, 2, 14, 3, 3, 16, "createdeco:industrial_iron_hull|iron_block"); v.fill(4, 2, 14, 4, 2, 16, "create:andesite_casing|smooth_stone"); v.fill(4, 3, 14, 4, 3, 16, "smooth_stone_slab");
-        v.set(5, 2, 15, B.f("create:encased_fan|iron_trapdoor[open=true]", E)); v.set(3, 4, 16, BARS); v.set(3, 5, 16, BARS); v.set(4, 3, 14, r.chance(.5) ? "redstone_lamp" : "lever[face=floor]");
+        v.fill(3, 2, 14, 3, 3, 16, "createdeco:industrial_iron_hull|iron_block"); v.fill(4, 2, 14, 4, 2, 16, Energy.WINDING); v.fill(4, 3, 14, 4, 3, 16, "smooth_stone_slab");
+        v.set(5, 2, 15, B.f("create:encased_fan|iron_trapdoor[open=true]", E)); v.set(3, 4, 16, BARS); v.set(3, 5, 16, BARS); v.set(4, 3, 14, r.chance(.5) ? "redstone_lamp" : "lever[face=floor]"); v.set(4, 3, 15, Energy.CASING); Energy.insulator(v, 4, 4, 15);
         a.rooms.loot(2, 2, 19, "industrial", Direction.UP);
         if (r.chance(.6)) a.rooms.loot(3, 2, 19, "trash", Direction.UP);
         v.set(2, 2, 20, "barrel[facing=up]"); if (r.chance(.5)) v.set(2, 3, 19, "barrel[facing=up]");
