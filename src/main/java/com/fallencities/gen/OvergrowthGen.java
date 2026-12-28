@@ -44,6 +44,8 @@ public final class OvergrowthGen {
             default -> "oak_leaves[persistent=true]*4,dark_oak_leaves[persistent=true]*2,azalea_leaves[persistent=true]";
         });
         for (Lot l : city.lots) if (l.type.equals("metro") && l.x1 >= w.x0 && l.x0 < w.x0 + 16 && l.z1 >= w.z0 && l.z0 < w.z0 + 16) mouths.add(l);
+        net.minecraft.core.BlockPos at = o.arrival(); // donde deja /locate
+        ways.add(new int[]{at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 1, at.getY() + 2, at.getZ() + 1});
         for (Lot l : city.lots) {
             if (l.empty() || l.x1 + 4 < w.x0 || l.x0 - 4 > w.x0 + 15 || l.z1 + 4 < w.z0 || l.z0 - 4 > w.z0 + 15) continue;
             for (int[] d : o.doors(l)) {
