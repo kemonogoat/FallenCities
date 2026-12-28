@@ -39,6 +39,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal, sin luz.
 - **Ciudades invadidas** por raíces enormes, con árboles gigantes que salen de los edificios.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
+- **Subestaciones eléctricas** abandonadas en las zonas industriales y junto a las carreteras, con piezas de Power Grid.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
 - **Teleféricos de Create** hasta la montaña más cercana, si hay una. Se viaja colgándose del cable con una llave inglesa.

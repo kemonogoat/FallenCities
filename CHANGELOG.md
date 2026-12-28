@@ -8,6 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
+- Bloques de Create Nuclear y Power Grid en centrales, Chernóbil, campos solares, parques eólicos, refinerías, refugios y base submarina, y subestaciones eléctricas abandonadas en zonas industriales y junto a las carreteras.
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
 - Las minas gigantes tienen un pueblo minero abandonado en la entrada: del viejo oeste y con mucho oro en desiertos y badlands, y de madera, troncos o selva en los demás sitios. Se entra por una ladera, por un pozo en llano o por la pared de una mina a cielo abierto. `/locate` y los mapas ya no anuncian las de Minecraft.
 - Ciudad de cabeza: un trozo de ciudad cuelga boca abajo del cielo, sobre el hoyo del que se arrancó. Se sube por una torre rota (`/locate fallencities:inverted_city`).

@@ -13,7 +13,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Media | Silencio de las backrooms y Warden en las ciudades infectadas | Entrar y escuchar: sin música, ambiente ni lluvia. En servidor no se puede comprobar |
 | Media | Cabras y zorros árticos de las ciudades nevadas | Ver en el juego que aparecen, se mueven y no se acumulan. En servidor respetan el tope |
 | Media | Centro comercial, hospital y parque de bomberos en el juego | Recorrerlos con mobs y botín, y con ReTerraForged y Terralith |
-| Media | Red eléctrica de la 2.9.0 en un cliente | Ver los cables y las subestaciones; el visor de pruebas no dibuja cables |
+| Media | Red eléctrica y piezas de Power Grid en un cliente | Ver los cables y las subestaciones; el visor de pruebas no dibuja cables |
 | Media | Barcas del puerto | Montarse y conducirlas. En servidor tres se ensamblan y flotan |
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |

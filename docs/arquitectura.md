@@ -189,6 +189,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `AbyssTentacles` | Tentáculos de bedrock de la mitad de los pozos sin fondo |
 | `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
+| `GridGen` | Red de alta tensión: torres, cables, subestaciones de fin de línea y pórticos. `Outskirts` llama a `run` antes de `LandmarkGen` y a `portals` después |
 | `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
 | `BackroomsGen` | Backrooms: `plan/Backrooms` da el laberinto. Se dibujan después de la naturaleza de su chunk, para que nada las rompa. `BackroomsSilence` calla los sonidos en el cliente |
 | `SculkGen` | Focos de sculk de las ciudades que elige `plan/Infection`. Pasa lo último en la ciudad |
@@ -222,6 +223,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
 | `Nuclear`, `Substation`, `Pit`, `Bunker` | Centrales nucleares, subestaciones de ciudad, restos de las minas y refugios |
+| `Energy` | Piezas de Create Nuclear y Power Grid, cada una con su sustituto de Minecraft, y barrido de piezas sueltas |
 | `Chernobyl`, `ChernobylUnits`, `ChernobylSite` | Central de Chernóbil: conjunto, bloques con sus reactores y obras de alrededor |
 | `PripyatBuild` y las demás `Pripyat…` | Edificios, plaza, parque y objetos de Prípiat |
 | `Stadium`, `Mall`, `MallShops`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos. `Mall` dibuja el centro comercial por brazos (`u` a lo ancho, `t` hacia fuera), con cualquier medida par desde 124x108, y `MallShops` hace los locales |
