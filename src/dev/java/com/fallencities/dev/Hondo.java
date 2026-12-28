@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 /**
  * Pruebas del subsuelo. Con -Dfc.cuevas=pocas,cavernas (o «no») se encienden las opciones de [cuevas] antes de crear el mundo.
  * Órdenes: hondo en x z | cueva [n] | caverna | bajada | gen radio | corte salida largo [sur] [desfase] | planta salida lado y
- * | anda (a pie desde la boca o la bajada elegida) | mojado radio | enlace | enterrado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
+ * | anda (a pie desde la boca o la bajada elegida) | mojado radio | enlace | sobre ciudad/mina/bunker | galeria salida tanto | enterrado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
  */
 @EventBusSubscriber(modid = "fallencities")
 final class Hondo {
@@ -59,6 +59,16 @@ final class Hondo {
             case "caverna", "bajada" -> {
                 long t = System.nanoTime();
                 Cavern c = Cavern.nearest(p, x, z, 2);
+                if (a[1].equals("bajada")) { // la más cercana que se puede bajar por su escalera
+                    double best = 1e18;
+                    int cx = x, cz = z, none = 0, all = 0;
+                    for (Cavern o : Cavern.in(p, x - 12000, z - 12000, 24000)) {
+                        all++;
+                        if (o.mouth() == null) { none++; continue; }
+                        if (Math.hypot(o.x - cx, o.z - cz) < best) { best = Math.hypot(o.x - cx, o.z - cz); c = o; }
+                    }
+                    System.out.println("DEV cavernas a 12000 bloques: " + all + ", sin escalera " + none);
+                }
                 if (c == null) { System.out.println("DEV no hay caverna (¿opción apagada?)"); return; }
                 Cavern.Mouth m = c.mouth();
                 System.out.println("DEV caverna: centro " + c.x + " " + c.z + " alcance " + c.r + ", bajada " + m + "; plan " + (System.nanoTime() - t) / 1000000 + " ms");
@@ -111,7 +121,7 @@ final class Hondo {
                         int bx = cx * 16 + (k & 15), bz = cz * 16 + (k >> 4), i = bx - x + side / 2, j = bz - z + side / 2;
                         if (i < 0 || j < 0 || i >= side || j >= side) continue;
                         int h = c.getHeight(Heightmap.Types.OCEAN_FLOOR, bx, bz), n = 0, low = 999;
-                        for (int by = -59; by < h - 6; by++) if (c.getBlockState(at.set(bx, by, bz)).isAir()) { n++; low = Math.min(low, by); }
+                        for (int by = -59; by < Math.min(h, p.t.at(bx, bz)) - 6; by++) if (c.getBlockState(at.set(bx, by, bz)).isAir()) { n++; low = Math.min(low, by); }
                         air += n;
                         boolean hole = h < p.t.at(bx, bz) - 8;
                         if (hole) holes++;
@@ -162,7 +172,24 @@ final class Hondo {
                     if (k != null && first == null) { first = k; from = m; }
                 }
                 System.out.println("DEV enlace: " + mines + " minas junto a cavernas, " + over + " encima; " + (first == null ? "ninguna baja" : "baja la de " + from.x + " " + from.g + " " + from.z + " desde " + first.y + ", " + first.size + " puntos"));
-                if (first != null) { link = first; float[] q = first.points().iterator().next(); x = (int) q[0]; y = (int) q[1]; z = (int) q[2]; }
+                if (first != null) { link = first; float[] q = java.util.Collections.max(first.points(), java.util.Comparator.comparingDouble(o -> o[1])); x = (int) q[0]; y = (int) q[1]; z = (int) q[2]; }
+            }
+            case "sobre" -> { // una ciudad, una mina o un búnker encima de una caverna: deja el centro ahí
+                Cavern c = null;
+                int bx = 0, bz = 0;
+                double best = 1e18;
+                String what = "";
+                for (Cavern o : Cavern.in(p, x - 16000, z - 16000, 32000)) for (int i = -o.r; i <= o.r; i += 160) for (int j = -o.r; j <= o.r; j += 160) {
+                    int qx = 0, qz = 0;
+                    if (a[2].equals("ciudad")) { var q = p.nearest(o.x + i, o.z + j, 1); if (q == null) continue; qx = q.cx(); qz = q.cz(); }
+                    else if (a[2].equals("bunker")) { var q = p.bunkers.near(o.x + i, o.z + j, 100); if (q == null) continue; qx = q.x; qz = q.z; }
+                    else { var q = p.mineshafts.near(o.x + i, o.z + j, 0); if (q.isEmpty()) continue; qx = q.get(0).cx(); qz = q.get(0).cz(); }
+                    double d = Math.hypot(o.x - qx, o.z - qz);
+                    if (Cavern.contains(p, qx, -30, qz) && d < best) { best = d; c = o; bx = qx; bz = qz; }
+                }
+                if (c == null) { System.out.println("DEV sobre: ninguna " + a[2] + " encima de una caverna"); return; }
+                x = bx; z = bz; y = -30;
+                System.out.println("DEV sobre: " + a[2] + " en " + x + " " + z + ", caverna " + c.x + " " + c.z);
             }
             case "enterrado" -> { // lo que publica Buried.in alrededor
                 int r = n(a[2]);
@@ -194,6 +221,18 @@ final class Hondo {
                 }
                 System.out.println("DEV mojado: " + fall + " líquidos sobre aire, " + side + " con aire al lado, " + loose + " de grava o arena sin apoyo;" + ex);
             }
+            case "galeria" -> { // desde dentro de las galerías: archivo y hondura en tanto por ciento
+                Caves.Net net = link != null ? link : Caves.nearest(p, x, z, 1);
+                java.util.List<float[]> all = new java.util.ArrayList<>(net.points());
+                all.removeIf(q -> !l.hasChunk((int) Math.floor(q[0]) >> 4, (int) Math.floor(q[2]) >> 4));
+                all.sort((o, q) -> Float.compare(q[1], o[1]));
+                float[] from = all.get(Math.min(all.size() - 1, all.size() * n(a[3]) / 100)), to = null;
+                double best = 1e9;
+                for (float[] q : all) { double d = Math.abs(Math.sqrt((q[0] - from[0]) * (q[0] - from[0]) + (q[1] - from[1]) * (q[1] - from[1]) + (q[2] - from[2]) * (q[2] - from[2])) - 9); if (d < best) { best = d; to = q; } }
+                double yaw = Math.toDegrees(Math.atan2(-(to[0] - from[0]), to[2] - from[2])), pitch = Math.toDegrees(-Math.atan2(to[1] - from[1], Math.hypot(to[0] - from[0], to[2] - from[2])));
+                System.out.println("DEV galeria: desde " + from[0] + " " + from[1] + " " + from[2]);
+                World.shotAt(l, a[2], from[0], from[1] + .4, from[2], yaw, pitch, 80, p);
+            }
             case "foto" -> World.shotAt(l, a[2], x + n(a[3]) + .5, a[4].startsWith("~") ? p.t.at(x + n(a[3]), z + n(a[5])) + Double.parseDouble(a[4].substring(1)) : Double.parseDouble(a[4]), z + n(a[5]) + .5, Double.parseDouble(a[6]), Double.parseDouble(a[7]), a.length > 8 ? Double.parseDouble(a[8]) : 70, p);
             default -> System.out.println("DEV hondo: orden desconocida " + a[1]);
         }
@@ -215,7 +254,7 @@ final class Hondo {
         Cavern cav = net != null ? null : Cavern.nearest(p, x, z, 1);
         java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
         java.util.HashSet<BlockPos> seen = new java.util.HashSet<>();
-        if (cav != null && cav.mouth() != null) { BlockPos at = cav.mouth().arrival(); for (int d = 6; d >= -6; d--) if (stand(l, at.getX(), at.getY() + d, at.getZ())) { q.add(at.above(d)); break; } }
+        if (cav != null && cav.mouth() != null) { BlockPos at = cav.mouth().arrival(); for (int d = 0; d <= 12; d++) { int e = (d + 1) / 2 * (d % 2 == 0 ? 1 : -1); if (stand(l, at.getX(), at.getY() + e, at.getZ())) { q.add(at.above(e)); break; } } }
         else for (int r = 0; r < 14 && q.isEmpty(); r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) for (int d = 8; d >= -8; d--) if (q.isEmpty() && stand(l, x + i, y + d, z + j)) q.add(new BlockPos(x + i, y + d, z + j));
         if (q.isEmpty()) { System.out.println("DEV anda: no hay dónde empezar"); return; }
         BlockPos from = q.peek();

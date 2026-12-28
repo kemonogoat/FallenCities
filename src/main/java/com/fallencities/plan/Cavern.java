@@ -44,8 +44,14 @@ public final class Cavern {
         this.w = w;
         Rand r = new Rand(Rand.hash(w.seed ^ SALT, gx, gz));
         seed = r.next();
-        x = gx * CELL + r.i(REACH, CELL - REACH);
-        z = gz * CELL + r.i(REACH, CELL - REACH);
+        int px = 0, pz = 0, land = -1;
+        for (int k = 0; k < 8 && land < 4; k++) { // mejor bajo tierra firme: bajo el mar no cabe la escalera
+            int a = gx * CELL + r.i(REACH, CELL - REACH), b = gz * CELL + r.i(REACH, CELL - REACH), n = 0;
+            for (int i = 0; i < 5; i++) if (w.t.near(a + (i == 1 ? 180 : i == 2 ? -180 : 0), b + (i == 3 ? 180 : i == 4 ? -180 : 0)) > w.t.sea + 2) n++;
+            if (n > land) { land = n; px = a; pz = b; }
+        }
+        x = px;
+        z = pz;
         int n = r.i(8, 13);
         blobs = new double[n + 1][];
         double main = r.d(330, 470), turn = r.d(0, Math.PI);
@@ -110,6 +116,15 @@ public final class Cavern {
             if (c != null && Math.hypot(x - c.x, z - c.z) < d) { d = Math.hypot(x - c.x, z - c.z); best = c; }
         }
         return best;
+    }
+
+    /** La bajada de la caverna más cercana que tenga una, mirando hasta esos anillos de celdas; null si no hay. */
+    public static Mouth nearestMouth(WorldPlan w, int x, int z, int rings) {
+        int gx = Math.floorDiv(x, CELL), gz = Math.floorDiv(z, CELL);
+        java.util.List<Cavern> l = in(w, (gx - rings) * CELL, (gz - rings) * CELL, (2 * rings + 1) * CELL);
+        l.sort(java.util.Comparator.comparingDouble(c -> Math.hypot(x - c.x, z - c.z)));
+        for (Cavern c : l) if (c.mouth() != null) return c.mouth();
+        return null;
     }
 
     /* ---------- la forma ---------- */

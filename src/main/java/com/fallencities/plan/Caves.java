@@ -130,14 +130,28 @@ public final class Caves {
         for (int k = 0; k < 24; k++) {
             int x = gx * CELL + r.i(48, CELL - 48), z = gz * CELL + r.i(48, CELL - 48);
             double yaw = r.d(0, Math.PI * 2);
-            if (w.t.near(x, z) < w.t.sea + 4 || w.inCity(x, z, 90) || w.tokyoNear(x, z, 90) || w.railBlocks(x, z, 30) || w.plants.near(x, z, 60)) continue;
+            if (w.t.near(x, z) < w.t.sea + 4) continue;
+            yaw = uphill(x, z, yaw);
+            if (w.inCity(x, z, 90) || w.tokyoNear(x, z, 90) || w.railBlocks(x, z, 30) || w.plants.near(x, z, 60)) continue;
             boolean bad = false;
             for (int d = 12; d <= 48; d += 12) if (w.t.near((int) (x + Math.cos(yaw) * d), (int) (z + Math.sin(yaw) * d)) < w.t.sea + 3) bad = true;
+            // si el terreno cae más deprisa que la galería, esta volvería a salir
+            for (int d = 24; d <= 72; d += 12) if (w.t.near((int) (x + Math.cos(yaw) * d), (int) (z + Math.sin(yaw) * d)) < w.t.near(x, z) - d * .45 + 8) bad = true;
             for (Landmarks.Spot s : w.landmarks.sites(x, z, 48)) if (s.dist(x, z) < 32) bad = true;
             if (bad) continue;
             return net(r.fork(1), x, w.t.exact(x, z) + 1, z, yaw);
         }
         return null;
+    }
+
+    /** El rumbo, de ocho, por el que más sube el terreno: la boca queda en una ladera y se entra hacia dentro. */
+    private double uphill(int x, int z, double yaw) {
+        double best = -1e9, to = yaw;
+        for (int k = 0; k < 8; k++) {
+            double a = yaw + k * Math.PI / 4, up = w.t.near((int) (x + Math.cos(a) * 16), (int) (z + Math.sin(a) * 16)) + w.t.near((int) (x + Math.cos(a) * 40), (int) (z + Math.sin(a) * 40));
+            if (up > best) { best = up; to = a; }
+        }
+        return to;
     }
 
     private Net net(Rand r, int ex, int ey, int ez, double yaw) {
@@ -201,10 +215,15 @@ public final class Caves {
         for (double arc = 0; arc < 620; arc += STEP) {
             double h = Math.hypot(to[0] - x, to[2] - z), d = Math.hypot(h, to[1] - y);
             if (d < 2.5) return;
-            yaw += turn(yaw, Math.atan2(to[2] - z, to[0] - x)) * (h < 40 ? .25 : .05) + (r.d() - .5) * (h < 20 ? 0 : .18);
-            double want = Math.max(-.55, Math.min(.55, Math.atan2(to[1] - y, Math.max(3, h))));
-            pitch += (want - pitch) * .2;
-            double step = Math.min(STEP, Math.max(h, .1));
+            double step = STEP;
+            if (h < 40 && Math.abs(to[1] - y) > Math.max(3, h * .7)) { // casi encima o casi debajo: en caracol, para que se pueda andar
+                yaw += STEP / 12;
+                pitch += ((to[1] > y ? .5 : -.5) - pitch) * .2;
+            } else {
+                yaw += turn(yaw, Math.atan2(to[2] - z, to[0] - x)) * (h < 40 ? .25 : .05) + (r.d() - .5) * (h < 20 ? 0 : .18);
+                pitch += (Math.max(-.55, Math.min(.55, Math.atan2(to[1] - y, Math.max(3, h)))) - pitch) * .2;
+                step = Math.min(STEP, Math.max(h, .3));
+            }
             x += Math.cos(yaw) * step;
             z += Math.sin(yaw) * step;
             y = Math.max(-52, y + Math.max(-1, Math.min(1, Math.tan(pitch) * STEP)));
@@ -252,12 +271,8 @@ public final class Caves {
             Cavern c = Cavern.at(w, (int) room[0], (int) room[2], 120);
             double[] t = c == null ? null : into(c, room[0], room[2], 160);
             if (t == null) return null;
-            // se baja en zigzag: la sala puede estar casi encima y la pendiente no debe pasar de la de una escalera
             Net n = new Net(mx, (int) room[1], mz);
-            double flat = Math.max(1.6 * Math.abs(t[1] - room[1]), Math.hypot(t[0] - room[0], t[2] - room[2]));
-            double[] mid = {(room[0] + t[0]) / 2 + r.d(-.3, .3) * flat, (room[1] + t[1]) / 2, (room[2] + t[2]) / 2 + r.d(-.3, .3) * flat};
-            seek(n, r, room, mid, null, 0);
-            seek(n, r, mid, t, c, 0);
+            seek(n, r, room, t, c, 0);
             return n;
         }
         return null;

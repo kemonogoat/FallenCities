@@ -158,8 +158,7 @@ public final class Events {
         root.then(Commands.literal(FallenCities.ID + ":crystal_cave").executes(c -> search(c.getSource(), "_place", (p, at) -> {
             Component name = Component.translatable("fallencities.crystal_cave");
             if (FCConfig.caverns()) {
-                var k = com.fallencities.plan.Cavern.nearest(p, at.getX(), at.getZ(), 2);
-                var m = k == null ? null : k.mouth();
+                var m = com.fallencities.plan.Cavern.nearestMouth(p, at.getX(), at.getZ(), 2);
                 return m == null ? null : new Found(name, m.arrival(), 0);
             }
             var q = p.landmarks.nearest(Struct.CRYSTAL_CAVE, at.getX(), at.getZ(), 5);
