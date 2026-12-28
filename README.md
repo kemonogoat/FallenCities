@@ -33,6 +33,9 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; plataformas petrolíferas y la Estatua de la Libertad.
 - **Costa e islas:** ciudades costeras largas y llanas, con playa y un puerto de dársena ancha donde un superpetrolero descarga en su refinería; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos entre dos ciudades vecinas, unos enteros y envejecidos y otros rotos.
 - **Recintos grandes en el campo:** parque de diversiones, aeropuertos, bases militares, estación de lanzamiento de cohetes, depuradora, desguace, áreas de servicio, observatorio y coliseo.
+- **Ciudad de cabeza:** un trozo de ciudad que cuelga boca abajo del cielo sobre el hoyo del que se arrancó. Se sube por una torre rota.
+- **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal.
+- **Ciudades invadidas** por raíces enormes, con árboles gigantes que salen de los edificios.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
@@ -233,6 +236,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:undercity` | Busca la ciudad subterránea más cercana. Se llega a la entrada |
 | `/locate fallencities:rift` | Busca la ciudad con una grieta gigante más cercana |
 | `/locate fallencities:overgrown` | Busca la ciudad invadida por raíces y árboles gigantes más cercana |
+| `/locate fallencities:inverted_city` | Busca la ciudad de cabeza más cercana |
 | `/locate fallencities:unknown_city` | Busca la ciudad desconocida más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |

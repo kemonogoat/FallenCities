@@ -9,6 +9,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
+- Ciudad de cabeza: un trozo de ciudad cuelga boca abajo del cielo, sobre el hoyo del que se arrancó. Se sube por una torre rota (`/locate fallencities:inverted_city`).
+- Algunas carreteras cruzan el agua honda por dentro de un tubo de cristal.
 - Algunas ciudades están invadidas por raíces enormes, con árboles gigantes que salen de los edificios (`/locate fallencities:overgrown`, opción `ciudades_invadidas`).
 - De la mitad de los pozos sin fondo salen tentáculos de bedrock.
 - Cabras y zorros árticos en las ciudades nevadas (opción `fauna_nevada`).

@@ -185,6 +185,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `ClimateGen` | Arena y nieve de las ciudades, tras su superficie. `ClimateMap` difumina el bioma por columna; `ClimateField` calcula el grosor solo con el plano, igual en chunks vecinos y con topes junto a lo que debe quedar libre; `ClimateIce` pone el hielo. La nieve se repone en `after`, al acabar la decoración del juego, que la dejaría en una capa |
 | `RiftGen` | La grieta de `plan/Rift`: hunde los bordes, corta calles, edificios y subsuelo, sella la roca y pone pasos, lava y restos |
 | `OvergrowthGen` | Escribe en cada chunk los árboles y raíces de `plan/Overgrowth` |
+| `TubeGen` | Tubo de cristal de las travesías de agua honda que `Road.sink()` decide hundir |
 | `AbyssTentacles` | Tentáculos de bedrock de la mitad de los pozos sin fondo |
 | `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
@@ -239,6 +240,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Turbine` | Aerogenerador de tres palas |
 | `Descent` | Caseta y escalera cuadrada hasta una sala honda; la usan la cisterna y la cueva de cristales |
 | `Gate`, `GateTower`, `GateFort` | Puente colgante gigante: tablero, cables y anclajes; torres; fuerte de ladrillo. `plan/Strait.link` lo planea con las carreteras, uno como mucho por pareja de ciudades vecinas; las demás estructuras se apartan de él (`gateNear`, `nearSpot`). La variante seca ya no sale sola |
+| `Inverted` | Ciudad de cabeza: losa, edificios colgando y torre rota; `gen/InvertedGen` la escribe y excava su hoyo |
 | `Cistern`, `Crystals` | Cisterna de columnas y cueva de cristales gigantes |
 | `SaltMine`, `SaltKit`, `SaltStatues` | Mina de sal, sus piezas y sus estatuas. `SaltKit.shell` forra de roca los huecos para que no entren cuevas ni agua |
 | `Derinkuyu` | Planea cada nivel (salas, túneles en árbol con lazos y escaleras al siguiente) y luego talla un bloque macizo |
