@@ -155,10 +155,10 @@ public final class Cavern {
     /** Bloques que se está por dentro del borde; 0 o menos fuera. */
     private double inside(int px, int pz) {
         double wx = px + (Noise.fbm(seed ^ 1, px / 130., pz / 130.) - .5) * 110, wz = pz + (Noise.fbm(seed ^ 2, px / 130., pz / 130.) - .5) * 110;
-        double best = -1;
+        double best = -100; // lejos de todo, roca: el ruido del borde no debe abrir huecos sueltos
         for (double[] b : blobs) {
             double dx = wx - b[0], dz = wz - b[1];
-            if (Math.abs(dx) > b[2] || Math.abs(dz) > b[2]) continue;
+            if (Math.abs(dx) > b[2] + 24 || Math.abs(dz) > b[2] + 24) continue;
             double u = dx * b[4] + dz * b[5], v = dz * b[4] - dx * b[5];
             best = Math.max(best, (1 - Math.sqrt(u * u / (b[2] * b[2]) + v * v / (b[3] * b[3]))) * b[3]);
         }

@@ -27,6 +27,8 @@ public final class Caves {
         public final int x, y, z;
         /** Puntos en total: la longitud es esto por 1,5. */
         public int size;
+        /** Donde se asoma a una caverna, {x, y, z}: allí se cuelga una escala hasta el suelo. Null si no llega a ninguna. */
+        public int[] drop;
 
         private Net(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
 
@@ -231,7 +233,10 @@ public final class Caves {
             n.add(x, y, z, 1.6 + r.d() * .5, mark != 0 && d < 40 ? mark : 0);
             if (into != null) {
                 long s = into.natural((int) Math.floor(x), (int) Math.floor(z));
-                if (s != Cavern.NONE && y > Cavern.floor(s) + 1 && y < Cavern.ceil(s) - 1) return;
+                if (s != Cavern.NONE && Cavern.floor(s) >= Cavern.LAVA && y > Cavern.floor(s) + 1 && y < Cavern.ceil(s) - 1) {
+                    n.drop = new int[]{(int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)};
+                    return;
+                }
             }
         }
     }
@@ -242,7 +247,7 @@ public final class Caves {
         for (double d = 0; d <= far; d += 12) {
             double px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
             long s = c.natural((int) px, (int) pz);
-            if (s != Cavern.NONE && Cavern.ceil(s) - Cavern.floor(s) >= 10) return new double[]{px, Math.max(-50, Cavern.floor(s) + 3), pz};
+            if (s != Cavern.NONE && Cavern.floor(s) >= Cavern.LAVA && Cavern.ceil(s) - Cavern.floor(s) >= 10) return new double[]{px, Math.max(-50, Cavern.floor(s) + 3), pz};
         }
         return null;
     }

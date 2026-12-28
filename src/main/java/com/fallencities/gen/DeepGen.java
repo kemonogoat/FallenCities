@@ -359,16 +359,32 @@ public final class DeepGen {
         if (plan == null) return;
         ChunkPos at = chunk.getPos();
         int x0 = at.getMinBlockX(), z0 = at.getMinBlockZ();
-        List<Caves.Net> links = Caves.links(plan, at.x, at.z), nets = com.fallencities.Struct.MINESHAFT.on() ? Caves.near(plan, at.x, at.z) : List.of();
+        List<Caves.Net> links = Caves.links(plan, at.x, at.z), all = Caves.near(plan, at.x, at.z), nets = com.fallencities.Struct.MINESHAFT.on() ? all : List.of();
+        List<Caves.Net> drops = java.util.stream.Stream.concat(links.stream(), all.stream()).filter(n -> n.drop != null && n.drop[0] + 2 >= x0 && n.drop[0] - 2 <= x0 + 15 && n.drop[2] + 2 >= z0 && n.drop[2] - 2 <= z0 + 15).toList();
         nets = nets.stream().filter(n -> n.at(at.x, at.z).stream().anyMatch(p -> ((int) p[4] & Caves.AFTER) != 0)).toList();
         Cavern cavern = Cavern.at(plan, x0 + 8, z0 + 8, 0);
         Cavern.Mouth m = cavern == null ? null : cavern.mouth();
         if (m != null && (m.x() + 16 < x0 || m.x() - 16 > x0 + 15 || m.z() + 17 < z0 || m.z() - 17 > z0 + 15)) m = null;
-        if (links.isEmpty() && nets.isEmpty() && m == null) return;
+        if (links.isEmpty() && nets.isEmpty() && drops.isEmpty() && m == null) return;
         DeepGen d = new DeepGen(level, chunk, plan, false);
         for (Caves.Net n : links) d.tubes(n, 0, true);
         for (Caves.Net n : nets) d.tubes(n, Caves.AFTER, true);
+        for (Caves.Net n : drops) d.ladder(n.drop);
         if (m != null) d.stairs(m);
+    }
+
+    /** Donde una galería se asoma a la caverna: un tablado con su hueco y una escala de mano, arrimada a un poste, hasta el suelo. */
+    private void ladder(int[] p) {
+        int y = p[1] - 2;
+        BlockState deck = B.s("spruce_planks"), post = B.s("stripped_spruce_log"), rung = B.f("ladder", Direction.SOUTH);
+        for (int x = Math.max(x0, p[0] - 2); x <= Math.min(x0 + 15, p[0] + 2); x++) for (int z = Math.max(z0, p[2] - 2); z <= Math.min(z0 + 15, p[2] + 2); z++) {
+            if (keep.holds(x, y, z) || keep.pieces(x, y, z)) continue;
+            boolean pole = x == p[0] && z == p[2], hole = x == p[0] && z == p[2] + 1;
+            for (int h = y + 1; h <= y + 3; h++) if (stone(at(x, h, z))) put(x, h, z, Blocks.CAVE_AIR.defaultBlockState()); // sitio para estar de pie
+            put(x, y, z, pole ? post : hole ? rung : deck);
+            if (pole || hole) for (int h = y - 1; h > -60 && (at(x, h, z).isAir() || at(x, h, z).canBeReplaced() && at(x, h, z).getFluidState().isEmpty() || at(x, h, z).is(Blocks.AMETHYST_CLUSTER)); h--) put(x, h, z, pole ? post : rung);
+            if (x == p[0] - 2 && z == p[2] - 2) put(x, y + 1, z, B.s("lantern"));
+        }
     }
 
     /** La caseta con su escalera, y el terreno de alrededor allanado. */

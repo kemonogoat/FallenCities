@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 /**
  * Pruebas del subsuelo. Con -Dfc.cuevas=pocas,cavernas (o «no») se encienden las opciones de [cuevas] antes de crear el mundo.
  * Órdenes: hondo en x z | cueva [n] | caverna | bajada | gen radio | corte salida largo [sur] [desfase] | planta salida lado y | forma salida lado y
- * | anda (a pie desde la boca o la bajada elegida) | mojado radio | enlace | sobre ciudad/mina/bunker | galeria salida tanto | enterrado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
+ * | anda (a pie desde la boca o la bajada elegida) | mojado radio | enlace | sobre ciudad/mina/bunker | galeria salida tanto | escala salida | enterrado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
  */
 @EventBusSubscriber(modid = "fallencities")
 final class Hondo {
@@ -227,6 +227,11 @@ final class Hondo {
                 }
                 System.out.println("DEV mojado: " + fall + " líquidos sobre aire, " + side + " con aire al lado, " + loose + " de grava o arena sin apoyo;" + ex);
             }
+            case "escala" -> { // la escala del paso elegido, vista desde la caverna
+                int[] q = link == null ? null : link.drop;
+                System.out.println("DEV escala: " + (q == null ? "no hay" : q[0] + " " + q[1] + " " + q[2]));
+                if (q != null) World.shotAt(l, a[2], q[0] + .5, q[1] - 14, q[2] + 20.5, 180, 0, 90, p);
+            }
             case "galeria" -> { // desde dentro de las galerías: archivo y hondura en tanto por ciento
                 Caves.Net net = link != null ? link : Caves.nearest(p, x, z, 1);
                 java.util.List<float[]> all = new java.util.ArrayList<>(net.points());
@@ -247,8 +252,11 @@ final class Hondo {
     /** ¿Se puede estar de pie con los pies en (x, y, z)? */
     private static boolean stand(ServerLevel l, int x, int y, int z) {
         BlockPos p = new BlockPos(x, y, z);
+        if (rung(l, p)) return room(l, p.above()) || rung(l, p.above());
         return room(l, p) && room(l, p.above()) && (!room(l, p.below()) || l.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.LadderBlock) && l.getFluidState(p).isEmpty();
     }
+
+    private static boolean rung(ServerLevel l, BlockPos p) { return l.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.LadderBlock; }
 
     private static boolean room(ServerLevel l, BlockPos p) { var s = l.getBlockState(p).getCollisionShape(l, p); return s.isEmpty() || s.max(Direction.Axis.Y) <= .2; }
 
@@ -273,6 +281,7 @@ final class Hondo {
             if (Cavern.contains(p, b.getX(), b.getY(), b.getZ())) inside++;
             boolean under = b.getY() < l.getHeight(Heightmap.Types.OCEAN_FLOOR, b.getX(), b.getZ()) - 3;
             if (under) far = Math.max(far, (int) Math.hypot(b.getX() - from.getX(), b.getZ() - from.getZ()));
+            for (BlockPos c : new BlockPos[]{b.above(), b.below()}) if (rung(l, c) && !seen.contains(c) && stand(l, c.getX(), c.getY(), c.getZ())) { seen.add(c); q.add(c); }
             for (Direction d : Direction.Plane.HORIZONTAL) for (int up = 1; up >= -3; up--) {
                 BlockPos c = b.relative(d).above(up);
                 if (seen.contains(c) || !l.hasChunk(c.getX() >> 4, c.getZ() >> 4) || !stand(l, c.getX(), c.getY(), c.getZ())) continue;
