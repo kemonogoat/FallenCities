@@ -433,6 +433,7 @@ final class World {
             case "rtrain" -> { System.out.println("DEV tren: " + com.fallencities.DevHook.train(l, rail) + " be=" + l.getBlockEntity(rail.stop())); com.fallencities.DevHook.state(); if (com.simibubi.create.Create.RAILWAYS.trains.isEmpty()) com.fallencities.DevHook.why(l, rail.stop()); }
             case "player" -> { int x = co(a[1], city.cx), z = co(a[2], city.cz); com.fallencities.DevHook.player(l, x + .5, a.length > 3 ? Integer.parseInt(a[3]) : p.t.near(x, z) + 30, z + .5); }
             case "rplayer" -> { Terminal h = rail.h; int f = Integer.parseInt(a[1]); com.fallencities.DevHook.player(l, h.x(f, 0) + .5, rail.level + Integer.parseInt(a[2]), h.z(f, 0) + .5); }
+            case "iv" -> Iv.run(l, p, a);
             case "cmd" -> com.fallencities.DevHook.order(s, String.join(" ", Arrays.copyOfRange(a, 1, a.length)));
             case "drive" -> { com.fallencities.DevHook.left = Integer.parseInt(a[1]); com.fallencities.DevHook.dir = Integer.parseInt(a[2]); }
             case "vias" -> { // vias : prueba todos los modelos en la primera línea de metro con tren
