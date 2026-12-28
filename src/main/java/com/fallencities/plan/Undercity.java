@@ -16,11 +16,14 @@ public final class Undercity {
     public enum Kind { NORMAL, SCULK, LAVA }
 
     /** Medio lado del plano, ancho de las calles y medio lado del interior de la escalera. */
-    public static final int HALF = 170, STREET = 9, STAIR = 4;
+    public static final int HALF = 240, STREET = 9, STAIR = 4;
     private static final int S = HALF * 2;
-    /** Manzanas de cada eje, medidas desde el centro: con plaza o con una ciudad ancestral en medio. */
-    private static final int[][] SMALL = {{-168, -138}, {-128, -85}, {-75, -32}, {-22, 22}, {32, 75}, {85, 128}, {138, 168}},
-        WIDE = {{-160, -117}, {-107, -64}, {-54, -5}, {5, 54}, {64, 107}, {117, 160}};
+    /** Cada cuánto se mira el terreno de encima, y cuántas muestras salen por lado. */
+    private static final int STEP = 20, N = S / STEP + 1;
+    /** Medio lado del centro: la plaza, o la ciudad ancestral con su anillo de sculk. */
+    private static final int PLAZA = 22, ANCIENT = 80;
+    /** Manzanas de cada eje, medidas desde el centro; las que caen dentro del centro no se construyen. */
+    private static final int[][] BLOCKS = {{-234, -191}, {-181, -138}, {-128, -85}, {-75, -32}, {-22, 22}, {32, 75}, {85, 128}, {138, 181}, {191, 234}};
 
     public final int cx, cz, base, high, core;
     /** Cotas: de la plaza, de la galería que lleva a la columna de la escalera, y del suelo al pie de la escalera. */
@@ -46,7 +49,6 @@ public final class Undercity {
     private final List<int[]> pillars = new ArrayList<>();
     private final short[] ground = new short[S * S], ceil = new short[S * S];
     private final boolean[] slab = new boolean[S * S], street = new boolean[S * S];
-    private final int[][] blocks;
     /** Piezas de la ancient city del juego, ya colocadas; null si aún no se han calculado y vacía si no se puede. */
     public List<net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece> ancientPieces;
     /** La boca de la superficie, ya construida. */
@@ -117,13 +119,12 @@ public final class Undercity {
         Rand r = new Rand(seed ^ 0xDEE9C17L);
         kind = Kind.values()[r.i(3)];
         ancient = r.chance(kind == Kind.SCULK ? .92 : .3);
-        core = ancient ? 54 : 22;
-        blocks = ancient ? WIDE : SMALL;
+        core = ancient ? ANCIENT : PLAZA;
         base = min + 9;
-        for (int i = 0; i < 21; i++) for (int j = 0; j < 21; j++) land[j * 21 + i] = top.applyAsInt(cx - HALF + i * 17, cz - HALF + j * 17);
+        for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) land[j * N + i] = top.applyAsInt(cx - HALF + i * STEP, cz - HALF + j * STEP);
         fluid = kind == Kind.LAVA ? base + 8 : kind == Kind.NORMAL ? base + 7 : min - 99;
         plaza = kind == Kind.LAVA ? base + 11 : kind == Kind.NORMAL ? base + 9 : base + 3;
-        int lat = ancient ? 30 : 0, far = ancient ? 86 : 54;
+        int lat = ancient ? 53 : 0, far = ancient ? 106 : 54; // en medio de una manzana
         Direction side = front.getClockWise();
         int fx = front.getStepX(), fz = front.getStepZ(), lx = side.getStepX(), lz = side.getStepZ();
         sx = fx * far + lx * lat; sz = fz * far + lz * lat;
@@ -131,7 +132,7 @@ public final class Undercity {
         foot = (int) Math.floor(level(route[1][0], route[1][1]));
         // la galería y sus escaleras van por debajo de lo más bajo que tengan encima; el resto de la bóveda baja solo donde baja el terreno
         int lo = s.g;
-        for (int i = 0; i < 21; i++) for (int j = 0; j < 21; j++) if (way(i * 17 - HALF, j * 17 - HALF) < 30) lo = Math.min(lo, land[j * 21 + i]);
+        for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) if (way(i * STEP - HALF, j * STEP - HALF) < 30) lo = Math.min(lo, land[j * N + i]);
         int y = Math.min(base + r.i(88, 94), lo - 14);
         while (Math.floorMod(y - foot, 20) < 11 || Math.floorMod(y - foot, 20) > 16) y--; // así el hueco de la escalera no cae delante de la galería
         gallery = y; high = y - 6 - base;
@@ -140,19 +141,19 @@ public final class Undercity {
         after(r);
     }
 
-    /** Terreno de encima, cada 17 bloques. */
-    private final int[] land = new int[441];
+    /** Terreno de encima, cada {@link #STEP} bloques. */
+    private final int[] land = new int[N * N];
 
     /** El punto más bajo del terreno alrededor de esa columna, suavizado. */
     private double lid(double dx, double dz) {
-        double x = Math.max(0, Math.min(19.999, (dx + HALF) / 17)), z = Math.max(0, Math.min(19.999, (dz + HALF) / 17));
+        double x = Math.max(0, Math.min(N - 1.001, (dx + HALF) / STEP)), z = Math.max(0, Math.min(N - 1.001, (dz + HALF) / STEP));
         int i = (int) x, j = (int) z; x -= i; z -= j;
         return (low(i, j) * (1 - x) + low(i + 1, j) * x) * (1 - z) + (low(i, j + 1) * (1 - x) + low(i + 1, j + 1) * x) * z;
     }
 
     private int low(int i, int j) {
         int m = 999;
-        for (int b = Math.max(0, j - 1); b <= Math.min(20, j + 1); b++) for (int a = Math.max(0, i - 1); a <= Math.min(20, i + 1); a++) m = Math.min(m, land[b * 21 + a]);
+        for (int b = Math.max(0, j - 1); b <= Math.min(N - 1, j + 1); b++) for (int a = Math.max(0, i - 1); a <= Math.min(N - 1, i + 1); a++) m = Math.min(m, land[b * N + a]);
         return m;
     }
 
@@ -173,7 +174,7 @@ public final class Undercity {
     /** Radio de la caverna en esa dirección. */
     private double radius(double dx, double dz) {
         double d = Math.max(1, Math.hypot(dx, dz)), c = dx / d, s = dz / d;
-        return 126 + 26 * Noise.n2(seed + 1, c * 1.7 + 9, s * 1.7 + 9) + 11 * Noise.n2(seed + 2, c * 6 + 40, s * 6 + 40);
+        return 186 + 36 * Noise.n2(seed + 1, c * 2.2 + 9, s * 2.2 + 9) + 15 * Noise.n2(seed + 2, c * 8 + 40, s * 8 + 40);
     }
 
     /** 0 en el centro, 1 en la pared. */
@@ -241,7 +242,7 @@ public final class Undercity {
 
     private int i(int x, int z) { return (z - cz + HALF) * S + x - cx + HALF; }
 
-    private boolean inBlock(int a) { for (int[] b : blocks) if (a >= b[0] && a <= b[1]) return true; return false; }
+    private boolean inBlock(int a) { for (int[] b : BLOCKS) if (a >= b[0] && a <= b[1]) return true; return false; }
 
     /** Último bloque de suelo de esa columna. */
     public int ground(int x, int z) { return in(x, z) ? ground[i(x, z)] : 0; }
@@ -256,13 +257,13 @@ public final class Undercity {
     public boolean street(int x, int z) { return in(x, z) && street[i(x, z)]; }
 
     /** Distancia al eje de la calle más cercana en cada sentido, para pintar aceras y rayas: {de las que van de norte a sur, de las otras}; 99 si no está en una. */
-    public int across(int d) { for (int k = 1; k < blocks.length; k++) if (d > blocks[k - 1][1] && d < blocks[k][0]) return d - (blocks[k - 1][1] + blocks[k][0]) / 2; return 99; }
+    public int across(int d) { for (int k = 1; k < BLOCKS.length; k++) if (d > BLOCKS[k - 1][1] && d < BLOCKS[k][0]) return d - (BLOCKS[k - 1][1] + BLOCKS[k][0]) / 2; return 99; }
 
     /* ---------- ciudad ---------- */
 
     private void layout(Rand r) {
         pillars.add(new int[]{sx, sz, 11});
-        for (int[] bz : blocks) for (int[] bx : blocks) {
+        for (int[] bz : BLOCKS) for (int[] bx : BLOCKS) {
             Rand q = new Rand(Rand.hash(seed + 11, bx[0], bz[0]));
             int mx = (bx[0] + bx[1]) / 2, mz = (bz[0] + bz[1]) / 2;
             if (Math.max(Math.abs(mx), Math.abs(mz)) < core) continue; // plaza
@@ -270,8 +271,8 @@ public final class Undercity {
             block(q, bx[0], bz[0], bx[1], bz[1]);
         }
         fallen(r);
-        for (int k = 0; k < 9; k++) {
-            double a = r.d(0, Math.PI * 2), d = r.d(.55, .97);
+        for (int k = 0; k < 18; k++) {
+            double a = r.d(0, Math.PI * 2), d = r.d(.45, .97);
             int x = (int) (Math.cos(a) * d * radius(Math.cos(a), Math.sin(a))), z = (int) (Math.sin(a) * d * radius(Math.cos(a), Math.sin(a)));
             if (Math.max(Math.abs(x), Math.abs(z)) < core + 26 || way(x, z) < 34) continue;
             falls.add(new int[]{x, z, r.i(11, 20), r.i(8, 17)});
@@ -359,7 +360,7 @@ public final class Undercity {
     private void fallen(Rand r) {
         java.util.Set<Lot> used = new java.util.HashSet<>();
         int leans = 0;
-        for (int i = 0; i < lots.size() && leans < 7; i++) for (int j = 0; j < lots.size(); j++) {
+        for (int i = 0; i < lots.size() && leans < 14; i++) for (int j = 0; j < lots.size(); j++) {
             Lot a = lots.get(i), b = lots.get(j);
             if (a == b || !STAND.contains(a.type) || !STAND.contains(b.type) || used.contains(a) || used.contains(b)) continue;
             Direction f = b.x0 - a.x1 == 10 ? Direction.EAST : a.x0 - b.x1 == 10 ? Direction.WEST : b.z0 - a.z1 == 10 ? Direction.SOUTH : a.z0 - b.z1 == 10 ? Direction.NORTH : null;
@@ -377,7 +378,7 @@ public final class Undercity {
         viaduct(r);
         int n = 0;
         for (Lot a : lots) for (Lot b : lots) {
-            if (n >= 9 || !STAND.contains(a.type) || !STAND.contains(b.type) || used.contains(a) || used.contains(b)) continue;
+            if (n >= 18 || !STAND.contains(a.type) || !STAND.contains(b.type) || used.contains(a) || used.contains(b)) continue;
             boolean along = b.x0 - a.x1 == 10, over = b.z0 - a.z1 == 10;
             if (!along && !over || !r.chance(.6)) continue;
             int lo = along ? Math.max(a.z0, b.z0) : Math.max(a.x0, b.x0), hi = along ? Math.min(a.z1, b.z1) : Math.min(a.x1, b.x1);
@@ -394,13 +395,13 @@ public final class Undercity {
 
     /** Metro elevado por la calle del lado contrario a la escalera, a tramos de 12: unos en pie, otros caídos y dos o tres con vagones. */
     private void viaduct(Rand r) {
-        int line = -(ancient ? 112 : 80);
+        int line = -133; // la calle que rodea el centro por fuera
         boolean along = front.getAxis() == Direction.Axis.Z; // la vía cruza el eje de la entrada
         if ((along ? front.getStepZ() : front.getStepX()) < 0) line = -line;
         int y = -999;
-        for (int a = -120; a <= 120; a += 6) if (out(along ? a : line, along ? line : a) < .86) y = Math.max(y, (int) level(along ? a : line, along ? line : a) + 8);
-        int cars = r.i(-5, 3);
-        for (int k = -13; k < 13; k++) {
+        for (int a = -180; a <= 180; a += 6) if (out(along ? a : line, along ? line : a) < .86) y = Math.max(y, (int) level(along ? a : line, along ? line : a) + 8);
+        int cars = r.i(-7, 5);
+        for (int k = -19; k < 19; k++) {
             int a = k * 12, x0 = cx + (along ? a : line - 3), z0 = cz + (along ? line - 3 : a), w = along ? 12 : 7, d = along ? 7 : 12;
             int mx = along ? a + 6 : line, mz = along ? line : a + 6;
             if (out(mx, mz) > 1.03) continue;
@@ -418,10 +419,10 @@ public final class Undercity {
     private boolean busy(int x, int z, int m) { for (Work k : works) if (!k.kind.equals("bridge") && k.hits(x - m, z - m, x + m, z + m)) return true; return false; }
 
     private void after(Rand r) {
-        for (int k = 1; k < blocks.length; k++) for (int q = 0; q < 2; q++) {
-            int line = (blocks[k - 1][1] + blocks[k][0]) / 2;
+        for (int k = 1; k < BLOCKS.length; k++) for (int q = 0; q < 2; q++) {
+            int line = (BLOCKS[k - 1][1] + BLOCKS[k][0]) / 2;
             boolean ns = q == 0;
-            for (int a = -160; a < 160; a += 7) {
+            for (int a = -231; a < 231; a += 7) {
                 int c = Math.floorDiv(a, 7), e = (c & 1) == 0 ? 3 : -3, x = ns ? line : a, z = ns ? a : line;
                 if (Math.floorMod(c, 2) == 0) prop(r, "lamp", x + (ns ? e : 0), z + (ns ? 0 : e), 1, 1, ns ? e > 0 ? Direction.WEST : Direction.EAST : e > 0 ? Direction.NORTH : Direction.SOUTH);
                 if (!r.chance(.5)) continue;
@@ -431,8 +432,8 @@ public final class Undercity {
                 prop(r, t, x + (ns ? o : 2), z + (ns ? 2 : o), ns ? wide : big, ns ? big : wide, d);
             }
         }
-        if (kind == Kind.LAVA) for (int k = 0; k < 4000 && pours.size() < 9; k++) {
-            int x = r.i(-130, 130), z = r.i(-130, 130), rad = r.i(1, 3);
+        if (kind == Kind.LAVA) for (int k = 0; k < 8000 && pours.size() < 18; k++) {
+            int x = r.i(-190, 190), z = r.i(-190, 190), rad = r.i(1, 3);
             boolean ok = way(x, z) > 20 && !busy(cx + x, cz + z, 3);
             for (int a = -4; a <= 4 && ok; a++) for (int b = -4; b <= 4 && ok; b++) { int i = (z + b + HALF) * S + x + a + HALF; ok = ceil[i] > ground[i] + 12 && (Math.hypot(a, b) > rad + 1.5 || ground[i] < fluid - 1); }
             for (Lot l : lots) ok &= l.x0 > cx + x + 3 || l.x1 < cx + x - 3 || l.z0 > cz + z + 3 || l.z1 < cz + z - 3;
