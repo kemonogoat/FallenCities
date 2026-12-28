@@ -181,6 +181,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `ocupadas p`, `gente [radio]` | Proporción de minas con gente; mobs alrededor del jugador, por tipo |
 | `red resto salida x z` | Bloques cambiados en los recintos vigilados, y vistas de ese punto |
 | `cruza salida`, `cruza mira` | Atraviesa con una vía la estructura elegida con `hito ir`; después, qué vía queda y qué bloques han cambiado |
+| `red zonas empieza [sin]`, `red zonas sigue\|cuenta`, `red zonas plano salida`, `red zonas foto salida [TIPO]` | Sigue las líneas de Railways Untold y cuenta las que entran en una estructura; `sin` apaga el aviso |
 | `giros` | Bloques que no vuelven a su estado tras cuatro cuartos de vuelta |
 | `puerto mundo celdas` | Con `tools/suelto.sh`: plano de cada ciudad costera en PNG y recorrido a pie |
 | `obra ir HARBOR mundo x z`, `obra gen 40`, `obra pie u alto v`, `obra vuelo n`, `obra ver salida …` | Con `tools/suelto.sh`: genera la ciudad costera sin servidor, dice adónde se llega andando y qué queda en el aire, y la dibuja |
