@@ -40,7 +40,7 @@ final class GateGen {
         int own = 0;
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int[] q = s.local(x, z);
-            if (s.dist(x, z) > 0 && covered(roads, x, z)) continue; // su carretera ya tiene la cota buena
+            if ((s.dist(x, z) > 0 || Gate.beyond(q[0], q[1])) && covered(roads, x, z)) continue; // su carretera ya tiene la cota buena; la de atrás llega en diagonal y pisa la esquina del recinto
             c.x = x; c.z = z;
             if (b.gate.column(q[0], q[1], c)) own++;
         }

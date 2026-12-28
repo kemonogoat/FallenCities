@@ -111,6 +111,9 @@ public final class Gate {
         return new double[]{C + R - (R - a) * Math.cos(t), P2 + (R - a) * Math.sin(t)};
     }
 
+    /** ¿Queda (u, v) más allá de las puntas del puente? Ahí manda la carretera que llega. */
+    public static boolean beyond(int u, int v) { return v < 0 || v > P2 && C + R - u > 0 && P2 + Math.round(R * Math.atan2(v - P2, C + R - u)) > END; }
+
     /** Cota de la calzada, primer bloque libre, o NaN si ahí se cayó. */
     public double road(int s) { return road[Math.max(0, Math.min(END, s))]; }
 
