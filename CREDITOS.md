@@ -24,57 +24,61 @@ Sin cambios, tal como los publican sus autores.
 | `breuerton` | [Breuerton-city overgrown](https://www.planetminecraft.com/project/breuerton-city-overgrown/) | Saulkshotgun | Sin confirmar |
 | `meikarta` | [Meikarta City 0.4](https://www.planetminecraft.com/project/meikarta-city/) | BukanBot08 | Sin confirmar |
 
-## Estructuras
+## Modelos de createmod.com
 
-| Archivo | Autor | Licencia |
-| --- | --- | --- |
-| [`mountain_windmill`](https://createmod.com/schematics/massive-windmill-in-a-mountain) | Sin identificar | Sin confirmar |
-| [`windmill_vanilla`](https://createmod.com/schematics/windmill) | Sin identificar | Sin confirmar |
-| [`refinery_v3`](https://createmod.com/schematics/oil-refinery-and-chemical-plant) | Sin identificar | Sin confirmar |
-| [`old_industrial_building`](https://createmod.com/schematics/old-industrial-building) | Sin identificar | Sin confirmar |
+El crédito de cada modelo es el enlace a su página, donde consta quién lo publicó. Su licencia está sin confirmar.
 
-## Trenes y estación
+### Estructuras
 
-| Archivo | Autor | Licencia |
-| --- | --- | --- |
-| `ej_3_x1` | Sin identificar | Sin confirmar |
-| `mitsubishi_eidan_500_red_motor` | Sin identificar | Sin confirmar |
-| [`myx_passenger_train_v1`](https://createmod.com/schematics/myxs-passenger-train-v1) | Myxrsc | Sin confirmar |
-| [`passenger_materfer_unica_brown`](https://createmod.com/schematics/materfer-clase-unica-passenger-coach) | Sin identificar | Sin confirmar |
-| `train_alloy_steam_power` | Sin identificar | Sin confirmar |
-| [`toshiba_emu_roca_motor`](https://createmod.com/schematics/toshiba-emu-general-roca-line-motor-trailer) | Sin identificar | Sin confirmar |
-| [`unloading_depo`](https://createmod.com/schematics/4-bay-unloading-depo) (estación) | Bau.steinchen | Sin confirmar |
+| Archivo | Página del modelo |
+| --- | --- |
+| `mountain_windmill` | <https://createmod.com/schematics/massive-windmill-in-a-mountain> |
+| `windmill_vanilla` | <https://createmod.com/schematics/windmill> |
+| `refinery_v3` | <https://createmod.com/schematics/oil-refinery-and-chemical-plant> |
+| `old_industrial_building` | <https://createmod.com/schematics/old-industrial-building> |
 
-## Vehículos
+### Trenes y estación
 
-| Archivo | Autor | Licencia |
-| --- | --- | --- |
-| `ats_HMWV2_Armed` | Sin identificar | Sin confirmar |
-| `ats_LGT_Survivalist1` | Sin identificar | Sin confirmar |
-| `ats_VillefortCortez_V6000_OverlordNCPD` | Sin identificar | Sin confirmar |
-| `camelus_ewmtt905` | Sin identificar | Sin confirmar |
-| `coyote_ltv_4a` | Sin identificar | Sin confirmar |
-| `crocodilus_apc_42` | Sin identificar | Sin confirmar |
-| `hybrid_car_survival` | Sin identificar | Sin confirmar |
-| `truck_1` | Sin identificar | Sin confirmar |
-| [`sturmtiger_03_9_11`](https://createmod.com/schematics/sturmtiger-03-self-propelled-howitzer) | Sin identificar | Sin confirmar |
-| [`delictum_puma_07`](https://createmod.com/schematics/delictum_07-armored-car-sdkfz234-2-puma-tribute) | Sin identificar | Sin confirmar |
-| [`1888_twelve_apostles`](https://createmod.com/schematics/the-twelve-apostles) | Sin identificar | Sin confirmar |
-| [`sagittarius_td12`](https://createmod.com/schematics/sagittarius-td12-centauro-tank-destroyer-tribute) | Sin identificar | Sin confirmar |
-| [`sandlizard_t04`](https://createmod.com/schematics/sandlizard-t04-m1-abrams-main-battle-tank-tribute) | Sin identificar | Sin confirmar |
-| [`pe_2`](https://createmod.com/schematics/pe-2-dive-bomber) | Sin identificar | Sin confirmar |
-| [`kf5s`](https://createmod.com/schematics/kf5) | Sin identificar | Sin confirmar |
-| [`kawasaki_1`](https://createmod.com/schematics/race-car-kawasaki) | Sin identificar | Sin confirmar |
-| [`racing_car_ring`](https://createmod.com/schematics/racing-car-ring) | Sin identificar | Sin confirmar |
-| [`60s_muscle`](https://createmod.com/schematics/road-car-1960-muscle-car) | Sin identificar | Sin confirmar |
-| [`rusty_hot_rod`](https://createmod.com/schematics/road-car-rusty-hot-rod) | Sin identificar | Sin confirmar |
-| [`cargo_truck_mk2`](https://createmod.com/schematics/cargo-truck) | Sin identificar | Sin confirmar |
-| [`ats_ArcherHella_EC-Hi860_NCPD_Enforcer`](https://createmod.com/schematics/ats-archer-hella-ncpd-and-vs-variants-from-cyberpunk-2077) | Sin identificar | Sin confirmar |
-| [`crane_mk_01`](https://createmod.com/schematics/crane-mk-01) | Sin identificar | Sin confirmar |
-| [`moble_crane`](https://createmod.com/schematics/crane-truck-based-off-liebherr-ltm-1150) | Sin identificar | Sin confirmar |
-| [`offroad_car_mk3_open_top`](https://createmod.com/schematics/off-road-car-mk-iii-2-versions) | Sin identificar | Sin confirmar |
-| `azb_axis_v1_1` | Sin identificar | Sin confirmar |
-| `Concorde_1973` | Sin identificar | Sin confirmar |
-| `helicopter_5` | Sin identificar | Sin confirmar |
-| `jx_hermes_major_mk1` | Sin identificar | Sin confirmar |
-| `MP1-Hydro` | Sin identificar | Sin confirmar |
+| Archivo | Página del modelo |
+| --- | --- |
+| `ej_3_x1` | Sin enlace localizado |
+| `mitsubishi_eidan_500_red_motor` | <https://createmod.com/schematics/mitsubishi-eidan-500-red-motor-trailer-cars> |
+| `myx_passenger_train_v1` | <https://createmod.com/schematics/myxs-passenger-train-v1> (Myxrsc) |
+| `passenger_materfer_unica_brown` | <https://createmod.com/schematics/materfer-clase-unica-passenger-coach> |
+| `train_alloy_steam_power` | <https://createmod.com/schematics/alloy-steampunk-create-train> |
+| `toshiba_emu_roca_motor` | <https://createmod.com/schematics/toshiba-emu-general-roca-line-motor-trailer> |
+| `unloading_depo` (estación) | <https://createmod.com/schematics/4-bay-unloading-depo> (Bau.steinchen) |
+
+### Vehículos
+
+| Archivo | Página del modelo |
+| --- | --- |
+| `ats_HMWV2_Armed` | <https://createmod.com/schematics/ats-hmvee-2-armed> |
+| `ats_LGT_Survivalist1` | <https://createmod.com/schematics/ats-lgt-survivalist-1> |
+| `ats_VillefortCortez_V6000_OverlordNCPD` | <https://createmod.com/schematics/ats-villefort-cortez-v6000-overlord-ncpd> |
+| `camelus_ewmtt905` | <https://createmod.com/schematics/camelus-ewmtt905-the-fuel-tanker-truck-oshkosh-pls-m1075a1-tribute> |
+| `coyote_ltv_4a` | Sin enlace localizado |
+| `crocodilus_apc_42` | Sin enlace localizado |
+| `hybrid_car_survival` | Sin enlace localizado |
+| `truck_1` | Sin enlace localizado |
+| `sturmtiger_03_9_11` | <https://createmod.com/schematics/sturmtiger-03-self-propelled-howitzer> |
+| `delictum_puma_07` | <https://createmod.com/schematics/delictum_07-armored-car-sdkfz234-2-puma-tribute> |
+| `1888_twelve_apostles` | <https://createmod.com/schematics/the-twelve-apostles> |
+| `sagittarius_td12` | <https://createmod.com/schematics/sagittarius-td12-centauro-tank-destroyer-tribute> |
+| `sandlizard_t04` | <https://createmod.com/schematics/sandlizard-t04-m1-abrams-main-battle-tank-tribute> |
+| `pe_2` | <https://createmod.com/schematics/pe-2-dive-bomber> |
+| `kf5s` | <https://createmod.com/schematics/kf5> |
+| `kawasaki_1` | <https://createmod.com/schematics/race-car-kawasaki> |
+| `racing_car_ring` | <https://createmod.com/schematics/racing-car-ring> |
+| `60s_muscle` | <https://createmod.com/schematics/road-car-1960-muscle-car> |
+| `rusty_hot_rod` | <https://createmod.com/schematics/road-car-rusty-hot-rod> |
+| `cargo_truck_mk2` | <https://createmod.com/schematics/cargo-truck> |
+| `ats_ArcherHella_EC-Hi860_NCPD_Enforcer` | <https://createmod.com/schematics/ats-archer-hella-ncpd-and-vs-variants-from-cyberpunk-2077> |
+| `crane_mk_01` | <https://createmod.com/schematics/crane-mk-01> |
+| `moble_crane` | <https://createmod.com/schematics/crane-truck-based-off-liebherr-ltm-1150> |
+| `offroad_car_mk3_open_top` | <https://createmod.com/schematics/off-road-car-mk-iii-2-versions> |
+| `azb_axis_v1_1` | <https://createmod.com/schematics/adi-axis-twin-tiltrotor-helicopter> |
+| `Concorde_1973` | <https://createmod.com/schematics/concorde-1973> |
+| `helicopter_5` | Sin enlace localizado |
+| `jx_hermes_major_mk1` | <https://createmod.com/schematics/the-hermes-major-minimal-mods-helicopter-version> |
+| `MP1-Hydro` | <https://createmod.com/schematics/monoplane-hydro> |

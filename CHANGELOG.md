@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [2.11.0] - sin publicar
+## [2.11.0] - 2026-12-28
 
 **Hay que empezar un mundo nuevo.**
 
