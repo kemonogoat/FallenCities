@@ -3,11 +3,9 @@ package com.fallencities.gen;
 import com.fallencities.FCConfig;
 import com.fallencities.IV;
 import com.fallencities.Struct;
-import com.fallencities.Vehicles;
 import com.fallencities.plan.City;
 import com.fallencities.plan.Cols;
 import com.fallencities.plan.Landmarks;
-import com.fallencities.plan.Prop;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Rand;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -72,16 +70,16 @@ public final class IVProps {
                 int q = ((z - w.z0) >> 3) * 3 + ((x - w.x0) >> 3);
                 if (done[q] || !r.chance(.22 * rate)) continue;
                 done[q] = true;
-                if (city != null && r.chance(city.mega ? .35 : .15)) post(w, c, r, x, y, z, 4, "pole_trafficsignal", r.chance(.5) ? px > 0 ? 1 : 3 : pz > 0 ? 2 : 0);
-                else post(w, c, r, x, y, z, 3, "sign_" + r.pick(CORNER), r.chance(.5) ? px > 0 ? 1 : 3 : pz > 0 ? 2 : 0);
+                if (city != null && r.chance(city.mega ? .35 : .15)) post(w, p, city, r, x, y, z, 4, "pole_trafficsignal", r.chance(.5) ? px > 0 ? 1 : 3 : pz > 0 ? 2 : 0);
+                else post(w, p, city, r, x, y, z, 3, "sign_" + r.pick(CORNER), r.chance(.5) ? px > 0 ? 1 : 3 : pz > 0 ? 2 : 0);
                 continue;
             }
             Rand r = new Rand(Rand.hash(p.seed ^ 0x1F7C1L, x, z));
-            if (road) { if (r.chance(.007 * rate)) post(w, c, r, x, y, z, 3, "sign_" + r.pick(ROADSIDE), px != 0 ? (r.chance(.5) ? 0 : 2) : (r.chance(.5) ? 1 : 3)); continue; }
+            if (road) { if (r.chance(.007 * rate)) post(w, p, city, r, x, y, z, 3, "sign_" + r.pick(ROADSIDE), px != 0 ? (r.chance(.5) ? 0 : 2) : (r.chance(.5) ? 1 : 3)); continue; }
             double d = r.d();
-            if (d < .0035 * rate) post(w, c, r, x, y, z, 3, "sign_" + r.pick(SIDE), px != 0 ? (r.chance(.5) ? 0 : 2) : (r.chance(.5) ? 1 : 3));
-            else if (d < .0055 * rate) post(w, c, r, x, y, z, 5, "pole_streetlight", face);
-            else if (d < .0061 * rate) thing(w, c, r, x, y, z, "telephonebooth", "mtsofficialpack", face);
+            if (d < .0035 * rate) post(w, p, city, r, x, y, z, 3, "sign_" + r.pick(SIDE), px != 0 ? (r.chance(.5) ? 0 : 2) : (r.chance(.5) ? 1 : 3));
+            else if (d < .0055 * rate) post(w, p, city, r, x, y, z, 5, "pole_streetlight", face);
+            else if (d < .0061 * rate) thing(w, p, city, r, x, y, z, "telephonebooth", "mtsofficialpack", face);
         }
         // un corte de tráfico olvidado: unos pocos conos junto al bordillo
         Rand r = new Rand(Rand.hash(p.seed ^ 0x1F7C2L, w.x0 >> 4, w.z0 >> 4));
@@ -93,7 +91,7 @@ public final class IVProps {
             String what = r.chance(.75) ? "trafficcone" : "crashbarrier";
             for (int n = -2; n <= 2; n += what.equals("trafficcone") ? 2 : 1) {
                 int a = x + dx * n, b = z + dz * n;
-                if (a >= w.x0 && a < w.x0 + 16 && b >= w.z0 && b < w.z0 + 16 && paved(c, a, b) && !r.chance(.2)) thing(w, c, r, a, c.h2[c.i(a, b)] >> 1, b, what, PACK, dx == 1 ? 0 : 1);
+                if (a >= w.x0 && a < w.x0 + 16 && b >= w.z0 && b < w.z0 + 16 && paved(c, a, b) && !r.chance(.2)) thing(w, p, city, r, a, c.h2[c.i(a, b)] >> 1, b, what, PACK, dx == 1 ? 0 : 1);
             }
             return;
         }
@@ -110,7 +108,7 @@ public final class IVProps {
             if (!r.chance(.25 * rate)) return;
             for (int n = r.i(1, 3), t = 0; t < 20 && n > 0; t++) {
                 int x = w.x0 + r.i(16), z = w.z0 + r.i(16);
-                if (x >= s.x0 && z >= s.z0 && x < s.x0 + s.sizeX() && z < s.z0 + s.sizeZ() && thing(w, null, r, x, s.g, z, r.pick(what), PACK, r.i(4))) n--;
+                if (x >= s.x0 && z >= s.z0 && x < s.x0 + s.sizeX() && z < s.z0 + s.sizeZ() && thing(w, p, null, r, x, s.g, z, r.pick(what), PACK, r.i(4))) n--;
             }
             return;
         }
@@ -128,15 +126,6 @@ public final class IVProps {
         return Integer.MIN_VALUE;
     }
 
-    /** ¿Es un hueco apartado para un vehículo de Create? */
-    private static boolean reserved(W w, Cols c, int x, int z) {
-        if (c == null) return false;
-        Object ref = c.ref[c.i(x, z)];
-        if (ref instanceof City city) for (Prop q : city.propsAt(w.x0 >> 4, w.z0 >> 4))
-            if (q.type().startsWith(Vehicles.PREFIX) && x >= q.x() && x < q.x() + q.w() && z >= q.z() && z < q.z() + q.d()) return true;
-        return false;
-    }
-
     private static CompoundTag item(CompoundTag t, String pack, String name) {
         t.putString("packID", pack);
         t.putString("systemName", name);
@@ -151,9 +140,9 @@ public final class IVProps {
     }
 
     /** Poste de size bloques con la pieza arriba, mirando a face (0 norte, 1 este, 2 sur, 3 oeste). Algunos, partidos o sin nada. */
-    private static void post(W w, Cols c, Rand r, int x, int y, int z, int size, String part, int face) {
+    private static void post(W w, WorldPlan p, City city, Rand r, int x, int y, int z, int size, String part, int face) {
         int base = stand(w, x, y, z);
-        if (base == Integer.MIN_VALUE || reserved(w, c, x, z)) return;
+        if (base == Integer.MIN_VALUE || IVGen.reserved(w, p, city, x, z, x, z)) return;
         boolean broken = r.chance(.1), bare = broken || r.chance(.08);
         if (broken) size = r.i(1, 2);
         for (int k = 0; k < size; k++) if (!w.get(x, base + k, z).isAir()) return;
@@ -175,9 +164,9 @@ public final class IVProps {
         }
     }
 
-    private static boolean thing(W w, Cols c, Rand r, int x, int y, int z, String name, String pack, int face) {
+    private static boolean thing(W w, WorldPlan p, City city, Rand r, int x, int y, int z, String name, String pack, int face) {
         int base = stand(w, x, y, z);
-        if (base == Integer.MIN_VALUE || reserved(w, c, x, z)) return false;
+        if (base == Integer.MIN_VALUE || IVGen.reserved(w, p, city, x, z, x, z)) return false;
         CompoundTag t = entity(pack, name);
         t.putDouble("anglesy", face * 90 + (name.equals("trafficcone") ? r.i(-25, 25) : 0));
         w.set(x, base, z, decor.defaultBlockState(), t);

@@ -14,13 +14,14 @@ import com.fallencities.plan.Road;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Rand;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Vehículos de Immersive Vehicles abandonados. Cada recinto reparte unas pocas plazas entre sus chunks según su semilla, y las calles, como
- * mucho uno por cada 4 x 4 chunks: nunca más de uno por chunk. Van como entidades en el chunk que se genera, así que se colocan una sola
+ * mucho uno por cada 3 x 3 chunks: nunca más de uno por chunk. Van como entidades en el chunk que se genera, así que se colocan una sola
  * vez y se guardan con él. Se apoyan en lo que ya esté dibujado, sin contar con el interior de cada recinto.
  */
 public final class IVGen {
@@ -32,20 +33,20 @@ public final class IVGen {
     /** Clases repetidas = más probables. */
     private static final String[] STREET = {"coche", "coche", "coche", "coche", "coche", "coche", "coche", "coche", "furgoneta", "furgoneta", "furgoneta", "taxi", "policia", "camion", "bus", "quad"},
             PARKING = {"coche", "coche", "coche", "coche", "furgoneta", "taxi", "quad"}, GAS = {"coche", "coche", "coche", "furgoneta", "camion"},
-            POLICE = {"policia"}, FIRE = {"bomberos"}, HOSPITAL = {"furgoneta"}, JUNK = {"coche", "coche", "coche", "coche", "furgoneta", "furgoneta", "camion", "bus", "quad", "helicoptero", "avioneta"},
+            POLICE = {"policia"}, FIRE = {"bomberos"}, HOSPITAL = {"furgoneta"}, JUNK = {"coche", "coche", "coche", "coche", "furgoneta", "furgoneta", "camion", "quad", "taxi", "policia"}, JUNK_BIG = {"camion", "bus", "helicoptero", "helicoptero", "avioneta", "bomberos", "militar"},
             TRUCKS = {"camion", "camion", "coche", "furgoneta", "bus"}, ARMY = {"tanque", "tanque", "camion", "furgoneta", "quad"}, HARBOR = {"camion", "furgoneta", "coche"}, CAMP = {"quad", "furgoneta"};
 
-    static final boolean DEBUG = Boolean.getBoolean("fc.ivdebug") || true;
+    static final boolean DEBUG = Boolean.getBoolean("fc.ivdebug");
     static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.LongAdder> WHY = new java.util.concurrent.ConcurrentHashMap<>();
-    static void why(String s) { WHY.computeIfAbsent(s, k -> new java.util.concurrent.atomic.LongAdder()).increment(); }
+    static void why(String s) { if (DEBUG) WHY.computeIfAbsent(s, k -> new java.util.concurrent.atomic.LongAdder()).increment(); }
     public static String reasons() { return new java.util.TreeMap<>(WHY).toString(); }
 
     static void run(W w, WorldPlan p, City city, Cols cols) {
         double rate = FCConfig.IV_VEHICLES.get();
         if (rate <= 0 || !(w.chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) || IV.models("coche").isEmpty()) return;
         long t0 = System.nanoTime();
-        // uno por chunk: el primero que lo consiga
-        if (!landmarks(w, p, rate) && !(city != null && (bigs(w, city, rate) || lots(w, p, city.lots, city, rate))) && !roads(w, p, city, rate) && city != null && cols.any) street(w, p, city, cols, rate);
+        // las plazas fijas que toquen; si no hay ninguna, uno por chunk: el primero que lo consiga
+        if (!landmarks(w, p, rate) && !(city != null && (bigs(w, p, city, rate) || lots(w, p, city.lots, city, rate))) && !roads(w, p, city, rate) && cols.any) street(w, p, city, cols, rate);
         NANOS.add(System.nanoTime() - t0);
     }
 
@@ -55,88 +56,126 @@ public final class IVGen {
         for (Landmarks.Spot s : p.landmarks.touching(w.x0 + 8, w.z0 + 8, 12)) {
             int x1 = s.x0 + s.sizeX() - 1, z1 = s.z0 + s.sizeZ() - 1;
             if (s.x0 > w.x0 + 15 || x1 < w.x0 || s.z0 > w.z0 + 15 || z1 < w.z0) continue;
-            boolean done = switch (s.type) {
-                case AIRPORT -> airport(w, s, rate);
-                case MILITARY -> military(w, s, rate) || scattered(w, p, s.seed, s.x0, s.z0, x1, z1, s.g, 3, ARMY, .35, rate);
-                case JUNKYARD -> scattered(w, p, s.seed, s.x0, s.z0, x1, z1, s.g, 8, JUNK, .85, rate);
-                case TRUCKSTOP -> scattered(w, p, s.seed, s.x0, s.z0, x1, z1, s.g, 4, TRUCKS, .35, rate);
-                case HARBOR -> scattered(w, p, s.seed, s.x0, s.z0, x1, z1, s.g, 4, HARBOR, .35, rate);
-                case SURVIVOR_CAMP -> scattered(w, p, s.seed, s.x0, s.z0, x1, z1, s.g, 1, CAMP, .15, rate);
-                default -> false;
-            };
+            boolean done = false;
+            for (Slot q : slots(s, rate)) done |= q.draw(w, s.g);
+            if (done) return true;
+            switch (s.type) {
+                case AIRPORT -> done = runway(w, p, s, rate);
+                case MILITARY -> done = scattered(w, p, s, 3, ARMY, .35, rate);
+                case TRUCKSTOP -> done = scattered(w, p, s, 4, TRUCKS, .35, rate);
+                case HARBOR -> done = scattered(w, p, s, 4, HARBOR, .35, rate);
+                case SURVIVOR_CAMP -> done = scattered(w, p, s, 1, CAMP, .15, rate);
+                default -> { }
+            }
             if (done) return true;
         }
         return false;
     }
 
-    /** Aviones y helicópteros en las plazas del aeropuerto que no usan los de Create, dos aviones tirados en la pista y coches en su aparcamiento. */
-    private static boolean airport(W w, Landmarks.Spot s, double rate) {
+    /** Una plaza fija: qué vehículo, su centro y el rectángulo que ocupa. Puede pasar de un chunk a otro: cada uno despeja su parte y lo pone el del centro. */
+    private record Slot(IV.Model m, double x, double z, float yaw, double wreck, int x0, int z0, int x1, int z1, int h, Rand r) {
+        static Slot of(IV.Model m, double x, double z, float yaw, double wreck, Rand r) {
+            double[] b = box(m, x, z, yaw);
+            return new Slot(m, x, z, yaw, wreck, (int) Math.floor(b[0]), (int) Math.floor(b[2]), (int) Math.floor(b[1]), (int) Math.floor(b[3]), (int) Math.ceil(m.height + .3), r);
+        }
+
+        boolean over(int a0, int b0, int a1, int b1) { return a0 <= x1 && a1 >= x0 && b0 <= z1 && b1 >= z0; }
+
+        /** Devuelve si toca este chunk. */
+        boolean draw(W w, int g) {
+            if (x0 > w.x0 + 15 || x1 < w.x0 || z0 > w.z0 + 15 || z1 < w.z0) return false;
+            for (int a = Math.max(x0, w.x0); a <= Math.min(x1, w.x0 + 15); a++) for (int b = Math.max(z0, w.z0); b <= Math.min(z1, w.z0 + 15); b++) {
+                for (int y = g + 1; y <= g + h; y++) if (!w.get(a, y, b).isAir()) w.set(a, y, b, com.fallencities.build.B.AIR);
+                for (int y = g - 2; y <= g; y++) if (!(full(w.get(a, y, b)) == 1)) w.set(a, y, b, y == g ? "andesite" : "stone"); // socavones
+            }
+            if ((int) Math.floor(x) >> 4 == w.x0 >> 4 && (int) Math.floor(z) >> 4 == w.z0 >> 4) place(w, r, m, x, z, g + 1, yaw, wreck);
+            return true;
+        }
+    }
+
+    /** Las plazas fijas de una estructura con vehículo: las que no usan los de Create y los claros del desguace. Función pura de su semilla. */
+    private static java.util.List<Slot> slots(Landmarks.Spot s, double rate) {
+        java.util.List<Slot> l = new java.util.ArrayList<>();
+        if (s.type == Struct.JUNKYARD) { junkyard(s, rate, l); return l; }
+        if (s.type != Struct.AIRPORT && s.type != Struct.MILITARY) return l;
+        boolean army = s.type == Struct.MILITARY;
         var bays = Bays.of(s);
         for (int i = 0; i < bays.size(); i++) {
             Bays.Bay b = bays.get(i);
             Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7A0L, i, 0));
             String[] kinds = switch (b.kind()) {
-                case Vehicles.PLANE -> new String[]{"avioneta", "avioneta", "avioneta", "avion", "militar"};
+                case Vehicles.PLANE -> army ? new String[]{"militar", "militar", "helicoptero", "avioneta"} : new String[]{"avioneta", "avioneta", "avioneta", "avion", "militar"};
                 case Vehicles.HELI -> new String[]{"helicoptero"};
                 case Vehicles.STREET -> new String[]{"coche", "furgoneta", "camion", "bus"};
+                case Vehicles.ARMY -> army ? ARMY : null;
                 default -> null;
             };
             double odds = b.kind().equals(Vehicles.HELI) ? .8 : b.kind().equals(Vehicles.PLANE) ? .6 : .4;
-            if (kinds != null && b.car() == null && r.chance(odds * rate) && inBay(w, s, r, b, kinds, .25)) return true;
+            if (kinds == null || b.car() != null || !r.chance(odds * rate)) continue;
+            boolean alongX = b.w() > b.d();
+            float yaw = (alongX ? 90 : 0) + (r.chance(.5) ? 180 : 0);
+            double room = alongX ? b.d() : b.w(), len = alongX ? b.w() : b.d();
+            IV.Model m = null;
+            for (int k = 0; k < 6 && m == null; k++) m = IV.pick(r, r.pick(kinds), q -> q.maxX - q.minX <= room - 1 && q.maxZ - q.minZ <= len - 1 && q.height <= b.h());
+            if (m == null) continue;
+            Slot q = Slot.of(m, b.x() + b.w() / 2.0, b.z() + b.d() / 2.0, yaw + r.i(-3, 3), .28, r);
+            // algunas plazas se pisan entre sí
+            if (l.stream().noneMatch(o -> q.over(o.x0, o.z0, o.x1, o.z1)) && bays.stream().noneMatch(o -> o.car() != null && q.over(o.x(), o.z(), o.x() + o.w() - 1, o.z() + o.d() - 1))) l.add(q);
         }
-        for (int i = 0; i < 2; i++) { // en la pista, atravesados o alineados
+        return l;
+    }
+
+    /** Los claros del desguace: en cada uno dos filas, de coches o de dos cosas grandes, con huecos. */
+    private static void junkyard(Landmarks.Spot s, double rate, java.util.List<Slot> l) {
+        int k = 0;
+        boolean swap = s.front.getAxis() == net.minecraft.core.Direction.Axis.X;
+        for (int[] c : com.fallencities.build.Junkyard.clearings()) for (int row = 0; row < 2; row++) {
+            Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7A3L, k++, 0));
+            double wide = c[2] - c[0] + 1, deep = (c[3] - c[1] + 1) / 2.0;
+            boolean big = r.chance(.4);
+            int n = big ? 2 : (int) (wide / 6);
+            for (int i = 0; i < n; i++) {
+                boolean used = r.chance(.7 * rate);
+                Rand q = r.fork(i);
+                if (!used) continue;
+                IV.Model m = null;
+                for (int t = 0; t < 8 && m == null; t++) m = IV.pick(q, q.pick(big ? JUNK_BIG : JUNK), o -> o.maxX - o.minX <= wide / n - 1 && o.maxZ - o.minZ <= deep - .5);
+                if (m == null) continue;
+                int[] at = s.world(0, 0), du = s.world(1, 0), dv = s.world(0, 1);
+                double u = c[0] + wide / n * (i + .5), v = c[1] + deep * (row + .5); // en celdas; el centro de la columna u está en u + .5
+                double x = at[0] + .5 + (du[0] - at[0]) * (u - .5) + (dv[0] - at[0]) * (v - .5), z = at[1] + .5 + (du[1] - at[1]) * (u - .5) + (dv[1] - at[1]) * (v - .5);
+                l.add(Slot.of(m, x, z, (swap ? 90 : 0) + (q.chance(.5) ? 180 : 0) + q.i(-6, 6), .85, q));
+            }
+        }
+    }
+
+    /** Dos aviones tirados en la pista, atravesados o alineados. */
+    private static boolean runway(W w, WorldPlan p, Landmarks.Spot s, double rate) {
+        for (int i = 0; i < 2; i++) {
             Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7A1L, i, 0));
             int[] c = s.world(i == 0 ? r.i(120, 320) : r.i(520, 720), r.i(com.fallencities.build.Airport.AXIS - 12, com.fallencities.build.Airport.AXIS + 12));
             if (c[0] >> 4 != w.x0 >> 4 || c[1] >> 4 != w.z0 >> 4 || !r.chance(.7 * rate)) continue;
-            float yaw = Bays.toward(s, net.minecraft.core.Direction.EAST).toYRot() * -1 + (r.chance(.6) ? r.i(-8, 8) : r.i(-60, 60));
-            String kind = r.pick("avioneta", "avioneta", "avion", "militar");
-            IV.Model m = IV.pick(r, kind, q -> true);
-            if (m != null && put(w, r, m, c[0] + .5, c[1] + .5, s.g, yaw, .45, true)) return true;
+            float along = s.front.getAxis() == net.minecraft.core.Direction.Axis.X ? 0 : 90; // la pista va a lo ancho del recinto
+            for (int k = 0; k < 30; k++) {
+                IV.Model m = IV.pick(r, r.pick("avioneta", "avioneta", "militar"), q -> true);
+                double x = w.x0 + r.i(4, 11) + .5, z = w.z0 + r.i(4, 11) + .5;
+                float yaw = along + (r.chance(.5) ? 180 : 0) + (r.chance(.6) ? r.i(-8, 8) : r.i(-60, 60));
+                if (m != null && fits(w, p, m, x, z, s.g, yaw, null, null, null)) return put(w, r, m, x, z, s.g, yaw, .45);
+            }
         }
         return false;
-    }
-
-    /** Las plazas libres de la base: blindados y camiones en las explanadas, helicópteros y aviones en los helipuertos. */
-    private static boolean military(W w, Landmarks.Spot s, double rate) {
-        var bays = Bays.of(s);
-        for (int i = 0; i < bays.size(); i++) {
-            Bays.Bay b = bays.get(i);
-            Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7A2L, i, 0));
-            String[] kinds = switch (b.kind()) {
-                case Vehicles.ARMY -> new String[]{"tanque", "tanque", "camion", "furgoneta", "quad"};
-                case Vehicles.HELI -> new String[]{"helicoptero"};
-                case Vehicles.PLANE -> new String[]{"militar", "militar", "helicoptero", "avioneta"};
-                default -> null;
-            };
-            if (kinds != null && b.car() == null && r.chance((b.kind().equals(Vehicles.ARMY) ? .35 : .6) * rate) && inBay(w, s, r, b, kinds, .3)) return true;
-        }
-        return false;
-    }
-
-    /** En el centro de una plaza, mirando como ella. La pone el chunk de ese centro, que solo puede mirar su parte: la plaza ya nace despejada. */
-    private static boolean inBay(W w, Landmarks.Spot s, Rand r, Bays.Bay b, String[] kinds, double wreck) {
-        double cx = b.x() + b.w() / 2.0, cz = b.z() + b.d() / 2.0;
-        if ((int) Math.floor(cx) >> 4 != w.x0 >> 4 || (int) Math.floor(cz) >> 4 != w.z0 >> 4) return false;
-        boolean alongX = b.w() > b.d();
-        float yaw = alongX ? 90 : 0;
-        if (r.chance(.5)) yaw += 180;
-        float a = yaw;
-        double room = alongX ? b.d() : b.w(), len = alongX ? b.w() : b.d();
-        IV.Model m = null;
-        for (int k = 0; k < 6 && m == null; k++) m = IV.pick(r, r.pick(kinds), q -> q.maxX - q.minX <= room && q.maxZ - q.minZ <= len && q.height <= b.h());
-        return m != null && put(w, r, m, cx, cz, s.g, a + r.i(-4, 4), wreck, true);
     }
 
     /* ---------- ciudad ---------- */
 
     /** Aparcamientos de estadios y centros comerciales: fuera del edificio. */
-    private static boolean bigs(W w, City city, double rate) {
+    private static boolean bigs(W w, WorldPlan p, City city, double rate) {
         for (Big b : city.bigs) {
             if (b.type != Struct.MALL && b.type != Struct.STADIUM) continue;
             for (int i = 0; i < 6; i++) {
                 Rand r = new Rand(Rand.hash(b.seed ^ 0x1F7B0L, i, 0));
                 if (!chosen(w, r, b.x0, b.z0, b.x1, b.z1) || !r.chance(.8 * rate)) continue;
-                if (search(w, r, PARKING, b.level, b.x0, b.z0, b.x1, b.z1, .3, city, null, (x, z) -> x >= b.bx0 - 1 && x <= b.bx1 + 1 && z >= b.bz0 - 1 && z <= b.bz1 + 1)) return true;
+                if (search(w, p, r, PARKING, b.level, b.x0, b.z0, b.x1, b.z1, .3, city, null, (x, z) -> x >= b.bx0 - 1 && x <= b.bx1 + 1 && z >= b.bz0 - 1 && z <= b.bz1 + 1)) return true;
             }
         }
         return false;
@@ -153,7 +192,7 @@ public final class IVGen {
             if (x0 > w.x0 + 15 || x1 < w.x0 || z0 > w.z0 + 15 || z1 < w.z0) continue;
             for (int i = 0; i < (l.type.equals("gas") ? 3 : 2); i++) {
                 Rand r = new Rand(Rand.hash(l.seed ^ 0x1F7B1L, i, 0));
-                if (chosen(w, r, x0, z0, x1, z1) && r.chance(.75 * rate) && search(w, r, kinds, l.level, x0, z0, x1, z1, .25, city, null, null)) return true;
+                if (chosen(w, r, x0, z0, x1, z1) && r.chance(.75 * rate) && search(w, p, r, kinds, l.level, x0, z0, x1, z1, .25, city, null, null)) return true;
             }
         }
         return false;
@@ -165,16 +204,16 @@ public final class IVGen {
         return false;
     }
 
-    /** Un sitio posible por cada 4 x 4 chunks, en el bordillo o en un carril. Alguno, muy pocos, es un helicóptero caído. */
+    /** Un sitio posible por cada 3 x 3 chunks, en el bordillo o en un carril. Alguno, muy pocos, es un helicóptero caído. */
     private static void street(W w, WorldPlan p, City city, Cols cols, double rate) {
         int cx = w.x0 >> 4, cz = w.z0 >> 4;
-        Rand r = new Rand(Rand.hash(p.seed ^ 0x1F7B2L, cx >> 2, cz >> 2));
+        Rand r = new Rand(Rand.hash(p.seed ^ 0x1F7B2L, Math.floorDiv(cx, 3), Math.floorDiv(cz, 3)));
         for (int i = 0; i < Math.min(3, Math.ceil(rate)); i++) {
-            int qx = r.i(4), qz = r.i(4);
-            if ((cx & 3) != qx || (cz & 3) != qz || !r.chance(Math.min(1, rate - i) * (city.mega ? .7 : .45))) continue;
+            int qx = r.i(3), qz = r.i(3);
+            if (Math.floorMod(cx, 3) != qx || Math.floorMod(cz, 3) != qz || !r.chance(Math.min(1, rate - i) * (city == null ? .25 : city.mega ? .5 : .35))) continue;
             Rand mine = new Rand(Rand.hash(p.seed ^ 0x1F7B3L, cx, cz));
             String[] kinds = mine.chance(.015) ? new String[]{"helicoptero"} : STREET;
-            search(w, mine, kinds, Integer.MIN_VALUE, w.x0, w.z0, w.x0 + 15, w.z0 + 15, .25, city, cols, null);
+            search(w, p, mine, kinds, Integer.MIN_VALUE, w.x0, w.z0, w.x0 + 15, w.z0 + 15, .25, city, cols, null);
             return;
         }
     }
@@ -187,11 +226,14 @@ public final class IVGen {
         return cx == w.x0 >> 4 && cz == w.z0 >> 4;
     }
 
-    /** n plazas repartidas por los chunks de un recinto, en cualquier hueco llano a su cota. */
-    private static boolean scattered(W w, WorldPlan p, long seed, int x0, int z0, int x1, int z1, int y, int n, String[] kinds, double wreck, double rate) {
+    /** n plazas repartidas por los chunks de un recinto, en cualquier hueco llano a su cota que no sea una plaza marcada. */
+    private static boolean scattered(W w, WorldPlan p, Landmarks.Spot s, int n, String[] kinds, double wreck, double rate) {
+        int x1 = s.x0 + s.sizeX() - 1, z1 = s.z0 + s.sizeZ() - 1;
         for (int i = 0; i < Math.ceil(n * rate); i++) {
-            Rand r = new Rand(Rand.hash(seed ^ 0x1F7B4L, i, 0));
-            if (chosen(w, r, x0, z0, x1, z1) && i < n * rate + r.d() - .5 && search(w, r, kinds, y, x0, z0, x1, z1, wreck, null, null, null)) return true;
+            Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7B4L, i, 0));
+            if (!chosen(w, r, s.x0, s.z0, x1, z1) || i >= n * rate + r.d() - .5) continue;
+            var bays = Bays.of(s);
+            if (search(w, p, r, kinds, s.g, s.x0, s.z0, x1, z1, wreck, null, null, (x, z) -> { for (Bays.Bay b : bays) if (x >= b.x() && x < b.x() + b.w() && z >= b.z() && z < b.z() + b.d()) return true; return false; })) return true;
         }
         return false;
     }
@@ -202,26 +244,31 @@ public final class IVGen {
      * Prueba sitios del rectángulo dentro del chunk hasta que uno quepa. Con cols, solo en calzada y a lo largo de la calle; y = cota del
      * suelo, o MIN_VALUE para la de la calle.
      */
-    private static boolean search(W w, Rand r, String[] kinds, int y, int x0, int z0, int x1, int z1, double wreck, City city, Cols cols, Banned banned) {
+    private static boolean search(W w, WorldPlan p, Rand r, String[] kinds, int y, int x0, int z0, int x1, int z1, double wreck, City city, Cols cols, Banned banned) {
         int ax = Math.max(x0, w.x0), az = Math.max(z0, w.z0), bx = Math.min(x1, w.x0 + 15), bz = Math.min(z1, w.z0 + 15);
-        for (int k = 0; k < 24; k++) {
-            if (ax > bx || az > bz) return false;
+        if (ax > bx || az > bz) return false;
+        for (int k = 0, tries = 0; k < 24 && tries < 90; tries++) {
             int x = r.i(ax, bx), z = r.i(az, bz);
             int ref = y;
             float yaw = r.i(4) * 90;
             if (cols != null) {
                 int i = cols.i(x, z);
-                if (!paved(cols.kind[i])) { why("calle: columna " + cols.kind[i]); continue; }
+                if (!paved(cols.kind[i])) continue;
                 ref = cols.h2[i] >> 1;
                 // a lo largo de la calle: hacia donde la calzada sigue más
                 boolean alongX = run(w, cols, x, z, 1, 0) > run(w, cols, x, z, 0, 1);
                 yaw = (alongX ? 90 : 0) + (r.chance(.5) ? 180 : 0);
                 yaw += r.chance(.12) ? r.i(-35, 35) : r.i(-5, 5);
             }
+            k++;
             IV.Model m = IV.pick(r, r.pick(kinds), q -> true);
             if (m == null) continue;
             why((cols != null ? "calle" : "recinto") + " intento");
-            if (fits(w, m, x + .5, z + .5, ref, yaw, city, cols, banned, false)) return put(w, r, m, x + .5, z + .5, ref, yaw, wreck, false);
+            // lo justo hacia dentro para que quepa en el chunk
+            double[] b = box(m, 0, 0, yaw);
+            if (b[1] >= 7.9 || b[3] >= 7.9) { why("no cabe en el chunk"); continue; }
+            double cx = Math.max(w.x0 + b[1] + .05, Math.min(w.x0 + 15.95 - b[1], x + .5)), cz = Math.max(w.z0 + b[3] + .05, Math.min(w.z0 + 15.95 - b[3], z + .5));
+            if (fits(w, p, m, cx, cz, ref, yaw, city, cols, banned)) return put(w, r, m, cx, cz, ref, yaw, wreck);
         }
         return false;
     }
@@ -245,30 +292,43 @@ public final class IVGen {
         return new double[]{cx - dx, cx + dx, cz - dz, cz + dz};
     }
 
+    /** Alto de un bloque que sirve de suelo (entero o de media altura), o NaN. */
+    private static double full(BlockState b) {
+        VoxelShape s = b.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        if (s.isEmpty()) return Double.NaN;
+        var box = s.bounds();
+        return box.minX < .1 && box.maxX > .9 && box.minZ < .1 && box.maxZ > .9 && box.maxY <= 1 && box.maxY >= .5 ? box.maxY : Double.NaN;
+    }
+
     /** Altura de la cara de arriba del suelo de una columna, buscando de y+1 a y-2; NaN si no lo hay o no sirve para apoyar. */
     private static double floor(W w, int x, int z, int y) {
         for (int k = y + 1; k >= y - 2; k--) {
             BlockState b = w.get(x, k, z);
             if (!b.getFluidState().isEmpty()) { why("suelo liquido"); return Double.NaN; }
-            VoxelShape s = b.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-            if (s.isEmpty()) continue;
-            var box = s.bounds();
-            if (box.minX < .1 && box.maxX > .9 && box.minZ < .1 && box.maxZ > .9 && box.maxY <= 1 && box.maxY >= .5) return k + box.maxY;
-            why("suelo " + b.getBlock()); return Double.NaN;
+            if (b.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) continue;
+            double t = full(b);
+            if (Double.isNaN(t)) why("suelo " + b.getBlock());
+            return k + t;
         }
         return Double.NaN;
     }
 
-    /** Cota de apoyo del rectángulo (recortado al chunk), o NaN si no está llano y libre. */
-    private static double level(W w, double[] b, int y, double height) {
+    /** Cota de apoyo del rectángulo (recortado al chunk), o NaN si no está libre y llano. Uno largo admite medio bloque de cuesta, pero solo a lo largo. */
+    private static double level(W w, double[] b, int y, double height, float yaw) {
         int x0 = (int) Math.floor(b[0]), x1 = (int) Math.floor(b[1]), z0 = (int) Math.floor(b[2]), z1 = (int) Math.floor(b[3]);
         double lo = 1e9, hi = -1e9;
+        double turn = Math.abs(Mth.wrapDegrees(yaw * 2)) / 2; // 0 = a lo largo de z, 90 = de x
+        boolean alongX = turn > 45, slope = Math.max(b[1] - b[0], b[3] - b[2]) > 3.2 && Math.min(turn, 90 - turn) < 10;
+        double[] row = new double[16];
+        java.util.Arrays.fill(row, Double.NaN);
         for (int x = Math.max(x0, w.x0); x <= Math.min(x1, w.x0 + 15); x++) for (int z = Math.max(z0, w.z0); z <= Math.min(z1, w.z0 + 15); z++) {
             double f = floor(w, x, z, y);
             if (Double.isNaN(f)) return Double.NaN;
             lo = Math.min(lo, f); hi = Math.max(hi, f);
+            int k = alongX ? x - w.x0 : z - w.z0;
+            if (Double.isNaN(row[k])) row[k] = f; else if (Math.abs(row[k] - f) > .1) { why("ladeado"); return Double.NaN; }
         }
-        if (hi - lo > .5) { why("desnivel"); return Double.NaN; }
+        if (hi - lo > (slope ? .5 : .1)) { why("desnivel"); return Double.NaN; }
         for (int x = Math.max(x0, w.x0); x <= Math.min(x1, w.x0 + 15); x++) for (int z = Math.max(z0, w.z0); z <= Math.min(z1, w.z0 + 15); z++)
             for (int k = (int) Math.ceil(hi - .01); k < hi + height; k++) {
                 BlockState s = w.get(x, k, z);
@@ -277,23 +337,36 @@ public final class IVGen {
         return hi;
     }
 
-    /** whole = false exige que quepa entero en el chunk, para poder mirarlo todo. */
-    private static boolean fits(W w, IV.Model m, double cx, double cz, int y, float yaw, City city, Cols cols, Banned banned, boolean partial) {
+    /** ¿Cabe entero en el chunk, sobre suelo llano y libre? */
+    private static boolean fits(W w, WorldPlan p, IV.Model m, double cx, double cz, int y, float yaw, City city, Cols cols, Banned banned) {
         double[] b = box(m, cx, cz, yaw);
-        if (!partial && (b[0] < w.x0 || b[1] >= w.x0 + 16 || b[2] < w.z0 || b[3] >= w.z0 + 16)) return false;
+        if (b[0] < w.x0 || b[1] >= w.x0 + 16 || b[2] < w.z0 || b[3] >= w.z0 + 16) { why("no cabe en el chunk"); return false; }
         int x0 = (int) Math.floor(b[0]), x1 = (int) Math.floor(b[1]), z0 = (int) Math.floor(b[2]), z1 = (int) Math.floor(b[3]);
         if (cols != null) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (!paved(cols.kind[cols.i(x, z)])) { why("fuera de calzada"); return false; }
         if (banned != null) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (banned.at(x, z)) return false;
-        // los sitios apartados para los vehículos de Create se ven vacíos hasta que llega alguien
-        if (city != null) for (Prop p : city.propsAt(w.x0 >> 4, w.z0 >> 4))
-            if (p.type().startsWith(Vehicles.PREFIX) && p.x() <= x1 && p.x() + p.w() > x0 && p.z() <= z1 && p.z() + p.d() > z0) return false;
-        return !Double.isNaN(level(w, b, y, m.height));
+        if (reserved(w, p, city, x0, z0, x1, z1)) { why("plaza de Create"); return false; }
+        return !Double.isNaN(level(w, b, y, m.height, yaw));
     }
 
-    /** Monta el vehículo y lo deja en el chunk con las ruedas en el suelo. partial: la plaza se sabe libre y solo se mira lo que cae aquí. */
-    private static boolean put(W w, Rand r, IV.Model m, double cx, double cz, int y, float yaw, double wreck, boolean partial) {
-        double floor = level(w, box(m, cx, cz, yaw), y, m.height);
-        if (Double.isNaN(floor)) return false;
+    /** ¿Hay un sitio apartado para un vehículo de Create? Se ven vacíos hasta que llega alguien. */
+    static boolean reserved(W w, WorldPlan p, City city, int x0, int z0, int x1, int z1) {
+        if (city != null && reserved(city.propsAt(w.x0 >> 4, w.z0 >> 4), x0, z0, x1, z1)) return true;
+        for (Road r : p.roadsNear(w.x0 + 8, w.z0 + 8, 32)) if (r.near(w.x0 >> 4, w.z0 >> 4, 0) && reserved(r.props, x0, z0, x1, z1)) return true;
+        return false;
+    }
+
+    private static boolean reserved(java.util.List<Prop> l, int x0, int z0, int x1, int z1) {
+        for (Prop q : l) if (q.type().startsWith(Vehicles.PREFIX) && q.x() <= x1 && q.x() + q.w() > x0 && q.z() <= z1 && q.z() + q.d() > z0) return true;
+        return false;
+    }
+
+    private static boolean put(W w, Rand r, IV.Model m, double cx, double cz, int y, float yaw, double wreck) {
+        double floor = level(w, box(m, cx, cz, yaw), y, m.height, yaw);
+        return !Double.isNaN(floor) && place(w, r, m, cx, cz, floor, yaw, wreck);
+    }
+
+    /** Monta el vehículo y lo deja en el chunk con las ruedas a la altura floor. */
+    private static boolean place(W w, Rand r, IV.Model m, double cx, double cz, double floor, float yaw, double wreck) {
         // el origen del vehículo no está en su centro: +z del modelo mira a (sin, cos)
         double a = Math.toRadians(yaw), mx = (m.minX + m.maxX) / 2, mz = (m.minZ + m.maxZ) / 2;
         double x = cx - (mx * Math.cos(a) + mz * Math.sin(a)), z = cz - (-mx * Math.sin(a) + mz * Math.cos(a));

@@ -45,6 +45,7 @@ public final class IV {
             for (Object slot : list(def, "parts")) {
                 Object p = get(slot, "pos");
                 double x = num(p, "x"), y = num(p, "y"), z = num(p, "z");
+                if (kind.equals("helicoptero") && has(slot, "propeller") && Math.abs(x) < .5 && y > 1.5) grow(b, x - 4.5, x + 4.5, z - 4.5, z + 4.5, y - .2, y + .3); // el rotor
                 if (has(slot, "ground") || has(slot, "seat")) grow(b, x - .4, x + .4, z - .6, z + .6, y - .4, y + .8);
             }
             double wing = num(get(def, "motorized"), "wingSpan") / 2;
@@ -176,19 +177,22 @@ public final class IV {
                 boolean spare = Boolean.TRUE.equals(get(slot, "isSpare")), ground = has(slot, "ground") && !spare;
                 if (ground) {
                     bottom = Math.min(bottom, y - num(get(get(item, "definition"), "ground"), "height") / 2);
-                    if (drop > 0 && r.chance(.4)) { drop--; continue; }
+                    if (drop > 0 && tyre(item) && r.chance(.4)) { drop--; continue; }
                 }
                 if (has(slot, "engine") && noEngine) continue;
                 if (has(slot, "seat") && noSeat > 0 && r.chance(.5)) { noSeat--; continue; }
                 if (has(slot, "propeller") && m.kind.equals("militar") && r.chance(.3)) continue;
                 CompoundTag p = new CompoundTag();
                 stamp(p, item);
-                if (ground && flat && r.chance(.5)) p.putDouble("isFlat", 1);
+                if (ground && flat && tyre(item) && r.chance(.5)) p.putDouble("isFlat", 1);
                 if (has(slot, "engine")) p.putDouble("engine_hours", r.d(50, 900));
                 if (depth < 3) fill(p, get(item, "definition"), get(item, "subDefinition"), depth + 1, y);
                 tag.put("part_" + i, p);
             }
         }
+
+        /** ¿Es una rueda que puede faltar o pincharse? Las orugas y los patines pinchados no sostienen nada: el vehículo se hundiría o volcaría. */
+        private static boolean tyre(Object item) { Object def = get(item, "definition"); return "ground_wheel".equals(get(get(def, "generic"), "type")) && num(get(def, "ground"), "flatHeight") > 0; }
 
         /** La pieza de una ranura, o null si queda vacía: la de serie; si no la hay, una que valga según el tipo. */
         private Object choose(Object slot, Object sub, int depth) throws Exception {
