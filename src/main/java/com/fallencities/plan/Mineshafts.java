@@ -35,6 +35,8 @@ public final class Mineshafts {
     private static final int MID = 100;
     /** Hasta dónde llega lo dibujado desde ese centro. */
     public static final int REACH = 210;
+    /** Lo que ese centro puede salirse de su celda: en una mina a cielo abierto, el radio del cráter y MID. */
+    private static final int OUT = 420;
     private static final int GRID = 32;
     /** Largo de la calle del pueblo. */
     public static final int STREET = 84;
@@ -467,36 +469,42 @@ public final class Mineshafts {
         for (Quarry q : w.quarries.near(gx * s + s / 2, gz * s + s / 2, s / 2)) {
             if (Math.floorDiv(q.x, s) != gx || Math.floorDiv(q.z, s) != gz) continue;
             any = true;
-            // primero el lado contrario a las casetas y la entrada del pueblo
-            next:
-            for (Direction d : new Direction[]{q.gate.getOpposite(), q.gate.getClockWise(), q.gate.getCounterClockWise()}) {
-                int dx = d.getStepX(), dz = d.getStepZ(), at = -1, g = 0;
-                for (int k = q.R - 1; k > 30 && at < 0; k--) {
-                    int px = q.x + dx * k, pz = q.z + dz * k;
-                    double n = q.down(q.rim(px, pz), q.turn(px, pz));
-                    if (n >= 0 && q.floor2(n) / 2 <= q.g - 18) { at = k; g = q.floor2(n) / 2; }
+            // primero el lado contrario a las casetas y la entrada del pueblo; si hay algo en la rampa, un poco más allá o una vuelta más abajo
+            for (Direction d : new Direction[]{q.gate.getOpposite(), q.gate.getClockWise(), q.gate.getCounterClockWise()})
+                for (int down : new int[]{18, 28}) for (int o : new int[]{0, 14, -14, 28, -28, 42, -42}) {
+                    Mine m = Math.abs(o) > q.R * .4 ? null : pitMouth(q, d, o, down, r);
+                    if (m != null) return m;
                 }
-                if (at < 0) { why(1); continue; }
-                int x = q.x + dx * at, z = q.z + dz * at;
-                // delante de la boca, rampa llana
-                for (int k = 3; k <= 8; k += 5) { int px = x - dx * k, pz = z - dz * k; if (Math.abs(q.floor2(q.down(q.rim(px, pz), q.turn(px, pz))) / 2 - g) > 1) { why(1); continue next; } }
-                for (var o : q.items()) if (o.x0() < x + 8 && o.x0() + o.v().sx > x - 8 && o.z0() < z + 8 && o.z0() + o.v().sz > z - 8 && o.y0() < g + 12 && o.y0() + o.v().sy > g - 4) { why(2); continue next; }
-                // la red queda bajo el monte de fuera del cráter
-                int low = g + 9, fx = dx, fz = dz, sx = d.getClockWise().getStepX(), sz = d.getClockWise().getStepZ();
-                for (int v = 16; v <= 208; v += 16) for (int u = -128; u <= 128; u += 16) { int px = x + sx * u + fx * v, pz = z + sz * u + fz * v; if (q.rim(px, pz) >= q.R) low = Math.min(low, w.t.near(px, pz)); }
-                int deep = Math.min(g - 16, low - 18);
-                if (g - deep > 46 || deep < -18) { why(3); continue; }
-                // el pueblo empieza en el borde y su calle se aleja del cráter
-                int rim = at;
-                while (rim < q.R + 30 && q.rim(q.x + dx * rim, q.z + dz * rim) < q.R + 4) rim++;
-                Town town = new Town(q.x + dx * rim, q.z + dz * rim, d.getOpposite(), q.g, q, Entry.CANTERA);
-                if (!town.plan()) { why(4); continue; }
-                if (taken(x + fx * MID, z + fz * MID, town, 90)) { why(5); continue; }
-                return new Mine(x, z, g, deep, d, exit(x, z, g, deep, d, r), r.next(), w.t.biome(x, q.g, z), Entry.CANTERA, q, town);
-            }
         }
         if (!any) why(0);
         return null;
+    }
+
+    /** La boca en la pared del lado d del cráter, desviada side bloques del eje y a down o más por debajo del borde; null si ahí no puede ser. */
+    private Mine pitMouth(Quarry q, Direction d, int side, int down, Rand r) {
+        int dx = d.getStepX(), dz = d.getStepZ(), sx = d.getClockWise().getStepX(), sz = d.getClockWise().getStepZ(), cx = q.x + sx * side, cz = q.z + sz * side, at = -1, g = 0;
+        for (int k = q.R - 1; k > 30 && at < 0; k--) {
+            int px = cx + dx * k, pz = cz + dz * k;
+            double n = q.down(q.rim(px, pz), q.turn(px, pz));
+            if (n >= 0 && q.floor2(n) / 2 <= q.g - down) { at = k; g = q.floor2(n) / 2; }
+        }
+        if (at < 0) { why(1); return null; }
+        int x = cx + dx * at, z = cz + dz * at;
+        // delante de la boca, rampa llana
+        for (int k = 3; k <= 8; k += 5) { int px = x - dx * k, pz = z - dz * k; if (Math.abs(q.floor2(q.down(q.rim(px, pz), q.turn(px, pz))) / 2 - g) > 1) { why(1); return null; } }
+        for (var o : q.items()) if (o.x0() < x + 8 && o.x0() + o.v().sx > x - 8 && o.z0() < z + 8 && o.z0() + o.v().sz > z - 8 && o.y0() < g + 12 && o.y0() + o.v().sy > g - 4) { why(2); return null; }
+        // la red queda bajo el monte de fuera del cráter
+        int low = g + 9;
+        for (int v = 16; v <= 208; v += 16) for (int u = -128; u <= 128; u += 16) { int px = x + sx * u + dx * v, pz = z + sz * u + dz * v; if (q.rim(px, pz) >= q.R) low = Math.min(low, w.t.near(px, pz)); }
+        int deep = Math.min(g - 16, low - 18);
+        if (g - deep > 46 || deep < -18) { why(3); return null; }
+        // el pueblo empieza en el borde y su calle se aleja del cráter
+        int rim = at;
+        while (rim < q.R + 30 && q.rim(cx + dx * rim, cz + dz * rim) < q.R + 4) rim++;
+        Town town = new Town(cx + dx * rim, cz + dz * rim, d.getOpposite(), q.g, q, Entry.CANTERA);
+        if (!town.plan()) { why(4); return null; }
+        if (taken(x + dx * MID, z + dz * MID, town, 90)) { why(5); return null; }
+        return new Mine(x, z, g, deep, d, exit(x, z, g, deep, d, r), r.next(), w.t.biome(x, q.g, z), Entry.CANTERA, q, town);
     }
 
     /** Segunda salida {u, v, y}: un punto de la ladera al que la gruta llega andando sin asomar antes de tiempo. */
@@ -668,7 +676,7 @@ public final class Mineshafts {
     public List<Mine> near(int x, int z, int m) {
         int s = FCConfig.GALLERY_SPACING.get(), q = REACH + m;
         List<Mine> l = null;
-        for (int j = Math.floorDiv(z - q - MID, s); j <= Math.floorDiv(z + q + MID, s); j++) for (int i = Math.floorDiv(x - q - MID, s); i <= Math.floorDiv(x + q + MID, s); i++) {
+        for (int j = Math.floorDiv(z - q - OUT, s); j <= Math.floorDiv(z + q + OUT, s); j++) for (int i = Math.floorDiv(x - q - OUT, s); i <= Math.floorDiv(x + q + OUT, s); i++) {
             Mine o = spots.get(Memo.key(i, j));
             if (o == null || Math.abs(x - o.cx()) > q || Math.abs(z - o.cz()) > q || (o = all.get(Memo.key(i, j))) == null) continue;
             if (l == null) l = new ArrayList<>(1);
@@ -679,7 +687,7 @@ public final class Mineshafts {
 
     /** ¿Está (x, z) en una boca o en su pueblo? Ahí no se plantan aldeas ni torres ajenas. */
     boolean mouth(int x, int z) {
-        int s = FCConfig.GALLERY_SPACING.get(), q = 200;
+        int s = FCConfig.GALLERY_SPACING.get(), q = 440;
         for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
             Mine o = spots.get(Memo.key(i, j));
             if (o == null) continue;

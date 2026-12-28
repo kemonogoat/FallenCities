@@ -100,7 +100,7 @@ final class Galerias {
             case "menas" -> { // menas a la vista, barriles, spawners, vías y líquidos sueltos
                 var y = m.layout(); Map<String, Integer> ore = new TreeMap<>(); int all = 0, open = 0, barrels = 0, spawn = 0, rails = 0, chests = 0; Map<String, Integer> full = new TreeMap<>();
                 var d = new BlockPos.MutableBlockPos();
-                for (int x = y.x0; x <= y.x1; x++) for (int z = y.z0; z <= y.z1; z++) for (int h = m.deep - 36; h <= m.g + 12; h++) {
+                for (int x = y.x0; x <= y.x1; x++) for (int z = y.z0; z <= y.z1; z++) for (int h = m.deep - 36; h <= m.g + 40; h++) {
                     BlockState b = get(x, h, z); if (b == null || b.isAir()) continue;
                     if (b.is(Blocks.SPAWNER)) spawn++; else if (b.is(Blocks.RAIL)) rails++;
                     else if (b.is(Blocks.CHEST)) { chests++; System.out.println("DEV   cofre " + x + " " + h + " " + z + " sobre " + get(x, h - 1, z)); }
