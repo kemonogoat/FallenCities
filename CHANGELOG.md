@@ -9,13 +9,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
+- Algunas ciudades están invadidas por raíces enormes, con árboles gigantes que salen de los edificios (`/locate fallencities:overgrown`, opción `ciudades_invadidas`).
+- De la mitad de los pozos sin fondo salen tentáculos de bedrock.
+- Cabras y zorros árticos en las ciudades nevadas (opción `fauna_nevada`).
 - Parques de bomberos con cocheras, camiones y torre de prácticas, y hospitales con urgencias, quirófanos y helipuerto.
 
 ### Cambiado
 
 - Ahora son obligatorios Create Nuclear, Create: Power Grid (con Architectury API) e Immersive Vehicles con sus paquetes oficial y de automóviles.
+- Los puentes colgantes gigantes solo aparecen entre dos ciudades vecinas y sustituyen a la carretera que las unía. En las dos puntas, la calzada se estrecha poco a poco hasta el ancho de la carretera.
+- Las grietas de lava son dos, que se cruzan en X cerca del centro de la ciudad y se pueden cruzar por los cuatro lados.
 - Centro comercial de varias manzanas, en tres medidas según el sitio: cuatro galerías de tres plantas con claraboya, plaza con cúpula y pista de hielo, más de treinta tiendas, supermercado con muelle, grandes almacenes, cine, zona de comidas y aparcamiento.
 - Desguace unas cuatro veces mayor: montañas de chatarra, coches dañados de distintas maneras, dos electroimanes, zona de desarme y depósito de piezas de Create.
+
+### Corregido
+
+- Algunos trozos de metro quedaban a medio construir por un vagón sin suelo.
+- Los vehículos perdían alfombras, raíles, cables y palancas al aparecer.
 
 ### Quitado
 

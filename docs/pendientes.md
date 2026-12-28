@@ -9,6 +9,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Prioridad | Qué | Cómo |
 | --- | --- | --- |
 | Alta | Tokio-3 en el juego | Subir por las rampas, bajar por la escalera y el ascensor de agua, ver mobs, luz, maquinaria y rendimiento. En servidor se genera y un recorrido automático llega a todas partes |
+| Media | Cabras y zorros árticos de las ciudades nevadas | Ver en el juego que aparecen, se mueven y no se acumulan. En servidor respetan el tope |
+| Media | Centro comercial, hospital y parque de bomberos en el juego | Recorrerlos con mobs y botín, y con ReTerraForged y Terralith |
 | Media | Red eléctrica de la 2.9.0 en un cliente | Ver los cables y las subestaciones; el visor de pruebas no dibuja cables |
 | Media | Barcas del puerto | Montarse y conducirlas. En servidor tres se ensamblan y flotan |
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
@@ -55,6 +57,8 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **Solo cerca del 60 % de las metrópolis tiene estación**, y el tren tarda 1-2 min en aparecer la primera vez (precarga unos 300 chunks, con tirones de casi 2 s).
 - **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
 - **Tuberías:** la primera zona con línea tarda de 4 a 10 s en planearse; no miran las torres de la red eléctrica.
+- **En el desierto y las mesetas, arena y terracota tapan calles enteras de alguna ciudad** (vista en una de prueba con ReTerraForged y Terralith). Ya pasaba antes de la 2.11.0.
+- **Ciudades invadidas:** con raíces hay más bloques mal unidos (168 frente a 109 en la zona de prueba), y se vieron hojas sueltas junto a una torre en ruinas. Sin probar con ReTerraForged y Terralith.
 - **Con las estructuras más separadas, las zonas sin ciudad dejan algunas sin carretera** (9 de 37 en una península de prueba).
 - **`loot` y `spawners` no añaden por encima de 1** en los edificios propios: solo reducen.
 - **Los planos no se liberan** hasta parar el servidor. En una partida larga que recorra muchas ciudades, la memoria solo crece. Medirlo antes de complicar `Memo`.

@@ -161,10 +161,13 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito seco [0]` | Las vistas siguientes salen sin agua, para mirar el fondo del mar; con `0`, vuelve |
 | `hito estanco` | En la base submarina generada, aire con agua al lado o encima. Debe dar 0 |
 | `hito macizo` | Compara lo generado con las piezas del sitio: bloques que faltan, agua, celdas tapadas y huecos sin pared. Todo debe dar 0 |
-| `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando |
+| `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando. `hito puente vistas` fotografía las cabezas, la unión y las dos ciudades |
 | `hito derinkuyu [fotos]` | Tras `hito gen`: compara la ciudad excavada con su plano, busca agua y la recorre a pie desde la plaza |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
 | `destino ir QUÉ [x z]`, `destino cuenta n` | Elige la ciudad más cercana a la que le tocó algo (`RIFT_VOID`, `RIFT_LAVA`, `UNKNOWN`, `CRATER`…) o de un clima (`DRY`, `COLD`…); reparto en `n` celdas |
+| `destino ir RAICES`, `destino arbol\|raiz k PREFIJO`, `destino raices si\|no` | Ciudad invadida: la busca, fotografía un árbol o una raíz, y las apaga para comparar |
+| `grieta brazo N`, `grieta cuartos n` | Elige con qué brazo de la grieta de lava trabajan las demás órdenes, y si alguna mitad queda sin paso en n ciudades |
+| `hito tentaculos k` | Busca un pozo con tentáculos |
 | `clima [detalle]`, `clima si\|no`, `clima busca arena\|roja\|nieve\|mezcla` | Arena y nieve de la ciudad generada con `destino gen`: tiempo, bloques sin apoyo, calzada pisable y puertas a las que se llega; la enciende o apaga; elige una ciudad |
 | `destino gen dx dz radio`, `destino ver salida dx alto dz dx alto dz [fov]` | Genera chunks y mira entre dos puntos, en bloques desde el centro de esa ciudad y sobre la calle |
 | `bajo lista n`, `bajo ir NORMAL\|SCULK\|LAVA [ancestral\|sin] [n]`, `bajo que` | Ciudades subterráneas: qué variante sale en cada sitio y elegir una |
@@ -239,6 +242,8 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `vehiculo busca TIPO CATEGORIA`, `vehiculo marcadores [pon]` | Elige la estructura más cercana con una plaza ocupada de esa categoría; marcadores de vehículo que hay en ella |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
+| `aero piezas` | Piezas móviles de Create, con sus bloques, y objetos sueltos en el suelo |
+| `aero solo_estos REGEX` | Las órdenes `aero` siguientes solo ven los modelos cuyo nombre case |
 | `aero solo k`, `aero cpu` | Ensambla solo el k-ésimo; procesador por tick desde la última vez, que no depende de lo cargado que esté el equipo |
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
