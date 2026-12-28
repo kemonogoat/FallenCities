@@ -291,8 +291,9 @@ final class World {
             case "alturas" -> Alturas.run(l, a);
             case "pripiat" -> Pripiat.run(s, l, p, a);
             case "pieza", "solar", "energia", "centrales", "central", "cshot", "cjugador", "cefectos" -> Nuke.run(s, a);
-            case "lot" -> { // lot salida tipo : edificio ya colocado
-                for (Lot o : city.lots) if (o.type.equals(a[2])) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - 28, o.level + 24, z - 28, -45, 30, 70, p); return; }
+            case "lot" -> { // lot salida tipo [k] [lejos] : edificio ya colocado, el k-ésimo de ese tipo y desde más o menos lejos
+                int skip = a.length > 3 ? Integer.parseInt(a[3]) : 0, far = a.length > 4 ? Integer.parseInt(a[4]) : 28;
+                for (Lot o : city.lots) if (o.type.equals(a[2]) && skip-- == 0) { int x = (o.x0 + o.x1) / 2, z = (o.z0 + o.z1) / 2; run(s, new String[]{"gen", "" + x, "" + z, "3"}); shotAt(l, a[1], x - far, o.level + far * 6 / 7, z - far, -45, 30, 70, p); return; }
             }
             case "sewer" -> { int x = city.centerX(city.ix(city.cx)), z = city.centerZ(city.iz(city.cz)); run(s, new String[]{"gen", "" + x, "" + z, "2"}); shotAt(l, a[1], x + 2, city.nodeY(city.ix(x), city.iz(z)) - 10 + 2.7, z - 24, 5, 5, 85, p); }
             case "force" -> { int x = co(a[1], city.cx) >> 4, z = co(a[2], city.cz) >> 4, r = Integer.parseInt(a[3]); for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) l.setChunkForced(x + i, z + j, true); }

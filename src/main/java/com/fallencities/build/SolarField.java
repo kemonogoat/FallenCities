@@ -30,6 +30,7 @@ public final class SolarField {
     private Vox finish(Theme th, double decay) {
         Finish.settle(v, r, .3);
         Finish.last(v, r, decay * FCConfig.RUIN.get(), th, true, .2, .2 * FCConfig.GREEN.get());
+        Energy.sweep(v);
         return v;
     }
 

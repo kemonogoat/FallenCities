@@ -64,10 +64,12 @@ public final class Energy {
         return "";
     }
 
-    /** Quita los transformadores a los que el desgaste o una explosión dejaron a medias: un trozo suelto no es válido. */
+    /** Quita los transformadores a los que el desgaste o una explosión dejaron a medias, que sueltos no son válidos, y los aisladores que se quedaron sin base. */
     public static void sweep(Vox v) {
         java.util.List<int[]> loose = new java.util.ArrayList<>();
         for (int y = 0; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+            var s = v.get(x, y, z);
+            if (s != null && y > 0 && B.key(s).equals("heavy_wire_connector") && value(s, "facing").equals("down")) { var under = v.get(x, y - 1, z); if (under == null || under.isAir()) loose.add(new int[]{x, y, z}); continue; }
             int part = part(v, x, y, z);
             if (part < 0) continue;
             boolean ax = v.get(x, y, z).toString().contains("axis=x");

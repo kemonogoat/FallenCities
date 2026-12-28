@@ -84,6 +84,7 @@ public final class Nuclear {
         if (p.kind != Kind.REACTOR || (p.state & 1) == 0) Finish.overgrow(v, r, (p.kind == Kind.YARD ? .8 : 1) * green, th);
         else Finish.overgrow(v, r, .45 * green, th);
         Finish.connect(v);
+        if (p.kind == Kind.SUBSTATION) Energy.sweep(v);
         return v;
     }
 
