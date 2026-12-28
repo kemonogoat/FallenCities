@@ -72,8 +72,8 @@ final class FireStation {
         a.innerDoor(33, g + 1, 13, W);
         a.innerDoor(33, g + 1, 22, W);
         a.innerDoor(39, g + 1, 17, N);
-        a.rooms.furnish("lobby", 34, 10, 41, 16, g + 1, 4);
-        a.rooms.furnish("armory", 34, 18, 45, 24, g + 1, 4);
+        a.rooms.furnish("lobby", 34, 10, 41, 16, g + 1, H - 1);
+        a.rooms.furnish("armory", 34, 18, 45, 24, g + 1, H - 1);
         for (int z = 19; z <= 23; z += 2) a.rooms.loot(45, g + 1, z, "fire", W);
         a.air(43, g + 1, 10, 44, g + 2, 16);
         a.stairs(43, 10, g, H);
