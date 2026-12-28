@@ -98,7 +98,7 @@ public final class Turbine {
             v.set(x, y, z, B.mix(st == State.BURNT ? "black_concrete*2,blackstone*2,gray_concrete,cobbled_deepslate" : WHITE).at(s, x, y, z));
         }
         int y = G + h + 2;
-        for (int z = Z - 5; z <= Z + 5; z++) if (z != Z) v.set(X, y, z, z == Z + 2 || z == Z + 3 ? "create:andesite_casing" : z == Z + 4 ? "create:gearbox[axis=x]" : "create:shaft[axis=z]");
+        for (int z = Z - 5; z <= Z + 5; z++) if (z != Z) v.set(X, y, z, z == Z + 2 ? Energy.WINDING : z == Z + 3 ? Energy.CASING : z == Z + 4 ? "create:gearbox[axis=x]" : "create:shaft[axis=z]");
         if (st == State.WHOLE) Rotors.put(v, X, y, Z - 5, Direction.NORTH, len + 1, 4, 1); else if (st == State.TORN) v.set(X, y, Z - 5, Rotors.BEARING + "[facing=north]");
         v.set(X, G + h + 6, Z + 5, "lightning_rod"); v.set(X, G + h + 5, Z + 5, B.mix(WHITE).at(s, X, 5, 5));
     }

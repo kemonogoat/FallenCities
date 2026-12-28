@@ -34,6 +34,39 @@ class Nuke {
                 double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw)), cp = Math.cos(Math.toRadians(pitch)), sp = Math.sin(Math.toRadians(pitch));
                 Shot.render(g, new int[]{-4, 0, -4}, new int[]{v.sx + 4, v.sy, v.sz + 4}, new double[]{v.sx / 2. + n * cp * R, v.g + (top - v.g) * .45 + sp * R, v.sz / 2. - c * cp * R}, yaw, pitch, 50, 760, 640, new File(a[1]));
             }
+            // solar salida TIPO ancho fondo semilla yaw pitch : un edificio de energía suelto. TIPO = un tipo de Buildings, «estacion» o «solar»
+            case "solar" -> {
+                int w = Integer.parseInt(a[3]), d = Integer.parseInt(a[4]); long seed = Long.parseLong(a[5]);
+                Vox v = a[2].equals("estacion") ? Substation.make(new com.fallencities.util.Rand(seed), Theme.TEMPERATE) : a[2].equals("solar") ? SolarField.substation(seed, Theme.TEMPERATE) : Buildings.make(a[2], w, d, 1, seed, .45, Theme.TEMPERATE);
+                BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+                Shot.Grid g = (x, y, z) -> { BlockState b = v.get(x, y, z); return b != null ? b : y == v.g ? grass : null; };
+                double yaw = Double.parseDouble(a[6]), pitch = Double.parseDouble(a[7]), R = Math.hypot(v.sx, v.sz) * 1.25 + 4;
+                double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw)), cp = Math.cos(Math.toRadians(pitch)), sp = Math.sin(Math.toRadians(pitch));
+                Shot.render(g, new int[]{-4, 0, -4}, new int[]{v.sx + 4, v.sy, v.sz + 4}, new double[]{v.sx / 2. + n * cp * R, v.g + 5 + sp * R, v.sz / 2. - c * cp * R}, yaw, pitch, 50, 900, 700, new File(a[1]));
+            }
+            // energia : bloques de Create Nuclear y Power Grid en lo generado, cuántos llevan motor, transformadores a medias y aisladores sin base
+            case "energia" -> {
+                Map<String, Integer> n = new TreeMap<>(); int be = 0, half = 0, loose = 0; StringBuilder bad = new StringBuilder();
+                var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+                for (var c : World.C.values()) for (int i = 0; i < c.getSections().length; i++) {
+                    var sec = c.getSections()[i];
+                    if (!sec.maybeHas(b -> ours(b))) continue;
+                    int y0 = c.getMinBuildHeight() + i * 16;
+                    for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                        BlockState b = sec.getBlockState(x, y, z);
+                        if (!ours(b)) continue;
+                        n.merge(b.getBlock().getDescriptionId().replace("block.", ""), 1, Integer::sum);
+                        if (b.hasBlockEntity()) be++;
+                        int X = c.getPos().getMinBlockX() + x, Y = y0 + y, Z = c.getPos().getMinBlockZ() + z;
+                        String t = b.toString();
+                        if (t.contains("transformer_medium")) {
+                            int part = t.charAt(t.indexOf("part=") + 5) - '0', dx = t.contains("axis=x") ? 1 : 0, x0 = X - (part & 1) * dx, z0 = Z - (part & 1) * (1 - dx), h = Y - (part >> 1);
+                            for (int k = 0; k < 4; k++) { String o = l.getBlockState(at.set(x0 + (k & 1) * dx, h + (k >> 1), z0 + (k & 1) * (1 - dx))).toString(); if (!o.contains("transformer_medium") || !o.contains("part=" + k)) { half++; bad.append(' ').append(X).append(',').append(Y).append(',').append(Z); break; } }
+                        } else if (t.contains("wire_connector") && t.contains("facing=down") && l.getBlockState(at.set(X, Y - 1, Z)).isAir()) { loose++; bad.append(' ').append(X).append(',').append(Y).append(',').append(Z); }
+                    }
+                }
+                System.out.println("DEV energia: " + n.values().stream().mapToInt(x -> x).sum() + " bloques en " + World.C.size() + " chunks, con motor " + be + ", trozos de transformador sueltos " + half + ", aisladores sin base " + loose + (bad.length() > 600 ? bad.substring(0, 600) : bad) + " " + n);
+            }
             // centrales [n] : reparto y tiempos en n celdas a la redonda
             case "centrales" -> {
                 int n = Integer.parseInt(a[1]), mega = 0, spot = 0, ok = 0, giants = 0; long t = System.nanoTime(), worst = 0; StringBuilder b = new StringBuilder();
@@ -69,4 +102,6 @@ class Nuke {
             }
         }
     }
+
+    private static boolean ours(BlockState b) { String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace(); return n.equals("powergrid") || n.equals("createnuclear"); }
 }

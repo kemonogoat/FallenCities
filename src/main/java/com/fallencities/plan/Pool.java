@@ -44,7 +44,7 @@ final class Pool {
                 case CITY -> List.of(own("flats", 32, 32, 3, 5, 9), own("office", 32, 32, 2, 5, 10), own("office_hurt", 32, 32, 3, 5, 9), own("hotel", 32, 32, 1.2, 5, 9), own("shop", 16, 16, 5, 3, 5), own("shop", 16, 32, 4, 3, 5), own("parking", 32, 32, 1.2, 2, 4), own("fallen", 32, 48, .5), own("ruin", 16, 16, .7), own("crater", 16, 16, .5));
                 case SHOP -> List.of(own("shop", 16, 16, 9, 1, 3), own("shop", 16, 32, 5, 2, 4), own("shop", 32, 16, 3, 1, 2), own("flats", 32, 32, 1.5, 3, 5), own("parking", 32, 32, .6, 2, 3), own("ruin", 16, 16, 1));
                 case HOME -> List.of(own("house", 16, 32, 5), own("house", 32, 32, 2), own("green", 16, 16, 1.6), own("ruin", 16, 16, .5), own("shop", 16, 16, .5, 0, 1));
-                case IND -> List.of(own("warehouse", 32, 32, 3), own("factory", 32, 32, 2.5), own("containers", 32, 32, 2), own("mill", 32, 32, .8), own("factory", 32, 48, 1), own("ruin", 16, 16, .6));
+                case IND -> List.of(own("warehouse", 32, 32, 3), own("factory", 32, 32, 2.5), own("containers", 32, 32, 2), own("mill", 32, 32, .8), own("factory", 32, 48, 1), own("ruin", 16, 16, .6), own("substation", 32, 32, .9), own("substation", 16, 16, 1.1));
                 case ARMY -> List.of(own("camp", 32, 32, 1), own("checkpoint", 32, 32, 1), own("containers", 32, 32, 1));
             };
             zones.put(z, new ArrayList<>(own));

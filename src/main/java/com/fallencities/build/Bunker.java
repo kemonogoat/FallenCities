@@ -365,7 +365,8 @@ public final class Bunker {
             for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) v.set(bx + a, y, bz + b, "create:blaze_burner[blaze=none]|magma_block");
             v.set(bx - 1, y + 2, bz + 1, "create:steam_engine[face=wall,facing=west]|iron_bars");
             for (int b = -1; b <= 3; b++) if (v.empty(bx - 3, y + 2, bz + b)) v.set(bx - 3, y + 2, bz + b, b == 3 ? "create:flywheel[axis=z]|iron_bars" : "create:shaft[axis=z]|iron_bars");
-            v.set(bx - 3, y + 1, bz, HULL); v.set(bx - 3, y, bz, IRON);
+            v.set(bx - 3, y + 1, bz, Energy.CASING); v.set(bx - 3, y, bz, Energy.WINDING);
+            Energy.device(v, bx - 3, y + 2, bz - 1, "powergrid:voltage_gauge", N, "lever[face=floor]");
         }
         v.set(4, y, 46, "create:stressometer[facing=east]|observer"); m.loot(4, y, 56, "industrial", E); m.loot(4, y, 50, "bunker", E);
         sign(4, y + 2, 52, E, "red", "CALDERA 2", "sin agua desde", "el dia 98");
@@ -570,8 +571,8 @@ public final class Bunker {
                 for (int x = x0 + 1; x <= x1; x += 4) if (r.chance(.6)) v.set(x + 1, y, z0, r.pick("skeleton_skull[rotation=3]", "cauldron", "brown_carpet"));
             }
             case "reactor" -> {
-                for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { boolean rim = Math.max(Math.abs(a), Math.abs(b)) == 2; v.set(cx + a, f + 1, cz + b, rim ? IRON : "magma_block"); if (!rim) for (int k = 2; k <= 4; k++) v.set(cx + a, f + k, cz + b, a == 0 && b == 0 ? "sea_lantern" : "green_stained_glass"); v.set(cx + a, f + 5, cz + b, HULL); }
-                for (int x = x0; x <= x1; x += 11) for (int z = z0; z <= z1; z += 7) for (int k = 0; k < 5; k++) v.set(x, y + k, z, "create:copper_casing|waxed_copper_block");
+                for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { boolean rim = Math.max(Math.abs(a), Math.abs(b)) == 2; v.set(cx + a, f + 1, cz + b, rim ? Energy.SHIELD : "magma_block"); if (!rim) for (int k = 2; k <= 4; k++) v.set(cx + a, f + k, cz + b, a == 0 && b == 0 ? Energy.REACTOR_CORE : "green_stained_glass"); v.set(cx + a, f + 5, cz + b, Energy.LEAD); }
+                for (int x = x0; x <= x1; x += 11) for (int z = z0; z <= z1; z += 7) for (int k = 0; k < 5; k++) v.set(x, y + k, z, Energy.COOLER);
                 decal(cx - 3, y + 2, z0, "radioactive", S); sign(cx, y + 2, z0, S, "red", "NUCLEO", "NO ABRIR", "", "");
             }
             case "vault" -> {

@@ -183,7 +183,7 @@ public final class Abyss {
         m.loot(9, g + 1, 55, "military"); m.loot(9, g + 1, 60, "camp"); m.spawner(7, g + 1, 58, Mobs.Kind.WALKERS);
         Yard.sandbags(v, m, 14, 58, "guns");
         // generador y bidones
-        v.fill(56, g + 1, 58, 60, g + 2, 60, "create:industrial_iron_block|iron_block"); v.fill(57, g + 3, 59, 57, g + 5, 59, "andesite_wall"); v.set(60, g + 2, 58, "redstone_lamp");
+        v.fill(56, g + 1, 58, 60, g + 2, 60, "create:industrial_iron_block|iron_block"); v.fill(57, g + 1, 58, 58, g + 2, 60, Energy.WINDING); v.fill(59, g + 2, 58, 59, g + 2, 60, Energy.CASING); v.fill(57, g + 3, 59, 57, g + 5, 59, "andesite_wall"); v.set(60, g + 2, 58, "redstone_lamp");
         for (int k = 0; k < 7; k++) { int u = r.i(53, 63), w = r.i(54, 64); if (v.empty(u, g + 1, w)) v.set(u, g + 1, w, r.pick("yellow_terracotta", "create:fluid_tank|copper_block", "spruce_planks", "waxed_weathered_copper")); }
         m.loot(55, g + 1, 59, "workshop"); m.loot(61, g + 1, 60, "industrial");
         for (int[] q : new int[][]{{17, 9}, {50, 9}, {17, 58}, {50, 58}}) Yard.flood(v, r, q[0], q[1], 9);
