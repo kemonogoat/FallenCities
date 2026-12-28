@@ -81,6 +81,14 @@ final class Galerias {
                 double[] c = town(a, 3), d = town(a, 6);
                 shot(l, p, a[2], c[0], c[1], c[2], d[0], d[1], d[2], a.length > 9 ? Double.parseDouble(a[9]) : 70);
             }
+            case "casa" -> { // galerias casa salida tipo : el interior de esa casa, desde el rincón junto a la puerta
+                for (var h : m.town) if (h.type.equals(a[3])) {
+                    int f = h.front.getStepX(), g = h.front.getStepZ(); double cx = h.x0 + h.w / 2., cz = h.z0 + h.d / 2., deep = (f != 0 ? h.w : h.d) / 2., side = (f != 0 ? h.d : h.w) / 2.;
+                    double in = deep - 4.4, out = deep - 3, u = side - 2.4;
+                    shot(l, p, a[2], cx + f * in - g * u, h.y + 3.2, cz + g * in + f * u, cx - f * out + g * u, h.y + 1.2, cz - g * out - f * u, 95);
+                    break;
+                }
+            }
             case "ir" -> { // galerias ir [x z]
                 long t = System.nanoTime();
                 m = p.mineshafts.nearest(a.length > 3 ? Integer.parseInt(a[2]) : 0, a.length > 3 ? Integer.parseInt(a[3]) : 0, 6);
