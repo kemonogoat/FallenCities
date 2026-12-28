@@ -9,11 +9,14 @@ import com.fallencities.plan.Mineshafts.House;
 import com.fallencities.plan.Mineshafts.Mine;
 import com.fallencities.util.Rand;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** El pueblo abandonado de la boca de una mina: allana lo justo bajo cada edificio, traza la calle y pone las casas. */
 final class MineTownGen {
     /** Margen de cada edificio en el que el terreno se va fundiendo con el de alrededor. */
-    private static final int SKIRT = 5;
+    private static final int SKIRT = 7;
 
     private final W w;
     private final Mine m;
@@ -21,8 +24,6 @@ final class MineTownGen {
     private final int sea;
     private final boolean west;
     private final long s;
-    /** Alturas de la calle, ver {@link #profile}. */
-    private int[] heights;
 
     private MineTownGen(W w, Mine m, int sea) {
         this.w = w; this.m = m; this.sea = sea; s = m.seed;
@@ -68,29 +69,32 @@ final class MineTownGen {
             }
             if (best > SKIRT || keep(x, z)) continue;
             int e = (int) (best * .9 + Rand.at(s ^ 41, x, z) * .7);
-            MastGen.level(w, p, x, z, best == 0 ? y : Math.max(y - e, Math.min(y + e, p.top(x, z))), best < 2.5, sea);
+            level(x, z, best == 0 ? y : Math.max(y - e, Math.min(y + e, p.top(x, z))), best < 2.5);
             CityGen.SKIP.set(CityGen.SKIP.get() | (best < 3 ? CityGen.NATURE : 0));
         }
     }
 
-    /** Altura de la calle en cada v: a ras de la boca al llegar a ella y, más allá, siguiendo el terreno sin saltos. */
-    private int[] profile() {
-        if (heights != null) return heights;
-        int n = Mineshafts.STREET + 1;
-        int[] raw = new int[n], y = new int[n];
-        for (int k = 0; k < n; k++) {
-            int sum = 0;
-            for (int q = -3; q <= 3; q++) sum += m.ground(m.sx(0, -k - q), m.sz(0, -k - q));
-            raw[k] = Math.max(sea, Math.round(sum / 7f));
-        }
-        int flat = m.entry == Entry.CANTERA ? 2 : 12;
-        y[0] = m.entry == Entry.CANTERA ? m.pit.g : m.g;
-        for (int k = 1; k < n; k++) y[k] = k <= flat ? y[0] : Math.max(y[k - 1] - 1, Math.min(y[k - 1] + 1, raw[k]));
-        return heights = y;
+    /**
+     * Como MastGen.level, pero con la tierra del lugar: en el desierto no asoman hierba ni tierra negra bajo la arena.
+     * bare = además sin árboles encima.
+     */
+    private void level(int x, int z, int y, boolean bare) {
+        int t = p.top(x, z);
+        BlockState skin = w.get(x, t, z);
+        if (bare || y < t) p.clear(x, z, y + 1);
+        if (y == t) return;
+        boolean dry = m.theme == Theme.DRY;
+        if (skin.is(BlockTags.BASE_STONE_OVERWORLD) && y > t || skin.is(BlockTags.ICE) || skin.is(BlockTags.LOGS) || skin.is(Blocks.SANDSTONE) || skin.is(Blocks.RED_SANDSTONE))
+            skin = B.s(m.red ? "red_sand" : dry && m.gold ? "sand" : dry ? "coarse_dirt" : "grass_block");
+        String fill = m.red ? "red_sandstone" : dry && m.gold ? "sandstone" : "dirt";
+        for (int k = t; k < y; k++) w.set(x, k, z, y - k > 3 ? "stone" : fill);
+        for (int k = y - 1; k > y - 4; k--) { BlockState s = w.get(x, k, z); if (s.isAir() || !s.getFluidState().isEmpty() || s.is(BlockTags.SAND)) w.set(x, k, z, fill); }
+        w.set(x, y, z, y < sea ? B.s("gravel") : skin);
+        p.top[(z & 15) << 4 | x & 15] = y;
     }
 
     private void street() {
-        int[] y = profile();
+        int[] y = m.road;
         Direction f = m.tf, side = f.getClockWise();
         boolean cantera = m.entry == Entry.CANTERA;
         B.Mix path = B.mix(west ? "coarse_dirt*3,dirt_path*3,packed_mud*2,gravel" : m.theme == Theme.COLD ? "dirt_path*3,gravel*2,coarse_dirt" : "dirt_path*4,coarse_dirt*2,gravel");
@@ -98,7 +102,7 @@ final class MineTownGen {
             int dx = x - m.tx, dz = z - m.tz, u = dx * side.getStepX() + dz * side.getStepZ(), v = dx * f.getStepX() + dz * f.getStepZ(), k = -v;
             if (k < (cantera ? 0 : 10) || k > Mineshafts.STREET || Math.abs(u) > 4) continue;
             if (Math.abs(u) == 4 && Rand.at(s ^ 42, x, z) < .65 || cantera && keep(x, z) || house(x, z)) continue;
-            MastGen.level(w, p, x, z, y[k], true, sea);
+            level(x, z, y[k], true);
             w.set(x, y[k], z, path.at(s ^ 43, x, 0, z));
             CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.NATURE);
         }
@@ -116,7 +120,7 @@ final class MineTownGen {
             if (Math.floorMod(k / 13 + u / 4, 2) != 0) continue;
             int x = m.sx(u, -k), z = m.sz(u, -k);
             if (!w.in(x, z) || house(x, z) || cantera && keep(x, z)) continue;
-            MastGen.level(w, p, x, z, y[k], true, sea);
+            level(x, z, y[k], true);
             for (int q = 1; q <= 2; q++) w.set(x, y[k] + q, z, B.s(wood + "_fence"));
             if (Rand.at(s ^ 45, x, z) < .7) w.set(x, y[k] + 3, z, B.s("lantern"));
         }
@@ -129,7 +133,7 @@ final class MineTownGen {
 
     /** Los carteles de la entrada del pueblo y el que manda a la boca. */
     private void signs() {
-        int[] y = profile();
+        int[] y = m.road;
         Direction f = m.tf;
         post(3, Mineshafts.STREET - 2, y, f.getOpposite(), "", m.gold ? "MINA DE ORO" : "MINAS", m.gold ? "se busca gente" : "pueblo minero", "");
         if (m.entry == Entry.CANTERA) post(-3, 3, y, f.getOpposite(), "A LA MINA", "baje por la", "rampa del tajo", "v v v");
@@ -139,7 +143,7 @@ final class MineTownGen {
     private void post(int u, int k, int[] y, Direction face, String... lines) {
         int x = m.sx(u, -k), z = m.sz(u, -k);
         if (!w.in(x, z) || house(x, z)) return;
-        MastGen.level(w, p, x, z, y[k], true, sea);
+        level(x, z, y[k], true);
         w.set(x, y[k] + 1, z, B.s("spruce_fence"));
         w.set(x, y[k] + 2, z, B.s("spruce_sign[rotation=" + Math.floorMod((int) face.toYRot() * 16 / 360, 16) + "]"), Arch.signTag("black", false, lines));
     }

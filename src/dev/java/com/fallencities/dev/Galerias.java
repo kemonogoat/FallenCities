@@ -21,15 +21,25 @@ import net.minecraft.world.phys.AABB;
 /** Órdenes para las minas gigantes (plan/Mineshafts). */
 final class Galerias {
     private static Mineshafts.Mine m;
+    /** Desde dónde cuentan «cuenta» y «busca», en celdas. */
+    private static int ox, oz;
 
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
-        if (m == null && !a[1].equals("ir") && !a[1].equals("cuenta") && !a[1].equals("busca")) { System.out.println("DEV galerias: antes hay que usar galerias ir"); return; }
+        if (m == null && !a[1].equals("ir") && !a[1].equals("cuenta") && !a[1].equals("busca") && !a[1].equals("centro") && !a[1].equals("bioma")) { System.out.println("DEV galerias: antes hay que usar galerias ir"); return; }
         switch (a[1]) {
+            case "centro" -> { int sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); ox = Math.floorDiv(Integer.parseInt(a[2]), sp); oz = Math.floorDiv(Integer.parseInt(a[3]), sp); }
+            case "bioma" -> { // galerias bioma id... : pone el centro en el más cercano de esos biomas
+                int sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); var ids = Arrays.asList(a).subList(2, a.length);
+                var q = l.findClosestBiome3d(b -> b.unwrapKey().map(k -> ids.contains(k.location().getPath())).orElse(false), new BlockPos(0, 80, 0), 20000, 64, 64);
+                if (q == null) { System.out.println("DEV galerias: no hay " + ids); return; }
+                ox = Math.floorDiv(q.getFirst().getX(), sp); oz = Math.floorDiv(q.getFirst().getZ(), sp);
+                System.out.println("DEV galerias: " + ids + " en " + q.getFirst().toShortString());
+            }
             case "cuenta" -> { // galerias cuenta n : minas en n celdas a la redonda y lo que se tarda en situarlas
-                int n = Integer.parseInt(a[2]), sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); long t = System.nanoTime();
+                int n = Integer.parseInt(a[2]), sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); long t = System.nanoTime(), cpu = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
                 Set<Mineshafts.Mine> q = new LinkedHashSet<>();
-                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.mineshafts.nearest(i * sp + sp / 2, j * sp + sp / 2, 0); if (o != null) q.add(o); }
-                System.out.println("DEV galerias: " + q.size() + " minas en " + 4 * n * n + " celdas de " + sp + ", " + (System.nanoTime() - t) / 1000000 + " ms");
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.mineshafts.nearest((ox + i) * sp + sp / 2, (oz + j) * sp + sp / 2, 0); if (o != null) q.add(o); }
+                System.out.println("DEV galerias: " + q.size() + " minas en " + 4 * n * n + " celdas de " + sp + ", " + (System.nanoTime() - t) / 1000000 + " ms (" + (java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - cpu) / 1000000 + " de procesador), descartes " + Mineshafts.WHY);
                 Map<String, Integer> kinds = new TreeMap<>(); for (var o : q) kinds.merge(kind(o), 1, Integer::sum);
                 System.out.println("DEV galerias tipos " + kinds);
                 for (var o : q) System.out.println("DEV   " + o.x + " " + o.g + " " + o.z + " hacia " + o.f + " baja " + o.drop() + " " + kind(o) + ", casas " + o.town.size() + (o.layout().cave.isEmpty() ? " sin gruta" : ""));
@@ -39,7 +49,7 @@ final class Galerias {
                 m = null;
                 for (int ring = 0; ring <= n && m == null; ring++) for (int i = -ring; i <= ring && m == null; i++) for (int j = -ring; j <= ring && m == null; j++) {
                     if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
-                    var o = p.mineshafts.nearest(i * sp + sp / 2, j * sp + sp / 2, 0);
+                    var o = p.mineshafts.nearest((ox + i) * sp + sp / 2, (oz + j) * sp + sp / 2, 0);
                     if (o != null && Arrays.stream(a, 3, a.length).allMatch(k -> Arrays.asList(kind(o).split(" ")).contains(k))) m = o;
                 }
                 if (m == null) { System.out.println("DEV galerias: ninguna " + String.join(" ", a)); return; }
