@@ -163,6 +163,8 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito macizo` | Compara lo generado con las piezas del sitio: bloques que faltan, agua, celdas tapadas y huecos sin pared. Todo debe dar 0 |
 | `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando. `hito puente vistas` fotografía las cabezas, la unión y las dos ciudades |
 | `ducto PREFIJO x z red\|fin\|est ZONAS` | Tuberías: `red` mide las líneas y dibuja sus planos; `fin` fotografía las uniones con cada planta y los cruces de agua y de vía; `est`, una estación en cada tipo de terreno |
+| `cielo tubo [n]`, `cielo estanco`, `pie`, `agua`, `cuantos`, `foto` | Tubo de cristal bajo el agua: lo busca, mira si tiene huecos, lo recorre y lo fotografía |
+| `cielo sube`, `cielo ajeno`, `cielo vida` | Tras `hito ir INVERTED_CITY` y `hito gen`: sube a pie a la ciudad de cabeza, busca cosas ajenas en su hoyo y cuenta barriles y generadores |
 | `hito derinkuyu [fotos]` | Tras `hito gen`: compara la ciudad excavada con su plano, busca agua y la recorre a pie desde la plaza |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
 | `destino ir QUÉ [x z]`, `destino cuenta n` | Elige la ciudad más cercana a la que le tocó algo (`RIFT_VOID`, `RIFT_LAVA`, `UNKNOWN`, `CRATER`…) o de un clima (`DRY`, `COLD`…); reparto en `n` celdas |
@@ -179,6 +181,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `ocupadas p`, `gente [radio]` | Proporción de minas con gente; mobs alrededor del jugador, por tipo |
 | `red resto salida x z` | Bloques cambiados en los recintos vigilados, y vistas de ese punto |
 | `cruza salida`, `cruza mira` | Atraviesa con una vía la estructura elegida con `hito ir`; después, qué vía queda y qué bloques han cambiado |
+| `red zonas empieza [sin]`, `red zonas sigue\|cuenta`, `red zonas plano salida`, `red zonas foto salida [TIPO]` | Sigue las líneas de Railways Untold y cuenta las que entran en una estructura; `sin` apaga el aviso |
 | `giros` | Bloques que no vuelven a su estado tras cuatro cuartos de vuelta |
 | `puerto mundo celdas` | Con `tools/suelto.sh`: plano de cada ciudad costera en PNG y recorrido a pie |
 | `obra ir HARBOR mundo x z`, `obra gen 40`, `obra pie u alto v`, `obra vuelo n`, `obra ver salida …` | Con `tools/suelto.sh`: genera la ciudad costera sin servidor, dice adónde se llega andando y qué queda en el aire, y la dibuja |
@@ -248,7 +251,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `aero solo k`, `aero cpu` | Ensambla solo el k-ésimo; procesador por tick desde la última vez, que no depende de lo cargado que esté el equipo |
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
-| `galerias cuenta\|ir\|gen\|menas\|vagonetas\|anda\|sala\|galeria\|pozo\|ver\|gruta\|planta` | Minas gigantes: situarlas, generarlas, contar menas y vagonetas, recorrerlas a pie y sacar vistas |
+| `galerias cuenta\|ir\|gen\|menas\|vagonetas\|anda\|sala\|galeria\|pozo\|ver\|gruta\|planta` | Minas gigantes: situarlas, generarlas, contar menas y vagonetas, recorrerlas a pie y sacar vistas (`pueblo`: las de su calle) |
 
 ### NPC de TaCZ
 

@@ -34,7 +34,7 @@ public final class FCConfig {
     public static final ModConfigSpec.DoubleValue ROOTS;
     public static final ModConfigSpec.DoubleValue LOOT;
     public static final ModConfigSpec.DoubleValue SPAWNERS;
-    public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES, ROTORS, QUIET;
+    public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES, ROTORS;
     public static final ModConfigSpec.DoubleValue VEHICLE_RATE;
     public static final ModConfigSpec.IntValue ROAMERS;
     /** Cabras y zorros árticos en las ciudades nevadas. */
@@ -73,7 +73,7 @@ public final class FCConfig {
         BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
         MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
         GALLERY_SPACING = B.comment("Bloques entre minas gigantes (las que sustituyen a las de Minecraft, en estructuras.mineshaft) vecinas (media).").defineInRange("galerias_separacion", 1100, 700, 20000);
-        GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con una montaña apta. 0 = ninguna.").defineInRange("galerias_probabilidad", .85, 0, 1);
+        GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con un sitio apto. Las de oro y las de una mina a cielo abierto no se sortean.").defineInRange("galerias_probabilidad", .85, 0, 1);
         GALLERY_CARTS = B.comment("Vagonetas en cada mina gigante, como mucho.").defineInRange("galerias_vagonetas", 40, 0, 120);
         FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 1600, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);
@@ -92,7 +92,6 @@ public final class FCConfig {
         VEHICLE_RATE = B.comment("Proporcion de coches de la calle, y de plazas de bases militares, aeropuertos y puertos, que son vehiculos utilizables, enteros.").defineInRange("vehiculos_proporcion", .05, 0, 1);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROTORS = B.comment("Poner a girar los molinos y aerogeneradores enteros al acercarse un jugador. Si no, se quedan como bloques quietos.").define("molinos", true);
-        QUIET = B.comment("No mostrar los avisos ni las barras de Infinite Railways mientras planea sus vías.").define("ocultar_aviso_vias", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
         SNOW_FAUNA = B.comment("Cabras y zorros articos en las ciudades nevadas: cuantos puede haber cerca de un jugador para que sigan llegando. 0 = ninguno, tampoco al generarlas.").defineInRange("fauna_nevada", 6, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");

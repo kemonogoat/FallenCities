@@ -9,6 +9,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
+- Las minas gigantes tienen un pueblo minero abandonado en la entrada: del viejo oeste y con mucho oro en desiertos y badlands, y de madera, troncos o selva en los demás sitios. Se entra por una ladera, por un pozo en llano o por la pared de una mina a cielo abierto. `/locate` y los mapas ya no anuncian las de Minecraft.
+- Ciudad de cabeza: un trozo de ciudad cuelga boca abajo del cielo, sobre el hoyo del que se arrancó. Se sube por una torre rota (`/locate fallencities:inverted_city`).
+- Algunas carreteras cruzan el agua honda por dentro de un tubo de cristal.
 - Algunas ciudades están invadidas por raíces enormes, con árboles gigantes que salen de los edificios (`/locate fallencities:overgrown`, opción `ciudades_invadidas`).
 - De la mitad de los pozos sin fondo salen tentáculos de bedrock.
 - Cabras y zorros árticos en las ciudades nevadas (opción `fauna_nevada`).
@@ -19,6 +22,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Ahora son obligatorios Create Nuclear, Create: Power Grid (con Architectury API) e Immersive Vehicles con sus paquetes oficial y de automóviles.
 - Los puentes colgantes gigantes solo aparecen entre dos ciudades vecinas y sustituyen a la carretera que las unía. En las dos puntas, la calzada se estrecha poco a poco hasta el ancho de la carretera.
 - Tuberías largas: cruzan el agua en tramos rectos y cortos, pasan por encima de las vías de tren y entran centradas en el tanque de la refinería, la depuradora y la central. Las estaciones de bombeo se asientan en el terreno, con cimientos y escaleras.
+- Las vías de Railways Untold rodean las ciudades y estructuras en vez de atravesarlas.
 - Las grietas de lava son dos, que se cruzan en X cerca del centro de la ciudad y se pueden cruzar por los cuatro lados.
 - Centro comercial de varias manzanas, en tres medidas según el sitio: cuatro galerías de tres plantas con claraboya, plaza con cúpula y pista de hielo, más de treinta tiendas, supermercado con muelle, grandes almacenes, cine, zona de comidas y aparcamiento.
 - Desguace unas cuatro veces mayor: montañas de chatarra, coches dañados de distintas maneras, dos electroimanes, zona de desarme y depósito de piezas de Create.

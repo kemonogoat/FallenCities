@@ -19,7 +19,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
 - **Centrales nucleares** cerca de algunas metrópolis, unidas a las ciudades por líneas de alta tensión.
 - **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT (placas, cables, barriles y vetas) e infectados o gente armada, según la mina.
-- **Minas gigantes** en las laderas de las montañas, en lugar de las de Minecraft: bocas dinamitadas, tres niveles de galerías anchas con vías y vagonetas, pozos con escalera, comedor, barracones, sala de máquinas, derrumbes, zonas inundadas, menas a la vista y una segunda salida por una gruta.
+- **Minas gigantes** en lugar de las de Minecraft, con un pueblo minero abandonado en la entrada: del viejo oeste y con mucho oro en desiertos y badlands; de madera, troncos o selva en los demás sitios. Se entra por una ladera, por un pozo en llano o por la pared de una mina a cielo abierto. Dentro hay tres niveles de galerías anchas con vías y vagonetas, pozos con escalera, comedor, barracones, sala de máquinas, derrumbes, zonas inundadas, menas a la vista y, si el terreno lo permite, una segunda salida por una gruta.
 - **Tuberías larguísimas**, poco frecuentes, entre refinerías, depuradoras y centrales nucleares: sobre pilotes, por galerías en los montes, con estaciones de bombeo y tramos reventados.
 - **Pozos sin fondo:** un tubo de 20 bloques de radio con una rampa en espiral que atraviesa la roca madre hasta el vacío.
 - **Prípiat y la central de Chernóbil:** una metrópolis muy rara, abandonada entera y radiactiva, con sus edificios y su central.
@@ -33,6 +33,9 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; plataformas petrolíferas y la Estatua de la Libertad.
 - **Costa e islas:** ciudades costeras largas y llanas, con playa y un puerto de dársena ancha donde un superpetrolero descarga en su refinería; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos entre dos ciudades vecinas, unos enteros y envejecidos y otros rotos.
 - **Recintos grandes en el campo:** parque de diversiones, aeropuertos, bases militares, estación de lanzamiento de cohetes, depuradora, desguace, áreas de servicio, observatorio y coliseo.
+- **Ciudad de cabeza:** un trozo de ciudad que cuelga boca abajo del cielo sobre el hoyo del que se arrancó. Se sube por una torre rota.
+- **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal.
+- **Ciudades invadidas** por raíces enormes, con árboles gigantes que salen de los edificios.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
@@ -129,7 +132,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `refugios_separacion` | 5600 | 1000 – 20000 | Bloques entre refugios secretos, de media |
 | `refugios_probabilidad` | 0.7 | 0 – 1 | Probabilidad de refugio en cada zona con una ladera apta |
 | `galerias_separacion` | 1100 | 700 – 20000 | Bloques entre minas gigantes (media) |
-| `galerias_probabilidad` | 0.85 | 0 – 1 | Probabilidad de mina en cada celda con montaña apta. 0 = ninguna |
+| `galerias_probabilidad` | 0.85 | 0 – 1 | Probabilidad de mina en cada celda con sitio apto. Las de oro (desierto y badlands) y las de una mina a cielo abierto no se sortean |
 | `galerias_vagonetas` | 40 | 0 – 120 | Vagonetas en cada mina, como mucho |
 | `tuberias_probabilidad` | 0.7 | 0 – 1 | Probabilidad de que una refinería, depuradora o central nuclear saque una tubería hacia otra |
 | `tuberias_largo` | 5000 | 600 – 12000 | Distancia máxima, en bloques, entre las dos plantas |
@@ -233,6 +236,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:undercity` | Busca la ciudad subterránea más cercana. Se llega a la entrada |
 | `/locate fallencities:rift` | Busca la ciudad con una grieta gigante más cercana |
 | `/locate fallencities:overgrown` | Busca la ciudad invadida por raíces y árboles gigantes más cercana |
+| `/locate fallencities:inverted_city` | Busca la ciudad de cabeza más cercana |
 | `/locate fallencities:unknown_city` | Busca la ciudad desconocida más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |
