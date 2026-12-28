@@ -133,7 +133,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Site` | Celda, centro, radio, metrópolis o pueblo, y semilla propia |
 | `City` | Superficie, calles, manzanas, parcelas, metro, viaducto y mobiliario |
 | `Ways` | Rotondas y diagonales: qué va en cada columna, por encima de la cuadrícula. La altura la pone la calle o el patio de debajo |
-| `Big` | Recinto de varias manzanas en una metrópolis: estadio, centro comercial o torre. `City.grand` le reserva el sitio antes de repartir parcelas |
+| `Big` | Recinto de varias manzanas en una metrópolis: estadio, centro comercial o torre. `City.grand` le reserva el sitio antes de repartir parcelas. `Big.KINDS` admite varias medidas de un mismo tipo: se prueban en orden y solo se coloca una |
 | `Pool` | Qué se puede construir en cada distrito y con qué peso |
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
@@ -217,7 +217,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Nuclear`, `Substation`, `Pit`, `Bunker` | Centrales nucleares, subestaciones de ciudad, restos de las minas y refugios |
 | `Chernobyl`, `ChernobylUnits`, `ChernobylSite` | Central de Chernóbil: conjunto, bloques con sus reactores y obras de alrededor |
 | `PripyatBuild` y las demás `Pripyat…` | Edificios, plaza, parque y objetos de Prípiat |
-| `Stadium`, `Mall`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos |
+| `Stadium`, `Mall`, `MallShops`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos. `Mall` dibuja el centro comercial por brazos (`u` a lo ancho, `t` hacia fuera), con cualquier medida par desde 124x108, y `MallShops` hace los locales |
+| `FireStation`, `Hospital` | Parque de bomberos y hospital |
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
 | `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |

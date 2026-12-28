@@ -9,10 +9,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Añadido
 
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
+- Parques de bomberos con cocheras, camiones y torre de prácticas, y hospitales con urgencias, quirófanos y helipuerto.
 
 ### Cambiado
 
 - Ahora son obligatorios Create Nuclear, Create: Power Grid (con Architectury API) e Immersive Vehicles con sus paquetes oficial y de automóviles.
+- Centro comercial de varias manzanas, en tres medidas según el sitio: cuatro galerías de tres plantas con claraboya, plaza con cúpula y pista de hielo, más de treinta tiendas, supermercado con muelle, grandes almacenes, cine, zona de comidas y aparcamiento.
 - Desguace unas cuatro veces mayor: montañas de chatarra, coches dañados de distintas maneras, dos electroimanes, zona de desarme y depósito de piezas de Create.
 
 ### Quitado

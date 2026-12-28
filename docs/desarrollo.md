@@ -184,7 +184,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
 | `grande cuenta n`, `grande ir TIPO [x z]`, `grande gen` | Recintos grandes (`STADIUM`, `MALL`, `EIFFEL`): cuántos hay, elegir uno y generarlo con sus tiempos |
 | `grande ver salida u alto v u alto v [fov]` | Vista entre dos puntos en coordenadas de su plano |
-| `grande suelto TIPO [semilla] [desgaste] [clima]`, `grande foto …`, `grande anda`, `grande capa y…` | El edificio sin generar mundo: vista, recorrido a pie y plano de cada altura |
+| `grande suelto TIPO [semilla] [desgaste] [clima] [medida]`, `grande foto …`, `grande anda`, `grande capa y…` | El edificio sin generar mundo: vista, recorrido a pie y plano de cada altura |
 | `alba info`, `alba gen r`, `alba ver salida du dy dv hacia du dy dv`, `alba luz` | La ciudad de Tokio-3, con medidas respecto a su centro y su calle; `jugador TIPO k` y `giro TIPO k` prueban a pie y la maquinaria |
 | `geo ...` | Meseta y geofrente de Tokio-3: recorrido a pie, luz y ascensor (`dev.TokyoGeoDev`) |
 | `rend empieza`, `rend informe NOMBRE` | Mide los ticks, lo cargado y el procesador del hilo del servidor |
