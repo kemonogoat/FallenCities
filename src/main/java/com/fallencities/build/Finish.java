@@ -124,8 +124,10 @@ public final class Finish {
     }
 
     /** Pilares donde un techo quedaría sin apoyo: rejilla fija, solo en espacios sin muros cerca. */
-    public static void pillars(Vox v, Rand r) {
-        String shaft = r.pick("quartz_pillar", "polished_andesite", "stripped_spruce_log", "light_gray_concrete", "stone_bricks", "create:andesite_pillar|andesite"), cap = shaft.equals("quartz_pillar") ? "chiseled_quartz_block" : shaft.startsWith("stripped") ? "spruce_planks" : "smooth_stone";
+    public static void pillars(Vox v, Rand r) { pillars(v, r.pick("quartz_pillar", "polished_andesite", "stripped_spruce_log", "light_gray_concrete", "stone_bricks", "create:andesite_pillar|andesite")); }
+
+    public static void pillars(Vox v, String shaft) {
+        String cap = shaft.equals("quartz_pillar") ? "chiseled_quartz_block" : shaft.startsWith("stripped") ? "spruce_planks" : "smooth_stone";
         int ox = (v.sx % 6) / 2 + 2, oz = (v.sz % 6) / 2 + 2;
         for (int x = ox; x < v.sx - 2; x += 6) for (int z = oz; z < v.sz - 2; z += 6)
             for (int y = 1; y < v.sy - 3; y++) {
