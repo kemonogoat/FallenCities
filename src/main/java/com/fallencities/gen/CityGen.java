@@ -84,6 +84,7 @@ public final class CityGen {
         for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r, q.c);
         step(5, t);
         TokyoGen.run(q.w, p); // lo último: su meseta tapa lo que hubiera
+        if (q.city != null && cols.any) FaunaGen.run(q.w, p, q.city, cols); // ya con todo puesto
         int[] now = floor(ch);
         int n = 0;
         for (int k = 0; k < 256; k++) if (now[k] != was[k]) n++;

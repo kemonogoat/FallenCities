@@ -74,7 +74,7 @@ public final class Events {
             if (c == null && !plan.known(p.getBlockX(), p.getBlockZ(), 0)) continue; // aún planeándose: no es lo mismo que estar fuera
             double d = c == null ? 9 : c.dist(p.getX(), p.getZ());
             welcome(p, c, d);
-            if (c != null && d < 1.05) roam(l, c, p, d);
+            if (c != null && d < 1.05) { roam(l, c, p, d); Fauna.tick(l, c, p); }
         }
     }
 
