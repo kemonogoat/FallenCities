@@ -11,10 +11,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
-/** ducto prefijo [x z] [vistas]: la tubería más cercana, su plano desde arriba, sus puntos de interés, vistas de cada uno y huecos en lo generado. */
+/**
+ * ducto prefijo [x z] [vistas]: la tubería más cercana, su plano desde arriba, sus puntos de interés, vistas de cada uno y huecos en lo generado.
+ * ducto prefijo x z red [zonas]: todas las tuberías de alrededor, sus medidas y un plano de cada una. ducto prefijo x z est [zonas]: vistas de estaciones
+ * en llano, ladera y orilla, y cuánto terreno queda por encima de su solera.
+ */
 final class Ducto {
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         int x = a.length > 3 ? Integer.parseInt(a[2]) : 0, z = a.length > 3 ? Integer.parseInt(a[3]) : 0;
+        if (a.length > 4 && (a[4].equals("red") || a[4].equals("est"))) { net(s, l, p, a[1], x, z, a.length > 5 ? Integer.parseInt(a[5]) : 3, a[4].equals("est")); return; }
         boolean views = a[a.length - 1].equals("vistas");
         if (a[a.length - 1].equals("plantas")) { for (String o : p.pipes.report(x, z, 8000)) System.out.println("DEV planta " + o); return; }
         List<Pipeline.Line> found = new ArrayList<>();
@@ -61,6 +66,80 @@ final class Ducto {
                 int ex = px + (ax ? 0 : 3), ez = pz + (ax ? 3 : 0);
                 view(l, p, a[1] + "_dentro.png", ex, py + .6, ez, ax ? px + 12 : ex, py, ax ? ez : pz + 12);
             } else view(l, p, a[1] + "_" + e.getKey() + "_ojo.png", px + (ax ? -9 : 10), p.t.at(px, pz) + 3, pz + (ax ? 10 : -9), px, py, pz);
+        }
+        World.C.clear();
+    }
+
+    private static void net(MinecraftServer s, ServerLevel l, WorldPlan p, String out, int x, int z, int q, boolean stations) throws Exception {
+        List<Pipeline.Line> found = new ArrayList<>();
+        long t = System.nanoTime();
+        for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) for (Pipeline.Line o : p.pipes.near(x + i * 1024, z + j * 1024)) if (!found.contains(o)) found.add(o);
+        System.out.println("DEV red: " + found.size() + " líneas en " + (System.nanoTime() - t) / 1000000 + " ms");
+        found.sort(Comparator.comparingInt((Pipeline.Line o) -> o.x[0]).thenComparingInt(o -> o.z[0]));
+        int total = 0, wet = 0, worst = 0, k = 0;
+        for (Pipeline.Line o : found) {
+            int w = 0, run = 0, best = 0, turns = 0, wetTurns = 0, buried = 0, deep = 0, high = 0;
+            for (int i = 0; i < o.n; i++) {
+                int g = (int) Math.round(p.t.at(o.x[i], o.z[i]));
+                boolean sea = g < p.t.sea - 1;
+                if (sea) { w++; best = Math.max(best, ++run); } else run = 0;
+                if (i > 0 && i < o.n - 1 && o.alongX(i) != o.alongX(i - 1)) { turns++; if (sea) wetTurns++; }
+                if (g > o.y[i] + 2) { buried++; deep = Math.max(deep, g - o.y[i]); }
+                if (!sea) high = Math.max(high, o.y[i] - g);
+            }
+            total += o.n; wet += w; worst = Math.max(worst, best);
+            System.out.println("DEV red " + k + ": " + o.x[0] + "," + o.z[0] + " a " + o.x[o.n - 1] + "," + o.z[o.n - 1] + " largo " + o.n + ", agua " + w + " (seguidos " + best + "), codos " + turns + " (en agua " + wetTurns + "), enterrados " + buried + " (hasta " + deep + "), alto " + high + ", estaciones " + o.stations.size());
+            if (!stations) map(p, o, new File(out + "_plano" + k + ".png"));
+            k++;
+        }
+        System.out.println("DEV red total: " + total + " bloques, " + wet + " sobre agua, peor tramo " + worst);
+        if (!stations) return;
+        // estaciones: según el desnivel del suelo previsto bajo su recinto y si toca el agua
+        String[] kind = {"llano", "ladera", "orilla"};
+        Map<String, int[]> pick = new LinkedHashMap<>();
+        Map<String, Pipeline.Line> of = new HashMap<>();
+        int[] count = new int[3];
+        for (Pipeline.Line o : found) for (Pipeline.Station st : o.stations) {
+            int i = st.i(), lo = 999, hi = -999;
+            boolean ax = o.alongX(i);
+            for (int u = -10; u <= 10; u += 2) for (int lat = -8; lat <= 8; lat += 2) {
+                int g = (int) Math.round(p.t.at(o.x[i] + (ax ? u : lat), o.z[i] + (ax ? lat : u)));
+                lo = Math.min(lo, g); hi = Math.max(hi, g);
+            }
+            int c = lo < p.t.sea - 1 ? 2 : hi - lo >= 4 ? 1 : hi - lo <= 1 ? 0 : -1;
+            if (c < 0) continue;
+            count[c]++;
+            int score = c == 1 ? hi - lo : c == 2 ? p.t.sea - lo : lo - hi;
+            int[] old = pick.get(kind[c]);
+            if (old == null || score > old[1]) { pick.put(kind[c], new int[]{i, score, st.g(), lo, hi}); of.put(kind[c], o); }
+        }
+        System.out.println("DEV red estaciones por tipo: llano " + count[0] + ", ladera " + count[1] + ", orilla " + count[2]);
+        for (var e : pick.entrySet()) {
+            Pipeline.Line o = of.get(e.getKey());
+            int i = e.getValue()[0], g = e.getValue()[2], px = o.x[i], py = o.y[i], pz = o.z[i];
+            World.C.clear();
+            World.run(s, new String[]{"gen", "" + px, "" + pz, "4"});
+            boolean ax = o.alongX(i);
+            // terreno que asoma por encima de la solera justo alrededor del recinto, y esquinas sin nada debajo
+            int above = 0, most = 0, cells = 0;
+            for (int u = -9; u <= 9; u++) for (int lat = -7; lat <= 7; lat++) {
+                if (Math.abs(u) != 9 && Math.abs(lat) != 7 || !ax && false) continue;
+                if (Math.abs(lat) <= 4 && Math.abs(u) == 9) continue; // por ahí entra y sale la tubería
+                int bx = px + (ax ? u : lat), bz = pz + (ax ? lat : u), h = 0;
+                for (int y = g + 1; y <= g + 12; y++) if (com.fallencities.gen.PipeGen.soil(l.getBlockState(new BlockPos(bx, y, bz)))) h = y - g;
+                cells++;
+                if (h > 1) { above++; most = Math.max(most, h); }
+            }
+            System.out.println("DEV estación " + e.getKey() + " en " + px + " " + g + " " + pz + " (tubo " + py + ", suelo previsto " + e.getValue()[3] + ".." + e.getValue()[4] + "): borde con terreno más de 1 por encima " + above + "/" + cells + " (hasta " + most + ")");
+            // sin arbolado alrededor, que si no tapa la vista (solo en el mundo de prueba)
+            for (int u = -34; u <= 34; u++) for (int v = -34; v <= 34; v++) for (int y = g - 6; y <= g + 32; y++) {
+                BlockPos at = new BlockPos(px + u, y, pz + v);
+                var b = l.getBlockState(at);
+                if (b.is(net.minecraft.tags.BlockTags.LOGS) || b.is(net.minecraft.tags.BlockTags.LEAVES)) l.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+            view(l, p, out + "_" + e.getKey() + ".png", px + (ax ? -18 : 20), g + 18, pz + (ax ? 20 : -18), px, g + 1, pz);
+            view(l, p, out + "_" + e.getKey() + "_otro.png", px + (ax ? 18 : -20), g + 10, pz + (ax ? -20 : 18), px, g, pz);
+            view(l, p, out + "_" + e.getKey() + "_lado.png", px + (ax ? 3 : 24), g + 5, pz + (ax ? 24 : 3), px, g + 1, pz);
         }
         World.C.clear();
     }

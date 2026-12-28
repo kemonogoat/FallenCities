@@ -78,11 +78,9 @@ final class Terminal {
             int[] a = s.local(x, z);
             int u = a[0], v = a[1];
             if (u >= 0) continue;
-            // el último tramo de la tubería larga, de la toma (fuera del recinto) a la refinería, con el mismo tubo hueco de cobre
-            if (u <= RU + 2 && Math.abs(v - Landmarks.PLANT_V) <= 1 && longPipe()) {
-                String tube = Math.floorMod(u, 8) == 0 ? "create:industrial_iron_block|polished_deepslate" : "waxed_weathered_cut_copper";
-                for (int h = 2; h <= 4; h++) w.set(x, s.g + h, z, h == 3 && v == Landmarks.PLANT_V ? "air" : tube);
-                if (v == Landmarks.PLANT_V && Math.floorMod(u, 8) == 4) w.set(x, s.g + 1, z, "polished_deepslate_wall");
+            // el último tramo de la tubería larga: recto, de frente al centro de la pared del tanque, y allí su brida
+            if (u <= WALL_U && u >= -OIL && Math.abs(v - Landmarks.PLANT_V) <= 2 && longPipe()) { // fuera del recinto la dibuja la propia tubería
+                inlet(w, s, x, z, u, v - Landmarks.PLANT_V);
                 continue;
             }
             boolean pipe = PIPE.contains(key(u, v)), big = !pipe && u == BIG && v >= 72 && v <= TV + TR; // donde se cruzan manda la de Create
@@ -98,6 +96,34 @@ final class Terminal {
             if (v <= BEND && ((u == A || u == B2) ? v % 8 == 0 : v == HEADER && Math.floorMod(u, 8) == 0 || v == BEND && Math.floorMod(u, 6) == 0))
                 for (int y = s.g + 1; y < s.g + H; y++) w.set(x, y, z, "polished_deepslate_wall");
         }
+    }
+
+    /** Columna del plano en que acaba la tubería larga, pegada a la pared del tanque. */
+    private static final int WALL_U = RU + RefineryGen.INLET_U - 1;
+
+    /** Una columna de ese tramo, a dv del eje. El eje va a tres bloques del suelo, como el final de la tubería (ver {@code plan.Pipeline}). */
+    private static void inlet(W w, Landmarks.Spot s, int x, int z, int u, int dv) {
+        String band = "create:industrial_iron_block|polished_deepslate";
+        if (u == WALL_U) { // brida contra la pared: un disco de cinco con el hueco del tubo
+            for (int h = -2; h <= 2; h++) {
+                if (Math.abs(h) == 2 && Math.abs(dv) == 2) continue;
+                w.set(x, s.g + 3 + h, z, h == 0 && dv == 0 ? "air" : Math.abs(h) == 2 || Math.abs(dv) == 2 ? "waxed_weathered_cut_copper" : band);
+            }
+            return;
+        }
+        if (Math.abs(dv) > 1) return;
+        boolean flange = Math.floorMod(u, 8) == 0;
+        for (int h = -1; h <= 1; h++) {
+            String t = flange ? band : "waxed_weathered_cut_copper";
+            if (h == 0 && dv == 0) t = "air";
+            else if (!flange && h != 0 && dv != 0) { // las esquinas, redondeadas como en el resto de la tubería
+                int[] a = s.world(u, Landmarks.PLANT_V + dv), b = s.world(u, Landmarks.PLANT_V);
+                Direction in = Direction.fromDelta(Integer.signum(b[0] - a[0]), 0, Integer.signum(b[1] - a[1]));
+                t = "waxed_weathered_cut_copper_stairs[facing=" + in.getName() + ",half=" + (h > 0 ? "bottom" : "top") + "]";
+            }
+            w.set(x, s.g + 3 + h, z, t);
+        }
+        if (dv == 0 && Math.floorMod(u, 4) == 0 && u < WALL_U - 1) w.set(x, s.g + 1, z, "polished_deepslate_wall");
     }
 
     private static boolean longPipe() { return Struct.REFINERY.on() && Struct.PIPELINE.on() && Blueprints.has(RefineryGen.MODEL); }

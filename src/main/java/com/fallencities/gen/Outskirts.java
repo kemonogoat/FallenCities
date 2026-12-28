@@ -35,6 +35,8 @@ final class Outskirts {
         w.struct = com.fallencities.Struct.BUNKER;
         if (b != null) BunkerGen.run(w, b);
         LandmarkGen.run(w, p);
+        w.struct = com.fallencities.Struct.PIPELINE;
+        PipeGen.again(w, p); // los taludes de las estructuras no cortan la tubería
         w.struct = com.fallencities.Struct.MINESHAFT;
         MineshaftGen.run(w, p);
         var f = p.farms.near(x, z, com.fallencities.plan.Farms.REACH);

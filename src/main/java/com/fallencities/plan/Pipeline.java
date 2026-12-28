@@ -23,7 +23,8 @@ import net.minecraft.core.Direction;
 /**
  * Tuberías larguísimas entre plantas industriales (refinerías, depuradoras y centrales nucleares). Van las últimas: solo consultan a lo demás.
  * Cada planta saca como mucho una, hacia la planta más cercana. Trazado en tramos rectos en X o en Z, sobre una malla de {@link #G} bloques;
- * la altura sigue al terreno con pendiente limitada, así que los montes empinados se cruzan en túnel.
+ * la altura sigue al terreno con pendiente limitada, subiendo antes de cada cuesta en vez de enterrarse; solo los montes muy altos se cruzan en túnel.
+ * Sobre el agua solo hace cruces rectos y cortos: si no los hay, rodea por tierra o no se construye.
  */
 public final class Pipeline {
     /** Separación de la malla del trazado y lo más que se aparta este del rectángulo que forman los dos extremos. */
@@ -32,6 +33,12 @@ public final class Pipeline {
     private static final int MIN = 500, LEAD = 56, UP = 4;
     /** Lo que sube o baja como mucho por bloque. */
     private static final double SLOPE = .6;
+    /** Lo más seguido y lo más en total que va sobre el agua, lo que cuesta un codo y cada cuántos bloques se mira el suelo al trazar. */
+    private static final int WET = 128, WET_ALL = 288, TURN = 8, LOOK = 16;
+    /** Cuesta arriba: cuánto puede ir el eje por debajo del suelo que se avecina y cuánto como mucho sobre el que tiene debajo antes de hacer túnel. */
+    private static final int SINK = 3, STILT = 16;
+    /** Tramo llano junto a cada planta. */
+    private static final int FLAT = 8;
     private static final int ZONE = 1024;
     /** Longitud de los trozos en que se reparte una línea entre los chunks. */
     public static final int SEG = 8;
@@ -58,6 +65,8 @@ public final class Pipeline {
         public final int[] x, y, z;
         /** Cruza una carretera o una vía (sin apoyos) y tramo reventado (sin tubo). */
         public final boolean[] road, broken;
+        /** El extremo entra en un tanque: el tubo sigue dentro de la planta, sin bajada ni llave. */
+        public boolean flush0, flush1;
         public final List<Station> stations = new ArrayList<>();
         final int x0, z0, x1, z1;
         /** Trozos de {@link #SEG} puntos que pueden tocar cada chunk. */
@@ -78,6 +87,8 @@ public final class Pipeline {
                 for (int i = (a - 5) >> 4; i <= (c + 5) >> 4; i++) for (int j = (b - 5) >> 4; j <= (d + 5) >> 4; j++) m.computeIfAbsent(Memo.key(i, j), k -> new ArrayList<>()).add(s);
             }
             m.forEach((k, v) -> chunks.put(k, v.stream().mapToInt(i -> i).toArray()));
+            // las estaciones y sus escaleras salen más que la franja del tubo
+            for (Station s : stations) for (int i = (x[s.i()] - 24) >> 4; i <= (x[s.i()] + 24) >> 4; i++) for (int j = (z[s.i()] - 24) >> 4; j <= (z[s.i()] + 24) >> 4; j++) chunks.putIfAbsent(Memo.key(i, j), new int[0]);
         }
 
         /** Trozos que tocan el chunk, o null. */
@@ -236,8 +247,10 @@ public final class Pipeline {
         }
         // a un cuarto del lado: las esquinas y el centro son de la luz y de los caminos
         int off = (best.getAxis() == Direction.Axis.X ? a.sz : a.sx) / 4;
-        int x = best == Direction.WEST ? a.x0 - 3 : best == Direction.EAST ? a.x0 + a.sx + 2 : a.x() - off;
-        int z = best == Direction.NORTH ? a.z0 - 3 : best == Direction.SOUTH ? a.z0 + a.sz + 2 : a.z() - off;
+        // en la refinería la toma ya está en el borde del recinto: el tubo sigue sin hueco
+        int out = a.type == Struct.REFINERY ? 2 : 3;
+        int x = best == Direction.WEST ? a.x0 - out : best == Direction.EAST ? a.x0 + a.sx - 1 + out : a.x() - off;
+        int z = best == Direction.NORTH ? a.z0 - out : best == Direction.SOUTH ? a.z0 + a.sz - 1 + out : a.z() - off;
         return new int[]{x, z, best.getStepX(), best.getStepZ()};
     }
 
@@ -262,14 +275,40 @@ public final class Pipeline {
         return m != null && Math.hypot(x - m.x(), z - m.z()) < 70 ? "torre" : null;
     }
 
-    /** El camino menos malo de la casilla (xs[sx], zs[sz]) a la otra, en tramos rectos y con pocos codos. */
-    private List<int[]> route(int[] p, int[] q) {
+    /** ¿Hay agua sobre el suelo en esa columna? */
+    private boolean wet(int x, int z) { return w.t.near(x, z) < w.t.sea - 1; }
+
+    /**
+     * Lo que se encuentra un tramo recto, mirando el suelo cada {@link #LOOK} bloques: {agua seguida al llegar, agua en total, desnivel, coste del agua},
+     * sumado a lo que ya se traía. Null si pasa de lo que se admite sobre el agua.
+     */
+    private double[] walk(int x0, int z0, int x1, int z1, double run, double all) {
         Terrain t = w.t;
+        int len = Math.abs(x1 - x0) + Math.abs(z1 - z0), dx = Integer.signum(x1 - x0), dz = Integer.signum(z1 - z0);
+        double up = 0, cost = 0, h = Math.max(t.near(x0, z0), t.sea);
+        for (int q = 0; q < len; ) {
+            int step = Math.min(LOOK, len - q);
+            q += step;
+            int y = t.near(x0 + dx * q, z0 + dz * q);
+            up += Math.abs(Math.max(y, t.sea) - h);
+            h = Math.max(y, t.sea);
+            if (y < t.sea - 1) {
+                run += step; all += step; cost += step / (y < t.sea - 14 ? 4. : 8.);
+                if (run > WET || all > WET_ALL) return null;
+            } else run = 0;
+        }
+        return new double[]{run, all, up, cost};
+    }
+
+    /** El camino menos malo de un puerto al otro, en tramos rectos, con pocos codos, ninguno sobre el agua, y cruces de agua cortos. Null si no lo hay. */
+    private List<int[]> route(int[] p, int[] q) {
         int sx = p[0] + p[2] * LEAD, sz = p[1] + p[3] * LEAD, ex = q[0] + q[2] * LEAD, ez = q[1] + q[3] * LEAD;
+        double[] lead = walk(p[0], p[1], sx, sz, 0, 0), tail = walk(q[0], q[1], ex, ez, 0, 0);
+        if (lead == null || tail == null) return null;
         int[] xs = axis(Math.min(sx, ex) - MARGIN, Math.max(sx, ex) + MARGIN, sx, ex), zs = axis(Math.min(sz, ez) - MARGIN, Math.max(sz, ez) + MARGIN, sz, ez);
         int n = xs.length, m = zs.length;
         int[][] step = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-        double[] cost = new double[n * m * 4];
+        double[] cost = new double[n * m * 4], run = new double[n * m * 4], all = new double[n * m * 4];
         int[] from = new int[n * m * 4];
         byte[] bad = new byte[n * m];
         Arrays.fill(cost, 1e18);
@@ -277,6 +316,7 @@ public final class Pipeline {
         int start = (Arrays.binarySearch(zs, sz) * n + Arrays.binarySearch(xs, sx)) * 4 + dir(p[2], p[3]), goal = Arrays.binarySearch(zs, ez) * n + Arrays.binarySearch(xs, ex), last = dir(-q[2], -q[3]), end = -1;
         PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
         cost[start] = 0;
+        run[start] = lead[0]; all[start] = lead[1];
         open.add(new double[]{0, start, 0});
         while (!open.isEmpty()) {
             double[] c = open.poll();
@@ -284,28 +324,35 @@ public final class Pipeline {
             if (c[2] > cost[s]) continue;
             int cell = s / 4, d = s % 4, i = cell % n, j = cell / n;
             if (cell == goal && d != (last + 2) % 4) { end = s; break; }
-            int h = Math.max(t.near(xs[i], zs[j]), t.sea);
+            boolean afloat = wet(xs[i], zs[j]);
             for (int k = 0; k < 4; k++) {
-                if (k == (d + 2) % 4) continue;
+                if (k == (d + 2) % 4 || afloat && k != d) continue;
                 int a = i + step[k][0], b = j + step[k][1];
                 if (a < 0 || b < 0 || a >= n || b >= m) continue;
-                int o = b * n + a, x = xs[a], z = zs[b], y = t.near(x, z);
-                double len = Math.abs(x - xs[i]) + Math.abs(z - zs[j]), up = Math.abs(Math.max(y, t.sea) - h) / Math.max(1, len);
-                double v = len / G * (1 + up * 3 + up * up * 6) + (k == d ? 0 : 5);
-                if (y < t.sea - 1) v += y < t.sea - 14 ? 20 : 4;
+                int o = b * n + a, x = xs[a], z = zs[b];
                 if (o != goal) {
                     if (bad[o] == 0) bad[o] = (byte) (taken(x, z) != null ? 2 : 1);
                     if (bad[o] == 2) continue;
                 }
-                if (o == goal && k != last) v += 5;
+                double[] h = walk(xs[i], zs[j], x, z, run[s], all[s]);
+                if (h == null) continue;
+                if (o == goal) { // con el tramo de entrada: sin codo sobre el agua y sin pasarse
+                    if (k != last && wet(x, z) || h[0] + tail[1] > WET || h[1] + tail[1] > WET_ALL) continue;
+                }
+                double len = Math.abs(x - xs[i]) + Math.abs(z - zs[j]), up = h[2] / Math.max(1, len);
+                double v = len / G * (1 + up * 3 + up * up * 6) + h[3] + (k == d ? 0 : TURN);
+                if (o == goal && k != last) v += TURN;
                 int u = o * 4 + k;
-                if (cost[s] + v < cost[u]) { cost[u] = cost[s] + v; from[u] = s; open.add(new double[]{cost[u] + (double) (Math.abs(x - ex) + Math.abs(z - ez)) / G, u, cost[u]}); }
+                if (cost[s] + v < cost[u]) {
+                    cost[u] = cost[s] + v; from[u] = s; run[u] = h[0]; all[u] = h[1];
+                    open.add(new double[]{cost[u] + (double) (Math.abs(x - ex) + Math.abs(z - ez)) / G, u, cost[u]});
+                }
             }
         }
         if (end < 0) {
             Map<String, Integer> why = new HashMap<>();
             for (int o = 0; o < n * m; o++) if (bad[o] == 2) why.merge(String.valueOf(taken(xs[o % n], zs[o / n])), 1, Integer::sum);
-            FallenCities.LOG.info("[FallenCities] tubería sin camino de {},{} a {},{}: cerradas {} de {} casillas", p[0], p[1], q[0], q[1], why, n * m);
+            FallenCities.LOG.info("[FallenCities] tubería sin camino de {},{} a {},{}: cerradas {} de {} casillas, sin cruce de agua corto o sin paso", p[0], p[1], q[0], q[1], why, n * m);
             return null;
         }
         List<int[]> l = new ArrayList<>();
@@ -334,6 +381,14 @@ public final class Pipeline {
         int[] xs = new int[n], zs = new int[n];
         for (int i = 0; i < n; i++) { xs[i] = l.get(i)[0]; zs[i] = l.get(i)[1]; }
         Terrain t = w.t;
+        // la rejilla del trazado no ve lo estrecho: se comprueba el agua del recorrido entero
+        for (int i = 0, run = 0, all = 0; i < n; i += 4) {
+            if (t.at(xs[i], zs[i]) < t.sea - 1) { run += 4; all += 4; } else run = 0;
+            if (run > WET + 48 || all > WET_ALL + 96) {
+                FallenCities.LOG.info("[FallenCities] tubería descartada de {},{} a {},{}: demasiado tramo sobre el agua", xs[0], zs[0], xs[n - 1], zs[n - 1]);
+                return null;
+            }
+        }
         double[] y = new double[n], raw = new double[n];
         for (int i = 0; i < n; i++) raw[i] = Math.max(t.at(xs[i], zs[i]), t.sea) + UP;
         double sum = 0;
@@ -344,18 +399,43 @@ public final class Pipeline {
             if (i - 9 >= 0) { sum -= raw[i - 9]; count--; }
             y[i] = sum / count;
         }
-        y[0] = a.g + UP - 1; y[n - 1] = b.g + UP - 1;
-        for (int i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + SLOPE);
-        for (int i = n - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] + SLOPE);
+        profile(y, a.g + UP - 1, b.g + UP - 1);
         boolean[] road = new boolean[n];
         cross(xs, zs, y, road);
         int[] h = new int[n];
         for (int i = 0; i < n; i++) h[i] = (int) Math.round(Math.min(t.roof - 8, y[i]));
         Line line = new Line(Rand.hash(w.seed ^ 0x919AL, a.x0, a.z0, b.x0 ^ b.z0), xs, h, zs, road);
+        line.flush0 = a.type == Struct.REFINERY;
+        line.flush1 = b.type == Struct.REFINERY;
         damage(line);
         stations(line);
         line.index();
         return line;
+    }
+
+    /**
+     * De la altura deseada (el suelo suavizado más la holgura) a la de la tubería, con la pendiente limitada. En las cuestas empieza a subir antes, sobre
+     * pilotes, para no meterse en el terreno; si el monte pide pilotes de más de {@link #STILT}, lo cruza en túnel. En los extremos, a la cota de la planta.
+     */
+    private static void profile(double[] y, double a, double b) {
+        int n = y.length;
+        double[] low = y.clone(), high = y.clone();
+        low[0] = a; low[n - 1] = b;
+        lower(low);
+        for (int i = 1; i < n; i++) high[i] = Math.max(high[i], high[i - 1] - SLOPE);
+        for (int i = n - 2; i >= 0; i--) high[i] = Math.max(high[i], high[i + 1] - SLOPE);
+        for (int i = 0; i < n; i++) high[i] = Math.min(high[i] - SINK, y[i] + STILT);
+        lower(high);
+        for (int i = 0; i < n; i++) {
+            double v = Math.max(low[i], high[i]), da = SLOPE * Math.max(0, i - FLAT), db = SLOPE * Math.max(0, n - 1 - FLAT - i);
+            v = Math.max(a - da, Math.min(a + da, v));
+            y[i] = Math.max(b - db, Math.min(b + db, v));
+        }
+    }
+
+    private static void lower(double[] y) {
+        for (int i = 1; i < y.length; i++) y[i] = Math.min(y[i], y[i - 1] + SLOPE);
+        for (int i = y.length - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] + SLOPE);
     }
 
     /** Pasa por encima de carreteras y vías, con rampas a cada lado. */
@@ -402,31 +482,60 @@ public final class Pipeline {
         }
     }
 
-    /** Estaciones de bombeo cada pocos cientos de bloques, donde el suelo es llano y la tubería va baja. */
+    /** Estaciones de bombeo cada pocos cientos de bloques, en llano, ladera u orilla. */
     private void stations(Line l) {
-        Terrain t = w.t;
         Rand r = new Rand(l.seed ^ 0x57AL);
-        for (int at = r.i(150, 350); at < l.n - 100; ) {
+        for (int at = r.i(150, 350); at < l.n - 150; ) {
             boolean done = false;
-            for (int k = 0; k < 240 && !done && at + k < l.n - 60; k += 6) {
+            for (int k = 0; k < 240 && !done && at + k < l.n - 100; k += 6) {
                 int i = at + k;
-                if (!straight(l, i, 10)) continue;
-                double lo = 1e9, hi = -1e9;
-                boolean ok = true;
-                for (int q = 0; q < 9 && ok; q++) {
-                    int x = l.x[i] + (q % 3 - 1) * 7, z = l.z[i] + (q / 3 - 1) * 7;
-                    double g = t.at(x, z);
-                    lo = Math.min(lo, g); hi = Math.max(hi, g);
-                    ok = g >= t.sea;
-                }
-                for (int q = i - 9; q <= i + 9 && ok; q++) ok = !l.road[q] && !l.broken[q] && l.y[q] == l.y[i];
-                int g = (int) Math.round((lo + hi) / 2);
-                if (!ok || hi - lo > 4 || l.y[i] - g < 2 || l.y[i] - g > 7 || taken(l.x[i], l.z[i]) != null) continue;
-                l.stations.add(new Station(i, g));
+                if (!station(l, i)) continue;
                 at = i + r.i(300, 600);
                 done = true;
             }
             if (!done) at += 240;
         }
+    }
+
+    /**
+     * Pone una estación en el punto i si cabe: su solera va a la cota del terreno más alto del recinto (nunca queda metida en él) y lo que
+     * sobresale por abajo se apoya en cimientos o pilotes. Si el tubo pasa muy bajo, sube con rampas hasta salvarla.
+     */
+    private boolean station(Line l, int i) {
+        if (!straight(l, i, 10)) return false;
+        for (int q = i - 9; q <= i + 9; q++) if (l.road[q] || l.broken[q]) return false;
+        boolean ax = l.alongX(i);
+        // primero con la rejilla, barato; luego la cota buena con las alturas exactas
+        int[] low = ground(l, i, ax, false);
+        if (low == null || taken(l.x[i], l.z[i]) != null) return false;
+        low = ground(l, i, ax, true);
+        if (low == null) return false;
+        int g = Math.max(low[1], w.t.sea), axis = Math.max(l.y[i], g + 3);
+        if (axis - l.y[i] > 5 || axis - g > 10) return false;
+        for (int q = i - 9; q <= i + 9; q++) if (l.y[q] > axis) return false;
+        // ni encima de una calzada o una vía que pasen al lado
+        for (Road o : w.wayRoads(l.x[i], l.z[i], 48)) for (int q = 0; q < o.n; q += 2) if (Math.abs(o.x[q] - l.x[i]) < o.hw + 11 && Math.abs(o.z[q] - l.z[i]) < o.hw + 11) return false;
+        for (Rail o : w.railsNear(l.x[i], l.z[i], 48)) {
+            Rail.Route t = o.route();
+            for (int q = 0; q < t.x().length; q += 2) if (Math.abs(t.x()[q] - l.x[i]) < 14 && Math.abs(t.z()[q] - l.z[i]) < 14) return false;
+        }
+        for (int q = 0; q < l.n; q++) {
+            int v = (int) Math.round(axis - SLOPE * Math.max(0, Math.abs(q - i) - 9));
+            if (v > l.y[q]) l.y[q] = v;
+        }
+        l.stations.add(new Station(i, g));
+        return true;
+    }
+
+    /** {lo más bajo, lo más alto} del suelo del recinto y un margen; null si el desnivel o el agua son demasiado para una estación. */
+    private int[] ground(Line l, int i, boolean ax, boolean exact) {
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, water = 0, all = 0;
+        for (int u = -10; u <= 10; u += 4) for (int lat = -8; lat <= 8; lat += 4) {
+            int x = l.x[i] + (ax ? u : lat), z = l.z[i] + (ax ? lat : u), g = exact ? w.t.exact(x, z) : (int) Math.round(w.t.at(x, z));
+            lo = Math.min(lo, g); hi = Math.max(hi, g);
+            if (g < w.t.sea - 1) water++;
+            all++;
+        }
+        return hi - lo > 9 || lo < w.t.sea - 7 || water * 2 > all ? null : new int[]{lo, hi};
     }
 }

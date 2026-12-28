@@ -26,8 +26,8 @@ public final class Landmarks {
      * Su entrada sigue en la u {@link #HARBOR_GATE}, a la que llega la calle de atrás de la ciudad.
      */
     public static final int OIL = 176, HARBOR_GATE = 160;
-    /** Fila del plano del puerto por la que sale de su refinería la tubería larga, hacia fuera. */
-    public static final int PLANT_V = 180;
+    /** Fila del plano del puerto por la que sale de su refinería la tubería larga, hacia fuera: el centro del tanque de poniente en que entra. */
+    public static final int PLANT_V = 186;
     /** Dónde sale a flote el acceso de la base submarina, en su plano. */
     public static final int[] BUOY = {80, 80};
     private final WorldPlan w;
