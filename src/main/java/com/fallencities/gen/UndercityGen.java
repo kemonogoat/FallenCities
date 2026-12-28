@@ -214,12 +214,14 @@ final class UndercityGen {
             LevelChunkSection q = w.chunk.getSection(w.chunk.getSectionIndex(y0 + y));
             for (int k = 0; k < 256; k++) { BlockState b = q.getBlockState(k & 15, y0 + y & 15, k >> 4); if (b.isAir()) air[y << 8 | k] = true; else solid[y << 8 | k] = full(b) && !b.hasBlockEntity() && !b.is(Blocks.REINFORCED_DEEPSLATE); }
         }
-        boolean sculk = u.kind == Undercity.Kind.SCULK, lava = u.kind == Undercity.Kind.LAVA;
+        boolean all = u.kind == Undercity.Kind.SCULK, lava = u.kind == Undercity.Kind.LAVA;
         BlockState sk = Blocks.SCULK.defaultBlockState();
-        String cling = sculk ? "sculk_vein" : "glow_lichen";
         for (int k = 0; k < 256; k++) {
             int x = w.x0 + (k & 15), z = w.z0 + (k >> 4);
             if (c[k] <= g[k]) continue;
+            // alrededor de la ciudad ancestral hay sculk aunque el resto de la caverna no lo tenga
+            boolean old = u.ancient && Math.max(Math.abs(x - u.cx), Math.abs(z - u.cz)) < u.core + 24 * (Noise.n2(seed + 64, x * .05, z * .05) - .5), sculk = all || old;
+            String cling = sculk ? "sculk_vein" : "glow_lichen";
             for (int y = Math.max(1, g[k] - 1 - y0); y < Math.min(n - 1, c[k] - y0 + 1); y++) {
                 int i = y << 8 | k, wy = y0 + y;
                 if (!solid[i] && !air[i]) continue;
@@ -229,10 +231,11 @@ final class UndercityGen {
                 if (!sculk && air[i] && !bed && !solid[i + 256] && ((k & 15) == 0 || !solid[i - 1]) && ((k & 15) == 15 || !solid[i + 1]) && (k < 16 || !solid[i - 16]) && (k > 239 || !solid[i + 16])) continue;
                 double d = Noise.n3(seed + 61, x * .07, wy * .07, z * .07), h = Rand.at(seed + 63, x, wy, z);
                 if (sculk) {
-                    double t = (wy > c[k] - 4 ? .52 : air[i] || g[k] >= wy ? .54 : .57) + (wy - u.base) * .0008;
+                    double t = (wy > c[k] - 4 ? .52 : air[i] || g[k] >= wy ? .54 : .57) + (wy - u.base) * .0008 + (all ? 0 : .04);
                     if (solid[i]) { if (d + (h - .5) * .08 > (air[i + 256] ? t - .07 : t)) { w.set(x, wy, z, sk); } continue; }
                     if (bed && d > t + .02) {
-                        if (h < .010) { w.set(x, wy, z, h < .0009 ? "sculk_shrieker[can_summon=true]" : h < .004 ? "sculk_shrieker[can_summon=false]" : "sculk_sensor"); continue; }
+                        // pocos sensores (cada uno escucha) y chilladores que no llaman al Warden
+                        if (h < .005) { w.set(x, wy, z, h < .0015 ? "sculk_shrieker[can_summon=false]" : "sculk_sensor"); continue; }
                         if (h > .996) { w.set(x, wy - 1, z, "sculk_catalyst"); continue; }
                     }
                     if (d > t - .11 && d < t + .06 && h > .25) hold(cling, x, wy, z, i, k, solid);
@@ -256,13 +259,16 @@ final class UndercityGen {
             boolean in = switch (d) { case WEST -> (k & 15) > 0; case EAST -> (k & 15) < 15; case NORTH -> k > 15; case SOUTH -> k < 240; default -> true; };
             if (in && solid[i + d.getStepX() + d.getStepZ() * 16 + d.getStepY() * 256]) m |= 1 << d.ordinal();
         }
-        if (m == 0) return;
-        BlockState b = CLING.computeIfAbsent(id, q -> {
+        if (m != 0) w.set(x, y, z, cling(id, m));
+    }
+
+    /** Venas o liquen pegados a las caras de la máscara (un bit por {@link Direction}). */
+    static BlockState cling(String id, int m) {
+        return CLING.computeIfAbsent(id, q -> {
             BlockState[] t = new BlockState[64];
             for (int a = 0; a < 64; a++) { t[a] = B.s(id); for (Direction d : ALL) t[a] = B.set(t[a], d.getName(), String.valueOf((a >> d.ordinal() & 1) != 0)); }
             return t;
         })[m];
-        w.set(x, y, z, b);
     }
 
     /* ---------- bajada ---------- */

@@ -35,7 +35,7 @@ final class Tex {
 
     static byte[] read(String path) {
         for (ZipFile z : JARS) { var e = z.getEntry(path); if (e != null) try (InputStream i = z.getInputStream(e)) { return i.readAllBytes(); } catch (IOException x) { return null; } }
-        return null;
+        try (InputStream i = Tex.class.getResourceAsStream("/" + path)) { return i == null ? null : i.readAllBytes(); } catch (IOException x) { return null; } // los del propio mod
     }
 
     static JsonObject json(String path) { byte[] b = read(path); return b == null ? null : JsonParser.parseString(new String(b, StandardCharsets.UTF_8)).getAsJsonObject(); }
