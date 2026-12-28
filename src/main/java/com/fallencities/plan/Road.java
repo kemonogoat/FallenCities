@@ -390,7 +390,7 @@ public final class Road {
             boolean ok = (h2[i] & 1) == 0;
             for (int a = 0; a < pw && ok; a++) for (int b = 0; b < pd && ok; b++) {
                 if (a > 0 && a < pw - 1 && b > 0 && b < pd - 1) continue;
-                int q = over(px + a, pz + b, i);
+                int q = over(px + a, pz + b, i, len > 9 ? 3.6 : 1.1);
                 ok = q >= 0 && h2[q] == h2[i] && mode[q] == mode[i] && quality[q] != 5;
             }
             if (!ok) { if (pw * pd == 1) return false; continue; }
@@ -400,10 +400,10 @@ public final class Road {
         return false;
     }
 
-    /** Punto del recorrido, cerca de i, sobre el que cae la columna; -1 si queda fuera de la carretera. */
-    private int over(int px, int pz, int i) {
+    /** Punto del recorrido, cerca de i, sobre el que cae la columna; -1 si queda fuera de la carretera. air: lo que se aparta del cristal en un tubo. */
+    private int over(int px, int pz, int i, double air) {
         int b = -1;
-        double best = tube != null && tube[i] ? (hw - 1.1) * (hw - 1.1) : (hw + .4) * (hw + .4); // en un tubo nada toca el cristal
+        double best = tube != null && tube[i] ? (hw - air) * (hw - air) : (hw + .4) * (hw + .4);
         for (int k = Math.max(0, i - 24); k <= Math.min(n - 1, i + 24); k++) { double q = (px - x[k]) * (px - x[k]) + (pz - z[k]) * (pz - z[k]); if (q < best) { best = q; b = k; } }
         return b;
     }
