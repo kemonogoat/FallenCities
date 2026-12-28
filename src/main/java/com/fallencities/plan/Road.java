@@ -24,6 +24,12 @@ public final class Road {
     /** Altura en medios bloques. */
     public int[] h2;
     public byte[] mode, quality;
+    /** Puntos que van en zanja y tubo de cristal por debajo del agua (para lo demás son TUNNEL); null si no hay. */
+    public boolean[] tube;
+    /** Puntos, en lo hondo de cada tubo, donde un panel roto deja entrar agua. */
+    public final List<Integer> leaks = new ArrayList<>();
+    /** Solo las carreteras entre ciudades se sumergen. */
+    private boolean deep;
     public final List<Lot> lots = new ArrayList<>();
     public final List<Prop> props = new ArrayList<>();
     /** Curvatura (1/radio) con signo en cada punto. */
@@ -73,6 +79,7 @@ public final class Road {
         if (p == null) return null;
         Road r = new Road(seed, a, b, ga, gb);
         r.spline(p);
+        r.deep = true;
         r.profile(w.t, a, b, ga[2], gb[2]);
         r.dress(w, a, b);
         r.index();
@@ -280,6 +287,7 @@ public final class Road {
             quality[i] = (byte) (q < .42 ? 0 : q < .58 ? 1 : q < .66 ? 2 : q < .82 ? 3 : 4);
             if ((mode[i] != City.ROAD || Math.min(i, n - 1 - i) < TAPER) && quality[i] > 1) quality[i] = 1;
         }
+        if (deep) sink(raw, y, t.sea);
         h2 = Levels.follow(y);
         breakBridges();
         // un claro corto entre dos túneles sigue cubierto; un túnel corto se abre en trinchera o, si el monte es alto, se alarga
@@ -293,8 +301,35 @@ public final class Road {
             for (int k = a0; k < a1; k++) if (mode[k] == City.ROAD) mode[k] = City.TUNNEL;
         });
         // tramos muy cortos de puente se funden con el vecino
-        runs((i, j) -> { if (j - i < 9 && i > 0 && mode[i] != City.ROAD) Arrays.fill(mode, i, j, mode[i - 1]); });
-        for (int i = 0; i < n; i++) if (mode[i] == City.TUNNEL && quality[i] > 1) quality[i] = 1;
+        runs((i, j) -> { if (j - i < 9 && i > 0 && mode[i] != City.ROAD && (tube == null || !tube[i - 1])) Arrays.fill(mode, i, j, mode[i - 1]); });
+        for (int i = 0; i < n; i++) if (mode[i] == City.TUNNEL && (quality[i] > 1 || tube != null && tube[i])) quality[i] = (byte) Math.min(1, quality[i]);
+    }
+
+    /** Hondura del suelo del tubo bajo el nivel del mar, cuesta de sus rampas (Levels no baja más de un bloque cada cuatro) y largo mínimo del tramo hondo. */
+    public static final int SUNK = 10;
+    private static final double SLOPE = .235;
+    private static final int DEEP_RUN = 48;
+
+    /** La mitad de las travesías largas de agua honda no va en puente: baja en rampa y cruza por dentro de un tubo. */
+    private void sink(double[] raw, double[] y, int sea) {
+        int floor = sea - SUNK;
+        for (int i = TAPER; i < n - TAPER; ) {
+            if (raw[i] > sea - 7) { i++; continue; }
+            int p = i, q = i; // [p, q] hondo, con bajíos cortos en medio
+            for (; i < n - TAPER; i++) { if (raw[i] <= sea - 7) q = i; else if (raw[i] > sea - 2 || i - q > 12) break; }
+            if (q - p < DEEP_RUN || Rand.at(seed ^ 0x7B, p / 64, 0) > .5) continue;
+            int a = p - 1, b = q + 1;
+            while (a >= 0 && floor + (p - a) * SLOPE < y[a]) a--;
+            while (b < n && floor + (b - q) * SLOPE < y[b]) b++;
+            if (a < TAPER + 16 || b > n - 17 - TAPER) continue; // no cabe la rampa antes de la ciudad
+            boolean hill = false;
+            for (int k = a; k <= b; k++) hill |= raw[k] - y[k] > 9;
+            if (hill) continue;
+            if (tube == null) tube = new boolean[n];
+            for (int k = a + 1; k < b; k++) { y[k] = k < p ? floor + (p - k) * SLOPE : k > q ? floor + (k - q) * SLOPE : floor; tube[k] = true; mode[k] = City.TUNNEL; }
+            leaks.add(p + 8 + (int) (Rand.at(seed ^ 0x7C, p / 64, 1) * (q - p - 16)));
+            i = Math.max(i, b);
+        }
     }
 
     /** Largo mínimo de un túnel. */
@@ -373,7 +408,7 @@ public final class Road {
             boolean ok = (h2[i] & 1) == 0;
             for (int a = 0; a < pw && ok; a++) for (int b = 0; b < pd && ok; b++) {
                 if (a > 0 && a < pw - 1 && b > 0 && b < pd - 1) continue;
-                int q = over(px + a, pz + b, i);
+                int q = over(px + a, pz + b, i, len > 9 ? 3.6 : 1.1);
                 ok = q >= 0 && h2[q] == h2[i] && mode[q] == mode[i] && quality[q] != 5;
             }
             if (!ok) { if (pw * pd == 1) return false; continue; }
@@ -383,10 +418,10 @@ public final class Road {
         return false;
     }
 
-    /** Punto del recorrido, cerca de i, sobre el que cae la columna; -1 si queda fuera de la carretera. */
-    private int over(int px, int pz, int i) {
+    /** Punto del recorrido, cerca de i, sobre el que cae la columna; -1 si queda fuera de la carretera. air: lo que se aparta del cristal en un tubo. */
+    private int over(int px, int pz, int i, double air) {
         int b = -1;
-        double best = (hw + .4) * (hw + .4);
+        double best = tube != null && tube[i] ? (hw - air) * (hw - air) : (hw + .4) * (hw + .4);
         for (int k = Math.max(0, i - 24); k <= Math.min(n - 1, i + 24); k++) { double q = (px - x[k]) * (px - x[k]) + (pz - z[k]) * (pz - z[k]); if (q < best) { best = q; b = k; } }
         return b;
     }
@@ -473,6 +508,7 @@ public final class Road {
                 double d = n - 1 - i - 2.5;
                 if (d < CORNER) { d = CORNER - Math.max(0, d); turn = CORNER - Math.sqrt(CORNER * CORNER - d * d); wide += turn; }
             }
+            if (tube != null && tube[i]) wide = hw + 1.5; // una columna más: TubeGen pone cristal en toda la que toque el hueco, y así no falta ninguna
             int i0 = Math.max(0, i - 2), i1 = Math.min(n - 1, i + 2);
             double tx = x[i1] - x[i0], tz = z[i1] - z[i0], l = Math.hypot(tx, tz);
             tx /= l; tz /= l;
@@ -500,7 +536,7 @@ public final class Road {
                 boolean walk = end < TAPER && Math.abs(lat) > lane && !open;
                 o = Math.max(-hw, Math.min(hw, o));
                 if (end < TAPER && !walk) o = Math.max(1 - hw, Math.min(hw - 1, o));
-                c.set(p, q, walk ? Cols.WALK : mode[i] == City.BRIDGE ? Cols.BRIDGE : mode[i] == City.TUNNEL ? Cols.TUNNEL : Cols.ROAD, height(i, fwd, 1 - lat * this.turn[i]), (o + 64) | aux, i, this);
+                c.set(p, q, walk ? Cols.WALK : mode[i] == City.BRIDGE ? Cols.BRIDGE : mode[i] == City.TUNNEL ? tube != null && tube[i] ? Cols.TUBE : Cols.TUNNEL : Cols.ROAD, height(i, fwd, 1 - lat * this.turn[i]), (o + 64) | aux, i, this);
             }
         }
     }

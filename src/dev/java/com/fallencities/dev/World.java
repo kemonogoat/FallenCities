@@ -274,6 +274,7 @@ final class World {
             case "red" -> Red.run(s, l, p, a);
             case "bandos" -> Bando.run(l, p, a);
             case "hito" -> Hito.run(s, l, p, a);
+            case "cielo" -> Cielo.run(s, l, p, a);
             case "galerias" -> Galerias.run(s, l, p, a);
             case "geo" -> TokyoGeoDev.run(s, l, p, a);
             case "bajo" -> Bajo.run(l, p, a);
