@@ -31,7 +31,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Otros lugares bajo tierra:** mina de sal con su capilla, cueva de cristales gigantes, cisterna de columnas y una ciudad excavada en la roca.
 - **Refugios secretos** en laderas apartadas.
 - **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; plataformas petrolíferas y la Estatua de la Libertad.
-- **Costa e islas:** ciudades costeras largas y llanas, con playa y un puerto de dársena ancha donde un superpetrolero descarga en su refinería; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos, unos enteros y envejecidos y otros rotos.
+- **Costa e islas:** ciudades costeras largas y llanas, con playa y un puerto de dársena ancha donde un superpetrolero descarga en su refinería; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos entre dos ciudades vecinas, unos enteros y envejecidos y otros rotos.
 - **Recintos grandes en el campo:** parque de diversiones, aeropuertos, bases militares, estación de lanzamiento de cohetes, depuradora, desguace, áreas de servicio, observatorio y coliseo.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.

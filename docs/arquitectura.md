@@ -238,7 +238,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Dish`, `Duga` | Antena gigante orientable y radar Duga con su guarnición |
 | `Turbine` | Aerogenerador de tres palas |
 | `Descent` | Caseta y escalera cuadrada hasta una sala honda; la usan la cisterna y la cueva de cristales |
-| `Gate`, `GateTower`, `GateFort` | Puente colgante gigante: tablero, cables y anclajes; torres; fuerte de ladrillo. El sitio lo busca `plan/Strait` |
+| `Gate`, `GateTower`, `GateFort` | Puente colgante gigante: tablero, cables y anclajes; torres; fuerte de ladrillo. `plan/Strait.link` lo planea con las carreteras, uno como mucho por pareja de ciudades vecinas; las demás estructuras se apartan de él (`gateNear`, `nearSpot`). La variante seca ya no sale sola |
 | `Cistern`, `Crystals` | Cisterna de columnas y cueva de cristales gigantes |
 | `SaltMine`, `SaltKit`, `SaltStatues` | Mina de sal, sus piezas y sus estatuas. `SaltKit.shell` forra de roca los huecos para que no entren cuevas ni agua |
 | `Derinkuyu` | Planea cada nivel (salas, túneles en árbol con lazos y escaleras al siguiente) y luego talla un bloque macizo |
