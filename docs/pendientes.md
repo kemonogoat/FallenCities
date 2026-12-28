@@ -9,22 +9,24 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Prioridad | Qué | Cómo |
 | --- | --- | --- |
 | Alta | Tokio-3 en el juego | Subir por las rampas, bajar por la escalera y el ascensor de agua, ver mobs, luz, maquinaria y rendimiento. En servidor se genera y un recorrido automático llega a todas partes |
+| Media | Ciudad de cabeza y tubos de cristal en el juego | Subir y bajar, ver mobs y el agua que gotea por las grietas del tubo. En servidor se recorren a pie |
+| Media | Cabras y zorros árticos de las ciudades nevadas | Ver en el juego que aparecen, se mueven y no se acumulan. En servidor respetan el tope |
+| Media | Centro comercial, hospital y parque de bomberos en el juego | Recorrerlos con mobs y botín, y con ReTerraForged y Terralith |
 | Media | Red eléctrica de la 2.9.0 en un cliente | Ver los cables y las subestaciones; el visor de pruebas no dibuja cables |
 | Media | Barcas del puerto | Montarse y conducirlas. En servidor tres se ensamblan y flotan |
-| Media | Avisos de Infinite Railways ocultos | Entrar en un mundo nuevo mientras planea y comprobar que no salen mensajes ni barras |
 | Alta | Partida larga con varios jugadores | Explorar varias ciudades a la vez, vigilando tick y memoria |
 | Alta | Servidor dedicado remoto con todos los mods | Mundo nuevo y las mismas versiones que en [MODS.md](../MODS.md) |
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
 | Media | Conducir los vehículos en el juego, incluidos el avión y el helicóptero | Subir, girar, marcha atrás y repostar |
 | Media | Trampas de TNT de las minas en el juego | Ver si se distinguen, cuánto daño hacen y si la cantidad de mobs es la adecuada |
-| Media | Vías de Infinite Railways o Railways Untold junto a una estructura | Probado con una línea real en un puerto. De 13 rutas, hubo 13 cruces con recintos: ver si se pueden evitar más. Falta ver en partida cómo queda la vía cortada en el borde y qué hacen sus trenes |
+| Media | Vías de Railways Untold junto a una estructura | Probado con una línea real en un puerto. De 13 rutas, hubo 13 cruces con recintos: ver si se pueden evitar más. Falta ver en partida cómo queda la vía cortada en el borde y qué hacen sus trenes |
 | Media | Campamentos de azotea y minas ocupadas en el juego | Ver si la cantidad de gente es la adecuada y si disparan desde arriba |
 | Media | NPC de TaCZ NPCs en el juego, con y sin Player Animator | Ver que apuntan, disparan, recargan y mueven las piernas |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
 | Media | Cliente con todos los mods de MODS.md | Necesita más de 6 GB de RAM. Solo se ha probado sin los de contenido pesado |
 | Media | Partida sin Steam 'n' Rails | Comprobar que los trenes con sus piezas se sustituyen o se descartan sin errores |
 | Media | Shaders con vehículos y trenes en marcha | Los cables ya están comprobados con Sodium e Iris |
-| Media | Torres sobre la vía de Infinite Railways o Railways Untold | Solo probado con vías puestas a mano. |
+| Media | Torres sobre la vía de Railways Untold | Solo probado con vías puestas a mano. |
 | Media | Estadio, centro comercial, Torre Eiffel, aeropuerto, base militar, puerto, estatua y plataforma en el juego | Subir, abrir barriles y ver que los spawners funcionan. En servidor se generan bien, también con Terralith, Tectonic y ReTerraForged |
 | Media | Estación de lanzamiento y base submarina en el juego | Subir a los cohetes y las torres, bajar por la boya, nadar por la piscina y la grieta, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien y el agua no entra |
 | Media | Estructuras de la 2.7.0 en el juego | Antena, Duga, refinería, parque eólico, molino de montaña, área de servicio, desguace y depuradora: subir, abrir barriles, y ver mobs, luz y puertas. En servidor se generan bien |
@@ -39,7 +41,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Baja | Ver dentro del juego el coliseo, el observatorio, las antenas y el campo solar con ReTerraForged y C2ME | Los chunks se generan sin errores y con sus barriles, también con Terralith; falta mirar cómo encajan en ese terreno |
 | Baja | Estación de lanzamiento y base submarina con ReTerraForged | Buscar una de cada con `hito ir` y mirar el terreno. Con Terralith y Tectonic juntos se generan bien |
 | Baja | Base submarina junto a un monumento oceánico | Vista una pegada a otro con Terralith y Tectonic: ver si se cortan entre sí |
-| Baja | Hueco del tren en vías de Infinite Railways trazadas por el propio mod | Repetir `red galibo` en varios recorridos: el arreglo solo está probado con vías puestas a mano |
+| Baja | Hueco del tren en vías de Railways Untold trazadas por el propio mod | Repetir `red galibo` en varios recorridos: el arreglo solo está probado con vías puestas a mano |
 | Media | Más estaciones de cuatro andenes | Solo se admite `unloading_depo.nbt`, por su tamaño y la posición de sus vías |
 | Baja | Rendimiento de generación | Los tiempos por chunk del README son de la 1.0. Repetir con `gen` |
 
@@ -55,8 +57,9 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **La primera visita a una zona tarda el doble o el triple que en la 2.9.0** (unos 15 s frente a 6 en la prueba de la ciudad, con el equipo cargado): los accesos llegan a 4000 bloques y trazarlos consulta mucho terreno (`Road.seek`, `Access$Plan.blocked`).
 - **Solo cerca del 60 % de las metrópolis tiene estación**, y el tren tarda 1-2 min en aparecer la primera vez (precarga unos 300 chunks, con tirones de casi 2 s).
 - **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
-- **Las represas tardan en buscarse** (peor zona, unos 4-5 s) y en enlazar sus dos caminos (hasta 13 s). No para el servidor, pero sus chunks tardan la primera vez.
-- **Tuberías:** la primera zona con línea tarda de 4 a 10 s en planearse; no miran las torres de la red eléctrica.
+- **Tuberías:** la primera zona con línea tarda en planearse de 11 a 18 s en terreno normal y unos 5 s con ReTerraForged y Terralith, con el equipo cargado; casi todo es consultar el terreno. No miran las torres de la red eléctrica, y varias líneas pueden compartir la entrada de una planta.
+- **En el desierto y las mesetas, arena y terracota tapan calles enteras de alguna ciudad** (vista en una de prueba con ReTerraForged y Terralith). Ya pasaba antes de la 2.11.0.
+- **Ciudades invadidas:** con raíces hay más bloques mal unidos (168 frente a 109 en la zona de prueba), y se vieron hojas sueltas junto a una torre en ruinas. Sin probar con ReTerraForged y Terralith.
 - **Con las estructuras más separadas, las zonas sin ciudad dejan algunas sin carretera** (9 de 37 en una península de prueba).
 - **`loot` y `spawners` no añaden por encima de 1** en los edificios propios: solo reducen.
 - **Los planos no se liberan** hasta parar el servidor. En una partida larga que recorra muchas ciudades, la memoria solo crece. Medirlo antes de complicar `Memo`.

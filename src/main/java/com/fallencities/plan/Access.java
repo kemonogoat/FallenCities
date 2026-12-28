@@ -3,7 +3,6 @@ package com.fallencities.plan;
 import com.fallencities.FCConfig;
 import com.fallencities.FallenCities;
 import com.fallencities.Struct;
-import com.fallencities.build.Gate;
 import com.fallencities.util.Memo;
 import com.fallencities.util.Rand;
 import java.util.ArrayList;
@@ -25,7 +24,7 @@ public final class Access {
     static final int REACH = 4000, LONG = 6200;
     /** Lo que el camino puede apartarse de la recta entre la entrada y el destino, largo del que no llega a ninguna parte y del puente más largo. */
     private static final int PAD = 340, LOST = 260, WET = 700;
-    private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null && s.road()).toList();
+    private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null && s.road() && s.place != Struct.Place.STRAIT).toList(); // el puente gigante ya tiene sus carreteras: {@link Strait}
     /** Lado de las zonas en que se reparten los accesos para encontrarlos deprisa. */
     private static final int ZONE = 256;
 
@@ -43,7 +42,6 @@ public final class Access {
             List<Way> l = new ArrayList<>(1);
             for (Landmarks.Spot p = w.landmarks.first(s, Memo.a(k), Memo.b(k)); p != null; p = p.alt) {
                 l.add(way(p));
-                if (p.type.place == Struct.Place.STRAIT) l.add(far(p));
             }
             return List.copyOf(l);
         }));
@@ -81,24 +79,12 @@ public final class Access {
 
     private static double slope(double e) { double f = Math.max(0, e - 4); return f * .3 + f * f * .017; }
 
-    /** La entrada de siempre. El puente gigante lleva autopista asfaltada. */
+    /** La entrada de siempre. */
     private Way way(Landmarks.Spot s) {
         int[] g = s.gate();
         Direction d = s.out();
-        boolean gate = s.type.place == Struct.Place.STRAIT;
-        Door o = new Door(g[0], g[1], d.getStepX(), d.getStepZ(), s.door, gate ? Road.HW : s.type.hw > 60 ? 5 : 4, s.seed, rect(s), s.apron(), s::fall, null, gate);
+        Door o = new Door(g[0], g[1], d.getStepX(), d.getStepZ(), s.door, s.type.hw > 60 ? 5 : 4, s.seed, rect(s), s.apron(), s::fall, null, false);
         return new Way(s, s.type.key, s.type.ordinal(), s.gx, s.gz, 0, () -> w.landmarks.at(s.type, s.gx, s.gz) == s, o);
-    }
-
-    /** La otra punta del puente gigante: donde acaba el tablero, siguiendo su curva. */
-    private Way far(Landmarks.Spot s) {
-        double[] a = Gate.plan(Strait.END, 0);
-        double t = (Strait.END - Strait.P2) / (double) Strait.R, du = Math.sin(t), dv = Math.cos(t);
-        int[] o = s.world(0, 0), u = s.world(100, 0), v = s.world(0, 100), g = s.world((int) Math.round(a[0]), (int) Math.round(a[1]));
-        double dx = ((u[0] - o[0]) * du + (v[0] - o[0]) * dv) / 100, dz = ((u[1] - o[1]) * du + (v[1] - o[1]) * dv) / 100;
-        // el tablero acaba en e1, primer bloque libre: el firme va debajo
-        Door door = new Door(g[0], g[1], dx, dz, Strait.shape(w.t, s).e1() - 1, Road.HW, Rand.hash(s.seed, 0xFA2, 1), rect(s), s.apron(), s::fall, null, true);
-        return new Way(s, s.type.key + " (otra punta)", s.type.ordinal(), s.gx, s.gz, 1, () -> w.landmarks.at(s.type, s.gx, s.gz) == s, door);
     }
 
     /** Central nuclear: desde su puerta. La de Prípiat ya tiene su carretera. */
@@ -362,7 +348,7 @@ public final class Access {
         return null;
     }
 
-    /** Todos sus accesos: el puente gigante tiene uno por punta. */
+    /** Todos sus accesos. */
     public List<Way> all(Landmarks.Spot s) {
         return ways.containsKey(s.type) ? ways.get(s.type).get(Memo.key(s.gx, s.gz)).stream().filter(o -> o.spot == s).toList() : List.of();
     }

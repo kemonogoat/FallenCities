@@ -475,7 +475,7 @@ public final class City {
     /* ---------- lo que rompe la cuadrícula ---------- */
 
     /** Parques, plazas, bibliotecas y torres del plano: el metro no los quita para abrir una boca. */
-    static final java.util.Set<String> OWN = java.util.Set.of("garden", "plaza", "statue", "library", "skyscraper");
+    static final java.util.Set<String> OWN = java.util.Set.of("garden", "plaza", "statue", "library", "skyscraper", "hospital", "fire");
 
     private static boolean known(String t) { return com.fallencities.build.Buildings.ALL.contains(t); }
 
@@ -571,7 +571,7 @@ public final class City {
         if (!mega) return;
         for (Big.Kind k : Big.KINDS) {
             Rand q = r.fork(k.type().ordinal());
-            if (!k.wanted(seed)) continue;
+            if (!k.wanted(seed) || bigs.stream().anyMatch(b -> b.type == k.type())) continue; // la segunda medida, solo si no cupo la primera
             Region best = null;
             boolean side = false;
             double score = 1e9;
@@ -817,9 +817,11 @@ public final class City {
         for (int q = l.size() - 1; q > 0; q--) java.util.Collections.swap(l, q, r.i(q + 1));
         // edificios singulares, uno o pocos por ciudad
         java.util.Set<Region> used = new java.util.HashSet<>();
+        emergency(l, used, r.fork(42));
         green(l, used, r.fork(41));
         double k = mega ? R / 700.0 : R / 420.0;
         for (Pool.Special s : Pool.get().civic) {
+            if (emergency(s.c().type())) continue;
             double want = s.n() * k;
             int n = (int) want + (r.chance(want - (int) want) ? 1 : 0);
             for (Region g : l) {
@@ -833,6 +835,31 @@ public final class City {
         l.sort(java.util.Comparator.comparingInt((Region g) -> g.i0).thenComparingInt(g -> g.j0));
         for (Region g : l) fill(g, r, seen);
         for (Region g : l) for (Lot q : g.lots) if (q.big == null) lots.add(q); // los recintos, tras el metro: sus bocas no pueden ocuparlos
+    }
+
+    private static boolean emergency(String t) { return t.equals("hospital") || t.equals("fire"); }
+
+    /**
+     * Hospitales y parques de bomberos, antes que el resto para que quepan los grandes. Una metrópolis tiene siempre
+     * al menos un hospital y dos parques; si no hay sitio en su distrito, se busca en cualquiera.
+     */
+    private void emergency(List<Region> l, java.util.Set<Region> used, Rand r) {
+        double k = mega ? R / 700.0 : R / 420.0;
+        for (Pool.Special s : Pool.get().civic) {
+            Pool.Choice c = s.c();
+            if (!emergency(c.type())) continue;
+            boolean h = c.type().equals("hospital");
+            double want = s.n() * k;
+            int n = (int) want + (r.chance(want - (int) want) ? 1 : 0);
+            if (mega) n = Math.max(n, h ? 1 : 2);
+            int[][] sizes = h ? new int[][]{{64, 48}, {48, 48}, {c.w(), c.d()}} : new int[][]{{48, 40}, {c.w(), c.d()}};
+            for (int pass = 0; pass < (mega ? 2 : 1); pass++) for (int[] z : sizes) for (Region g : l) {
+                if (n <= 0) break;
+                if (used.contains(g) || g.closed || pass == 0 && (g.d < s.d0() || g.d > s.d1())) continue;
+                Pool.Choice big = new Pool.Choice(c.type(), z[0], z[1], c.weight(), c.f0(), c.f1(), c.g(), c.h());
+                for (Direction f : sides(r)) if (put(g, f, -1, big, r) != null) { n--; used.add(g); break; }
+            }
+        }
     }
 
     private static Direction[] sides(Rand r) {

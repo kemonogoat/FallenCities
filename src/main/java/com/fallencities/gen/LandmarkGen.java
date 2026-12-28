@@ -52,6 +52,7 @@ public final class LandmarkGen {
                 case CISTERN -> CisternGen.run(w, s, l, p);
                 case DERINKUYU -> DerinkuyuGen.run(w, s, l, p);
                 case UNDERCITY -> UndercityGen.run(w, s, l, p);
+                case INVERTED_CITY -> InvertedGen.run(w, s, l);
                 default -> { }
             }
             w.struct = old;

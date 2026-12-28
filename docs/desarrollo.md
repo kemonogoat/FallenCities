@@ -152,13 +152,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `central [x z] [radio]` | Va a la más cercana, la genera entera y da tiempos |
 | `cshot salida x alto z giro cabeceo [fov]`, `cjugador x alto z`, `cefectos` | Vista, jugador de mentira y efectos, en el plano de la central (frente al norte) |
 | `pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ]` | Un edificio de la central suelto; no necesita mundo |
-| `presa lista n` | Represas en `n` celdas a la redonda y tiempo de buscarlas |
-| `presa ir i j`, `presa ir TIPO` | Elige una represa. Las órdenes siguientes actúan sobre ella |
-| `presa gen`, `presa vistas prefijo`, `presa sala prefijo` | La genera; vistas de fuera y de la central |
-| `presa ver salida u y v u y v [fov]` | Vista entre dos puntos en coordenadas de la represa |
-| `presa anda`, `presa agua` | Recorrido a pie; la segunda vez, `agua` dice qué agua ha cambiado (`presa nueva` olvida la primera) |
-| `presa linea [prefijo]`, `presa nuclear [prefijo]` | Línea de alta tensión de la represa o de la primera central nuclear |
-| `presa suelta prefijo TIPO bóveda apron alto semilla` | El volumen suelto, sin generar mundo |
+| `red nuclear [prefijo] [x z]`, `red troncal …` | Líneas de alta tensión de la primera central nuclear, o de la gigante más cercana a un punto; líneas troncales de la zona, con mapa y vistas |
 | `pripiat ir`, `pripiat gen QUÉ…`, `pripiat ver QUÉ salida u alto v u alto v [fov]` | Elige la Prípiat más cercana; genera y dibuja `plaza`, `parque` o un tipo `pri_…` |
 | `cherno busca`, `cherno dosis`, `cherno ve SITIO` | Prípiat y su central más cercanas; dosis en varios puntos; lleva al jugador a uno de ellos |
 | `cherno genera [radio]`, `cherno foto salida u alto v u alto v [fov]`, `cherno mundos` | Genera y dibuja la central; reparto y tiempos en varias semillas, sin generar mundo |
@@ -167,10 +161,16 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito seco [0]` | Las vistas siguientes salen sin agua, para mirar el fondo del mar; con `0`, vuelve |
 | `hito estanco` | En la base submarina generada, aire con agua al lado o encima. Debe dar 0 |
 | `hito macizo` | Compara lo generado con las piezas del sitio: bloques que faltan, agua, celdas tapadas y huecos sin pared. Todo debe dar 0 |
-| `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando |
+| `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando. `hito puente vistas` fotografía las cabezas, la unión y las dos ciudades |
+| `ducto PREFIJO x z red\|fin\|est ZONAS` | Tuberías: `red` mide las líneas y dibuja sus planos; `fin` fotografía las uniones con cada planta y los cruces de agua y de vía; `est`, una estación en cada tipo de terreno |
+| `cielo tubo [n]`, `cielo estanco`, `pie`, `agua`, `cuantos`, `foto` | Tubo de cristal bajo el agua: lo busca, mira si tiene huecos, lo recorre y lo fotografía |
+| `cielo sube`, `cielo ajeno`, `cielo vida` | Tras `hito ir INVERTED_CITY` y `hito gen`: sube a pie a la ciudad de cabeza, busca cosas ajenas en su hoyo y cuenta barriles y generadores |
 | `hito derinkuyu [fotos]` | Tras `hito gen`: compara la ciudad excavada con su plano, busca agua y la recorre a pie desde la plaza |
 | `hito cuenta TIPO n`, `hito sitio TIPO n` | Cuántas hay en `n` celdas a la redonda; cuánto cuesta buscar sitio y en cuántas celdas cabe |
 | `destino ir QUÉ [x z]`, `destino cuenta n` | Elige la ciudad más cercana a la que le tocó algo (`RIFT_VOID`, `RIFT_LAVA`, `UNKNOWN`, `CRATER`…) o de un clima (`DRY`, `COLD`…); reparto en `n` celdas |
+| `destino ir RAICES`, `destino arbol\|raiz k PREFIJO`, `destino raices si\|no` | Ciudad invadida: la busca, fotografía un árbol o una raíz, y las apaga para comparar |
+| `grieta brazo N`, `grieta cuartos n` | Elige con qué brazo de la grieta de lava trabajan las demás órdenes, y si alguna mitad queda sin paso en n ciudades |
+| `hito tentaculos k` | Busca un pozo con tentáculos |
 | `clima [detalle]`, `clima si\|no`, `clima busca arena\|roja\|nieve\|mezcla` | Arena y nieve de la ciudad generada con `destino gen`: tiempo, bloques sin apoyo, calzada pisable y puertas a las que se llega; la enciende o apaga; elige una ciudad |
 | `destino gen dx dz radio`, `destino ver salida dx alto dz dx alto dz [fov]` | Genera chunks y mira entre dos puntos, en bloques desde el centro de esa ciudad y sobre la calle |
 | `bajo lista n`, `bajo ir NORMAL\|SCULK\|LAVA [ancestral\|sin] [n]`, `bajo que` | Ciudades subterráneas: qué variante sale en cada sitio y elegir una |
@@ -180,7 +180,6 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `campamentos x z`, `azotea salida k [jugador]` | Azoteas ocupadas de la metrópolis más cercana; genera y dibuja una |
 | `ocupadas p`, `gente [radio]` | Proporción de minas con gente; mobs alrededor del jugador, por tipo |
 | `red resto salida x z` | Bloques cambiados en los recintos vigilados, y vistas de ese punto |
-| `red recintos k` | Tras `cmd railway export`: rutas de Infinite Railways que entran en una estructura, y lleva al jugador al k-ésimo cruce |
 | `cruza salida`, `cruza mira` | Atraviesa con una vía la estructura elegida con `hito ir`; después, qué vía queda y qué bloques han cambiado |
 | `giros` | Bloques que no vuelven a su estado tras cuatro cuartos de vuelta |
 | `puerto mundo celdas` | Con `tools/suelto.sh`: plano de cada ciudad costera en PNG y recorrido a pie |
@@ -191,7 +190,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `recinto n` | Comprueba en `n` semillas que las piezas del aeropuerto no se pisan |
 | `grande cuenta n`, `grande ir TIPO [x z]`, `grande gen` | Recintos grandes (`STADIUM`, `MALL`, `EIFFEL`): cuántos hay, elegir uno y generarlo con sus tiempos |
 | `grande ver salida u alto v u alto v [fov]` | Vista entre dos puntos en coordenadas de su plano |
-| `grande suelto TIPO [semilla] [desgaste] [clima]`, `grande foto …`, `grande anda`, `grande capa y…` | El edificio sin generar mundo: vista, recorrido a pie y plano de cada altura |
+| `grande suelto TIPO [semilla] [desgaste] [clima] [medida]`, `grande foto …`, `grande anda`, `grande capa y…` | El edificio sin generar mundo: vista, recorrido a pie y plano de cada altura |
 | `alba info`, `alba gen r`, `alba ver salida du dy dv hacia du dy dv`, `alba luz` | La ciudad de Tokio-3, con medidas respecto a su centro y su calle; `jugador TIPO k` y `giro TIPO k` prueban a pie y la maquinaria |
 | `geo ...` | Meseta y geofrente de Tokio-3: recorrido a pie, luz y ascensor (`dev.TokyoGeoDev`) |
 | `rend empieza`, `rend informe NOMBRE` | Mide los ticks, lo cargado y el procesador del hilo del servidor |
@@ -246,6 +245,9 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `vehiculo busca TIPO CATEGORIA`, `vehiculo marcadores [pon]` | Elige la estructura más cercana con una plaza ocupada de esa categoría; marcadores de vehículo que hay en ella |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
+| `aero piezas` | Piezas móviles de Create, con sus bloques, y objetos sueltos en el suelo |
+| `aero solo_estos REGEX` | Las órdenes `aero` siguientes solo ven los modelos cuyo nombre case |
+| `aero solo k`, `aero cpu` | Ensambla solo el k-ésimo; procesador por tick desde la última vez, que no depende de lo cargado que esté el equipo |
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
 | `galerias cuenta\|ir\|gen\|menas\|vagonetas\|anda\|sala\|galeria\|pozo\|ver\|gruta\|planta` | Minas gigantes: situarlas, generarlas, contar menas y vagonetas, recorrerlas a pie y sacar vistas |

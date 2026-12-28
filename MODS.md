@@ -1,6 +1,6 @@
 # Lista de mods
 
-Mods para jugar con todo el contenido de Fallen Cities 2.10.0, solo o en un servidor. Son versiones para Minecraft 1.21.1 con **NeoForge 21.1.265**. En servidor también arranca y genera con NeoForge 21.1.268 y Create Deco 2.2.0, que exige esa versión.
+Mods para jugar con todo el contenido de Fallen Cities 2.11.0, solo o en un servidor. Son versiones para Minecraft 1.21.1 con **NeoForge 21.1.265**. En servidor también arranca y genera con NeoForge 21.1.268 y Create Deco 2.2.0, que exige esa versión.
 
 **Dónde va cada uno:** los de las tablas 1 a 4 van en el servidor y en todos los jugadores, con la misma versión. Los de la tabla 5 van solo en los jugadores.
 
@@ -10,7 +10,7 @@ Sin ellos el juego no arranca.
 
 | Mod | Versión |
 | --- | --- |
-| Fallen Cities | 2.10.0 |
+| Fallen Cities | 2.11.0 |
 | [Create](https://modrinth.com/mod/create) | 6.0.10 |
 | [Create Deco](https://modrinth.com/mod/create-deco) | 2.1.3 |
 | [Another Furniture](https://modrinth.com/mod/another-furniture) | 4.0.3 |
@@ -37,10 +37,22 @@ Opcionales. Sin ellos, el metro usa los vagones propios del mod y la estación d
 | --- | --- | --- |
 | [Steam 'n' Rails](https://modrinth.com/mod/create-steam-n-rails-1.21.1) | 0.3.0-beta.2 | Bogies y chapa de los trenes. A la 0.2.1 le faltan piezas |
 | Create: Copycats+ | el de arriba | Carrocería de los trenes y estación de cuatro andenes |
-| [Create: Infinite Railways](https://modrinth.com/mod/create-infinite-railways) | 0.3.1 | Red de trenes en el campo. No se une con las estaciones del mod, que tienen línea propia. Necesita el siguiente |
-| [Railways Untold](https://modrinth.com/project/R7r9n6Wu) | **1.2.2** | Con una versión posterior, Infinite Railways 0.3.1 no arranca |
+| [Railways Untold](https://modrinth.com/project/R7r9n6Wu) | 1.2.2 | Red de trenes en el campo. No se une con sus estaciones, que tienen línea propia |
 
 Los trenes y la estación también vienen dentro del mod. Para cambiarlos, `config/fallencities/trains/` y `config/fallencities/stations/`, solo en el servidor.
+
+### Energía y vehículos de Immersive Vehicles
+
+También **obligatorios**.
+
+| Mod | Versión | Para qué |
+| --- | --- | --- |
+| [Create Nuclear](https://modrinth.com/mod/createnuclear) | 2.0.2 | Reactores de las centrales nucleares |
+| [Create: Power Grid](https://modrinth.com/mod/power-grid) | 0.6.2 | Subestaciones y equipos eléctricos |
+| [Architectury API](https://modrinth.com/mod/architectury-api) | 13.0.12 | La pide Power Grid |
+| [Immersive Vehicles](https://modrinth.com/mod/immersive-vehicles) | 25.0.0 | Coches, camiones, aviones y helicópteros |
+| [Paquete oficial](https://modrinth.com/mod/immersive-vehicles-official-content-pack) | V30 | Vehículos y objetos de calle |
+| [Paquete de automóviles](https://modrinth.com/mod/immersive-vehicles-official-automobile-pack) | V4 | Más coches |
 
 ## 3. Zombies, supervivencia y armas
 
