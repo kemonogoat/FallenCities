@@ -20,7 +20,7 @@ import net.minecraft.util.Mth;
 public final class Landmarks {
     /** Terreno que se suaviza alrededor de las de tierra: lo más que llega (cada una, {@link Spot#apron}). */
     public static final int APRON = 72;
-    private static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null).toList();
+    static final List<Struct> TYPES = java.util.Arrays.stream(Struct.values()).filter(s -> s.place != null).toList();
     /**
      * El puerto tiene a poniente la terminal de petróleo y su refinería: esas columnas son las u negativas de su plano, que empieza en -OIL.
      * Su entrada sigue en la u {@link #HARBOR_GATE}, a la que llega la calle de atrás de la ciudad.
