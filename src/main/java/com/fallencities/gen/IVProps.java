@@ -8,6 +8,9 @@ import com.fallencities.plan.Cols;
 import com.fallencities.plan.Landmarks;
 import com.fallencities.plan.WorldPlan;
 import com.fallencities.util.Rand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -123,7 +126,8 @@ public final class IVProps {
         for (int k = y + 2; k >= y - 1; k--) {
             BlockState below = w.get(x, k - 1, z);
             if (!w.get(x, k, z).isAir() || below.isAir()) continue;
-            return ours(below) || !below.getFluidState().isEmpty() || !below.blocksMotion() ? Integer.MIN_VALUE : k;
+            // sobre una losa baja o un muro quedarían a medio bloque del suelo
+            return ours(below) || !below.getFluidState().isEmpty() || !below.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP) ? Integer.MIN_VALUE : k;
         }
         return Integer.MIN_VALUE;
     }
