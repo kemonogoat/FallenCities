@@ -6,7 +6,7 @@
   "coyote_ltv_4a": {"peso": 6, "categoria": ["calle", "ejercito"]},
   "truck_1": {"peso": 9, "fijo": true},
   "crocodilus_apc_42": {"peso": 6, "categoria": ["calle", "ejercito"]},
-  "camelus_ewmtt905": {"peso": 2, "categoria": ["calle", "ejercito"]},
+  "camelus_ewmtt905": {"peso": 2, "quita": "create:mechanical_bearing", "categoria": ["calle", "ejercito"]},
   "sturmtiger_03_9_11": {"peso": 10, "categoria": "ejercito"},
   "sandlizard_t04": {"peso": 10, "baja": [4, 2], "categoria": "ejercito"},
   "sagittarius_td12": {"peso": 10, "categoria": "ejercito"},

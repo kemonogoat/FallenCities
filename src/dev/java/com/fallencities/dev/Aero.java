@@ -16,8 +16,9 @@ final class Aero {
     private static String last = "nada";
 
     static void run(ServerLevel l, String[] a) throws Exception {
-        List<Vehicles.Spec> all = Vehicles.all().values().stream().filter(s -> !s.fixed() && !s.kinds().contains(Vehicles.SHIP)).toList(); // el barco no se ensambla
+        List<Vehicles.Spec> all = Vehicles.all().values().stream().filter(s -> !s.fixed() && !s.kinds().contains(Vehicles.SHIP) && s.name().matches(System.getProperty("fc.aero", ".*"))).toList(); // el barco no se ensambla
         switch (a[1]) {
+            case "solo_estos" -> { System.setProperty("fc.aero", a[2]); return; } // los demás subcomandos solo ven los que casen
             case "pista" -> {
                 for (int x = -2; x < Math.max(14, all.size() * 24 / 16 + 2); x++) for (int z = -5; z < 6; z++) l.setChunkForced(x, z, true);
                 for (int x = 0; x < all.size() * 24; x++) for (int z = -64; z < 80; z++) l.setBlock(new BlockPos(x, Y - 1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
@@ -65,6 +66,14 @@ final class Aero {
                 long c = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); int k = l.getServer().getTickCount();
                 if (k > tick0) System.out.printf(Locale.ROOT, "AERO cpu %.2f ms/tick en %d ticks, tras %s%n", (c - cpu0) / 1e6 / (k - tick0), k - tick0, last);
                 cpu0 = c; tick0 = k;
+            }
+            case "piezas" -> { // piezas móviles de Create y objetos sueltos en el suelo
+                for (var e : l.getAllEntities()) {
+                    String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
+                    if (!id.contains("contraption") && !id.equals("minecraft:item")) continue;
+                    int n = -1; try { Object c = e.getClass().getMethod("getContraption").invoke(e); n = ((Map<?, ?>) c.getClass().getMethod("getBlocks").invoke(c)).size(); } catch (ReflectiveOperationException | NullPointerException x) { /* no es una pieza móvil */ }
+                    System.out.printf(Locale.ROOT, "AERO pieza %s en %.1f %.1f %.1f, %d bloques%n", id + (e instanceof net.minecraft.world.entity.item.ItemEntity i ? " " + BuiltInRegistries.ITEM.getKey(i.getItem().getItem()) : ""), e.getX(), e.getY(), e.getZ(), n);
+                }
             }
             case "mspt" -> System.out.printf("AERO mspt %.1f%n", l.getServer().getAverageTickTimeNanos() / 1e6);
             case "bloques" -> { // estado de la transmisión
