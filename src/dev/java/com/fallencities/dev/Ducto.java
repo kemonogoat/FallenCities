@@ -160,7 +160,7 @@ final class Ducto {
             // planta de los bloques a la altura del eje: a los lados del tubo (de -9 a 9), del tanque (izquierda) hacia fuera
             for (int lat = -9; lat <= 9; lat++) {
                 StringBuilder b = new StringBuilder();
-                for (int u = in == 0 ? -10 : -6; u <= 8; u++) { var t = l.getBlockState(new BlockPos(px + dx * u - dz * lat, y, pz + dz * u + dx * lat)); String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(t.getBlock()).getPath(); b.append(t.isAir() ? "." : n.contains("copper") ? "c" : n.contains("iron") ? "i" : n.substring(0, 1).toUpperCase(Locale.ROOT)); }
+                for (int u = in == 0 ? -34 : -6; u <= 8; u++) { var t = l.getBlockState(new BlockPos(px + dx * u - dz * lat, y, pz + dz * u + dx * lat)); String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(t.getBlock()).getPath(); b.append(t.isAir() ? "." : n.contains("copper") ? "c" : n.contains("iron") ? "i" : n.substring(0, 1).toUpperCase(Locale.ROOT)); }
                 System.out.println("DEV corte " + b);
             }
             for (int side = -1; side <= 1; side += 2) view(l, p, out + "_" + kind + (side < 0 ? "" : "_otro") + ".png", px + dx * 13 - dz * 13 * side, y + 7, pz + dz * 13 + dx * 13 * side, px - dx * 2, y, pz - dz * 2);
