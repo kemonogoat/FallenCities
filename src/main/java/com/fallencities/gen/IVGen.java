@@ -221,15 +221,21 @@ public final class IVGen {
         return cx == w.x0 >> 4 && cz == w.z0 >> 4;
     }
 
-    /** n plazas repartidas por los chunks de un recinto, en cualquier hueco llano a su cota que no sea una plaza marcada. */
+    /** n plazas repartidas por los chunks de un recinto, en cualquier hueco llano y al raso, a su cota, que no sea una plaza marcada. */
     private static boolean scattered(W w, WorldPlan p, Landmarks.Spot s, int n, String[] kinds, double wreck, double rate) {
         int x1 = s.x0 + s.sizeX() - 1, z1 = s.z0 + s.sizeZ() - 1;
         for (int i = 0; i < Math.ceil(n * rate); i++) {
             Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7B4L, i, 0));
             if (!chosen(w, r, s.x0, s.z0, x1, z1) || i >= n * rate + r.d() - .5) continue;
             var bays = Bays.of(s);
-            if (search(w, p, r, kinds, s.g, s.x0, s.z0, x1, z1, wreck, null, null, false, (x, z) -> { for (Bays.Bay b : bays) if (x >= b.x() && x < b.x() + b.w() && z >= b.z() && z < b.z() + b.d()) return true; return false; })) return true;
+            if (search(w, p, r, kinds, s.g, s.x0, s.z0, x1, z1, wreck, null, null, false, (x, z) -> { for (Bays.Bay b : bays) if (x >= b.x() && x < b.x() + b.w() && z >= b.z() && z < b.z() + b.d()) return true; return roofed(w, x, s.g, z); })) return true;
         }
+        return false;
+    }
+
+    private static boolean roofed(W w, int x, int g, int z) {
+        if ((x >> 4) != w.x0 >> 4 || (z >> 4) != w.z0 >> 4) return true;
+        for (int y = g + 3; y < g + 14; y++) if (!w.get(x, y, z).isAir()) return true;
         return false;
     }
 
