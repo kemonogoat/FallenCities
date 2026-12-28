@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 public final class Backrooms {
     /** Lado de la planta (con sus muros de fuera) y alto libre. */
     public static final int SIZE = 176, HEIGHT = 3;
+    /** Roca maciza que la envuelve, para que ninguna cueva ni bolsa de agua la abra. */
+    public static final int SHELL = 2;
     public static final byte FLOOR = 0, WALL = 1, LINTEL = 2;
 
     /** Esquina en el mundo y cota de la moqueta. */
@@ -45,7 +47,7 @@ public final class Backrooms {
             int a = r.i(1, Math.min(4, w - 4)), b = a > 1 ? 1 : r.i(1, Math.min(4, d - 4)), px = q[0] + 2 + r.i(w - a - 3), pz = q[1] + 2 + r.i(d - b - 3);
             for (int z = pz; z < pz + b; z++) for (int x = px; x < px + a; x++) map[z * SIZE + x] = WALL;
         }
-        for (int k = 0; k < 6; k++) hall(r);
+        for (int k = 0; k < 3; k++) hall(r);
         int c = SIZE / 2, fx = c, fz = c;
         search:
         for (int d = 0; d < 20; d++) for (int b = -d; b <= d; b++) for (int a = -d; a <= d; a++) if (map[(c + b) * SIZE + c + a] == FLOOR) { fx = c + a; fz = c + b; break search; }
@@ -60,7 +62,7 @@ public final class Backrooms {
         int w = bx - ax, d = bz - az;
         // zonas despejadas y zonas de cuartos apretados
         double open = Noise.n2(seed, (ax + bx) / 90., (az + bz) / 90.);
-        int most = (open > .55 ? 16 : 8) + r.i(10);
+        int most = (open > .6 ? 11 : 6) + r.i(8);
         if (w <= most && d <= most || w < 8 && d < 8) { rooms.add(new int[]{ax, az, bx, bz}); return; }
         boolean alongX = d > w * 1.3 || w <= d * 1.3 && r.chance(.5); // el tabique corre a lo largo de x: parte el fondo
         int from = alongX ? az : ax, to = alongX ? bz : bx;
@@ -94,7 +96,7 @@ public final class Backrooms {
         boolean open = Noise.n2(seed, w[1] / 45., (w[2] + w[3]) / 90.) > .55;
         for (int q = 0, n = 1 + (w[3] - w[2]) / (open ? 10 : 22); q < n; q++) {
             int[] run = runs.get(r.i(runs.size()));
-            int len = run[1] - run[0], gap = r.chance(open ? .7 : .25) ? len : Math.min(len, r.i(2, 3)), a = run[0] + r.i(len - gap + 1);
+            int len = run[1] - run[0], gap = r.chance(open ? .45 : .14) ? len : Math.min(len, r.i(2, 3)), a = run[0] + r.i(len - gap + 1);
             byte kind = gap <= 3 && gap < len ? LINTEL : FLOOR;
             for (int k = a; k < a + gap; k++) map[alongX ? w[1] * SIZE + k : k * SIZE + w[1]] = kind;
         }

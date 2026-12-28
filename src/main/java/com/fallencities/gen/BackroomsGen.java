@@ -20,8 +20,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
  * geodas, lagos ni mazmorras se quedan dentro, y la superficie queda igual que sin ella.
  */
 public final class BackroomsGen {
-    /** Roca maciza que la envuelve, para que ninguna cueva ni bolsa de agua la abra. */
-    private static final int SHELL = 2;
+    private static final int SHELL = Backrooms.SHELL;
 
     public static void after(WorldGenLevel level, ChunkAccess chunk, ChunkGenerator g) {
         try {
