@@ -58,7 +58,7 @@ public final class IVGen {
                 case AIRPORT -> done = runway(w, p, s, rate);
                 case MILITARY -> done = scattered(w, p, s, 3, ARMY, .35, rate);
                 case TRUCKSTOP -> done = scattered(w, p, s, 4, TRUCKS, .35, rate);
-                case HARBOR -> done = scattered(w, p, s, 4, HARBOR, .35, rate);
+                case HARBOR -> done = scattered(w, p, s, 18, HARBOR, .35, rate);
                 case SURVIVOR_CAMP -> done = scattered(w, p, s, 1, CAMP, .15, rate);
                 default -> { }
             }
