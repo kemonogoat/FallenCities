@@ -490,6 +490,7 @@ public final class Road {
                 double d = n - 1 - i - 2.5;
                 if (d < CORNER) { d = CORNER - Math.max(0, d); turn = CORNER - Math.sqrt(CORNER * CORNER - d * d); wide += turn; }
             }
+            if (tube != null && tube[i]) wide = hw + 1.5; // una columna más: TubeGen pone cristal en toda la que toque el hueco, y así no falta ninguna
             int i0 = Math.max(0, i - 2), i1 = Math.min(n - 1, i + 2);
             double tx = x[i1] - x[i0], tz = z[i1] - z[i0], l = Math.hypot(tx, tz);
             tx /= l; tz /= l;
