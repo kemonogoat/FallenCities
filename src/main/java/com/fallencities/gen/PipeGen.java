@@ -34,20 +34,19 @@ public final class PipeGen {
             // los lagos se generan después: uno de lava junto a la tubería taparía la estación
             if (land == null) { land = new Outskirts.Land(w); CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER); }
             for (int s : segs) for (int i = s * Pipeline.SEG; i < Math.min(l.n, (s + 1) * Pipeline.SEG); i++) slice(w, land, l, i, false);
-            for (Pipeline.Station s : l.stations) if (Math.abs(l.x[s.i()] - w.x0 - 8) < 40 && Math.abs(l.z[s.i()] - w.z0 - 8) < 40) station(w, land, l, s);
-            if (!l.flush0) end(w, land, l, 0);
-            if (!l.flush1) end(w, land, l, l.n - 1);
+            for (Pipeline.Station s : l.stations) if (Math.abs(l.x[s.i()] - w.x0 - 8) < 40 && Math.abs(l.z[s.i()] - w.z0 - 8) < 40 && l.stands(s)) station(w, land, l, s);
         }
         if (land != null) { NANOS.add(System.nanoTime() - t); CHUNKS.increment(); }
     }
 
     /**
      * Las estructuras se dibujan después y sus taludes allanan lo que asoma a su alrededor, tubería incluida: se vuelve a poner el tubo en la parte
-     * de los taludes, sin entrar en ningún recinto (la tubería no puede taparlos: el trazado pasa apartado y sale de ellos hacia fuera).
+     * de los taludes. Dentro de un recinto no entra (el trazado pasa apartado de los ajenos), salvo el tramo recto que va hasta el depósito de su planta.
      */
     static void again(W w, WorldPlan p) {
         var near = p.landmarks.touching(w.x0 + 8, w.z0 + 8, Landmarks.APRON + 12);
-        if (near.isEmpty()) return;
+        var plant = p.plants.touching(w.x0 >> 4, w.z0 >> 4);
+        if (near.isEmpty() && plant == null) return;
         int cx = w.x0 >> 4, cz = w.z0 >> 4;
         Outskirts.Land land = null;
         for (Pipeline.Line l : p.pipes.near(w.x0, w.z0)) {
@@ -55,11 +54,13 @@ public final class PipeGen {
             if (segs == null) continue;
             for (int s : segs) for (int i = s * Pipeline.SEG; i < Math.min(l.n, (s + 1) * Pipeline.SEG); i++) {
                 int x = l.x[i], z = l.z[i];
-                boolean slope = false, inside = false;
+                boolean slope = false, inside = false, own = i < l.in0 || i >= l.n - l.in1;
                 for (var o : near) { double d = o.dist(x, z); inside |= d == 0; slope |= d > 0 && d <= o.apron() + 4; }
-                if (!slope || inside) continue;
+                if (plant != null) { double d = plant.dist(x, z); inside |= d == 0; slope |= d > 0 && d <= plant.apron() + 4; }
+                if (!own && (!slope || inside)) continue;
                 if (land == null) land = new Outskirts.Land(w);
                 slice(w, land, l, i, true);
+                if (own && (i == 0 || i == l.n - 1)) collar(w, l, i);
             }
         }
     }
@@ -81,12 +82,12 @@ public final class PipeGen {
             for (int s : segs) for (int i = s * Pipeline.SEG; i < Math.min(l.n, (s + 1) * Pipeline.SEG); i++) {
                 Cut c = new Cut(l, i, l.alongX(i));
                 int wide = 4;
-                for (Pipeline.Station st : l.stations) if (Math.abs(st.i() - i) <= 9) wide = 7;
+                for (Pipeline.Station st : l.stations) if (Math.abs(st.i() - i) <= 9 && l.stands(st)) wide = 7;
                 for (int lat = -wide; lat <= wide; lat++) {
                     int x = c.x(lat), z = c.z(lat);
                     // con terreno encima es un túnel: el bosque de arriba no se toca
-                    if (!w.in(x, z) || W.ground(w.get(x, l.y[i] + 3, z))) continue;
-                    for (int h = l.y[i] - 12; h < l.y[i] + 28; h++) if (tree(w.get(x, h, z))) w.set(x, h, z, B.AIR);
+                    if (!w.in(x, z) || W.ground(w.get(x, l.y(i) + 3, z))) continue;
+                    for (int h = l.y(i) - 12; h < l.y(i) + 28; h++) if (tree(w.get(x, h, z))) w.set(x, h, z, B.AIR);
                 }
             }
         }
@@ -127,7 +128,7 @@ public final class PipeGen {
     private static void slice(W w, Outskirts.Land land, Pipeline.Line l, int i, boolean redo) {
         Cut c = new Cut(l, i, l.alongX(i));
         boolean corner = i > 0 && i < l.n - 1 && l.alongX(i - 1) != c.ax;
-        int y = l.y[i];
+        int y = l.y(i);
         if (!c.in(w, -4) && !c.in(w, -1) && !c.in(w, 1) && !c.in(w, 4)) return;
         boolean buried = c.in(w, 0) && land.top(c.x(0), c.z(0)) >= (redo ? y + 3 : y);
         // hueco a su alrededor y, si va enterrada, una galería con sitio para andar a un lado
@@ -163,7 +164,7 @@ public final class PipeGen {
             if (k == 0) w.set(c.x(0), y + 2, c.z(0), B.f("create:fluid_valve|lightning_rod", Direction.UP));
             else if (k == 1) w.set(c.x(0), y + 2, c.z(0), B.s("create:fluid_tank|waxed_copper_grate|iron_bars"));
         }
-        if (i % 12 == 6 && !l.road[i] && !corner) support(w, land, c, y);
+        if (i % 12 == 6 && !l.road(i) && !corner) support(w, land, c, y);
     }
 
     private static void frame(W w, Cut c, int lat, int y) {
@@ -196,7 +197,7 @@ public final class PipeGen {
             int x = c.x(lat), z = c.z(lat);
             if (!w.in(x, z)) continue;
             int top = land.top(x, z), k = hash(l, i, lat + 9) % 16;
-            if (top <= w.min || top >= l.y[i] - 1) continue;
+            if (top <= w.min || top >= l.y(i) - 1) continue;
             if (Math.abs(lat) <= 2 && k < 6) w.set(x, top, z, B.s("coal_block"));
             if (k == 7) w.set(x, top + 1, z, plate(l, i));
             else if (k == 8) w.set(x, top + 1, z, round(l, i, c.side(1), true));
@@ -204,16 +205,13 @@ public final class PipeGen {
         }
     }
 
-    /** En cada extremo, el tubo baja a tierra con su brida y una llave. */
-    private static void end(W w, Outskirts.Land land, Pipeline.Line l, int i) {
-        int x = l.x[i], z = l.z[i];
-        if (Math.abs(x - w.x0 - 8) > 12 || Math.abs(z - w.z0 - 8) > 12) return;
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-            if (!w.in(x + a, z + b)) continue;
-            int top = Math.min(land.top(x + a, z + b), l.y[i] - 2);
-            for (int y = top; y <= l.y[i] + 1; y++) w.set(x + a, y, z + b, y == top + 1 || y == l.y[i] + 1 ? B.s("create:industrial_iron_block|polished_deepslate") : a == 0 && b == 0 ? B.AIR : B.s("waxed_exposed_cut_copper"));
+    /** La brida contra la pared del depósito: un disco de cinco con el hueco del tubo. */
+    private static void collar(W w, Pipeline.Line l, int i) {
+        Cut c = new Cut(l, i, l.alongX(i));
+        for (int lat = -2; lat <= 2; lat++) for (int h = -2; h <= 2; h++) {
+            if (Math.abs(lat) == 2 && Math.abs(h) == 2 || lat == 0 && h == 0) continue;
+            w.set(c.x(lat), l.y(i) + h, c.z(lat), Math.abs(lat) == 2 || Math.abs(h) == 2 ? B.s("waxed_weathered_cut_copper") : B.s("create:industrial_iron_block|polished_deepslate"));
         }
-        w.set(x, l.y[i] + 2, z, B.f("create:fluid_valve|lightning_rod", Direction.UP));
     }
 
     /**
@@ -222,7 +220,7 @@ public final class PipeGen {
      * debajo: el resto se apoya en un cimiento macizo, o en pilotes donde la caída es grande, y por el lado sin caseta baja una escalera hasta el suelo.
      */
     private static void station(W w, Outskirts.Land land, Pipeline.Line l, Pipeline.Station s) {
-        int i = s.i(), g = s.g(), py = l.y[i];
+        int i = s.i(), g = s.g(), py = l.y(i);
         boolean ax = l.alongX(i);
         Rand r = new Rand(l.seed ^ i);
         long loot = r.next();

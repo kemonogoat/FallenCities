@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
  * ducto prefijo [x z] [vistas]: la tubería más cercana, su plano desde arriba, sus puntos de interés, vistas de cada uno y huecos en lo generado.
  * ducto prefijo x z red [zonas]: todas las tuberías de alrededor, sus medidas y un plano de cada una. ducto prefijo x z est [zonas]: vistas de estaciones
  * en llano, ladera y orilla, y cuánto terreno queda por encima de su solera.
+ * Sin servidor, con el terreno de vanilla (tools/suelto.sh): ductos semilla prefijo x z zonas, igual que «red».
  */
 final class Ducto {
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
@@ -38,12 +39,12 @@ final class Ducto {
         for (int i = 20; i < n - 20; i++) {
             int g = (int) Math.round(p.t.at(line.x[i], line.z[i]));
             if (line.broken[i] && broken < 0) broken = i + 4;
-            if (line.road[i] && cross < 0) cross = i;
-            if (g > line.y[i] + 2) { buried++; if (g - line.y[i] > deep) { deep = g - line.y[i]; } if (tunnel < 0 && g > line.y[i] + 8) tunnel = i; }
-            if (line.y[i] - g > high) { high = line.y[i] - g; maxUp = i; }
+            if (line.road(i) && cross < 0) cross = i;
+            if (g > line.y(i) + 2) { buried++; if (g - line.y(i) > deep) { deep = g - line.y(i); } if (tunnel < 0 && g > line.y(i) + 8) tunnel = i; }
+            if (line.y(i) - g > high) { high = line.y(i) - g; maxUp = i; }
             if (p.inCity(line.x[i], line.z[i], 0)) inCity++;
         }
-        System.out.println("DEV ducto elegido: " + n + " bloques de " + line.x[0] + "," + line.y[0] + "," + line.z[0] + " a " + line.x[n - 1] + "," + line.y[n - 1] + "," + line.z[n - 1] + "; estaciones " + line.stations.size() + "; enterrados " + buried + " (hasta " + deep + "); más alto " + high + "; en ciudad " + inCity);
+        System.out.println("DEV ducto elegido: " + n + " bloques de " + line.x[0] + "," + line.y(0) + "," + line.z[0] + " a " + line.x[n - 1] + "," + line.y(n - 1) + "," + line.z[n - 1] + "; estaciones " + line.stations.size() + "; enterrados " + buried + " (hasta " + deep + "); más alto " + high + "; en ciudad " + inCity);
         map(p, line, new File(a[1] + "_plano.png"));
         if (!views) return;
         Map<String, Integer> spots = new LinkedHashMap<>();
@@ -54,7 +55,7 @@ final class Ducto {
         spots.put("alto", maxUp);
         spots.put("extremo", 6);
         for (var e : spots.entrySet()) {
-            int i = e.getValue(), px = line.x[i], py = line.y[i], pz = line.z[i];
+            int i = e.getValue(), px = line.x[i], py = line.y(i), pz = line.z[i];
             World.C.clear();
             PipeGen.NANOS.reset(); PipeGen.CHUNKS.reset();
             World.run(s, new String[]{"gen", "" + px, "" + pz, "5"});
@@ -70,7 +71,7 @@ final class Ducto {
         World.C.clear();
     }
 
-    private static void net(MinecraftServer s, ServerLevel l, WorldPlan p, String out, int x, int z, int q, boolean stations) throws Exception {
+    static void net(MinecraftServer s, ServerLevel l, WorldPlan p, String out, int x, int z, int q, boolean stations) throws Exception {
         List<Pipeline.Line> found = new ArrayList<>();
         long t = System.nanoTime();
         for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) for (Pipeline.Line o : p.pipes.near(x + i * 1024, z + j * 1024)) if (!found.contains(o)) found.add(o);
@@ -84,8 +85,8 @@ final class Ducto {
                 boolean sea = g < p.t.sea - 1;
                 if (sea) { w++; best = Math.max(best, ++run); } else run = 0;
                 if (i > 0 && i < o.n - 1 && o.alongX(i) != o.alongX(i - 1)) { turns++; if (sea) wetTurns++; }
-                if (g > o.y[i] + 2) { buried++; deep = Math.max(deep, g - o.y[i]); }
-                if (!sea) high = Math.max(high, o.y[i] - g);
+                if (g > o.y(i) + 2) { buried++; deep = Math.max(deep, g - o.y(i)); }
+                if (!sea) high = Math.max(high, o.y(i) - g);
             }
             total += o.n; wet += w; worst = Math.max(worst, best);
             System.out.println("DEV red " + k + ": " + o.x[0] + "," + o.z[0] + " a " + o.x[o.n - 1] + "," + o.z[o.n - 1] + " largo " + o.n + ", agua " + w + " (seguidos " + best + "), codos " + turns + " (en agua " + wetTurns + "), enterrados " + buried + " (hasta " + deep + "), alto " + high + ", estaciones " + o.stations.size());
@@ -99,7 +100,7 @@ final class Ducto {
         Map<String, int[]> pick = new LinkedHashMap<>();
         Map<String, Pipeline.Line> of = new HashMap<>();
         int[] count = new int[3];
-        for (Pipeline.Line o : found) for (Pipeline.Station st : o.stations) {
+        for (Pipeline.Line o : found) for (Pipeline.Station st : o.stations) if (o.stands(st)) {
             int i = st.i(), lo = 999, hi = -999;
             boolean ax = o.alongX(i);
             for (int u = -10; u <= 10; u += 2) for (int lat = -8; lat <= 8; lat += 2) {
@@ -116,7 +117,7 @@ final class Ducto {
         System.out.println("DEV red estaciones por tipo: llano " + count[0] + ", ladera " + count[1] + ", orilla " + count[2]);
         for (var e : pick.entrySet()) {
             Pipeline.Line o = of.get(e.getKey());
-            int i = e.getValue()[0], g = e.getValue()[2], px = o.x[i], py = o.y[i], pz = o.z[i];
+            int i = e.getValue()[0], g = e.getValue()[2], px = o.x[i], py = o.y(i), pz = o.z[i];
             World.C.clear();
             World.run(s, new String[]{"gen", "" + px, "" + pz, "4"});
             boolean ax = o.alongX(i);
@@ -158,10 +159,10 @@ final class Ducto {
             all++;
             boolean ax = line.alongX(i);
             for (int lat = -4; lat <= 4; lat++) for (int h = -1; h <= 4; h++) {
-                var b = l.getBlockState(new BlockPos(line.x[i] + (ax ? 0 : lat), line.y[i] + h, line.z[i] + (ax ? lat : 0)));
+                var b = l.getBlockState(new BlockPos(line.x[i] + (ax ? 0 : lat), line.y(i) + h, line.z[i] + (ax ? lat : 0)));
                 if (b.is(net.minecraft.tags.BlockTags.LOGS) || b.is(net.minecraft.tags.BlockTags.LEAVES)) trees++;
             }
-            if (l.getBlockState(new BlockPos(line.x[i], line.y[i] + 1, line.z[i])).isAir()) { bad++; where = line.x[i] + " " + line.y[i] + " " + line.z[i]; }
+            if (l.getBlockState(new BlockPos(line.x[i], line.y(i) + 1, line.z[i])).isAir()) { bad++; where = line.x[i] + " " + line.y(i) + " " + line.z[i]; }
         }
         System.out.println("DEV ducto huecos " + bad + " de " + all + " " + where + "; bloques de árbol junto a la tubería " + trees);
     }
@@ -181,7 +182,7 @@ final class Ducto {
         }
         var g = m.createGraphics();
         for (int i = 0; i < l.n; i++) {
-            g.setColor(l.broken[i] ? java.awt.Color.RED : p.t.at(l.x[i], l.z[i]) > l.y[i] + 2 ? java.awt.Color.WHITE : java.awt.Color.ORANGE);
+            g.setColor(l.broken[i] ? java.awt.Color.RED : p.t.at(l.x[i], l.z[i]) > l.y(i) + 2 ? java.awt.Color.WHITE : java.awt.Color.ORANGE);
             g.fillRect((l.x[i] - x0) / S - 1, (l.z[i] - z0) / S - 1, 3, 3);
         }
         g.setColor(java.awt.Color.YELLOW);

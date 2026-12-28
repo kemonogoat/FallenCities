@@ -524,6 +524,13 @@ public final class Landmarks {
     /** El sitio elegido en esa celda, con sus suplentes; null si no hay. No planea nada. */
     Spot first(Struct s, int gx, int gz) { return s.odds() == 0 ? null : s == Struct.REFINERY ? plant(first(Struct.HARBOR, gx, gz)) : spots.get(s).get(Memo.key(gx, gz)); }
 
+    /** El sitio elegido y todos sus suplentes: dónde puede acabar la estructura de esa celda. No planea nada. */
+    List<Spot> options(Struct s, int gx, int gz) {
+        List<Spot> l = new ArrayList<>();
+        for (Spot p = s.odds() == 0 ? null : first(s == Struct.REFINERY ? Struct.HARBOR : s, gx, gz); p != null; p = p.alt) { Spot o = s == Struct.REFINERY ? plant(p) : p; if (o != null) l.add(o); }
+        return l;
+    }
+
     /** La refinería no tiene sitio propio: va en el recinto del puerto de su celda. Null sin el modelo. */
     private static Spot plant(Spot h) { return h == null || !Blueprints.has("refinery_v3") ? null : new Spot(h, h.world(1 - OIL, PLANT_V)); }
 

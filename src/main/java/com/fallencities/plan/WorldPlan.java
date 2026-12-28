@@ -549,6 +549,16 @@ public final class WorldPlan {
         return null;
     }
 
+    /** ¿Hay a menos de d un sitio elegido para una torre, aunque al final no se construya? No planea nada. */
+    boolean mastSpot(int x, int z, int d) {
+        int s = FCConfig.MAST_SPACING.get();
+        for (int j = Math.floorDiv(z - d, s); j <= Math.floorDiv(z + d, s); j++) for (int i = Math.floorDiv(x - d, s); i <= Math.floorDiv(x + d, s); i++) {
+            Mast m = spots.get(Memo.key(i, j));
+            if (m != null && Math.hypot(x - m.x(), z - m.z()) < d) return true;
+        }
+        return false;
+    }
+
     /** La torre más cercana. Puede planear carreteras para saber si alguna le pasa por encima: fuera del hilo del servidor. */
     public Mast nearestMast(int x, int z, int rings) {
         int s = FCConfig.MAST_SPACING.get(), gx = Math.floorDiv(x, s), gz = Math.floorDiv(z, s), edge = Math.min(Math.min(x - gx * s, s - x + gx * s), Math.min(z - gz * s, s - z + gz * s));
