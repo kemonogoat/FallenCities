@@ -77,7 +77,8 @@ public final class Zones {
     }
 
     private void mine(Mineshafts.Mine m) {
-        square("MINESHAFT (boca)", m.x - 20, m.z - 20, m.x + 20, m.z + 20);
+        int[] b = m.box(); // el pueblo, su calle y la boca, con el camino y los taludes
+        square("MINESHAFT (pueblo)", b[0] - 32, b[1] - 32, b[2] + 32, b[3] + 32);
         under("MINESHAFT", m.cx() - 100, m.cz() - 100, m.cx() + 100, m.cz() + 100, m.deep + 15);
     }
 

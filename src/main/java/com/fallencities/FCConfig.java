@@ -73,7 +73,7 @@ public final class FCConfig {
         BUNKER_CHANCE = B.comment("Probabilidad de que haya refugio en cada celda con una ladera apta. 0 = ninguno.").defineInRange("refugios_probabilidad", .7, 0, 1);
         MINE_CHANCE = B.comment("Pueblos con una mina a cielo abierto en las afueras, si el terreno lo permite. 0 = ninguno.").defineInRange("minas_probabilidad", .8, 0, 1);
         GALLERY_SPACING = B.comment("Bloques entre minas gigantes (las que sustituyen a las de Minecraft, en estructuras.mineshaft) vecinas (media).").defineInRange("galerias_separacion", 1100, 700, 20000);
-        GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con una montaña apta. 0 = ninguna.").defineInRange("galerias_probabilidad", .85, 0, 1);
+        GALLERY_CHANCE = B.comment("Probabilidad de que haya mina gigante en cada celda con un sitio apto. Las de oro y las de una mina a cielo abierto no se sortean.").defineInRange("galerias_probabilidad", .85, 0, 1);
         GALLERY_CARTS = B.comment("Vagonetas en cada mina gigante, como mucho.").defineInRange("galerias_vagonetas", 40, 0, 120);
         FARM_SPACING = B.comment("Bloques entre casas de campo aisladas (media).").defineInRange("casas_separacion", 1600, 300, 12000);
         FARM_CHANCE = B.comment("Probabilidad de que haya casa de campo en cada celda con terreno apto. 0 = ninguna.").defineInRange("casas_probabilidad", .8, 0, 1);

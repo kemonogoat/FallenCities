@@ -64,7 +64,7 @@ De mayor a menor prioridad:
 7. `Mast` (torres) y `Convoy` (trenes abandonados)
 8. `Farms` (casas de campo)
 9. `Grid` (líneas de alta tensión)
-10. `Mineshafts` (minas gigantes): va la última. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
+10. `Mineshafts` (minas gigantes): va la última. Prueba en cada celda, en este orden: la pared de una mina a cielo abierto, desierto o badlands y, con `galerias_probabilidad`, ladera o llano. El pueblo se planea con la mina (`Mine.town`, `Mine.box()`), lo dibuja `build/MineTown` y lo escribe `gen/MineTownGen`. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
 11. `Pipeline` (tuberías entre plantas, dibujadas por `PipeGen`): consulta a las anteriores y ninguna la consulta a ella, salvo `reserved()` para las estructuras ajenas.
 
 Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
