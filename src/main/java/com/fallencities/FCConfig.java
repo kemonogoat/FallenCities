@@ -34,6 +34,8 @@ public final class FCConfig {
     public static final ModConfigSpec.DoubleValue SPAWNERS;
     public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES, ROTORS, QUIET;
     public static final ModConfigSpec.DoubleValue VEHICLE_RATE;
+    public static final ModConfigSpec.DoubleValue IV_VEHICLES;
+    public static final ModConfigSpec.DoubleValue IV_PROPS;
     public static final ModConfigSpec.IntValue ROAMERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
 
@@ -85,6 +87,8 @@ public final class FCConfig {
         SPAWNERS = B.comment("Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia.").defineInRange("spawners", 1.0, 0, 3);
         VEHICLES = B.comment("Vehiculos de Create Aeronautics ya ensamblados (vienen con el mod; se pueden anadir esquemas .nbt en config/fallencities/vehicles).").define("vehiculos", true);
         VEHICLE_RATE = B.comment("Proporcion de coches de la calle, y de plazas de bases militares, aeropuertos y puertos, que son vehiculos utilizables, enteros.").defineInRange("vehiculos_proporcion", .05, 0, 1);
+        IV_VEHICLES = B.comment("Vehiculos de Immersive Vehicles abandonados (calles, aparcamientos, desguaces, aeropuertos, bases...). 1 = normal, 0 = ninguno. Cuestan rendimiento. Solo afecta a chunks nuevos.").defineInRange("vehiculos_iv", 1.0, 0, 3);
+        IV_PROPS = B.comment("Senales, semaforos, farolas y objetos de los paquetes de Immersive Vehicles en calles y carreteras. 1 = normal, 0 = ninguno. Solo afecta a chunks nuevos.").defineInRange("senales_iv", 1.0, 0, 3);
         TRAINS = B.comment("Montar solos los trenes de Create que funcionan al acercarse un jugador.").define("trenes", true);
         ROTORS = B.comment("Poner a girar los molinos y aerogeneradores enteros al acercarse un jugador. Si no, se quedan como bloques quietos.").define("molinos", true);
         QUIET = B.comment("No mostrar los avisos ni las barras de Infinite Railways mientras planea sus vías.").define("ocultar_aviso_vias", true);
