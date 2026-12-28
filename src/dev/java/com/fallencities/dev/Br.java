@@ -78,7 +78,7 @@ final class Br {
     /** br choques n: las backrooms y ciudades subterráneas de n celdas a la redonda, contra lo demás que se entierra. Todo debe dar 0. */
     private static void clash(WorldPlan p, int n) {
         for (Struct t : new Struct[]{Struct.BACKROOMS, Struct.UNDERCITY}) {
-            int all = 0, lo = 999, hi = -999;
+            int all = 0, lo = 999, hi = -999, mines = 0;
             Map<String, Integer> k = new TreeMap<>();
             for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
                 Landmarks.Spot s = p.landmarks.at(t, i, j);
@@ -90,12 +90,23 @@ final class Br {
                 if (p.inCity(s.x, s.z, r)) k.merge("ciudad", 1, Integer::sum);
                 if (p.plants.near(s.x, s.z, r)) k.merge("central", 1, Integer::sum);
                 for (Quarry q : p.quarries.near(s.x, s.z, r + 200)) if (s.dist(q.x, q.z) < q.reach()) k.merge("mina abierta", 1, Integer::sum);
-                for (Mineshafts.Mine q : p.mineshafts.near(s.x, s.z, r + 200)) if (s.dist(q.cx(), q.cz()) < 100) k.merge("mina", 1, Integer::sum);
+                for (Mineshafts.Mine q : p.mineshafts.near(s.x, s.z, r + 500)) { mines++; if (hits(q.layout(), b)) k.merge("mina", 1, Integer::sum); }
                 for (int x = b[0]; x <= b[3]; x += 20) for (int z = b[2]; z <= b[5]; z += 20) { var q = p.bunkers.near(x, z); if (q != null && s.dist(q.x, q.z) < 60) { k.merge("refugio", 1, Integer::sum); x = b[3]; break; } }
                 for (Struct o : Struct.values()) if (o.place != null && (o.place == Struct.Place.UNDER || o == Struct.ABYSS) && o != t) { Landmarks.Spot q = p.landmarks.touching(o, s.x, s.z, r); if (q != null) k.merge(o.key, 1, Integer::sum); }
             }
-            System.out.println("DEV br choques " + t + ": " + all + " en " + 4 * n * n + " celdas, de y=" + lo + " a " + hi + "; pisan " + k);
+            System.out.println("DEV br choques " + t + ": " + all + " en " + 4 * n * n + " celdas, de y=" + lo + " a " + hi + "; minas a menos de 500: " + mines + "; pisan " + k);
         }
+    }
+
+    /** Alguna sala, galería, pozo o tramo de gruta de la mina entra en esa caja, con 3 bloques de roca de margen. */
+    private static boolean hits(Mineshafts.Layout m, int[] b) {
+        List<Mineshafts.Box> l = new ArrayList<>();
+        for (var o : m.rooms) l.add(o.box());
+        for (var o : m.galleries) l.add(o.box());
+        for (var o : m.shafts) l.add(o.box());
+        for (var o : m.cave) l.add(new Mineshafts.Box(o.x() - 4, o.y() - 2, o.z() - 4, o.x() + 4, o.y() + 8, o.z() + 4));
+        for (var o : l) if (o.x1() + 3 >= b[0] && o.x0() - 3 <= b[3] && o.y1() + 3 >= b[1] && o.y0() - 3 <= b[4] && o.z1() + 3 >= b[2] && o.z0() - 3 <= b[5]) return true;
+        return false;
     }
 
     /** br sculk prefijo [x z] [radio en chunks]: la ciudad infectada más cercana, dos focos generados y vistos. */
