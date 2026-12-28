@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import javax.imageio.ImageIO;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +25,7 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 /**
  * Pruebas del subsuelo. Con -Dfc.cuevas=pocas,cavernas (o «no») se encienden las opciones de [cuevas] antes de crear el mundo.
  * Órdenes: hondo en x z | cueva [n] | caverna | bajada | gen radio | corte salida largo [sur] [desfase] | planta salida lado y
- * | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
+ * | anda (a pie desde la boca o la bajada elegida) | mojado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
  */
 @EventBusSubscriber(modid = "fallencities")
 final class Hondo {
@@ -149,9 +150,85 @@ final class Hondo {
                 long c = DeepGen.CHUNKS.sumThenReset(), t = DeepGen.NANOS.sumThenReset();
                 System.out.println("DEV excavar: " + c + " chunks, " + String.format("%.2f", t / 1e6 / Math.max(1, c)) + " ms cada uno (con esperas entre hilos)");
             }
+            case "anda" -> walk(l, p);
+            case "mojado" -> { // líquidos que caen o que tienen aire al lado, y grava o arena en el aire
+                int r = n(a[2]);
+                long side = 0, fall = 0, loose = 0;
+                String ex = "";
+                BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+                for (int bx = x - r; bx <= x + r; bx++) for (int bz = z - r; bz <= z + r; bz++) {
+                    LevelChunk c = l.getChunk(bx >> 4, bz >> 4);
+                    int h = c.getHeight(Heightmap.Types.OCEAN_FLOOR, bx, bz);
+                    for (int by = -62; by < h - 4; by++) {
+                        BlockState b = c.getBlockState(at.set(bx, by, bz));
+                        if (b.isAir()) continue;
+                        boolean under = c.getBlockState(at.set(bx, by - 1, bz)).isAir();
+                        if (!b.getFluidState().isEmpty()) {
+                            boolean beside = false;
+                            for (Direction d : Direction.Plane.HORIZONTAL) beside |= l.getBlockState(at.set(bx + d.getStepX(), by, bz + d.getStepZ())).isAir();
+                            if (under) fall++; else if (beside) side++;
+                            if ((under || beside) && ex.length() < 160) ex += " " + BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath() + "@" + bx + "," + by + "," + bz;
+                        } else if (under && b.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) loose++;
+                    }
+                }
+                System.out.println("DEV mojado: " + fall + " líquidos sobre aire, " + side + " con aire al lado, " + loose + " de grava o arena sin apoyo;" + ex);
+            }
             case "foto" -> World.shotAt(l, a[2], x + n(a[3]) + .5, a[4].startsWith("~") ? p.t.at(x + n(a[3]), z + n(a[5])) + Double.parseDouble(a[4].substring(1)) : Double.parseDouble(a[4]), z + n(a[5]) + .5, Double.parseDouble(a[6]), Double.parseDouble(a[7]), a.length > 8 ? Double.parseDouble(a[8]) : 70, p);
             default -> System.out.println("DEV hondo: orden desconocida " + a[1]);
         }
+    }
+
+    /** ¿Se puede estar de pie con los pies en (x, y, z)? */
+    private static boolean stand(ServerLevel l, int x, int y, int z) {
+        BlockPos p = new BlockPos(x, y, z);
+        return room(l, p) && room(l, p.above()) && (!room(l, p.below()) || l.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.LadderBlock) && l.getFluidState(p).isEmpty();
+    }
+
+    private static boolean room(ServerLevel l, BlockPos p) { var s = l.getBlockState(p).getCollisionShape(l, p); return s.isEmpty() || s.max(Direction.Axis.Y) <= .2; }
+
+    /** Recorre a pie lo generado: sube un bloque y baja tres como mucho. */
+    private static void walk(ServerLevel l, WorldPlan p) {
+        int sy = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        Caves.Net net = Caves.nearest(p, x, z, 1);
+        if (net != null && (net.x != x || net.z != z)) net = null;
+        Cavern cav = net != null ? null : Cavern.nearest(p, x, z, 1);
+        java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
+        java.util.HashSet<BlockPos> seen = new java.util.HashSet<>();
+        if (cav != null && cav.mouth() != null) { BlockPos at = cav.mouth().arrival(); for (int d = 6; d >= -6; d--) if (stand(l, at.getX(), at.getY() + d, at.getZ())) { q.add(at.above(d)); break; } }
+        else for (int r = 0; r < 14 && q.isEmpty(); r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) for (int d = 8; d >= -8; d--) if (q.isEmpty() && stand(l, x + i, y + d, z + j)) q.add(new BlockPos(x + i, y + d, z + j));
+        if (q.isEmpty()) { System.out.println("DEV anda: no hay dónde empezar"); return; }
+        BlockPos from = q.peek();
+        seen.add(from);
+        int low = 999, inside = 0, far = 0;
+        BlockPos deepest = from;
+        while (!q.isEmpty() && seen.size() < 1500000) {
+            BlockPos b = q.poll();
+            if (b.getY() < low) { low = b.getY(); deepest = b; }
+            if (Cavern.contains(p, b.getX(), b.getY(), b.getZ())) inside++;
+            boolean under = b.getY() < l.getHeight(Heightmap.Types.OCEAN_FLOOR, b.getX(), b.getZ()) - 3;
+            if (under) far = Math.max(far, (int) Math.hypot(b.getX() - from.getX(), b.getZ() - from.getZ()));
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int up = 1; up >= -3; up--) {
+                BlockPos c = b.relative(d).above(up);
+                if (seen.contains(c) || !l.hasChunk(c.getX() >> 4, c.getZ() >> 4) || !stand(l, c.getX(), c.getY(), c.getZ())) continue;
+                if (up == 1 && !room(l, b.above(2))) continue;
+                if (up < 0) { boolean ok = true; for (int k = 0; k > up; k--) ok &= room(l, b.relative(d).above(k + 1)) && room(l, b.relative(d).above(k)); if (!ok) continue; }
+                // por fuera no se aleja: solo interesa lo de abajo
+                if (c.getY() > l.getHeight(Heightmap.Types.OCEAN_FLOOR, c.getX(), c.getZ()) - 3 && Math.hypot(c.getX() - from.getX(), c.getZ() - from.getZ()) > 40) continue;
+                seen.add(c); q.add(c);
+            }
+        }
+        System.out.println("DEV anda: desde " + from.toShortString() + ", " + seen.size() + " sitios, el más hondo " + deepest.toShortString() + ", bajo tierra hasta " + far + " bloques, " + inside + " dentro de la caverna");
+        if (net == null) return;
+        int ok = 0, all = 0, gone = 0;
+        String ex = "";
+        for (float[] c : net.points()) {
+            if (!l.hasChunk((int) Math.floor(c[0]) >> 4, (int) Math.floor(c[2]) >> 4)) { gone++; continue; }
+            all++;
+            boolean hit = false;
+            for (int i = -2; i <= 2 && !hit; i++) for (int j = -2; j <= 2 && !hit; j++) for (int k = -3; k <= 2 && !hit; k++) hit = seen.contains(new BlockPos((int) Math.floor(c[0]) + i, (int) Math.floor(c[1]) + k, (int) Math.floor(c[2]) + j));
+            if (hit) ok++; else if (ex.length() < 120) ex += String.format(" %.0f,%.0f,%.0f", c[0], c[1], c[2]);
+        }
+        System.out.println("DEV anda: se llega a " + ok + " de " + all + " puntos de las galerías (" + gone + " sin generar); fallan" + ex);
     }
 
     private static int n(String s) { return Integer.parseInt(s); }

@@ -84,6 +84,7 @@ public final class CityGen {
         for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r, q.c);
         step(5, t);
         TokyoGen.run(q.w, p); // lo último: su meseta tapa lo que hubiera
+        if (DeepGen.dry(p, ch)) SKIP.set(SKIP.get() | WATER);
         int[] now = floor(ch);
         int n = 0;
         for (int k = 0; k < 256; k++) if (now[k] != was[k]) n++;

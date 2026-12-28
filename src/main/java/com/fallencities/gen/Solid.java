@@ -12,6 +12,9 @@ import net.minecraft.world.level.levelgen.NoiseRouter;
  * Minecraft, para los que parten de él (Terralith, ReTerraForged) y para lo que la compile aparte (C2ME).
  */
 public final class Solid {
+    /** Lo que vale la roca honda de Minecraft. Con más, una ciudad antigua o una cámara no conseguirían abrir su hueco. */
+    private static final double ROCK = .3;
+
     /** Los ajustes de ruido con acuíferos son los del mundo superior (los del Nether y el End no los tienen). */
     public static NoiseRouter router(NoiseGeneratorSettings settings, NoiseRouter r) {
         if (!FCConfig.fewCaves() || !settings.isAquifersEnabled()) return r;
@@ -31,7 +34,7 @@ public final class Solid {
         }
         // red de seguridad: bien por debajo de la superficie prevista, roca, venga de donde venga el hueco
         DensityFunction deep = DensityFunctions.rangeChoice(DensityFunctions.interpolated(r.initialDensityWithoutJaggedness()), -1e6, found[0] ? .86 : .39,
-                DensityFunctions.constant(-1e6), DensityFunctions.constant(1));
+                DensityFunctions.constant(-1e6), DensityFunctions.constant(ROCK));
         f = DensityFunctions.max(f, deep);
         FallenCities.LOG.info("[FallenCities] mundo sin cuevas{}", found[0] ? "" : ": el generador no sigue la forma de Minecraft, solo se rellena bajo la superficie");
         return new NoiseRouter(r.barrierNoise(), r.fluidLevelFloodednessNoise(), r.fluidLevelSpreadNoise(), r.lavaNoise(), r.temperature(), r.vegetation(),

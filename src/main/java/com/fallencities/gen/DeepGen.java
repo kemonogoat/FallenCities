@@ -43,14 +43,14 @@ public final class DeepGen {
     private final ChunkAccess chunk;
     private final W w;
     private final WorldPlan plan;
-    private final List<Buried.Box> keep;
+    private final Buried keep;
     private final int x0, z0;
 
-    private DeepGen(WorldGenLevel level, ChunkAccess chunk, WorldPlan plan) {
+    private DeepGen(WorldGenLevel level, ChunkAccess chunk, WorldPlan plan, boolean caverns) {
         this.chunk = chunk; this.plan = plan;
         w = new W(level, chunk);
         x0 = w.x0; z0 = w.z0;
-        keep = Buried.near(plan, chunk.getPos().x, chunk.getPos().z);
+        keep = new Buried(plan, chunk.getPos().x, chunk.getPos().z, caverns);
         pieces(level);
     }
 
@@ -63,18 +63,13 @@ public final class DeepGen {
                 if (!s.isValid() || !near(s.getBoundingBox())) continue;
                 for (StructurePiece p : s.getPieces()) {
                     BoundingBox b = p.getBoundingBox();
-                    if (near(b)) keep.add(new Buried.Box(b.minX() - 5, b.minZ() - 5, b.maxX() + 5, b.maxZ() + 5, b.minY() - 5, b.maxY() + 5, 8));
+                    if (near(b)) keep.boxes.add(new Buried.Box(b.minX() - 5, b.minZ() - 5, b.maxX() + 5, b.maxZ() + 5, b.minY() - 5, b.maxY() + 5, 8));
                 }
             }
         }
     }
 
     private boolean near(BoundingBox b) { return b.maxX() >= x0 - 16 && b.minX() <= x0 + 31 && b.maxZ() >= z0 - 16 && b.minZ() <= z0 + 31; }
-
-    private boolean kept(int x, int y, int z) {
-        for (Buried.Box b : keep) if (b.holds(x, y, z)) return true;
-        return false;
-    }
 
     /* ---------- fase de las cuevas ---------- */
 
@@ -90,7 +85,7 @@ public final class DeepGen {
             List<Caves.Net> nets = Caves.near(plan, at.x, at.z);
             Cavern cavern = Cavern.at(plan, at.getMinBlockX() + 8, at.getMinBlockZ() + 8, 12);
             if (!nets.isEmpty() || cavern != null) {
-                DeepGen d = new DeepGen(level, chunk, plan);
+                DeepGen d = new DeepGen(level, chunk, plan, cavern != null);
                 for (Caves.Net n : nets) d.tubes(n, 0);
                 if (cavern != null) d.cavern(cavern);
             }
@@ -119,7 +114,7 @@ public final class DeepGen {
                     // suelo algo plano, para poder andar
                     for (int y = Math.max(-59, (int) Math.floor(c[1] - r * .6)); y <= Math.min(lid, (int) Math.floor(c[1] + r)); y++) {
                         double dy = y + .5 - c[1];
-                        if (h + dy * dy > r * r || y >= w.max - 1 || kept(x, y, z)) continue;
+                        if (h + dy * dy > r * r || y >= w.max - 1 || keep.holds(x, y, z)) continue;
                         BlockState s = chunk.getBlockState(p.set(x, y, z));
                         if (s.isAir() || s.is(Blocks.BEDROCK) || !s.getFluidState().isEmpty() || s.hasBlockEntity() || wet(q, x, y, z)) continue;
                         chunk.setBlockState(p, Blocks.CAVE_AIR.defaultBlockState(), false);
@@ -149,21 +144,33 @@ public final class DeepGen {
 
     /** La columna con la roca que hay que dejar junto a lo enterrado. */
     private long trim(long s, int x, int z) {
-        for (Buried.Box b : keep) {
-            if (s == Cavern.NONE) return s;
-            double d = b.dist(x, z);
-            if (d > 0 && d >= b.ramp()) continue;
-            int f = Cavern.floor(s), c = Cavern.ceil(s);
-            if (b.y1() < f || b.y0() > c) continue;
-            double k = b.ramp() == 0 ? 0 : d / b.ramp(), mid = (f + c) / 2.;
-            if (b.y0() > mid) c = (int) (b.y0() + (c - b.y0()) * k); // solo estorba por arriba
-            else if (b.y1() < mid) f = (int) Math.ceil(b.y1() - (b.y1() - f) * k);
-            else if (k <= 0) return Cavern.NONE;
-            else { double open = Math.sqrt(k); f = (int) Math.round(mid - (mid - f) * open); c = (int) Math.round(mid + (c - mid) * open); }
-            s = c - f < 3 ? Cavern.NONE : Cavern.pack(f, c);
-        }
+        if (s == Cavern.NONE) return s;
+        int f = Cavern.floor(s), c = (int) Math.min(Cavern.ceil(s), keep.lid(x, z));
+        s = squeeze(f, c, keep.free(x, z));
+        for (Buried.Box b : keep.boxes) if (s != Cavern.NONE) s = trim(s, b, x, z);
+        for (Buried.Box b : keep.mines) if (s != Cavern.NONE) s = trim(s, b, x, z);
         return s;
     }
+
+    private static long trim(long s, Buried.Box b, int x, int z) {
+        double d = b.dist(x, z);
+        if (d > 0 && d >= b.ramp()) return s;
+        int f = Cavern.floor(s), c = Cavern.ceil(s);
+        if (b.y1() < f || b.y0() > c) return s;
+        double k = b.ramp() == 0 ? 0 : d / b.ramp(), mid = (f + c) / 2.;
+        if (b.y0() > mid) return pack(f, (int) (b.y0() + (c - b.y0()) * k)); // solo estorba por arriba
+        if (b.y1() < mid) return pack((int) Math.ceil(b.y1() - (b.y1() - f) * k), c);
+        return squeeze(f, c, k);
+    }
+
+    /** El hueco cerrándose hacia el medio: k = 1 entero, 0 nada. */
+    private static long squeeze(int f, int c, double k) {
+        if (k >= 1) return pack(f, c);
+        double mid = (f + c) / 2., open = Math.sqrt(Math.max(0, k));
+        return pack((int) Math.round(mid - (mid - f) * open), (int) Math.round(mid + (c - mid) * open));
+    }
+
+    private static long pack(int f, int c) { return c - f < 3 ? Cavern.NONE : Cavern.pack(f, c); }
 
     private long[] spans;
 
@@ -314,7 +321,7 @@ public final class DeepGen {
             int x = i * grid + 8 + r.i(grid - 16), z = j * grid + 8 + r.i(grid - 16), ox = x - 3, oz = z - 3;
             if (ox + 6 < x0 || ox > x0 + 15 || oz + 6 < z0 || oz > z0 + 15) continue;
             long s = c.natural(x, z);
-            if (s == Cavern.NONE || Cavern.floor(s) <= Cavern.LAVA || Cavern.ceil(s) - Cavern.floor(s) < 9 || kept(x, Cavern.floor(s), z) || kept(x, Cavern.floor(s) + 4, z)) continue;
+            if (s == Cavern.NONE || Cavern.floor(s) <= Cavern.LAVA || Cavern.ceil(s) - Cavern.floor(s) < 9 || keep.holds(x, Cavern.floor(s), z) || keep.holds(x, Cavern.floor(s) + 4, z)) continue;
             int y = Cavern.floor(s);
             Vox v = new Vox(7, 6, 7, 1);
             Rooms m = new Rooms(v, r.fork(1));
@@ -333,6 +340,15 @@ public final class DeepGen {
 
     /* ---------- al final de la decoración ---------- */
 
+    /** ¿Pasa por el chunk algo de lo excavado? Ahí no se ponen manantiales ni lagos: caerían en chorro por las paredes. */
+    static boolean dry(WorldPlan plan, ChunkAccess chunk) {
+        ChunkPos at = chunk.getPos();
+        if (!Caves.near(plan, at.x, at.z).isEmpty()) return true;
+        Cavern c = Cavern.at(plan, at.getMinBlockX() + 8, at.getMinBlockZ() + 8, 12);
+        if (c != null) for (int k = 0; k < 9; k++) if (c.natural(at.getMinBlockX() + k % 3 * 8, at.getMinBlockZ() + k / 3 * 8) != Cavern.NONE) return true;
+        return false;
+    }
+
     private static final ConcurrentHashMap<Cavern.Mouth, Vox> STAIRS = new ConcurrentHashMap<>();
 
     /** Los pasos desde las minas y la bajada a la caverna, encima de todo lo demás. */
@@ -348,7 +364,7 @@ public final class DeepGen {
         Cavern.Mouth m = cavern == null ? null : cavern.mouth();
         if (m != null && (m.x() + 16 < x0 || m.x() - 16 > x0 + 15 || m.z() + 17 < z0 || m.z() - 17 > z0 + 15)) m = null;
         if (links.isEmpty() && nets.isEmpty() && m == null) return;
-        DeepGen d = new DeepGen(level, chunk, plan);
+        DeepGen d = new DeepGen(level, chunk, plan, false);
         for (Caves.Net n : links) d.tubes(n, 0);
         for (Caves.Net n : nets) d.tubes(n, Caves.AFTER);
         if (m != null) d.stairs(m);

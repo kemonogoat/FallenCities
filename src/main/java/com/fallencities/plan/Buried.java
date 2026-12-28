@@ -4,7 +4,10 @@ import com.fallencities.Struct;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Lo enterrado que las cuevas y cavernas propias deben respetar: a su alrededor se deja roca. */
+/**
+ * Lo enterrado que las cuevas y cavernas propias deben respetar: a su alrededor se deja roca. Todo se mide columna a columna, nunca por chunk: dos
+ * chunks vecinos ven lo mismo y no queda ningún corte entre ellos.
+ */
 public final class Buried {
     /** Recuadro protegido entre dos cotas; en los ramp bloques de alrededor el hueco se va cerrando. */
     public record Box(int x0, int z0, int x1, int z1, int y0, int y1, int ramp) {
@@ -16,25 +19,62 @@ public final class Buried {
         private static Box deep(int x, int z, int r, int ramp) { return new Box(x - r, z - r, x + r, z + r, -64, 320, ramp); }
     }
 
+    /** Hasta dónde se busca desde el centro del chunk: lo que ocupa medio chunk, más el margen y la rampa del más ancho. */
+    private static final int FAR = 80;
+    /** Roca que se deja a los lados de una grieta y bloques en que el hueco se va cerrando hacia ella. */
+    private static final int RIFT = 44, CLOSE = 20;
+
+    private final WorldPlan w;
+    /** Lo que ni las galerías ni las cavernas pueden tocar. */
+    public final List<Box> boxes = new ArrayList<>();
+    /** Salas y galerías de las minas gigantes: solo las esquivan las cavernas; que una galería estrecha corte una mina es lo natural. */
+    public final List<Box> mines = new ArrayList<>();
+    private final List<Site> cities;
+    private final Rift rift;
+
     /** Lo que puede afectar al chunk. No planea nada que la generación del propio chunk no vaya a planear. */
-    public static List<Box> near(WorldPlan w, int cx, int cz) {
+    public Buried(WorldPlan w, int cx, int cz, boolean caverns) {
+        this.w = w;
         int x = cx * 16 + 8, z = cz * 16 + 8;
-        List<Box> l = new ArrayList<>();
-        for (Landmarks.Spot s : w.landmarks.sites(x, z, 80)) {
+        for (Landmarks.Spot s : w.landmarks.sites(x, z, FAR)) {
             boolean deep = s.type.place == Struct.Place.UNDER || s.type == Struct.ABYSS;
             int m = s.type == Struct.ABYSS ? 40 : 10;
             // de las de superficie solo importa lo que tengan de sótano
-            l.add(new Box(s.x0 - m, s.z0 - m, s.x0 + s.sizeX() + m, s.z0 + s.sizeZ() + m, deep ? -64 : s.g - 32, 320, deep ? 16 : 0));
+            boxes.add(new Box(s.x0 - m, s.z0 - m, s.x0 + s.sizeX() + m, s.z0 + s.sizeZ() + m, deep ? -64 : s.g - 32, 320, 16));
         }
-        Bunkers.Bunker b = w.bunkers.near(x, z);
-        if (b != null) l.add(Box.deep(b.x, b.z, 64, 16));
-        for (Quarry q : w.quarries.near(x, z, 40)) l.add(Box.deep(q.x, q.z, q.reach() + 8, 16));
+        Bunkers.Bunker b = w.bunkers.near(x, z, 24);
+        if (b != null) boxes.add(Box.deep(b.x, b.z, 64, 16));
+        for (Quarry q : w.quarries.near(x, z, 48)) boxes.add(Box.deep(q.x, q.z, q.reach() + 8, 16));
         Tokyo t = w.tokyo();
-        if (t != null && t.near(x, z, 60)) l.add(Box.deep(t.x, t.z, Tokyo.R + Tokyo.SKIRT + 12, 24));
-        if (Rift.keepsOut(w, x, z)) l.add(Box.deep(x, z, 8, 12));
-        if (w.inCity(x, z, 24)) l.add(new Box(x - 8, z - 8, x + 7, z + 7, (int) w.t.at(x, z) - 46, 320, 0));
-        return l;
+        if (t != null && t.near(x, z, 60)) boxes.add(Box.deep(t.x, t.z, Tokyo.R + Tokyo.SKIRT + 12, 24));
+        if (caverns) for (Mineshafts.Mine m : w.mineshafts.near(x, z, 32)) mine(m.layout(), x, z);
+        cities = w.sitesNear(x, z, 60);
+        rift = Rift.of(w, w.cityNear(x, z, 40));
     }
 
-    private Buried() {}
+    private void mine(Mineshafts.Layout l, int x, int z) {
+        for (Mineshafts.Room o : l.rooms) mine(o.box(), x, z);
+        for (Mineshafts.Gallery o : l.galleries) mine(o.box(), x, z);
+        for (Mineshafts.Shaft o : l.shafts) mine(o.box(), x, z);
+        for (Mineshafts.Step o : l.cave) if (Math.abs(o.x() - x) < 40 && Math.abs(o.z() - z) < 40) mines.add(new Box(o.x() - 6, o.z() - 6, o.x() + 6, o.z() + 6, o.y() - 5, o.y() + 9, 8));
+    }
+
+    private void mine(Mineshafts.Box b, int x, int z) {
+        if (b.touches(x - 40, z - 40, x + 40, z + 40)) mines.add(new Box(b.x0() - 4, b.z0() - 4, b.x1() + 4, b.z1() + 4, b.y0() - 6, b.y1() + 5, 8));
+    }
+
+    /** Por encima de esta cota no se excava: sótanos, metro y cimientos de las ciudades. Altísima fuera de ellas. */
+    public double lid(int x, int z) {
+        double out = 1e9;
+        for (Site s : cities) out = Math.min(out, Math.hypot(x - s.cx(), z - s.cz()) - s.R() * 1.12 - 16);
+        return out > 40 ? 1e9 : w.t.at(x, z) - 46 + Math.max(0, out);
+    }
+
+    /** Cuánto se puede abrir un hueco junto a una grieta: 0 nada, 1 todo. */
+    public double free(int x, int z) { return rift == null ? 1 : Math.max(0, Math.min(1, (rift.at(x, z) - RIFT) / CLOSE)); }
+
+    public boolean holds(int x, int y, int z) {
+        for (Box b : boxes) if (b.holds(x, y, z)) return true;
+        return y > lid(x, z) || free(x, z) <= 0;
+    }
 }

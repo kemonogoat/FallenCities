@@ -38,6 +38,13 @@ public final class Caves {
             size++;
         }
 
+        /** Todos los puntos, sin orden. */
+        public java.util.Set<float[]> points() {
+            java.util.Set<float[]> all = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            chunks.values().forEach(all::addAll);
+            return all;
+        }
+
         /** Los puntos cuya bola toca ese chunk. */
         public List<float[]> at(int cx, int cz) { return chunks.getOrDefault(Memo.key(cx, cz), List.of()); }
     }
