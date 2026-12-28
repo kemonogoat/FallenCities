@@ -12,14 +12,17 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** Pruebas de plan/Rift, en la ciudad elegida con «destino ir». Las posiciones van a lo largo del eje, de 0 a 1000, y en bloques hacia un lado. */
+/** Pruebas de plan/Rift, en la ciudad elegida con «destino ir». Las posiciones van a lo largo del eje, de 0 a 1000, y en bloques hacia un lado. «grieta brazo 1» pasa a la otra grieta de la X. */
 final class Grieta {
+    private static int arm;
+
     static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         long t0 = System.nanoTime();
         Rift r = Rift.of(p, Destino.c);
         if (r == null) { System.out.println("DEV grieta: la ciudad no tiene"); return; }
         t0 = (System.nanoTime() - t0) / 1000;
-        List<double[]> ax = r.axis();
+        if (a[1].equals("brazo")) { arm = Integer.parseInt(a[2]); return; }
+        List<double[]> ax = r.axis(arm < r.arms() ? arm : 0);
         double all = ax.get(ax.size() - 1)[2];
         switch (a[1]) {
             case "plan" -> { // grieta plan: medidas, pasos y edificios vencidos
@@ -39,7 +42,10 @@ final class Grieta {
             case "gen" -> { // grieta gen desde hasta ancho: los chunks a menos de «ancho» bloques del eje en ese tramo
                 Set<Long> q = new LinkedHashSet<>();
                 int w = Integer.parseInt(a[4]);
-                for (double i = Double.parseDouble(a[2]); i <= Double.parseDouble(a[3]); i += 5) { double[] o = at(ax, all, i); for (int x = (int) (o[0] - w) >> 4; x <= (int) (o[0] + w) >> 4; x++) for (int z = (int) (o[1] - w) >> 4; z <= (int) (o[1] + w) >> 4; z++) q.add(Memo.key(x, z)); }
+                for (int k = 0; k < r.arms(); k++) { // las dos, si son dos
+                    List<double[]> e = r.axis(k);
+                    for (double i = Double.parseDouble(a[2]); i <= Double.parseDouble(a[3]); i += 5) { double[] o = at(e, e.get(e.size() - 1)[2], i); for (int x = (int) (o[0] - w) >> 4; x <= (int) (o[0] + w) >> 4; x++) for (int z = (int) (o[1] - w) >> 4; z <= (int) (o[1] + w) >> 4; z++) q.add(Memo.key(x, z)); }
+                }
                 gen(l, q);
             }
             case "ver" -> { // grieta ver salida  t lado alto  t lado alto [fov]: desde un punto hacia otro; el alto, sobre la calle
@@ -55,7 +61,7 @@ final class Grieta {
             }
             case "llegada" -> { BlockPos q = r.arrival(); World.shotAt(l, a[2], q.getX() + .5, q.getY() + 1.6, q.getZ() + .5, r.yaw(), 12, 80, p); }
             case "revisa" -> check(l, r);
-            default -> System.out.println("DEV grieta: plan, gen, ver, paso, llegada, revisa");
+            default -> System.out.println("DEV grieta: brazo, plan, gen, ver, paso, llegada, revisa");
         }
     }
 
