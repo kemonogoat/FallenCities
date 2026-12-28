@@ -26,8 +26,8 @@ public final class Landmarks {
      * Su entrada sigue en la u {@link #HARBOR_GATE}, a la que llega la calle de atrás de la ciudad.
      */
     public static final int OIL = 176, HARBOR_GATE = 160;
-    /** Fila del plano del puerto por la que sale de su refinería la tubería larga, hacia fuera. */
-    public static final int PLANT_V = 180;
+    /** Fila del plano del puerto por la que sale de su refinería la tubería larga, hacia fuera: el centro del tanque de poniente en que entra. */
+    public static final int PLANT_V = 186;
     /** Dónde sale a flote el acceso de la base submarina, en su plano. */
     public static final int[] BUOY = {80, 80};
     private final WorldPlan w;
@@ -506,6 +506,13 @@ public final class Landmarks {
 
     /** El sitio elegido en esa celda, con sus suplentes; null si no hay. No planea nada. */
     Spot first(Struct s, int gx, int gz) { return s.odds() == 0 ? null : s == Struct.REFINERY ? plant(first(Struct.HARBOR, gx, gz)) : spots.get(s).get(Memo.key(gx, gz)); }
+
+    /** El sitio elegido y todos sus suplentes: dónde puede acabar la estructura de esa celda. No planea nada. */
+    List<Spot> options(Struct s, int gx, int gz) {
+        List<Spot> l = new ArrayList<>();
+        for (Spot p = s.odds() == 0 ? null : first(s == Struct.REFINERY ? Struct.HARBOR : s, gx, gz); p != null; p = p.alt) { Spot o = s == Struct.REFINERY ? plant(p) : p; if (o != null) l.add(o); }
+        return l;
+    }
 
     /** La refinería no tiene sitio propio: va en el recinto del puerto de su celda. Null sin el modelo. */
     private static Spot plant(Spot h) { return h == null || !Blueprints.has("refinery_v3") ? null : new Spot(h, h.world(1 - OIL, PLANT_V)); }

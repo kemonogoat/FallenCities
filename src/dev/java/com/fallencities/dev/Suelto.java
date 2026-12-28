@@ -68,6 +68,12 @@ final class Suelto {
             if (q[0].equals("clase")) { Class.forName(q[1]).getMethod("go").invoke(null); continue; } // clase nombre: una prueba propia, con public static void go()
             if (q[0].equals("sitios")) { Sitios.run(q); continue; }
             if (q[0].equals("obra")) { Obra.run(q); continue; }
+            if (q[0].equals("ductos")) { // con el modelo de la refinería, que sin él no hay
+                var p = Offline.plan(Long.parseLong(q[1]));
+                Path to = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("fallencities/structures"), own = Path.of("../incluido/structures/refinery_v3.nbt");
+                Files.createDirectories(to);
+                if (Files.exists(own)) Files.copy(own, to.resolve("refinery_v3.nbt"), StandardCopyOption.REPLACE_EXISTING);
+                Ducto.net(null, null, p, q[2], Integer.parseInt(q[3]), Integer.parseInt(q[4]), Integer.parseInt(q[5]), "red"); continue; }
             if (q[0].equals("puerto")) { Puerto.run(q); continue; }
             if (q[0].equals("costa")) { Costa.run(null, null, q); continue; }
             if (q[0].equals("egeo")) { Egeo.run(q); continue; }
