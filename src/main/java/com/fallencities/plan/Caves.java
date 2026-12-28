@@ -18,7 +18,7 @@ public final class Caves {
     private static final long SALT = 0xCA7E5L;
     private static final double STEP = 1.5;
     /** El último valor de un punto: puede romper la superficie, o hay que volver a abrirlo después de dibujar las minas. */
-    public static final int MOUTH = 1, AFTER = 2;
+    public static final int MOUTH = 1, AFTER = 2, BRIDGE = 4;
 
     /** Una red de galerías como puntos seguidos {x, y, z, radio, marcas}, repartidos por chunk. */
     public static final class Net {
@@ -230,10 +230,11 @@ public final class Caves {
             z += Math.sin(yaw) * step;
             y = Math.max(-52, y + Math.max(-1, Math.min(1, Math.tan(pitch) * STEP)));
             if (into != null) y = Math.min(y, Math.max(top(x, z), y - 1.3));
-            n.add(x, y, z, 1.6 + r.d() * .5, mark != 0 && d < 40 ? mark : 0);
-            if (into != null) {
-                long s = into.natural((int) Math.floor(x), (int) Math.floor(z));
-                if (s != Cavern.NONE && Cavern.floor(s) >= Cavern.LAVA && y > Cavern.floor(s) + 1 && y < Cavern.ceil(s) - 1) {
+            long s = into == null ? Cavern.NONE : into.natural((int) Math.floor(x), (int) Math.floor(z));
+            boolean open = s != Cavern.NONE && y > Cavern.floor(s) + 1 && y < Cavern.ceil(s) + 2;
+            n.add(x, y, z, 1.6 + r.d() * .5, (mark != 0 && d < 40 ? mark : 0) | (open ? BRIDGE : 0));
+            if (open) { // sobre la lava sigue por una pasarela hasta que haya suelo debajo
+                if (Cavern.floor(s) >= Cavern.LAVA && y < Cavern.ceil(s) - 1) {
                     n.drop = new int[]{(int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)};
                     return;
                 }

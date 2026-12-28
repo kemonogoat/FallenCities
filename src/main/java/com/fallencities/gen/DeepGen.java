@@ -69,7 +69,7 @@ public final class DeepGen {
         }
     }
 
-    private boolean near(BoundingBox b) { return b.maxX() >= x0 - 16 && b.minX() <= x0 + 31 && b.maxZ() >= z0 - 16 && b.minZ() <= z0 + 31; }
+    private boolean near(BoundingBox b) { return b.maxX() >= x0 - 28 && b.minX() <= x0 + 43 && b.maxZ() >= z0 - 28 && b.minZ() <= z0 + 43; }
 
     /* ---------- fase de las cuevas ---------- */
 
@@ -147,14 +147,17 @@ public final class DeepGen {
         if (s == Cavern.NONE) return s;
         int f = Cavern.floor(s), c = (int) Math.min(Cavern.ceil(s), keep.lid(x, z));
         s = squeeze(f, c, keep.free(x, z));
-        for (Buried.Box b : keep.boxes) if (s != Cavern.NONE) s = trim(s, b, x, z);
-        for (Buried.Box b : keep.pieces) if (s != Cavern.NONE) s = trim(s, b, x, z);
-        for (Buried.Box b : keep.mines) if (s != Cavern.NONE) s = trim(s, b, x, z);
+        for (Buried.Box b : keep.boxes) if (s != Cavern.NONE) s = trim(s, b, x, z, 0);
+        if (!keep.pieces.isEmpty()) { // con el borde irregular, para que no quede un cajón de roca
+            double more = com.fallencities.util.Noise.fbm(plan.seed ^ 77, x / 9., z / 9.) * 8;
+            for (Buried.Box b : keep.pieces) if (s != Cavern.NONE) s = trim(s, b, x, z, more);
+        }
+        for (Buried.Box b : keep.mines) if (s != Cavern.NONE) s = trim(s, b, x, z, 0);
         return s;
     }
 
-    private static long trim(long s, Buried.Box b, int x, int z) {
-        double d = b.dist(x, z);
+    private static long trim(long s, Buried.Box b, int x, int z, double more) {
+        double d = Math.max(0, b.dist(x, z) - more);
         if (d > 0 && d >= b.ramp()) return s;
         int f = Cavern.floor(s), c = Cavern.ceil(s);
         if (b.y1() < f || b.y0() > c) return s;
@@ -369,8 +372,34 @@ public final class DeepGen {
         DeepGen d = new DeepGen(level, chunk, plan, false);
         for (Caves.Net n : links) d.tubes(n, 0, true);
         for (Caves.Net n : nets) d.tubes(n, Caves.AFTER, true);
+        for (Caves.Net n : links) d.bridge(n);
+        for (Caves.Net n : nets) d.bridge(n);
         for (Caves.Net n : drops) d.ladder(n.drop);
         if (m != null) d.stairs(m);
+    }
+
+    private boolean drip(int x, int y, int z) { BlockState s = at(x, y, z); return s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.AMETHYST_CLUSTER); }
+
+    /** Sitio para estar de pie: quita la roca y las estalactitas de encima. */
+    private void headroom(int x, int y, int z) {
+        for (int h = y + 1; h <= y + 3; h++) if (stone(at(x, h, z)) || at(x, h, z).is(Blocks.DRIPSTONE_BLOCK) || drip(x, h, z)) put(x, h, z, Blocks.CAVE_AIR.defaultBlockState());
+        for (int h = y + 4; drip(x, h, z); h++) put(x, h, z, Blocks.CAVE_AIR.defaultBlockState()); // ninguna a medias
+    }
+
+    /** Pasarela de tablas donde el paso va por el aire de la caverna. Cada columna sigue al punto más cercano, para que no haya saltos. */
+    private void bridge(Caves.Net net) {
+        for (int x = x0; x <= x0 + 15; x++) for (int z = z0; z <= z0 + 15; z++) {
+            double best = 1.7 * 1.7;
+            int y = Integer.MIN_VALUE;
+            for (float[] c : net.at(chunk.getPos().x, chunk.getPos().z)) {
+                double dx = x + .5 - c[0], dz = z + .5 - c[2], h = dx * dx + dz * dz;
+                if (((int) c[4] & Caves.BRIDGE) != 0 && h < best) { best = h; y = (int) Math.floor(c[1]) - 2; }
+            }
+            if (y <= Cavern.LAVA || keep.holds(x, y, z) || keep.pieces(x, y, z)) continue;
+            if (!at(x, y, z).isAir() && !drip(x, y, z)) continue;
+            put(x, y, z, B.s("spruce_planks"));
+            headroom(x, y, z);
+        }
     }
 
     /** Donde una galería se asoma a la caverna: un tablado con su hueco y una escala de mano, arrimada a un poste, hasta el suelo. */
@@ -380,7 +409,7 @@ public final class DeepGen {
         for (int x = Math.max(x0, p[0] - 2); x <= Math.min(x0 + 15, p[0] + 2); x++) for (int z = Math.max(z0, p[2] - 2); z <= Math.min(z0 + 15, p[2] + 2); z++) {
             if (keep.holds(x, y, z) || keep.pieces(x, y, z)) continue;
             boolean pole = x == p[0] && z == p[2], hole = x == p[0] && z == p[2] + 1;
-            for (int h = y + 1; h <= y + 3; h++) if (stone(at(x, h, z))) put(x, h, z, Blocks.CAVE_AIR.defaultBlockState()); // sitio para estar de pie
+            headroom(x, y, z);
             put(x, y, z, pole ? post : hole ? rung : deck);
             if (pole || hole) for (int h = y - 1; h > -60 && (at(x, h, z).isAir() || at(x, h, z).canBeReplaced() && at(x, h, z).getFluidState().isEmpty() || at(x, h, z).is(Blocks.AMETHYST_CLUSTER)); h--) put(x, h, z, pole ? post : rung);
             if (x == p[0] - 2 && z == p[2] - 2) put(x, y + 1, z, B.s("lantern"));
