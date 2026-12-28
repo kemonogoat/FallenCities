@@ -270,13 +270,14 @@ public final class Inverted {
                 continue;
             }
             CompoundTag t = v.tagAt(x, y, z);
-            if (!(s.getBlock() instanceof BarrelBlock) || t == null) continue;
+            if (!(s.getBlock() instanceof BarrelBlock)) continue;
             int to = y;
-            while (to > 1 && y - to < 7 && v.empty(x, to - 1, z)) to--;
-            if (to == y || v.empty(x, to - 1, z)) continue;
+            while (to > 1 && y - to < 12 && v.empty(x, to - 1, z)) to--;
+            if (to == y) continue;
             v.set(x, y, z, B.AIR);
+            if (v.empty(x, to - 1, z)) continue; // se cayó de la ciudad
             v.set(x, to, z, B.s("barrel[facing=" + (r.chance(.6) ? "up" : r.pick("north", "south", "east", "west")) + "]"));
-            v.tag(x, to, z, t);
+            if (t != null) v.tag(x, to, z, t);
         }
     }
 
@@ -348,11 +349,14 @@ public final class Inverted {
             boolean rest = y % 24 == 23 && y < top - 4;
             o.set(c + q[0], y, c + q[1], rest || r.chance(.6) ? METAL : "createdeco:industrial_iron_block|iron_block");
             // el brazo que lo sujeta al mástil, por debajo
-            if (y > 0) for (int i = 1; i < 3; i++) { int x = c + q[0] * i / 3, z = c + q[1] * i / 3; if (o.empty(x, y - 1, z) && (x != c || z != c)) o.set(x, y - 1, z, BARS); }
+            if (y > 0) for (int x = c + q[0], z = c + q[1]; x != bx || z != bz; ) {
+                if (o.empty(x, y - 1, z)) o.set(x, y - 1, z, BARS);
+                if (Math.abs(x - bx) >= Math.abs(z - bz)) x -= Integer.signum(x - bx); else z -= Integer.signum(z - bz);
+            }
             if (rest) {
                 int[] a = ring(k + 1);
                 o.set(c + a[0], y, c + a[1], METAL);
-                int ox = c + q[0] + Integer.signum(q[0]) * (Math.abs(q[0]) == 3 ? 1 : 0), oz = c + q[1] + Integer.signum(q[1]) * (Math.abs(q[1]) == 3 ? 1 : 0);
+                int ox = c + q[0] + Integer.signum(q[0]) * (Math.abs(q[0]) == 3 ? 1 : 0), oz = c + q[1] + Integer.signum(q[1]) * (Math.abs(q[1]) == 3 && Math.abs(q[0]) < 3 ? 1 : 0);
                 o.set(ox, y, oz, METAL);
                 new Rooms(o, r).loot(ox, y + 1, oz, r.pick("tools", "food", "medicine", "survivor"), Direction.UP);
                 k++;
@@ -363,6 +367,7 @@ public final class Inverted {
         BlockState ladder = B.s("createdeco:industrial_iron_ladder[facing=" + face.getName() + "]|ladder[facing=" + face.getName() + "]");
         for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++) if (c + x != bx || c + z != bz) o.set(c + x, top, c + z, METAL);
         for (int y = top + 1; y <= len; y++) { o.set(c, y, c, ladder); o.set(bx, y, bz, METAL); }
+        Finish.connect(o);
         return o;
     }
 }
