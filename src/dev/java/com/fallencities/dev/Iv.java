@@ -12,7 +12,7 @@ import net.minecraft.world.phys.AABB;
  * Vehículos de Immersive Vehicles cargados. iv cuenta [nombre] : cuántos hay, de qué, inclinación, apoyo, choques y lo que se han movido desde la
  * cuenta anterior. iv corta : la misma sin lista. iv plano salida [px] : cada vehículo visto desde arriba con sus cajas de choque; iv zona salida x z
  * lado : lo mismo de un cuadrado. iv ve salida n [dist] : vista 3D de los bloques alrededor del vehículo n (él no se dibuja; iv marca le pone lana
- * encima). iv fuerza : mantiene en marcha los chunks generados. iv suelta : los deja descargar. iv cargados : cuántos hay. iv quita : los borra, para medir lo que cuestan. iv bloques : señales y objetos en lo generado.
+ * encima). iv fuerza : mantiene en marcha los chunks generados y despiertos sus vehículos. iv duerme : los deja dormirse, como si no hubiera nadie cerca. iv suelta : los deja descargar. iv cargados : cuántos hay. iv quita : los borra, para medir lo que cuestan. iv bloques : señales y objetos en lo generado.
  * iv lotes [n] : genera gasolineras, aparcamientos, comisarías, parques de bomberos, hospitales, centros comerciales y estadios de la ciudad elegida.
  */
 final class Iv {
@@ -57,8 +57,10 @@ final class Iv {
                 double d = a.length > 4 ? Double.parseDouble(a[4]) : 14;
                 World.shotAt(l, a[2], v.x - d * .6, v.y + d * .55, v.z - d * .6, -45, 33, 70, p);
             }
-            case "fuerza" -> { for (long c : World.C.keySet().stream().mapToLong(Long::longValue).toArray()) { var q = World.C.get(c).getPos(); l.setChunkForced(q.x, q.z, true); } }
+            case "duerme" -> { com.fallencities.IVIdle.awake = false; System.out.println("DEV iv: pueden dormirse"); }
+            case "fuerza" -> { com.fallencities.IVIdle.awake = true; for (long c : World.C.keySet().stream().mapToLong(Long::longValue).toArray()) { var q = World.C.get(c).getPos(); l.setChunkForced(q.x, q.z, true); } }
             case "suelta" -> {
+                com.fallencities.IVIdle.awake = false;
                 for (long c : l.getForcedChunks().toLongArray()) l.setChunkForced(net.minecraft.world.level.ChunkPos.getX(c), net.minecraft.world.level.ChunkPos.getZ(c), false);
                 // también lo que sujeta «gen»
                 Object dm = field(l.getChunkSource(), "distanceManager");
@@ -74,7 +76,7 @@ final class Iv {
                 for (var e : ((Map<Long, Collection<?>>) (Map) field(dm, "tickets")).entrySet()) for (Object t : e.getValue()) left.merge(((net.minecraft.server.level.Ticket<?>) t).getType() + "/" + ((net.minecraft.server.level.Ticket<?>) t).getTicketLevel(), 1, Integer::sum);
                 System.out.println("DEV iv reservas que quedan " + left);
             }
-            case "cargados" -> System.out.println("DEV iv chunks cargados " + l.getChunkSource().getLoadedChunksCount());
+            case "cargados" -> System.out.println("DEV iv chunks cargados " + l.getChunkSource().getLoadedChunksCount() + ", vehículos " + ours(l).size() + ", dormidos por ahora " + com.fallencities.IVIdle.slept);
             case "quita" -> { int n = 0; for (Entity e : ours(l)) { e.discard(); n++; } System.out.println("DEV iv quitados " + n); }
             case "marca" -> { for (Seen v : LAST) {
                 double t = Math.toRadians(v.yaw);

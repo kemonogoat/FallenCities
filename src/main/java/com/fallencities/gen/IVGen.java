@@ -46,7 +46,7 @@ public final class IVGen {
         if (rate <= 0 || !(w.chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) || IV.models("coche").isEmpty()) return;
         long t0 = System.nanoTime();
         // las plazas fijas que toquen; si no hay ninguna, uno por chunk: el primero que lo consiga
-        if (!landmarks(w, p, rate) && !(city != null && (bigs(w, p, city, rate) || lots(w, p, city.lots, city, rate))) && !roads(w, p, city, rate) && cols.any) street(w, p, city, cols, rate);
+        if (!landmarks(w, p, rate) && !(city != null && (bigs(w, p, city, rate) || lots(w, p, city.lots, city, cols, rate))) && !roads(w, p, city, cols, rate) && cols.any) street(w, p, city, cols, rate);
         NANOS.add(System.nanoTime() - t0);
     }
 
@@ -175,14 +175,14 @@ public final class IVGen {
             for (int i = 0; i < 6; i++) {
                 Rand r = new Rand(Rand.hash(b.seed ^ 0x1F7B0L, i, 0));
                 if (!chosen(w, r, b.x0, b.z0, b.x1, b.z1) || !r.chance(.8 * rate)) continue;
-                if (search(w, p, r, PARKING, b.level, b.x0, b.z0, b.x1, b.z1, .3, city, null, (x, z) -> x >= b.bx0 - 1 && x <= b.bx1 + 1 && z >= b.bz0 - 1 && z <= b.bz1 + 1)) return true;
+                if (search(w, p, r, PARKING, b.level, b.x0, b.z0, b.x1, b.z1, .3, city, null, false, (x, z) -> x >= b.bx0 - 1 && x <= b.bx1 + 1 && z >= b.bz0 - 1 && z <= b.bz1 + 1)) return true;
             }
         }
         return false;
     }
 
     /** Gasolineras, aparcamientos y las puertas de comisarías, parques de bomberos y hospitales. */
-    private static boolean lots(W w, WorldPlan p, java.util.List<Lot> lots, City city, double rate) {
+    private static boolean lots(W w, WorldPlan p, java.util.List<Lot> lots, City city, Cols cols, double rate) {
         for (Lot l : lots) {
             String[] kinds = switch (l.type) { case "gas" -> GAS; case "parking" -> PARKING; case "police" -> POLICE; case "fire" -> FIRE; case "hospital" -> HOSPITAL; default -> null; };
             if (kinds == null) continue;
@@ -192,15 +192,15 @@ public final class IVGen {
             if (x0 > w.x0 + 15 || x1 < w.x0 || z0 > w.z0 + 15 || z1 < w.z0) continue;
             for (int i = 0; i < (l.type.equals("gas") ? 3 : 2); i++) {
                 Rand r = new Rand(Rand.hash(l.seed ^ 0x1F7B1L, i, 0));
-                if (chosen(w, r, x0, z0, x1, z1) && r.chance(.75 * rate) && search(w, p, r, kinds, l.level, x0, z0, x1, z1, .25, city, null, null)) return true;
+                if (chosen(w, r, x0, z0, x1, z1) && r.chance(.75 * rate) && search(w, p, r, kinds, l.level, x0, z0, x1, z1, .25, city, cols, false, null)) return true;
             }
         }
         return false;
     }
 
     /** Las gasolineras y aparcamientos de carretera. */
-    private static boolean roads(W w, WorldPlan p, City city, double rate) {
-        for (Road road : p.roadsNear(w.x0 + 8, w.z0 + 8, 32)) if (lots(w, p, road.lots, city, rate)) return true;
+    private static boolean roads(W w, WorldPlan p, City city, Cols cols, double rate) {
+        for (Road road : p.roadsNear(w.x0 + 8, w.z0 + 8, 32)) if (lots(w, p, road.lots, city, cols, rate)) return true;
         return false;
     }
 
@@ -213,7 +213,7 @@ public final class IVGen {
             if (Math.floorMod(cx, 3) != qx || Math.floorMod(cz, 3) != qz || !r.chance(Math.min(1, rate - i) * (city == null ? .25 : city.mega ? .5 : .35))) continue;
             Rand mine = new Rand(Rand.hash(p.seed ^ 0x1F7B3L, cx, cz));
             String[] kinds = mine.chance(.015) ? new String[]{"helicoptero"} : STREET;
-            search(w, p, mine, kinds, Integer.MIN_VALUE, w.x0, w.z0, w.x0 + 15, w.z0 + 15, .25, city, cols, null);
+            search(w, p, mine, kinds, Integer.MIN_VALUE, w.x0, w.z0, w.x0 + 15, w.z0 + 15, .25, city, cols, true, null);
             return;
         }
     }
@@ -233,7 +233,7 @@ public final class IVGen {
             Rand r = new Rand(Rand.hash(s.seed ^ 0x1F7B4L, i, 0));
             if (!chosen(w, r, s.x0, s.z0, x1, z1) || i >= n * rate + r.d() - .5) continue;
             var bays = Bays.of(s);
-            if (search(w, p, r, kinds, s.g, s.x0, s.z0, x1, z1, wreck, null, null, (x, z) -> { for (Bays.Bay b : bays) if (x >= b.x() && x < b.x() + b.w() && z >= b.z() && z < b.z() + b.d()) return true; return false; })) return true;
+            if (search(w, p, r, kinds, s.g, s.x0, s.z0, x1, z1, wreck, null, null, false, (x, z) -> { for (Bays.Bay b : bays) if (x >= b.x() && x < b.x() + b.w() && z >= b.z() && z < b.z() + b.d()) return true; return false; })) return true;
         }
         return false;
     }
@@ -241,19 +241,20 @@ public final class IVGen {
     private interface Banned { boolean at(int x, int z); }
 
     /**
-     * Prueba sitios del rectángulo dentro del chunk hasta que uno quepa. Con cols, solo en calzada y a lo largo de la calle; y = cota del
-     * suelo, o MIN_VALUE para la de la calle.
+     * Prueba sitios del rectángulo dentro del chunk hasta que uno quepa. En la calzada, a lo largo de la calle y a su cota; fuera de ella, a la cota y,
+     * o nada si street.
      */
-    private static boolean search(W w, WorldPlan p, Rand r, String[] kinds, int y, int x0, int z0, int x1, int z1, double wreck, City city, Cols cols, Banned banned) {
+    private static boolean search(W w, WorldPlan p, Rand r, String[] kinds, int y, int x0, int z0, int x1, int z1, double wreck, City city, Cols cols, boolean street, Banned banned) {
         int ax = Math.max(x0, w.x0), az = Math.max(z0, w.z0), bx = Math.min(x1, w.x0 + 15), bz = Math.min(z1, w.z0 + 15);
         if (ax > bx || az > bz) return false;
         for (int k = 0, tries = 0; k < 24 && tries < 90; tries++) {
             int x = r.i(ax, bx), z = r.i(az, bz);
             int ref = y;
             float yaw = r.i(4) * 90;
-            if (cols != null) {
+            boolean lane = cols != null && paved(cols.kind[cols.i(x, z)]);
+            if (street && !lane) continue;
+            if (lane) {
                 int i = cols.i(x, z);
-                if (!paved(cols.kind[i])) continue;
                 ref = cols.h2[i] >> 1;
                 // a lo largo de la calle: hacia donde la calzada sigue más
                 boolean alongX = run(w, cols, x, z, 1, 0) > run(w, cols, x, z, 0, 1);
@@ -263,12 +264,12 @@ public final class IVGen {
             k++;
             IV.Model m = IV.pick(r, r.pick(kinds), q -> true);
             if (m == null) continue;
-            why((cols != null ? "calle" : "recinto") + " intento");
+            why((street ? "calle" : "recinto") + " intento");
             // lo justo hacia dentro para que quepa en el chunk
             double[] b = box(m, 0, 0, yaw);
             if (b[1] >= 7.9 || b[3] >= 7.9) { why("no cabe en el chunk"); continue; }
             double cx = Math.max(w.x0 + b[1] + .05, Math.min(w.x0 + 15.95 - b[1], x + .5)), cz = Math.max(w.z0 + b[3] + .05, Math.min(w.z0 + 15.95 - b[3], z + .5));
-            if (fits(w, p, m, cx, cz, ref, yaw, city, cols, banned)) return put(w, r, m, cx, cz, ref, yaw, wreck);
+            if (fits(w, p, m, cx, cz, ref, yaw, city, lane ? cols : null, banned)) return put(w, r, m, cx, cz, ref, yaw, wreck);
         }
         return false;
     }
@@ -377,6 +378,7 @@ public final class IVGen {
         var tag = v.tag();
         tag.putDouble("positionx", x); tag.putDouble("positiony", h); tag.putDouble("positionz", z);
         tag.putDouble("anglesy", yaw);
+        com.fallencities.IVIdle.mark(tag);
         w.entity(Math.max(w.x0, Math.min(w.x0 + 15.9, x)), h, Math.max(w.z0, Math.min(w.z0 + 15.9, z)), tag);
         PLACED.increment();
         if (DEBUG) System.out.printf("IVDEBUG puesto %s:%s en %.1f %.2f %.1f chunk %d %d%n", m.pack, m.name, x, h, z, w.x0 >> 4, w.z0 >> 4);
