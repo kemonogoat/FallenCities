@@ -57,7 +57,8 @@ final class SculkGen {
             int x = w.x0 + (k & 15), wy = y0 + y, z = w.z0 + (k >> 4);
             boolean wx = (k & 15) > 0, ex = (k & 15) < 15, nz = k > 15, sz = k < 240;
             if (solid[i]) { // solo lo que se ve desde algún hueco
-                if (!(air[i + 256] || air[i - 256] || wx && air[i - 1] || ex && air[i + 1] || nz && air[i - 16] || sz && air[i + 16])) continue;
+                // lo que da a otro chunk no se puede mirar: sobre la calle se da por visto, o quedaría una raya limpia en cada borde
+                if (!(air[i + 256] || air[i - 256] || wx && air[i - 1] || ex && air[i + 1] || nz && air[i - 16] || sz && air[i + 16] || y > BELOW && !(wx && ex && nz && sz))) continue;
                 if (spread(seed, x, wy, z) * .55 + f * .75 > (air[i + 256] ? .62 : .7)) w.set(x, wy, z, sculk);
                 continue;
             }
