@@ -155,7 +155,17 @@ public final class Events {
         root.then(Commands.literal(FallenCities.ID + ":mall").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = com.fallencities.plan.Big.nearest(p, Struct.MALL, at.getX(), at.getZ(), 6); return q == null ? null : new Found(Component.translatable("fallencities.mall"), q.arrival(), q.yaw()); })));
         root.then(Commands.literal(FallenCities.ID + ":eiffel").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = com.fallencities.plan.Big.nearest(p, Struct.EIFFEL, at.getX(), at.getZ(), 6); return q == null ? null : new Found(Component.translatable("fallencities.eiffel"), q.arrival(), q.yaw()); })));
         root.then(Commands.literal(FallenCities.ID + ":tokyo3").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = p.tokyo(); if (q == null) return null; int[] g = q.gate(net.minecraft.core.Direction.SOUTH); return new Found(Component.translatable("fallencities.tokyo3"), new net.minecraft.core.BlockPos(g[0], q.ground + 2, g[1]), 180); })));
-        for (Struct t : Struct.values()) if (t.place != null) root.then(Commands.literal(FallenCities.ID + ":" + t.key).executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = p.landmarks.nearest(t, at.getX(), at.getZ(), 5); return q == null ? null : new Found(Component.translatable("fallencities." + t.key), q.arrival(), q.yaw()); })));
+        for (Struct t : Struct.values()) if (t.place != null && t != Struct.CRYSTAL_CAVE) root.then(Commands.literal(FallenCities.ID + ":" + t.key).executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = p.landmarks.nearest(t, at.getX(), at.getZ(), 5); return q == null ? null : new Found(Component.translatable("fallencities." + t.key), q.arrival(), q.yaw()); })));
+        // con las cavernas de cristal, lleva a la bajada de la más cercana
+        root.then(Commands.literal(FallenCities.ID + ":crystal_cave").executes(c -> search(c.getSource(), "_place", (p, at) -> {
+            Component name = Component.translatable("fallencities.crystal_cave");
+            if (FCConfig.caverns()) {
+                var m = com.fallencities.plan.Cavern.nearestMouth(p, at.getX(), at.getZ(), 2);
+                return m == null ? null : new Found(name, m.arrival(), 0);
+            }
+            var q = p.landmarks.nearest(Struct.CRYSTAL_CAVE, at.getX(), at.getZ(), 5);
+            return q == null ? null : new Found(name, q.arrival(), q.yaw());
+        })));
         e.getDispatcher().register(root);
     }
 

@@ -43,6 +43,8 @@ public final class Zones {
         for (Quarry o : w.quarries.near(x, z, r)) q.round("MINE", o.x, o.z, o.reach());
         q.cells(FCConfig.BUNKER_SPACING.get(), 0, (i, j) -> q.bunker(w.bunkers.at(i, j)));
         for (Mineshafts.Mine m : w.mineshafts.near(x, z, r)) q.mine(m);
+        for (Cavern c : Cavern.in(w, x0, z0, size)) q.cavern(c);
+        for (Caves.Net n : Caves.in(w, x0, z0, size)) q.square("CUEVA (boca)", n.x - 24, n.z - 24, n.x + 24, n.z + 24);
         q.cells(FCConfig.FARM_SPACING.get(), 0, (i, j) -> q.farm(w.farms.at(i, j)));
         q.cells(FCConfig.MAST_SPACING.get(), 0, (i, j) -> { Mast m = w.mastAt(i, j); if (m != null) q.square("TOWER", m.x0, m.z0, m.x1, m.z1); });
         q.cells(FCConfig.CONVOY_SPACING.get(), 0, (i, j) -> q.convoy(w.convoyAt(i, j)));
@@ -81,6 +83,13 @@ public final class Zones {
         int[] b = m.box(); // el pueblo, su calle y la boca, con el camino y los taludes
         square("MINESHAFT (pueblo)", b[0] - 32, b[1] - 32, b[2] + 32, b[3] + 32);
         under("MINESHAFT", m.cx() - 100, m.cz() - 100, m.cx() + 100, m.cz() + 100, m.deep + 15);
+    }
+
+    /** La caverna, bajo tierra, y la caseta con su escalera, que puede quedar en el cuadrado de al lado. */
+    private void cavern(Cavern c) {
+        under("CRYSTAL_CAVERN", c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r, Cavern.TOP);
+        Cavern.Mouth m = c.mouth();
+        if (m != null) out.add(new Box("CRYSTAL_CAVERN (bajada)", m.x() - 18, LOW, m.z() - 18, m.x() + 18, HIGH, m.z() + 18, false));
     }
 
     /** De la puerta hacia dentro del monte, con la explanada de delante. */
