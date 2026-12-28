@@ -226,7 +226,8 @@ public final class DeepGen {
                 if (open(x, y, z)) continue;
                 BlockState s = at(x, y, z);
                 if (s.is(Blocks.BEDROCK)) continue;
-                if (!s.getFluidState().isEmpty()) put(x, y, z, Blocks.DEEPSLATE.defaultBlockState());
+                if (!s.getFluidState().isEmpty() || s.isAir() && y <= Cavern.LAVA && (open(x, y + 1, z) || open(x + 1, y, z) || open(x - 1, y, z) || open(x, y, z + 1) || open(x, y, z - 1)))
+                    put(x, y, z, Blocks.DEEPSLATE.defaultBlockState()); // tampoco se escapa la lava propia por una cueva de Minecraft
                 else if (stone(s) && (open(x, y + 1, z) || open(x, y + 2, z) || open(x, y - 1, z) || open(x, y - 2, z) || open(x + 2, y, z) || open(x - 2, y, z) || open(x, y, z + 2) || open(x, y, z - 2)))
                     put(x, y, z, Noise.n2(c.seed ^ 12, (x + y * .4) / 7., (z - y * .4) / 7.) > .74 ? Blocks.CALCITE.defaultBlockState() : ROCK[(int) (Rand.hash(c.seed, x >> 1, y >> 1, z >> 1) & 3)]);
             }
