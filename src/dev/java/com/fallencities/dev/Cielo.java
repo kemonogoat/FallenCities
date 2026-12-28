@@ -93,7 +93,7 @@ final class Cielo {
                 for (int dx = -16; dx <= 15; dx++) for (int dz = -16; dz <= 15; dz++) if (dx * dx + dz * dz > 49) for (int q = s.g + 40; q < low; q++) if (!l.getBlockState(new BlockPos(s.x + dx, q, s.z + dz)).isAir()) { low = q; break; }
                 int crown = island;
                 for (int dx = -72; dx <= 72; dx += 3) for (int dz = -72; dz <= 72; dz += 3) for (int q = l.getMaxBuildHeight() - 1; q > crown; q--) if (!l.getBlockState(new BlockPos(s.x + dx, q, s.z + dz)).isAir()) { crown = q; break; }
-                int pit = s.g; while (pit > l.getMinBuildHeight() && (l.getBlockState(new BlockPos(s.x + 2, pit, s.z + 2)).isAir() || !l.getFluidState(new BlockPos(s.x + 2, pit, s.z + 2)).isEmpty())) pit--;
+                int pit = s.g; while (pit > l.getMinBuildHeight() && (l.getBlockState(new BlockPos(s.x + 12, pit, s.z + 12)).isAir() || !l.getFluidState(new BlockPos(s.x + 12, pit, s.z + 12)).isEmpty())) pit--;
                 System.out.println("DEV medidas: suelo " + s.g + ", fondo del hoyo " + pit + " (hondo " + (s.g - pit) + "), rascacielos cuelga hasta y=" + low + " (" + (island - low) + " bloques), losa hasta y=" + crown + ", libre bajo lo más bajo " + (low - pit));
                 System.out.println("DEV sube: desde " + start.toShortString() + ", " + got.size() + " casillas, de y=" + y[0] + " a y=" + y[1] + " (en " + top.toShortString() + "); calle colgada en " + island + "; casillas encima de la losa " + high + "; suelo " + s.g);
             }
