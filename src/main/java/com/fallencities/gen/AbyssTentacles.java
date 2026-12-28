@@ -13,16 +13,19 @@ import net.minecraft.world.level.block.Blocks;
  * Tentáculos de bedrock que salen de algunos pozos sin fondo: suben desde la oscuridad, pasan por encima del brocal y se retuercen por el suelo hacia fuera,
  * gordos en la base y con la punta enroscada. Dejan libre el lado de la entrada. Todo sale de la semilla del pozo: cada chunk dibuja su trozo.
  */
-final class AbyssTentacles {
+public final class AbyssTentacles {
     /** Parte de los pozos que los tienen. */
-    private static final double SHARE = .4;
+    private static final double SHARE = .5;
     /** Lo más lejos del eje a lo que llega uno, contando su grosor: dentro de lo que mira gen/AbyssGen. */
     private static final double REACH = 55;
 
+    /** ¿Los tiene ese pozo? */
+    public static boolean grows(long seed) { return new Rand(seed ^ 0x7E57AC1EL).chance(SHARE); }
+
     /** Bolas seguidas: {x, y, z, radio}. */
     private static List<double[]> shape(Landmarks.Spot s, int min) {
-        Rand r = new Rand(s.seed ^ 0x7E57AC1EL);
-        if (!r.chance(SHARE)) return List.of();
+        if (!grows(s.seed)) return List.of();
+        Rand r = new Rand(s.seed ^ 0x7E57AC1DL);
         double cx = s.x0 + Abyss.S / 2., cz = s.z0 + Abyss.S / 2.;
         Direction f = s.front;
         double door = Math.atan2(f.getStepZ(), f.getStepX()), gap = Math.toRadians(38);

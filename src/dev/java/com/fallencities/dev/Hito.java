@@ -3,7 +3,9 @@ package com.fallencities.dev;
 import com.fallencities.Struct;
 import com.fallencities.gen.LandmarkGen;
 import com.fallencities.plan.*;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -17,6 +19,17 @@ final class Hito {
                 long t = System.nanoTime();
                 s = p.landmarks.nearest(Struct.valueOf(a[2]), a.length > 4 ? Integer.parseInt(a[3]) : 0, a.length > 4 ? Integer.parseInt(a[4]) : 0, 6);
                 System.out.println("DEV hito " + a[2] + (s == null ? " ninguno" : " en " + s.x + " " + s.g + " " + s.z + " frente " + s.front + " llegada " + s.arrival().toShortString()) + " en " + (System.nanoTime() - t) / 1000000 + " ms");
+            }
+            case "tentaculos" -> { // hito tentaculos k: el k-ésimo pozo con tentáculos que se encuentra
+                Set<Long> seen = new HashSet<>();
+                int k = Integer.parseInt(a[2]), with = 0;
+                Landmarks.Spot q = null;
+                for (int d = 0; d < 60 && q == null; d++) {
+                    var o = p.landmarks.nearest(Struct.ABYSS, (d % 8 - 4) * 5000, (d / 8 - 4) * 5000, 6);
+                    if (o != null && seen.add(o.seed) && com.fallencities.gen.AbyssTentacles.grows(o.seed) && with++ == k) q = o;
+                }
+                s = q;
+                System.out.println("DEV tentáculos: " + with + " de " + seen.size() + " pozos mirados" + (q == null ? "" : "; elegido en " + q.x + " " + q.g + " " + q.z + " frente " + q.front));
             }
             case "gen" -> { // hito gen [margen en bloques]
                 if (s == null) return;
