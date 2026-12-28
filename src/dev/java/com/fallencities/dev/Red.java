@@ -67,20 +67,24 @@ final class Red {
 
     private static void lines(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a, int cx, int cz) throws Exception {
                 long T = System.nanoTime(), T0 = Grid.PLAN.sum(); p.grid.around(cx, cz, 64); System.out.printf(Locale.ROOT, "DEV recorridos de la red hasta ahora %.0f ms, ahora %.0f ms%n", T0 / 1e6, (System.nanoTime() - T) / 1e6);
+                int nth = 0;
+                com.fallencities.gen.GridGen.NANOS.reset(); com.fallencities.gen.GridGen.CHUNKS.reset();
                 for (Grid.Line o : p.grid.around(cx, cz, 200)) {
                     long t = System.nanoTime(), t0 = Grid.PLAN.sum(); float[] x = o.xs(), z = o.zs(); long q = System.nanoTime(); var b = o.built(); Map<String, Integer> k = new TreeMap<>();
                     if (b.power() != null) for (var u : b.power().supports) k.merge(u.state().name(), 1, Integer::sum);
                     System.out.printf(Locale.ROOT, "DEV linea %d bloques, recorrido %.0f ms, torres %.0f ms, %s, cables %d, %s; hacia %s%n", x.length, (q - t) / 1e6, (System.nanoTime() - q) / 1e6, k, b.power() == null ? 0 : b.power().wires.size(), b.end(), o.to == null ? "-" : p.cityAt(o.to).name + " " + o.to.cx() + " " + o.to.cz());
                     if (a.length < 3 || b.power() == null || b.power().supports.isEmpty()) continue;
+                    String name = a[2] + (nth++ == 0 ? "" : nth);
                     var ss = b.power().supports; int[] at = {0, ss.size() / 2, ss.size() - 1};
                     for (int i = 0; i < 3; i++) {
                         var f = ss.get(at[i]); World.C.clear(); World.run(s, new String[]{"gen", "" + (i == 2 && b.station() != null ? (b.station().x0 + f.x()) / 2 : f.x()), "" + (i == 2 && b.station() != null ? (b.station().z0 + f.z()) / 2 : f.z()), "8"});
                         int e = b.station() == null ? f.x() : (b.station().x0 + b.station().x1) / 2, g = b.station() == null ? f.z() : (b.station().z0 + b.station().z1) / 2;
                         double yw = i == 0 ? Math.toDegrees(Math.atan2(-(cx - f.x()), cz - f.z())) : i == 2 && b.station() != null ? Math.toDegrees(Math.atan2(-(e - f.x()), g - f.z())) : 40, r = Math.toRadians(yw + 25);
-                        if (i == 2 && b.station() != null) { double q1 = Math.toRadians(yw + 60); World.shotAt(l, a[2] + "_subestacion.png", e + Math.sin(q1) * 34, b.station().g + 24, g - Math.cos(q1) * 34, yw + 60, 30, 80, p); World.shotAt(l, a[2] + "_llegada.png", e + Math.sin(r + 2.6) * 70, b.station().g + 45, g - Math.cos(r + 2.6) * 70, yw + 25 + 149, 25, 80, p); }
-                        World.shotAt(l, a[2] + "_linea" + i + ".png", f.x() + Math.sin(r) * 62, f.g() + 40, f.z() - Math.cos(r) * 62, yw + 25 - 25, 16, 80, p);
+                        if (i == 2 && b.station() != null) { double q1 = Math.toRadians(yw + 60); World.shotAt(l, name + "_subestacion.png", e + Math.sin(q1) * 34, b.station().g + 24, g - Math.cos(q1) * 34, yw + 60, 30, 80, p); World.shotAt(l, name + "_llegada.png", e + Math.sin(r + 2.6) * 70, b.station().g + 45, g - Math.cos(r + 2.6) * 70, yw + 25 + 149, 25, 80, p); }
+                        World.shotAt(l, name + "_linea" + i + ".png", f.x() + Math.sin(r) * 62, f.g() + 40, f.z() - Math.cos(r) * 62, yw + 25 - 25, 16, 80, p);
                     }
                 }
+                System.out.printf(Locale.ROOT, "DEV red propia: %d chunks, %.2f ms cada uno%n", com.fallencities.gen.GridGen.CHUNKS.sum(), com.fallencities.gen.GridGen.NANOS.sum() / 1e6 / Math.max(1, com.fallencities.gen.GridGen.CHUNKS.sum()));
     }
 
     private static int n(String s) { return Integer.parseInt(s); }
