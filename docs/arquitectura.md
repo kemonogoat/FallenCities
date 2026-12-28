@@ -116,6 +116,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Lines` | Lo que se hace con la vía de otros mods, chunk a chunk: pasos para las carreteras del mod, trenes muertos en apartaderos y trenes que circulan |
 | `LineTrains` | Monta un tren sobre una vía ajena y lo conduce |
 | `Survivors` | Supervivientes: aparecen desde un marcador guardado en el chunk, una sola vez. El bando va en los datos del mob y se hace cumplir con eventos, sin clases de TaCZ |
+| `IV`, `IVIdle` | Vehículos de Immersive Vehicles: escribe sus datos, y los duerme cuando no hay nadie cerca |
 | `Vehicles` | Lee los esquemas `.nbt`, los varía y los ensambla con Create Aeronautics |
 | `Rotors` | Molinos que giran. El generador deja un eje de molino de Create marcado (`fc_rotor` en sus datos: radio, fondo y sentido) y las aspas como bloques; al acercarse un jugador se pegan, se montan una vez y se borra la marca. Para poner uno: `Rotors.sails` o `Rotors.put` |
 | `OldMotor` | Bloque `old_motor`: motor que gira solo y mueve el teleférico. Al romperlo da chatarra |
@@ -185,6 +186,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `ClimateGen` | Arena y nieve de las ciudades, tras su superficie. `ClimateMap` difumina el bioma por columna; `ClimateField` calcula el grosor solo con el plano, igual en chunks vecinos y con topes junto a lo que debe quedar libre; `ClimateIce` pone el hielo. La nieve se repone en `after`, al acabar la decoración del juego, que la dejaría en una capa |
 | `RiftGen` | La grieta de `plan/Rift`: hunde los bordes, corta calles, edificios y subsuelo, sella la roca y pone pasos, lava y restos |
 | `OvergrowthGen` | Escribe en cada chunk los árboles y raíces de `plan/Overgrowth` |
+| `IVGen`, `IVProps` | Vehículos de Immersive Vehicles, como entidades del chunk, y sus señales, semáforos y objetos |
 | `TubeGen` | Tubo de cristal de las travesías de agua honda que `Road.sink()` decide hundir |
 | `AbyssTentacles` | Tentáculos de bedrock de la mitad de los pozos sin fondo |
 | `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
@@ -607,6 +609,12 @@ El barco es distinto: `gen/Berth` lo escribe como bloques, chunk a chunk, y no s
 El marcador desaparece al terminar, así que no se repite. Si falta el esquema o su mod, se queda esperando.
 
 Sable y Simulated se usan por reflexión: el mod compila y arranca sin ellos, pero una versión nueva puede romper el ensamblado sin que falle la compilación.
+
+### Immersive Vehicles
+
+`IV` lee por reflexión las definiciones de los paquetes ya cargados y escribe el NBT de `mts:builder_existing` con todas sus piezas; IV monta el vehículo en su primer tick. `IVGen` pone como mucho uno por chunk, sobre lo ya dibujado y al raso.
+
+Una vez montado, IV mantiene cargado su chunk para siempre. Por eso `IVIdle` no deja que se monte hasta que hay un jugador a menos de 128 bloques, y a más de 160, si está quieto, lo cambia por la misma entidad sin montar. Solo afecta a los que puso el generador.
 
 ## Loot
 

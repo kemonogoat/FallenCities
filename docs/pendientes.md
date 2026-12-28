@@ -10,6 +10,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | --- | --- | --- |
 | Alta | Tokio-3 en el juego | Subir por las rampas, bajar por la escalera y el ascensor de agua, ver mobs, luz, maquinaria y rendimiento. En servidor se genera y un recorrido automático llega a todas partes |
 | Media | Ciudad de cabeza y tubos de cristal en el juego | Subir y bajar, ver mobs y el agua que gotea por las grietas del tubo. En servidor se recorren a pie |
+| Alta | Immersive Vehicles en un cliente | Señales, semáforos, conducir y FPS; acercarse y alejarse con varios jugadores. Sin probar: aparcamientos, campamentos, nieve, y aeropuerto y base con ReTerraForged |
 | Media | Cuevas largas y cavernas de cristal en el juego | Recorrerlas con mobs y ver la luz y el rendimiento. Falta ver un refugio encima de una caverna y vías de Railways Untold rodeándolas |
 | Baja | Cavernas bajo el mar | No tienen escalera (con ReTerraForged, 11 de 33): solo se llega cavando o desde una mina |
 | Media | Silencio de las backrooms y Warden en las ciudades infectadas | Entrar y escuchar: sin música, ambiente ni lluvia. En servidor no se puede comprobar |

@@ -10,6 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Opción `pocas_cuevas`: mundo macizo, con las menas de siempre y muy pocas cuevas, largas, hondas y estrechas.
 - Opción `cavernas_de_cristal`: las cuevas de cristales pasan a ser cavernas de unos 1.000 bloques de lado, con lagos de lava, cristales enormes de amatista y cuarzo, y vetas. Se baja por una caseta con escalera y, a veces, desde una mina o una cueva (`/locate fallencities:crystal_cave`).
+- Vehículos abandonados de Immersive Vehicles en calles, carreteras, gasolineras, desguaces, aeropuertos, bases militares, puertos y áreas de camiones, con señales, semáforos y objetos en las calles (opciones `vehiculos_iv` y `senales_iv`). Solo se activan con un jugador a menos de 128 bloques: desde más lejos no se ven.
 - Bloques de Create Nuclear y Power Grid en centrales, Chernóbil, campos solares, parques eólicos, refinerías, refugios y base submarina, y subestaciones eléctricas abandonadas en zonas industriales y junto a las carreteras.
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
 - Las minas gigantes tienen un pueblo minero abandonado en la entrada: del viejo oeste y con mucho oro en desiertos y badlands, y de madera, troncos o selva en los demás sitios. Se entra por una ladera, por un pozo en llano o por la pared de una mina a cielo abierto. `/locate` y los mapas ya no anuncian las de Minecraft.

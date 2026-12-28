@@ -40,6 +40,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal, sin luz.
 - **Ciudades invadidas** por raíces enormes, con árboles gigantes que salen de los edificios.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
+- **Vehículos de Immersive Vehicles** abandonados en calles, gasolineras, desguaces, aeropuertos, bases y puertos, y sus señales y semáforos. Aparecen al acercarse a 128 bloques.
 - **Subestaciones eléctricas** abandonadas en las zonas industriales y junto a las carreteras, con piezas de Power Grid.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
 - **Cable colgante** de adorno entre dos conectores, que también se puede fabricar: se mueve con el viento y cae al cortarlo.
@@ -152,6 +153,8 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `spawners` | 1.0 | 0 – 3 | Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia |
 | `vehiculos` | true | | Vehículos de Create Aeronautics ya ensamblados |
 | `vehiculos_proporcion` | 0.05 | 0 – 1 | Parte de los coches de la calle y de las plazas de bases, aeropuertos y puertos que son vehículos utilizables |
+| `vehiculos_iv` | 1.0 | 0 – 3 | Cantidad de vehículos abandonados de Immersive Vehicles. 0 = ninguno |
+| `senales_iv` | 1.0 | 0 – 3 | Cantidad de señales, semáforos y objetos de Immersive Vehicles. 0 = ninguno |
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `molinos` | true | | Pone a girar los molinos y aerogeneradores enteros al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
