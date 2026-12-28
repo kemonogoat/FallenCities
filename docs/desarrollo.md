@@ -239,6 +239,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `vehiculo busca TIPO CATEGORIA`, `vehiculo marcadores [pon]` | Elige la estructura más cercana con una plaza ocupada de esa categoría; marcadores de vehículo que hay en ella |
 | `aero pista`, `aero pon [semilla]`, `aero monta` | Crea una pista, coloca todos los vehículos y los ensambla |
 | `aero tiempos [z]`, `aero mspt` | Lo que tarda cada vehículo en colocarse y ensamblarse; duración media del tick |
+| `aero solo k`, `aero cpu` | Ensambla solo el k-ésimo; procesador por tick desde la última vez, que no depende de lo cargado que esté el equipo |
 | `aero faltan` | Compara lo colocado con el esquema, antes de ensamblar |
 | `aero info`, `aero bloques` | Posición e inclinación; estado de motores, ruedas y depósitos |
 | `galerias cuenta\|ir\|gen\|menas\|vagonetas\|anda\|sala\|galeria\|pozo\|ver\|gruta\|planta` | Minas gigantes: situarlas, generarlas, contar menas y vagonetas, recorrerlas a pie y sacar vistas |

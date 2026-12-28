@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.Blocks;
 final class Aero {
     static final Map<String, BlockPos> OFF = new HashMap<>(), AT = new HashMap<>();
     static final int Y = 200;
+    private static long cpu0;
+    private static int tick0;
+    private static String last = "nada";
 
     static void run(ServerLevel l, String[] a) throws Exception {
         List<Vehicles.Spec> all = Vehicles.all().values().stream().filter(s -> !s.fixed() && !s.kinds().contains(Vehicles.SHIP)).toList(); // el barco no se ensambla
@@ -54,6 +57,14 @@ final class Aero {
                     BlockPos o = Vehicles.assemble(l, s, at); long t2 = System.nanoTime();
                     System.out.printf("AERO tiempos %-34s colocar %d ms %s, ensamblar %d ms %s%n", s.name(), (t1 - t0) / 1000000, ok, (t2 - t1) / 1000000, o != null);
                 }
+            }
+            case "solo" -> { // ensambla solo el k-ésimo de los puestos
+                var s = all.get(Integer.parseInt(a[2]) % all.size()); BlockPos o = Vehicles.assemble(l, s, AT.get(s.name())); OFF.put(s.name(), o); last = s.name() + (o == null ? " (FALLO)" : "");
+            }
+            case "cpu" -> { // procesador por tick del hilo del servidor desde la última vez: no depende de lo cargado que esté el equipo
+                long c = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); int k = l.getServer().getTickCount();
+                if (k > tick0) System.out.printf(Locale.ROOT, "AERO cpu %.2f ms/tick en %d ticks, tras %s%n", (c - cpu0) / 1e6 / (k - tick0), k - tick0, last);
+                cpu0 = c; tick0 = k;
             }
             case "mspt" -> System.out.printf("AERO mspt %.1f%n", l.getServer().getAverageTickTimeNanos() / 1e6);
             case "bloques" -> { // estado de la transmisión
