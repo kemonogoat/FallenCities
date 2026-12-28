@@ -235,8 +235,8 @@ public final class Nuclear {
         int[][] sg = {{c - 11, c - 9}, {c + 11, c - 9}, {c - 11, c + 7}, {c + 11, c + 7}};
         for (int[] q : sg) {
             int dx = Integer.signum(c - q[0]);
-            ring(v, q[0], q[1], 0, 2.5, g + 1, g + 5, mix(Energy.COOLER + "*4," + Energy.COPPER, s));
-            ring(v, q[0], q[1], 0, 2.5, g + 3, g + 3, mix(Energy.COPPER, s));
+            ring(v, q[0], q[1], 0, 2.5, g + 1, g + 5, mix(Energy.COOLER + "*12," + Energy.OLD_COPPER, s));
+            ring(v, q[0], q[1], 0, 2.5, g + 3, g + 3, mix(Energy.OLD_COPPER, s));
             ring(v, q[0], q[1], 0, 3.3, g + 6, g + 12, mix("iron_block*2,light_gray_concrete*3", s));
             ring(v, q[0], q[1], 0, 2.4, g + 13, g + 13, mix(Energy.SHIELD, s));
             v.set(q[0], g + 14, q[1], B.mix(PIPE).first());
@@ -378,7 +378,7 @@ public final class Nuclear {
                 double t = Math.hypot(dy, dz);
                 if (t > q + .3) continue;
                 if (bare && x > 5 && x < 19 && x != 12 && dy >= 0) continue; // carcasa quitada: se ven los rotores
-                v.set(ox + x, y + dy, cz + dz, gen ? B.s(x == 20 || x == 25 ? Energy.CASING : t < q - .9 ? Energy.WINDING : dy != 0 && dz != 0 ? Energy.stator(dz > 0 ? N : S_, dy > 0) : Energy.COPPER) : B.mix(x % 7 == 6 || x == 4 ? "iron_block" : "light_gray_concrete*3,waxed_exposed_copper," + STEEL + "*3").at(s, x, dy, dz));
+                v.set(ox + x, y + dy, cz + dz, gen ? B.s(x == 20 || x == 25 ? Energy.CASING : t < q - .9 ? Energy.WINDING : dy != 0 && dz != 0 ? Energy.stator(dz > 0 ? S_ : N, dy > 0) : Energy.COPPER) : B.mix(x % 7 == 6 || x == 4 ? "iron_block" : "light_gray_concrete*3,waxed_exposed_copper," + STEEL + "*3").at(s, x, dy, dz));
             }
             if (bare && x > 5 && x < 19 && x != 12) v.set(ox + x, y, cz, x % 3 == 1 ? "create:flywheel[axis=x]|iron_block" : "create:shaft[axis=x]|iron_bars");
         }

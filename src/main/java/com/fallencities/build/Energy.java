@@ -19,10 +19,13 @@ public final class Energy {
             URANITE = "createnuclear:autunite|lime_terracotta", URANITE_PILLAR = "createnuclear:autunite_pillar|verdant_froglight", URANITE_CUT = "createnuclear:cut_autunite|lime_terracotta",
             CASING = "powergrid:conductive_casing|waxed_exposed_cut_copper", COPPER = "powergrid:copper_plating|waxed_cut_copper", WINDING = "powergrid:transformer_core|waxed_exposed_copper",
             COPPER_SLAB = "powergrid:copper_plating_slab|waxed_cut_copper_slab";
+    /** Mezclas con cobre envejecido, para superficies grandes: la chapa sola parece recién puesta. */
+    public static final String OLD_COPPER = COPPER + "*2,waxed_weathered_cut_copper*2,waxed_oxidized_cut_copper",
+            OLD_COPPER_SLAB = COPPER_SLAB + "*2,waxed_weathered_cut_copper_slab*2,waxed_oxidized_cut_copper_slab";
     // con block entity
     public static final String REACTOR_CORE = "createnuclear:reactor_core|sea_lantern", REACTOR_CASING = "createnuclear:reactor_casing|iron_block";
 
-    /** Carcasa de alternador: facing mira hacia el eje y up dice si va por encima de él. */
+    /** Carcasa de alternador: facing mira hacia fuera del eje y up dice si va por encima de él. */
     public static String stator(Direction facing, boolean up) { return "powergrid:generator_housing[facing=" + facing.getName() + ",up=" + up + "]|create:industrial_iron_block|green_terracotta"; }
 
     /** Aislador de pie sobre el bloque de debajo. */

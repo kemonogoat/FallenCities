@@ -139,7 +139,7 @@ public final class Substation {
         v.fill(u - 1, y, z - 2, u + 1, y, z + 2, "smooth_stone");
         v.fill(u - 1, y + 1, z - 1, u + 1, y + 2, z + 1, Energy.WINDING);
         v.fill(u, y + 1, z - 1, u, y + 2, z + 1, Energy.CASING);
-        v.fill(u - 1, y + 3, z - 1, u + 1, y + 3, z + 1, Energy.COPPER_SLAB);
+        v.fill(u - 1, y + 3, z - 1, u + 1, y + 3, z + 1, B.mix(Energy.OLD_COPPER_SLAB), 77 + u);
         for (int j = -2; j <= 2; j += 4) for (int i = -1; i <= 1; i++) for (int h = 1; h <= 2; h++) v.set(u + i, y + h, z + j, BAR);
         v.set(u, y + 3, z, Energy.CASING); v.set(u, y + 4, z, PANE);
         Energy.insulator(v, u, y + 5, z);
@@ -150,7 +150,7 @@ public final class Substation {
         v.fill(x, y, z, x + 4, y, z + 4, "smooth_stone");
         v.fill(x, y + 1, z + 1, x + 4, y + 3, z + 3, Energy.WINDING);
         for (int q = x; q <= x + 4; q += 2) { v.fill(q, y + 1, z + 1, q, y + 3, z + 3, Energy.CASING); v.fill(q, y + 1, z, q, y + 3, z, BAR); v.fill(q, y + 1, z + 4, q, y + 3, z + 4, BAR); }
-        v.fill(x, y + 4, z + 1, x + 4, y + 4, z + 3, Energy.COPPER);
+        v.fill(x, y + 4, z + 1, x + 4, y + 4, z + 3, B.mix(Energy.OLD_COPPER), 78 + x);
         for (int q = x; q <= x + 4; q += 2) { v.set(q, y + 5, z + 2, PANE); Energy.insulator(v, q, y + 6, z + 2); }
     }
 
