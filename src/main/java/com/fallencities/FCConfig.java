@@ -46,6 +46,13 @@ public final class FCConfig {
     public static final ModConfigSpec.IntValue ROOFS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> GUNNERS, UNARMED, ARMED;
 
+    /** Sección [cuevas]: las dos vienen apagadas y se combinan como se quiera. */
+    private static final ModConfigSpec.BooleanValue FEW_CAVES, CRYSTAL_CAVERNS;
+
+    public static boolean fewCaves() { return SPEC.isLoaded() && FEW_CAVES.get(); }
+
+    public static boolean caverns() { return SPEC.isLoaded() && CRYSTAL_CAVERNS.get(); }
+
     static {
         B.comment("Ciudades: tamaño y distancia. Solo afecta a chunks nuevos; no lo cambies a mitad de una partida.").push("ciudades");
         SPACING = B.comment("Bloques entre ciudades vecinas (media).").defineInRange("separacion", 6500, 1200, 12000);
@@ -115,6 +122,11 @@ public final class FCConfig {
         GUNNERS = B.comment("Mobs como 'mod:mob*peso'. Si alguno de estos existe se usa en los tres bandos; si no, los de las dos listas siguientes.").defineListAllowEmpty("mobs", List.of("tacznpcs:npc*1"), () -> "", o -> o instanceof String);
         UNARMED = B.comment("Sin esos mods: los pasivos.").defineListAllowEmpty("mobs_pasivos", List.of("minecraft:villager*4", "minecraft:wandering_trader*1"), () -> "", o -> o instanceof String);
         ARMED = B.comment("Sin esos mods: los neutrales y los hostiles.").defineListAllowEmpty("mobs_armados", List.of("minecraft:pillager*1"), () -> "", o -> o instanceof String);
+        B.pop();
+
+        B.comment("Cuevas. Solo afecta a chunks nuevos; cámbialo antes de crear el mundo o quedarán cortes entre zonas.").push("cuevas");
+        FEW_CAVES = B.comment("Mundo macizo: sin cuevas, barrancos ni acuíferos de Minecraft (las menas siguen), y muy pocas cuevas largas, hondas y estrechas.").define("pocas_cuevas", false);
+        CRYSTAL_CAVERNS = B.comment("Las cuevas de cristales pasan a ser cavernas gigantescas en lo hondo, con lagos de lava, cristales de amatista y cuarzo y vetas.").define("cavernas_de_cristal", false);
         B.pop();
     }
 
