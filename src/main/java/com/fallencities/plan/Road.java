@@ -292,14 +292,14 @@ public final class Road {
     private static final double SLOPE = .235;
     private static final int DEEP_RUN = 48;
 
-    /** Muchas de las travesías largas de agua honda no van en puente: bajan en rampa y cruzan por dentro de un tubo. */
+    /** La mitad de las travesías largas de agua honda no va en puente: baja en rampa y cruza por dentro de un tubo. */
     private void sink(double[] raw, double[] y, int sea) {
         int floor = sea - SUNK;
         for (int i = TAPER; i < n - TAPER; ) {
             if (raw[i] > sea - 7) { i++; continue; }
             int p = i, q = i; // [p, q] hondo, con bajíos cortos en medio
             for (; i < n - TAPER; i++) { if (raw[i] <= sea - 7) q = i; else if (raw[i] > sea - 2 || i - q > 12) break; }
-            if (q - p < DEEP_RUN || Rand.at(seed ^ 0x7B, p / 64, 0) > .7) continue;
+            if (q - p < DEEP_RUN || Rand.at(seed ^ 0x7B, p / 64, 0) > .5) continue;
             int a = p - 1, b = q + 1;
             while (a >= 0 && floor + (p - a) * SLOPE < y[a]) a--;
             while (b < n && floor + (b - q) * SLOPE < y[b]) b++;
