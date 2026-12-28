@@ -108,6 +108,9 @@ public final class Caves {
         return l;
     }
 
+    /** El paso de esa mina a su caverna, o null. */
+    public static Net link(WorldPlan w, Mineshafts.Mine m) { return FCConfig.caverns() ? of(w).links.get(Memo.key(m.x, m.z)) : null; }
+
     /* ---------- excavar ---------- */
 
     /** Lo más alto que puede ir una galería ahí sin asomar, ni bajo el agua ni bajo una ciudad. */

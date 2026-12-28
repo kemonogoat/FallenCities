@@ -16,7 +16,8 @@ public final class Cavern {
     /** Lado de la celda, lo más que se aleja una caverna de su centro y la cota de sus lagos de lava. */
     public static final int CELL = 3584, REACH = 960, LAVA = -52;
     /** El techo nunca pasa de aquí ni se acerca a menos de {@link #COVER} bloques de la superficie. */
-    private static final int TOP = 14, COVER = 34, MID = -34;
+    public static final int TOP = 14;
+    private static final int COVER = 34, MID = -34;
     private static final long SALT = 0xC4E57AL;
     /** Valor de {@link #span} donde no hay caverna. */
     public static final long NONE = Long.MIN_VALUE;
@@ -83,6 +84,18 @@ public final class Cavern {
             if (c != null && Math.abs(x - c.x) <= c.r + m && Math.abs(z - c.z) <= c.r + m) return c;
         }
         return null;
+    }
+
+    /** Las que tienen el centro en ese cuadrado. */
+    public static java.util.List<Cavern> in(WorldPlan w, int x0, int z0, int size) {
+        java.util.List<Cavern> l = new java.util.ArrayList<>();
+        if (!FCConfig.caverns()) return l;
+        Memo<Cavern> cells = cells(w);
+        for (int j = Math.floorDiv(z0, CELL); j <= Math.floorDiv(z0 + size, CELL); j++) for (int i = Math.floorDiv(x0, CELL); i <= Math.floorDiv(x0 + size, CELL); i++) {
+            Cavern c = cells.get(Memo.key(i, j));
+            if (c != null && c.x >= x0 && c.x < x0 + size && c.z >= z0 && c.z < z0 + size) l.add(c);
+        }
+        return l;
     }
 
     /** La del centro más cercano, mirando hasta esos anillos de celdas. */

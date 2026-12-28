@@ -25,11 +25,12 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 /**
  * Pruebas del subsuelo. Con -Dfc.cuevas=pocas,cavernas (o «no») se encienden las opciones de [cuevas] antes de crear el mundo.
  * Órdenes: hondo en x z | cueva [n] | caverna | bajada | gen radio | corte salida largo [sur] [desfase] | planta salida lado y
- * | anda (a pie desde la boca o la bajada elegida) | mojado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
+ * | anda (a pie desde la boca o la bajada elegida) | mojado radio | enlace | enterrado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
  */
 @EventBusSubscriber(modid = "fallencities")
 final class Hondo {
     private static int x, y, z;
+    private static Caves.Net link;
 
     @SubscribeEvent
     static void options(ServerAboutToStartEvent e) throws Exception {
@@ -150,6 +151,26 @@ final class Hondo {
                 long c = DeepGen.CHUNKS.sumThenReset(), t = DeepGen.NANOS.sumThenReset();
                 System.out.println("DEV excavar: " + c + " chunks, " + String.format("%.2f", t / 1e6 / Math.max(1, c)) + " ms cada uno (con esperas entre hilos)");
             }
+            case "enlace" -> { // la primera mina que baja a una caverna; deja el centro en su sala más honda
+                int mines = 0, over = 0;
+                Caves.Net first = null;
+                com.fallencities.plan.Mineshafts.Mine from = null;
+                for (Cavern c : Cavern.in(p, x - 12000, z - 12000, 24000)) for (var m : p.mineshafts.near(c.x, c.z, c.r)) {
+                    mines++;
+                    if (Cavern.contains(p, m.cx(), -40, m.cz())) over++;
+                    Caves.Net k = Caves.link(p, m);
+                    if (k != null && first == null) { first = k; from = m; }
+                }
+                System.out.println("DEV enlace: " + mines + " minas junto a cavernas, " + over + " encima; " + (first == null ? "ninguna baja" : "baja la de " + from.x + " " + from.g + " " + from.z + " desde " + first.y + ", " + first.size + " puntos"));
+                if (first != null) { link = first; float[] q = first.points().iterator().next(); x = (int) q[0]; y = (int) q[1]; z = (int) q[2]; }
+            }
+            case "enterrado" -> { // lo que publica Buried.in alrededor
+                int r = n(a[2]);
+                long t = System.nanoTime();
+                var q = com.fallencities.plan.Buried.in(p, x - r, z - r, r * 2);
+                System.out.println("DEV enterrado: " + q.size() + " en " + r * 2 + " bloques, " + (System.nanoTime() - t) / 1000000 + " ms");
+                for (var o : q) System.out.println("DEV   " + o);
+            }
             case "anda" -> walk(l, p);
             case "mojado" -> { // líquidos que caen o que tienen aire al lado, y grava o arena en el aire
                 int r = n(a[2]);
@@ -189,8 +210,8 @@ final class Hondo {
     /** Recorre a pie lo generado: sube un bloque y baja tres como mucho. */
     private static void walk(ServerLevel l, WorldPlan p) {
         int sy = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        Caves.Net net = Caves.nearest(p, x, z, 1);
-        if (net != null && (net.x != x || net.z != z)) net = null;
+        Caves.Net net = link != null ? link : Caves.nearest(p, x, z, 1);
+        if (link == null && net != null && (net.x != x || net.z != z)) net = null;
         Cavern cav = net != null ? null : Cavern.nearest(p, x, z, 1);
         java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
         java.util.HashSet<BlockPos> seen = new java.util.HashSet<>();
