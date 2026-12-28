@@ -19,7 +19,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 | Media | Rendimiento con `vehiculos_proporcion` alta (0.8) | Recorrer una avenida céntrica con varios jugadores hasta que se monten muchos, vigilando el tick. `aero tiempos` y `aero mspt` ayudan a medirlo |
 | Media | Conducir los vehículos en el juego, incluidos el avión y el helicóptero | Subir, girar, marcha atrás y repostar |
 | Media | Trampas de TNT de las minas en el juego | Ver si se distinguen, cuánto daño hacen y si la cantidad de mobs es la adecuada |
-| Media | Vías de Railways Untold junto a una estructura | Probado con una línea real en un puerto. De 13 rutas, hubo 13 cruces con recintos: ver si se pueden evitar más. Falta ver en partida cómo queda la vía cortada en el borde y qué hacen sus trenes |
+| Media | Vías de Railways Untold junto a una estructura | En cuatro semillas, 0 de 37 líneas entran en una (antes 5 de 39). Falta en partida: aparecer dentro de una estructura, mundos ya empezados, el cruce con tuberías y versiones de RU distintas de la 1.2.2 |
 | Media | Campamentos de azotea y minas ocupadas en el juego | Ver si la cantidad de gente es la adecuada y si disparan desde arriba |
 | Media | NPC de TaCZ NPCs en el juego, con y sin Player Animator | Ver que apuntan, disparan, recargan y mueven las piernas |
 | Media | Viajar en el teleférico con la llave inglesa | Ida y vuelta entre el andén y el mirador |
@@ -58,6 +58,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **Solo cerca del 60 % de las metrópolis tiene estación**, y el tren tarda 1-2 min en aparecer la primera vez (precarga unos 300 chunks, con tirones de casi 2 s).
 - **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
 - **Tuberías:** la primera zona con línea tarda en planearse de 11 a 18 s en terreno normal y unos 5 s con ReTerraForged y Terralith, con el equipo cargado; casi todo es consultar el terreno. No miran las torres de la red eléctrica, y varias líneas pueden compartir la entrada de una planta.
+- **Railways Untold abandona alguna línea** cuando insiste en cruzar una estructura que se le ha prohibido (vista una, junto a un tren perdido).
 - **En el desierto y las mesetas, arena y terracota tapan calles enteras de alguna ciudad** (vista en una de prueba con ReTerraForged y Terralith). Ya pasaba antes de la 2.11.0.
 - **Ciudades invadidas:** con raíces hay más bloques mal unidos (168 frente a 109 en la zona de prueba), y se vieron hojas sueltas junto a una torre en ruinas. Sin probar con ReTerraForged y Terralith.
 - **Con las estructuras más separadas, las zonas sin ciudad dejan algunas sin carretera** (9 de 37 en una península de prueba).

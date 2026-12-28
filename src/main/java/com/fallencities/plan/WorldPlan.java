@@ -249,7 +249,7 @@ public final class WorldPlan {
 
     /** ¿Toca una mina el cuadrado de medio lado half centrado ahí? En el hilo del servidor contesta con lo ya planeado y encarga lo demás. */
     public boolean pitKnown(int x, int z, int half) {
-        List<Quarry> l = far(x, z, 4000) ? quarries.placed(x, z, half) : serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
+        List<Quarry> l = serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
         if (l != null) for (Quarry q : l) if (Math.hypot(Math.max(0, Math.abs(x - q.x) - half), Math.max(0, Math.abs(z - q.z) - half)) <= q.reach() + 16) return true;
         return false;
     }
@@ -257,25 +257,8 @@ public final class WorldPlan {
     /** ¿Hay una estructura grande con recinto (aeropuerto, base, central...) a menos de m? En el hilo del servidor contesta con lo ya situado y encarga lo demás. */
     public boolean bigKnown(int x, int z, int m) {
         if (tokyoNear(x, z, m)) return true;
-        if (serverThread() || far(x, z, 4000)) return landmarks.known(x, z, m) | plants.known(x, z, m);
+        if (serverThread()) return landmarks.known(x, z, m) | plants.known(x, z, m);
         return landmarks.near(x, z, m) || plants.near(x, z, m);
-    }
-
-    /** Hasta dónde se le sitúan las estaciones: son los destinos de sus líneas. */
-    private static final int STATIONS = 8000;
-    /** Dónde está cada jugador (x, z), para los hilos de otros mods. */
-    public static volatile int[] players = {};
-
-    /**
-     * ¿Es el trazado de otro mod preguntando por un sitio a más de m de todos los jugadores? Mira a decenas de miles de bloques, y situar allí minas, carreteras
-     * y recintos lo tenía minutos sin poner una vía. Lejos se le contesta solo con lo ya situado. La generación del mundo va por otros hilos y no cambia.
-     */
-    private static boolean far(int x, int z, int m) {
-        if (!Thread.currentThread().getName().startsWith("railway")) return false;
-        int[] p = players;
-        if (p.length == 0) return Math.max(Math.abs(x), Math.abs(z)) > m;
-        for (int i = 0; i < p.length; i += 2) if (Math.max(Math.abs(x - p[i]), Math.abs(z - p[i + 1])) <= m) return false;
-        return true;
     }
 
     /** ¿Está el punto dentro de una ciudad, una mina u otra estructura grande, lejos de nuestras propias vías de salida? Para un chunk recién generado: ya se sabe todo. */
@@ -307,14 +290,13 @@ public final class WorldPlan {
     }
 
     /** ¿Reserva ese punto una mina? En el hilo del servidor, solo con las que ya estén situadas. */
-    public boolean mineKnown(int x, int z) { return serverThread() || far(x, z, 4000) ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
+    public boolean mineKnown(int x, int z) { return serverThread() ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
 
     /** Como inCity, pero en el hilo del servidor no calcula nada: contesta con lo que ya se sepa y encarga lo demás. */
     public boolean inCityKnown(int x, int z, int m) {
-        boolean away = far(x, z, STATIONS);
-        if (!away && !serverThread()) return inCity(x, z, m);
+        if (!serverThread()) return inCity(x, z, m);
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
-        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { if (!away) later(Memo.key(gx, gz), false); return false; }
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { later(Memo.key(gx, gz), false); return false; }
         return inCity(x, z, m);
     }
 

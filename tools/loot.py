@@ -126,6 +126,8 @@ table('mine_deep', (3, 5, 'raw_iron*5@3-7 raw_gold*5@1-5 redstone*5@3-9 lapis_la
 table('mineshaft', (3, 5, 'coal*7@2-8 raw_iron*6@2-7 raw_copper*5@2-8 create:raw_zinc*4@1-5 torch*7@4-12 rail*6@4-16 iron_nugget*3@4-10 cobblestone*2@4-12 string*3@1-4 stick*3@2-6'), (1, 2, 'iron_pickaxe*4 iron_shovel*3 iron_helmet*2 lantern*4 minecart*4 powered_rail*3@3-9 tnt*3@1-3 create:mechanical_drill*1 create:andesite_alloy*3@2-6 name_tag*1 #bandages*3 #drinks*2 -*3'))
 table('mineshaft_food', (2, 4, 'bread*8@1-4 baked_potato*6@2-6 cooked_beef*3@1-3 apple*4@1-3 dried_kelp*4@2-8 mushroom_stew*2 bowl*3@1-2 glass_bottle*3@1-3 melon_seeds*2@1-4 #drinks*5 #bandages*2'))
 table('mineshaft_deep', (3, 5, 'raw_iron*5@3-8 raw_gold*5@2-6 redstone*5@4-10 lapis_lazuli*4@4-10 torch*3@4-12 gunpowder*3@2-6 create:raw_zinc*3@2-6'), (1, 2, 'diamond*4@1-3 emerald*3@1-3 diamond_pickaxe*1! tnt*3@2-4 golden_apple*2 experience_bottle*3@2-5 create:mechanical_drill*2@1-2 #medkit*2 -*3'))
+table('mineshaft_town', (2, 4, 'bread*6@1-3 torch*5@3-8 coal*4@2-6 iron_nugget*3@3-9 string*2@1-3 stick*2@2-5 leather*3@1-3 glass_bottle*3@1-3 gold_nugget*3@2-6 arrow*2@3-8 #drinks*3'), (1, 2, 'iron_pickaxe*3! iron_shovel*2! lantern*3 compass*2 clock*2 map*2 saddle*1 name_tag*1 lead*2 #bandages*3 #canteen*1 -*6'))
+table('mineshaft_gold', (2, 3, 'raw_gold*5@2-5 gold_nugget*6@4-12 gold_ingot*3@1-3'), (1, 1, 'golden_apple*2 spyglass*2 clock*3 diamond*1 emerald*2@1-3 golden_pickaxe*2! -*6'))
 
 # casas de campo aisladas: el premio por llegar lejos
 table('homestead', (3, 5, CANNED + '#meals*3 iron_ingot*5@2-6 torch*4@4-12 arrow*4@6-16 leather*3@2-4 gold_ingot*3@1-4 emerald*3@1-4 coal*4@3-8 create:andesite_alloy*3@2-6 golden_carrot*3@1-3'), (1, 2, '#medkit*3 #packs_good*2 #packs*3 iron_axe*3! bow*3! iron_sword*3! diamond*3@1-2 golden_apple*3 experience_bottle*4@2-6 saddle*2 spyglass*2 #canteen*2 #relics*1'), (0, 1, 'book*3! diamond_pickaxe*1 name_tag*2 create:precision_mechanism*2 #thermal*2 #ie_tools*2 -*3'))
@@ -184,7 +186,7 @@ tac('police', 2, 3, .9, CIV, (.13, PIS), (.04, LON))
 tac('guns', 3, 5, 1, CIV, (.22, PIS), (.12, LON))
 tac('military', 3, 4, 1, ARM, (.09, MIL))
 tac('armory', 4, 6, 1, ARM + CIV, (.2, MIL), (.15, PIS))
-WHERE = {'few': ['tokyo3', 'kitchen', 'food', 'office', 'school', 'library', 'medicine', 'hospital', 'pharmacy', 'church', 'trash', 'sewer', 'farm', 'electronics', 'bank', 'workshop', 'industrial', 'mine', 'mine_deep', 'mineshaft', 'mineshaft_deep', 'mineshaft_food', 'nuclear', 'cable', 'salt_mine', 'crystal_cave', 'cistern', 'derinkuyu'],
+WHERE = {'few': ['tokyo3', 'kitchen', 'food', 'office', 'school', 'library', 'medicine', 'hospital', 'pharmacy', 'church', 'trash', 'sewer', 'farm', 'electronics', 'bank', 'workshop', 'industrial', 'mine', 'mine_deep', 'mineshaft', 'mineshaft_deep', 'mineshaft_food', 'mineshaft_town', 'mineshaft_gold', 'nuclear', 'cable', 'salt_mine', 'crystal_cave', 'cistern', 'derinkuyu'],
          'low': ['fire', 'home', 'vehicle', 'garage', 'shop_mix', 'clothes', 'tools', 'storage', 'metro', 'lookout', 'plane', 'airport', 'harbor', 'bunker', 'launch', 'seabase', 'coliseum', 'observatory', 'solar', 'truckstop', 'junkyard', 'waterworks', 'theme_park', 'greek_isles', 'undercity'],
          'camp': ['camp', 'homestead', 'hold'], 'police': ['police'], 'guns': ['guns', 'survivor'], 'military': ['military', 'tokyo3_vault'], 'armory': ['bunker_armory', 'hold_armory']}
 # lo que suelta un superviviente al morir: más que nada, su munición

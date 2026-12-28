@@ -86,7 +86,7 @@ final class Keep {
     static int size() { return KEPT.size(); }
 
     @SubscribeEvent
-    static void stopped(ServerStoppedEvent e) { KEPT.clear(); HOTS.clear(); WorldPlan.players = new int[0]; }
+    static void stopped(ServerStoppedEvent e) { KEPT.clear(); HOTS.clear(); }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST) // antes que quien ponga la vía
     static void loaded(ChunkEvent.Load e) {
@@ -145,7 +145,6 @@ final class Keep {
     @SubscribeEvent
     static void tick(ServerTickEvent.Post e) {
         tick++;
-        if (Rail.LIVE && tick % 40 == 1) WorldPlan.players = e.getServer().overworld().players().stream().flatMapToInt(o -> java.util.stream.IntStream.of(o.getBlockX(), o.getBlockZ())).toArray();
         if (KEPT.isEmpty()) return;
         ServerLevel l = e.getServer().overworld();
         long t = System.nanoTime();

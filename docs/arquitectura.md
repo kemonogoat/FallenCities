@@ -64,7 +64,7 @@ De mayor a menor prioridad:
 7. `Mast` (torres) y `Convoy` (trenes abandonados)
 8. `Farms` (casas de campo)
 9. `Grid` (líneas de alta tensión)
-10. `Mineshafts` (minas gigantes): va la última. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
+10. `Mineshafts` (minas gigantes): va la última. Prueba en cada celda, en este orden: la pared de una mina a cielo abierto, desierto o badlands y, con `galerias_probabilidad`, ladera o llano. El pueblo se planea con la mina (`Mine.town`, `Mine.box()`), lo dibuja `build/MineTown` y lo escribe `gen/MineTownGen`. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
 11. `Pipeline` (tuberías entre plantas, dibujadas por `PipeGen`): consulta a las anteriores y ninguna la consulta a ella, salvo `reserved()` para las estructuras ajenas.
 
 Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
@@ -461,18 +461,18 @@ El plano usa esa altura estimada. Al construir, `CityGen` mide la real del chunk
 
 Las estaciones de superficie van con vía propia del mod. Las metrópolis se emparejan por casillas de 2x2: `Terminal.link` calcula las dos mitades, que se juntan en un punto común, y `Rail` iguala allí la altura. Solo la punta `Rail.head()` tiene tren. `Trains.rails` precarga la línea por tandas y la apunta en Create cada 300 piezas. Sin pareja no hay estación.
 
-Las vías de [Railways Untold](https://modrinth.com/project/R7r9n6Wu) no se unen con ella; el mod solo procura que no atraviesen ciudades y estructuras. Es opcional: el mod no depende de él.
+Las vías de [Railways Untold](https://modrinth.com/project/R7r9n6Wu) no se unen con ella; el mod solo hace que rodeen ciudades y estructuras. Es opcional: el mod no depende de él.
 
-### Cómo eligen esos mods sus paradas
+### Cómo elige Railways Untold sus paradas
 
-Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Untold 1.2.2 y 1.2.4.2 (RU, id `railwaysuntold`), mirando sus datos y su comportamiento. Su código es cerrado y no se copia nada de él.
+Averiguado con Railways Untold 1.2.2 y 1.2.4.2 (RU, id `railwaysuntold`), mirando sus datos y su comportamiento. Su código es cerrado y no se copia nada de él.
 
-- **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`. IR usa la misma lista.
-- **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Preguntan `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simulan la estructura sin generarla y toman su caja como «el pueblo».
-- **Ponen su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que les conviene. No hay forma de decirles que usen una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación del mod saldría también en las aldeas.
-- **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo miran conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la verían.
-- **Aldeas fantasma.** Predicen las aldeas con las cuentas de Minecraft, así que contarían también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
-- **Versiones.** IR 0.3.1 exige RU 1.2.2: con la 1.2.4.2 el servidor no arranca (fallo entre ellos, también sin Fallen Cities). RU 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
+- **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`.
+- **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Pregunta `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simula la estructura sin generarla y toma su caja como «el pueblo».
+- **Pone su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que le conviene. No hay forma de decirle que use una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación del mod saldría también en las aldeas.
+- **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo mira conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la vería.
+- **Aldeas fantasma.** Predice las aldeas con las cuentas de Minecraft, así que contaría también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
+- **Versiones.** El rodeo de estructuras solo está probado con la 1.2.2. La 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
 
 ### La estación y su vía
 
@@ -483,13 +483,14 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 ### Cómo llegan las vías de fuera
 
-1. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+1. `compat/Untold` le da a RU, con su `TrackAvoidanceApi` y por reflexión, una zona prohibida por estructura. Salen de `plan/Zones` y se calculan en un hilo propio, en casillas de 1024 bloques, alrededor de los jugadores y del punto de aparición. Una estructura con sitio en `Landmarks` entra sola; las demás necesitan una línea en `Zones.in`. Una sola caja por estructura: RU junta las que están a menos de 16 bloques. A menos de unos 56 bloques del punto de aparición no se avisa, para no dejar el mundo sin vías.
+2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
    `fallencities:pit` hace lo mismo con las minas y las demás estructuras grandes (`WorldPlan.bigKnown`).
-2. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
+3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predice (ni `/locate`).
 
-Sus vías se ponen siempre después de generarse el chunk. Rodear solo les sale más barato: no lo tienen prohibido. Por eso `Keep` copia cada chunk recién generado dentro de una ciudad, una mina u otra estructura (`WorldPlan.enclosed`) y lo repasa durante 5 minutos. Si aparece vía ajena, la quita con el tren que hubiera encima, si va vacío, y devuelve a su estado los chunks a 2 o menos, uno por tick, repasándolos durante un minuto: un terraplén en el agua es muy ancho y llega por tandas. Donde un jugador pone o quita bloques se tira la copia, y si usa vías, también las de alrededor.
+Sus vías se ponen siempre después de generarse el chunk. Como red de seguridad, `Keep` copia cada chunk recién generado dentro de una ciudad, una mina u otra estructura (`WorldPlan.enclosed`) y lo repasa durante 5 minutos. Si aparece vía ajena, la quita con el tren que hubiera encima, si va vacío, y devuelve a su estado los chunks a 2 o menos, uno por tick, repasándolos durante un minuto: un terraplén en el agua es muy ancho y llega por tandas. Donde un jugador pone o quita bloques se tira la copia, y si usa vías, también las de alrededor.
 
-IR busca destinos a unos 40.000 bloques a la redonda antes de trazar la primera ruta. `WorldPlan.far` reconoce sus hilos (`railway…`) y, lejos de todos los jugadores, contesta solo con lo ya situado: a más de 4000 bloques en minas y recintos, y a más de 8000 en ciudades y estaciones. Calcularlo todo lo tenía varios minutos sin poner una vía.
+Un mod de vías puede buscar destinos a decenas de miles de bloques. `WorldPlan.far` reconoce sus hilos (`railway…`) y, lejos de todos los jugadores, contesta solo con lo ya situado: a más de 4000 bloques en minas y recintos, y a más de 8000 en ciudades y estaciones. Calcularlo todo lo tenía varios minutos sin poner una vía.
 
 El conjunto de estructuras de 1 solo se carga si está `railwaysuntold` (`neoforge:conditions`).
 
