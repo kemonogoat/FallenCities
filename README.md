@@ -17,7 +17,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Tendido eléctrico** junto a carreteras y vías, con torres oxidadas, partidas o caídas.
 - **Torres de comunicación** en lugares remotos y en las ciudades, y antenas en las azoteas.
 - **Casas de campo** aisladas, con buen botín, y **trenes abandonados** en mitad de la nada.
-- **Centrales nucleares** cerca de algunas metrópolis y **represas** en los ríos, unidas a las ciudades por líneas de alta tensión.
+- **Centrales nucleares** cerca de algunas metrópolis, unidas a las ciudades por líneas de alta tensión.
 - **Minas a cielo abierto** en las afueras de los pueblos, de 80 a 300 bloques de radio, con vetas a la vista, galerías, trampas de TNT (placas, cables, barriles y vetas) e infectados o gente armada, según la mina.
 - **Minas gigantes** en las laderas de las montañas, en lugar de las de Minecraft: bocas dinamitadas, tres niveles de galerías anchas con vías y vagonetas, pozos con escalera, comedor, barracones, sala de máquinas, derrumbes, zonas inundadas, menas a la vista y una segunda salida por una gruta.
 - **Tuberías larguísimas**, poco frecuentes, entre refinerías, depuradoras y centrales nucleares: sobre pilotes, por galerías en los montes, con estaciones de bombeo y tramos reventados.
@@ -68,6 +68,10 @@ Las ciudades de las imágenes solo usan los edificios incluidos en el mod. Todas
 | [Create: Copycats+](https://modrinth.com/mod/copycats) | 3.0 o posterior |
 | [Create: Connected](https://modrinth.com/mod/create-connected) | 1.3 o posterior |
 | [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) | 1.3.16 o posterior |
+| [Create Nuclear](https://modrinth.com/mod/createnuclear) | 2.0.2 o posterior |
+| [Create: Power Grid](https://modrinth.com/mod/power-grid) y [Architectury API](https://modrinth.com/mod/architectury-api), que la pide | 0.6.2 o posterior / 13.0 |
+| [Immersive Vehicles](https://modrinth.com/mod/immersive-vehicles) | 23 o posterior |
+| Sus paquetes [oficial](https://modrinth.com/mod/immersive-vehicles-official-content-pack) y de [automóviles](https://modrinth.com/mod/immersive-vehicles-official-automobile-pack) | V29 / V4 o posterior |
 
 Create Aeronautics 1.3.3 pide además NeoForge 21.1.247 y Create 6.0.10.
 
@@ -120,7 +124,6 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `casas_probabilidad` | 0.8 | 0 – 1 | Probabilidad de casa de campo en cada zona con terreno apto |
 | `trenes_perdidos_separacion` | 2600 | 600 – 12000 | Bloques entre trenes abandonados en el campo, de media |
 | `trenes_perdidos_probabilidad` | 0.7 | 0 – 1 | Probabilidad de tren abandonado en cada zona con terreno apto |
-| `represas_probabilidad` | 1.0 | 0 – 1 | Probabilidad de represa en cada zona con un río donde quepa |
 | `minas_probabilidad` | 0.8 | 0 – 1 | Parte de los pueblos que buscan sitio para una mina |
 | `minas_trampas` | 1.0 | 0 – 3 | Cantidad de trampas de TNT en las minas. 0 = ninguna |
 | `refugios_separacion` | 5600 | 1000 – 20000 | Bloques entre refugios secretos, de media |
@@ -141,7 +144,6 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `molinos` | true | | Pone a girar los molinos y aerogeneradores enteros al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
-| `ocultar_aviso_vias` | true | | No mostrar los avisos ni las barras de Infinite Railways mientras planea sus vías |
 
 En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `alcantarillas` y `laboratorios`), con el formato `"mod:mob*peso"`. Los mobs de mods ausentes se ignoran.
 
@@ -160,12 +162,12 @@ Cada tipo tiene su apartado `[estructuras.<clave>]`:
 | `separacion` | según el tipo | Bloques entre una y otra, de media. Solo en las marcadas con * |
 | `probabilidad` | según el tipo | Probabilidad en cada zona con sitio. Solo en las marcadas con * |
 
-Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `dam`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `dish`*, `duga`*, `windfarm`*, `mountain_mill`*, `refinery`, `truckstop`*, `junkyard`*, `waterworks`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
+Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `dish`*, `duga`*, `windfarm`*, `mountain_mill`*, `refinery`, `truckstop`*, `junkyard`*, `waterworks`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
 
 ```toml
-[estructuras.dam]
+[estructuras.nuclear]
 activa = true
-mobs = ["minecraft:drowned*3", "minecraft:zombie"]
+mobs = ["minecraft:husk*3", "minecraft:zombie"]
 ```
 
 ### Supervivientes
@@ -198,7 +200,6 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:crater` | Busca la metrópolis con cráter nuclear más cercana |
 | `/locate fallencities:mines` | Busca la mina a cielo abierto más cercana |
 | `/locate fallencities:mineshaft` | Busca la mina gigante más cercana |
-| `/locate fallencities:dams` | Busca la represa más cercana |
 | `/locate fallencities:nuclear` | Busca la central nuclear más cercana |
 | `/locate fallencities:bunkers` | Busca el refugio secreto más cercano |
 | `/locate fallencities:pripyat` o `chernobyl` | Busca la ciudad de Prípiat o su central más cercanas |
@@ -309,7 +310,7 @@ El metro, la estación y los trenes abandonados usan modelos de Create que viene
 
 Los mods de sus bloques van en el servidor y en los clientes; están en [MODS.md](MODS.md#trenes-y-estación).
 
-Las metrópolis sin pareja cercana no tienen estación. Las vías de otros mods (**Railways Untold**, **Infinite Railways**) no se unen con las estaciones del mod.
+Las metrópolis sin pareja cercana no tienen estación. Las vías de otros mods (**Railways Untold**) no se unen con las estaciones del mod.
 
 ## Terreno
 

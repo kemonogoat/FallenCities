@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [2.11.0] - sin publicar
+
+**Hay que empezar un mundo nuevo.**
+
+### Añadido
+
+- Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
+
+### Cambiado
+
+- Ahora son obligatorios Create Nuclear, Create: Power Grid (con Architectury API) e Immersive Vehicles con sus paquetes oficial y de automóviles.
+- Desguace unas cuatro veces mayor: montañas de chatarra, coches dañados de distintas maneras, dos electroimanes, zona de desarme y depósito de piezas de Create.
+
+### Quitado
+
+- Las represas, con su opción, su botín y `/locate fallencities:dams`.
+- El apoyo a Infinite Railways y la opción `ocultar_aviso_vias`. De los mods de vías ajenas solo queda Railways Untold.
+
 ## [2.10.0] - 2026-12-27
 
 **Hay que empezar un mundo nuevo.**

@@ -152,13 +152,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `central [x z] [radio]` | Va a la más cercana, la genera entera y da tiempos |
 | `cshot salida x alto z giro cabeceo [fov]`, `cjugador x alto z`, `cefectos` | Vista, jugador de mentira y efectos, en el plano de la central (frente al norte) |
 | `pieza salida TIPO estado semilla yaw pitch [corteY] [corteZ]` | Un edificio de la central suelto; no necesita mundo |
-| `presa lista n` | Represas en `n` celdas a la redonda y tiempo de buscarlas |
-| `presa ir i j`, `presa ir TIPO` | Elige una represa. Las órdenes siguientes actúan sobre ella |
-| `presa gen`, `presa vistas prefijo`, `presa sala prefijo` | La genera; vistas de fuera y de la central |
-| `presa ver salida u y v u y v [fov]` | Vista entre dos puntos en coordenadas de la represa |
-| `presa anda`, `presa agua` | Recorrido a pie; la segunda vez, `agua` dice qué agua ha cambiado (`presa nueva` olvida la primera) |
-| `presa linea [prefijo]`, `presa nuclear [prefijo]` | Línea de alta tensión de la represa o de la primera central nuclear |
-| `presa suelta prefijo TIPO bóveda apron alto semilla` | El volumen suelto, sin generar mundo |
+| `red nuclear [prefijo] [x z]`, `red troncal …` | Líneas de alta tensión de la primera central nuclear, o de la gigante más cercana a un punto; líneas troncales de la zona, con mapa y vistas |
 | `pripiat ir`, `pripiat gen QUÉ…`, `pripiat ver QUÉ salida u alto v u alto v [fov]` | Elige la Prípiat más cercana; genera y dibuja `plaza`, `parque` o un tipo `pri_…` |
 | `cherno busca`, `cherno dosis`, `cherno ve SITIO` | Prípiat y su central más cercanas; dosis en varios puntos; lleva al jugador a uno de ellos |
 | `cherno genera [radio]`, `cherno foto salida u alto v u alto v [fov]`, `cherno mundos` | Genera y dibuja la central; reparto y tiempos en varias semillas, sin generar mundo |
@@ -180,7 +174,6 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `campamentos x z`, `azotea salida k [jugador]` | Azoteas ocupadas de la metrópolis más cercana; genera y dibuja una |
 | `ocupadas p`, `gente [radio]` | Proporción de minas con gente; mobs alrededor del jugador, por tipo |
 | `red resto salida x z` | Bloques cambiados en los recintos vigilados, y vistas de ese punto |
-| `red recintos k` | Tras `cmd railway export`: rutas de Infinite Railways que entran en una estructura, y lleva al jugador al k-ésimo cruce |
 | `cruza salida`, `cruza mira` | Atraviesa con una vía la estructura elegida con `hito ir`; después, qué vía queda y qué bloques han cambiado |
 | `giros` | Bloques que no vuelven a su estado tras cuatro cuartos de vuelta |
 | `puerto mundo celdas` | Con `tools/suelto.sh`: plano de cada ciudad costera en PNG y recorrido a pie |
