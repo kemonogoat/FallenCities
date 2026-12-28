@@ -262,7 +262,7 @@ public final class Inverted {
 
     /** Puertas sin suelo fuera, y los barriles caídos a lo que ahora es el piso. */
     private void settle(Rand r) {
-        for (int y = 1; y < y0; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
+        for (int y = 1; y < v.sy; y++) for (int z = 0; z < v.sz; z++) for (int x = 0; x < v.sx; x++) {
             BlockState s = v.get(x, y, z);
             if (s == null || s.isAir()) continue;
             if (s.getBlock() instanceof DoorBlock && B.set(s, "half", "lower") == s) {
@@ -318,9 +318,12 @@ public final class Inverted {
         BlockState ladder = v.get(s.dx() + M, s.low(), s.dz() + M);
         for (int y = floor - 1; y <= floor + 1; y++) { v.set(s.dx() + M, y, s.dz() + M, ladder); v.set(s.dx() + M - s.face().getStepX(), y, s.dz() + M - s.face().getStepZ(), B.s(METAL)); }
         for (int k = 0; k < loot.length; k++) m.loot(cx + 2, floor + 1, cz - 3 + k, loot[k], Direction.UP);
+        // un cobertizo sobre los barriles
+        for (int z = -4; z <= 2; z += 6) for (int x = 1; x <= 4; x += 3) for (int y = 1; y < 4; y++) v.set(cx + x, floor + y, cz + z, "spruce_fence");
+        for (int z = -5; z <= 3; z++) for (int x = 0; x <= 5; x++) v.set(cx + x, floor + 4, cz + z, r.chance(.12) ? B.AIR : B.s("spruce_slab"));
         v.set(cx - 1, floor + 1, cz + 1, "campfire[lit=false]");
         v.set(cx + 4, floor + 1, cz + 4, "lantern");
-        v.set(cx + 4, floor + 1, cz - 4, "lantern");
+        v.set(cx + 3, floor + 1, cz - 4, "lantern");
     }
 
     /* ---------- la subida ---------- */
