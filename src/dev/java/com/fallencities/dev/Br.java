@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Br {
     static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         if (a[1].equals("sculk")) { sculk(m, l, p, a); return; }
+        if (a[1].equals("choques")) { clash(p, Integer.parseInt(a[2])); return; }
         if (Hito.s == null || Hito.s.type != Struct.BACKROOMS) { System.out.println("DEV br: antes, hito ir BACKROOMS"); return; }
         Backrooms b = Backrooms.of(Hito.s);
         BlockPos at = b.arrival();
@@ -69,7 +70,30 @@ final class Br {
                 var e = l.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(b.x0, b.y, b.z0, b.x0 + n, top, b.z0 + n));
                 System.out.println("DEV br mobs dentro: " + e.size());
             }
-            default -> System.out.println("DEV br: que, mapa, ver, comprobar, sculk");
+            default -> System.out.println("DEV br: que, mapa, ver, comprobar, sculk, choques");
+        }
+    }
+
+    /** br choques n: las backrooms y ciudades subterráneas de n celdas a la redonda, contra lo demás que se entierra. Todo debe dar 0. */
+    private static void clash(WorldPlan p, int n) {
+        for (Struct t : new Struct[]{Struct.BACKROOMS, Struct.UNDERCITY}) {
+            int all = 0, lo = 999, hi = -999;
+            Map<String, Integer> k = new TreeMap<>();
+            for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+                Landmarks.Spot s = p.landmarks.at(t, i, j);
+                if (s == null) continue;
+                all++;
+                int[] b = s.box(-64);
+                lo = Math.min(lo, b[1]); hi = Math.max(hi, b[4]);
+                int r = (b[3] - b[0]) / 2;
+                if (p.inCity(s.x, s.z, r)) k.merge("ciudad", 1, Integer::sum);
+                if (p.plants.near(s.x, s.z, r)) k.merge("central", 1, Integer::sum);
+                for (Quarry q : p.quarries.near(s.x, s.z, r + 200)) if (s.dist(q.x, q.z) < q.reach()) k.merge("mina abierta", 1, Integer::sum);
+                for (Mineshafts.Mine q : p.mineshafts.near(s.x, s.z, r + 200)) if (s.dist(q.cx(), q.cz()) < 100) k.merge("mina", 1, Integer::sum);
+                for (int x = b[0]; x <= b[3]; x += 20) for (int z = b[2]; z <= b[5]; z += 20) { var q = p.bunkers.near(x, z); if (q != null && s.dist(q.x, q.z) < 60) { k.merge("refugio", 1, Integer::sum); x = b[3]; break; } }
+                for (Struct o : Struct.values()) if (o.place != null && (o.place == Struct.Place.UNDER || o == Struct.ABYSS) && o != t) { Landmarks.Spot q = p.landmarks.touching(o, s.x, s.z, r); if (q != null) k.merge(o.key, 1, Integer::sum); }
+            }
+            System.out.println("DEV br choques " + t + ": " + all + " en " + 4 * n * n + " celdas, de y=" + lo + " a " + hi + "; pisan " + k);
         }
     }
 
