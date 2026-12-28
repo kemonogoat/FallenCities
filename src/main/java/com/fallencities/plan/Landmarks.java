@@ -402,6 +402,7 @@ public final class Landmarks {
         }
         int g = (int) Math.max(sea + 1, Math.round(sum / n)), over = 0;
         if (hi - g > most * .6) return null; // nada de vaciar montes
+        if (s == Struct.INVERTED_CITY && g > w.t.roof - 200) return null; // sobre un monte no cabría colgada
         for (int y : h) dev += Math.abs(y - sum / n) / n;
         for (int q = 1; q <= 2; q++) {
             int e = apronOf(s) * q / 2 - 2;
@@ -550,7 +551,7 @@ public final class Landmarks {
 
     /** ¿Hay cerca un pozo sin fondo o algo excavado? Lo que se generase bajo tierra a su alrededor quedaría colgando dentro. */
     public boolean pit(int x, int z) {
-        if (nearSpot(Struct.ABYSS, x, z, 90) != null) return true;
+        if (nearSpot(Struct.ABYSS, x, z, 90) != null || nearSpot(Struct.INVERTED_CITY, x, z, 40) != null) return true;
         for (Struct s : TYPES) if (s.place == Struct.Place.UNDER && nearSpot(s, x, z, 60) != null) return true;
         return false;
     }

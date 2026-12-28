@@ -53,7 +53,8 @@ public enum Struct {
     TOKYO3("tokyo3", "Tokio-3: una sola por mundo. Ciudad blanca sobre una meseta, con un geofrente debajo."),
     RIFT("rift", "Grietas gigantes que cruzan algunas metrópolis casi enteras, con el vacío o con lava en el fondo."),
     UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes."),
-    PIPELINE("pipeline", "Tuberías larguísimas entre refinerías, depuradoras y centrales nucleares.");
+    PIPELINE("pipeline", "Tuberías larguísimas entre refinerías, depuradoras y centrales nucleares."),
+    INVERTED_CITY("inverted_city", "Un trozo de ciudad boca abajo en el cielo, sobre el hoyo del que se arrancó. Muy raro.", 5000, .5, com.fallencities.build.Inverted.M, com.fallencities.build.Inverted.M, Place.LAND);
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua), mar abierto, a los dos lados de un brazo de agua o de un valle (el largo va de frente a fondo) o bajo tierra, con solo la entrada fuera. */
     public enum Place { LAND, COAST, SEA, STRAIT, UNDER }
@@ -97,7 +98,7 @@ public enum Struct {
     public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR || this == GOLDEN_GATE; }
 
     /** ¿Tiene su propia línea de alta tensión? Sale de {@link com.fallencities.plan.Landmarks.Spot#tap}. */
-    public boolean wired() { return road() && this != GOLDEN_GATE && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
+    public boolean wired() { return road() && this != GOLDEN_GATE && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD && this != INVERTED_CITY; }
 
     /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
     public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }
