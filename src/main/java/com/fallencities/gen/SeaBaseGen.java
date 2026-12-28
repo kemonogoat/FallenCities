@@ -490,7 +490,7 @@ final class SeaBaseGen {
         for (int a = 0; a < n; a++) for (int b = 0; b < n; b++) { int[] q = s.world(u + a, v + b); w.set(q[0], y, q[1], m.at(s.seed, q[0], y, q[1])); }
     }
 
-    /** Túneles: suelo macizo con luces, cristal entero en paredes y techo, costillas metálicas y sin arista superior. Todo son bloques enteros: el aire de dentro nunca toca el agua. */
+    /** Túneles: suelo macizo con las luces apagadas, cristal entero en paredes y techo, costillas metálicas y sin arista superior. Todo son bloques enteros: el aire de dentro nunca toca el agua. */
     private static void tunnels(W w, Landmarks.Spot s, Plan p) {
         B.Mix floor = B.mix(FLOOR), under = B.mix(SeaPods.LEG_MIX), glass = B.mix(GLASS);
         BlockState metal = B.s(METAL), water = Blocks.WATER.defaultBlockState();
@@ -504,7 +504,7 @@ final class SeaBaseGen {
             if ((m & GONE) != 0) continue;
             boolean in = (m & IN) != 0, rib = (m & RIB) != 0, wet = (m & WET) != 0, gate = (m & GATE) != 0;
             double hole = wet ? Noise.n2(s.seed ^ 77, x / 3., z / 3.) : 0; // por donde reventó
-            w.set(x, g, z, (m & LAMP) != 0 ? B.s(!wet && Rand.at(s.seed, x, z) < .85 ? "sea_lantern" : "dark_prismarine") : rib ? B.s("polished_deepslate") : floor.at(s.seed, x, g, z));
+            w.set(x, g, z, (m & LAMP) != 0 ? B.s("dark_prismarine") : rib ? B.s("polished_deepslate") : floor.at(s.seed, x, g, z));
             if (in) w.set(x, g - 1, z, under.at(s.seed, x, g - 1, z));
             for (int h = 1; h <= 4; h++) {
                 BlockState b;

@@ -11,7 +11,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Más vehículos utilizables de Create Aeronautics por las calles y carreteras.
 - Las minas gigantes tienen un pueblo minero abandonado en la entrada: del viejo oeste y con mucho oro en desiertos y badlands, y de madera, troncos o selva en los demás sitios. Se entra por una ladera, por un pozo en llano o por la pared de una mina a cielo abierto. `/locate` y los mapas ya no anuncian las de Minecraft.
 - Ciudad de cabeza: un trozo de ciudad cuelga boca abajo del cielo, sobre el hoyo del que se arrancó. Se sube por una torre rota (`/locate fallencities:inverted_city`).
-- Algunas carreteras cruzan el agua honda por dentro de un tubo de cristal.
+- Algunas carreteras cruzan el agua honda por dentro de un tubo de cristal, a oscuras. Los túneles de la base submarina tampoco tienen ya luz.
 - Algunas ciudades están invadidas por raíces enormes, con árboles gigantes que salen de los edificios (`/locate fallencities:overgrown`, opción `ciudades_invadidas`).
 - De la mitad de los pozos sin fondo salen tentáculos de bedrock.
 - Cabras y zorros árticos en las ciudades nevadas (opción `fauna_nevada`).

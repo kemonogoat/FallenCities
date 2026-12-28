@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * La carretera por debajo del agua: baja en una zanja con muros de contención y cruza el fondo dentro de un tubo de cristal con costillas de metal.
+ * La carretera por debajo del agua: baja en una zanja con muros de contención y cruza el fondo dentro de un tubo de cristal con costillas de metal. Sin luces: dentro está a oscuras.
  * La envoltura sale de las propias columnas: es toda celda pegada a un hueco de paso, así que no deja rendijas en las curvas ni en las rampas.
  */
 final class TubeGen {
@@ -57,11 +57,10 @@ final class TubeGen {
         }
         // el firme
         boolean line = (aux & Road.CENTER) != 0 && u % 8 < 4;
-        w.set(x, y, z, wall ? LINING.at(seed, x, y, z) : line ? B.s("yellow_terracotta") : o == hw - 1 ? B.s(!open && Math.floorMod(u, 12) == 6 ? "sea_lantern" : KERB) : ASPHALT.at(seed, x, y, z));
+        w.set(x, y, z, wall ? LINING.at(seed, x, y, z) : line ? B.s("yellow_terracotta") : o == hw - 1 ? B.s(KERB) : ASPHALT.at(seed, x, y, z));
         w.set(x, y - 1, z, LINING.at(seed, x, y - 1, z));
         if ((h2 & 1) != 0 && !wall) w.set(x, y + 1, z, "polished_deepslate_slab");
         else if (!wall && !open && Rand.at(seed ^ 0x83, x, z) < .03) w.set(x, y + 1, z, "moss_carpet");
-        if (o == 0 && !open && Math.floorMod(u, 12) == 0) w.set(x, ceil, z, "lantern[hanging=true]");
         // apoyos hasta el fondo
         if (o >= hw - 1 && Math.floorMod(u, 18) < 2) for (int q = y - 2; q > Math.max(w.min, y - 48) && !w.get(x, q, z).isSolid(); q--) w.set(x, q, z, LINING.at(seed, x, q, z));
         // el panel roto: una fuente en la pared, que moja unos pocos bloques y no inunda el tubo
