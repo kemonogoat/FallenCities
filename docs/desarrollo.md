@@ -163,6 +163,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito macizo` | Compara lo generado con las piezas del sitio: bloques que faltan, agua, celdas tapadas y huecos sin pared. Todo debe dar 0 |
 | `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando. `hito puente vistas` fotografía las cabezas, la unión y las dos ciudades |
 | `ducto PREFIJO x z red\|fin\|est ZONAS` | Tuberías: `red` mide las líneas y dibuja sus planos; `fin` fotografía las uniones con cada planta y los cruces de agua y de vía; `est`, una estación en cada tipo de terreno |
+| `br que\|mapa\|ver\|comprobar`, `br sculk prefijo`, `br choques n` | Backrooms, tras `hito ir BACKROOMS` y `hito gen`; dos focos de la ciudad infectada más cercana; estructuras enterradas que se pisan (debe dar `{}`) |
 | `cielo tubo [n]`, `cielo estanco`, `pie`, `agua`, `cuantos`, `foto` | Tubo de cristal bajo el agua: lo busca, mira si tiene huecos, lo recorre y lo fotografía |
 | `cielo sube`, `cielo ajeno`, `cielo vida` | Tras `hito ir INVERTED_CITY` y `hito gen`: sube a pie a la ciudad de cabeza, busca cosas ajenas en su hoyo y cuenta barriles y generadores |
 | `hito derinkuyu [fotos]` | Tras `hito gen`: compara la ciudad excavada con su plano, busca agua y la recorre a pie desde la plaza |

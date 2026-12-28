@@ -71,6 +71,7 @@ public final class Zones {
         if (s == null) return;
         int x1 = s.x0 + s.sizeX() - 1, z1 = s.z0 + s.sizeZ() - 1;
         if (s.type.place != Struct.Place.UNDER) { square(s.type.name(), s.x0, s.z0, x1, z1); return; }
+        if (s.type == Struct.BACKROOMS) { int[] b = s.box(LOW); add(new Box(s.type.name(), b[0], b[1], b[2], b[3], b[4], b[5], false)); return; } // sin entrada: se puede pasar por encima y por debajo
         int m = Under.MOUTH + 4;
         square(s.type.name() + " (boca)", s.x - m, s.z - m, s.x + m, s.z + m);
         under(s.type.name(), s.x0, s.z0, x1, z1, s.type == Struct.UNDERCITY ? 40 : s.g - 8);

@@ -13,7 +13,7 @@ import net.minecraft.world.level.material.FluidState;
 
 /** Pruebas de las ciudades subterráneas, sobre la última elegida con «hito ir UNDERCITY». Coordenadas relativas al centro; alturas sobre el suelo de ese punto. */
 final class Bajo implements BlockGetter {
-    static final int R = 12;
+    static final int R = 16;
     private static Bajo last;
     final Undercity u;
     final Landmarks.Spot s;
@@ -70,7 +70,7 @@ final class Bajo implements BlockGetter {
             }
             case "estanco" -> { // fluidos que tocan aire de la caverna por un lado o por debajo
                 int bad = 0, air = 0; Map<String, Integer> m = new TreeMap<>(); StringBuilder b = new StringBuilder();
-                for (int x = u.cx - 170; x < u.cx + 170; x++) for (int z = u.cz - 170; z < u.cz + 170; z++) if (u.open(x, z) || u.open(x + 1, z) || u.open(x - 1, z) || u.open(x, z + 1) || u.open(x, z - 1)) { int roof = 0; for (int k = 0; k < 5; k++) { int a1 = x + (k == 1 ? 1 : k == 2 ? -1 : 0), b1 = z + (k == 3 ? 1 : k == 4 ? -1 : 0); if (u.open(a1, b1)) roof = Math.max(roof, u.ceil(a1, b1) - min + 1); } for (int y = Math.max(min + 1, u.ground(x, z) - 8); y < min + roof; y++) {
+                for (int x = u.cx - Undercity.HALF; x < u.cx + Undercity.HALF; x++) for (int z = u.cz - Undercity.HALF; z < u.cz + Undercity.HALF; z++) if (u.open(x, z) || u.open(x + 1, z) || u.open(x - 1, z) || u.open(x, z + 1) || u.open(x, z - 1)) { int roof = 0; for (int k = 0; k < 5; k++) { int a1 = x + (k == 1 ? 1 : k == 2 ? -1 : 0), b1 = z + (k == 3 ? 1 : k == 4 ? -1 : 0); if (u.open(a1, b1)) roof = Math.max(roof, u.ceil(a1, b1) - min + 1); } for (int y = Math.max(min + 1, u.ground(x, z) - 8); y < min + roof; y++) {
                     BlockState f = at(x, y, z);
                     if (f.isAir()) { air++; continue; }
                     if (f.getFluidState().isEmpty() || f.getBlock() == net.minecraft.world.level.block.Blocks.LAVA && f.getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL) == 8) continue;
@@ -83,9 +83,9 @@ final class Bajo implements BlockGetter {
             case "camino" -> camino();
             case "obras" -> { StringBuilder b = new StringBuilder("DEV bajo obras"); for (var k : u.works) if (!k.kind.equals("span")) b.append(' ').append(k.kind).append('(').append(k.x0 + k.w / 2 - u.cx).append(' ').append(k.level - u.base).append(' ').append(k.z0 + k.d / 2 - u.cz).append(' ').append(k.front).append(')'); for (int[] p : u.pours) b.append(" cascada(").append(p[0]).append(' ').append(p[1]).append(')'); System.out.println(b); }
             case "mapa" -> { // bajo mapa salida: lo que se ve desde el techo, con el líquido en su color y más claro cuanto más alto
-                var im = new java.awt.image.BufferedImage(680, 680, 1); int[] n = new int[4];
-                for (int x = 0; x < 340; x++) for (int z = 0; z < 340; z++) {
-                    int wx = u.cx + x - 170, wz = u.cz + z - 170, col = 0x101018;
+                var im = new java.awt.image.BufferedImage(4 * Undercity.HALF, 4 * Undercity.HALF, 1); int[] n = new int[4];
+                for (int x = 0; x < 2 * Undercity.HALF; x++) for (int z = 0; z < 2 * Undercity.HALF; z++) {
+                    int wx = u.cx + x - Undercity.HALF, wz = u.cz + z - Undercity.HALF, col = 0x101018;
                     if (u.open(wx, wz)) {
                         int y = u.ceil(wx, wz) - 1; while (y > min && at(wx, y, wz).isAir()) y--;
                         BlockState b = at(wx, y, wz); int h = Math.max(0, y - u.base), q = Math.min(255, 70 + h * 3);
@@ -108,7 +108,7 @@ final class Bajo implements BlockGetter {
             }
             case "bloques" -> { // lo que hay dentro, de más a menos
                 Map<String, Integer> m = new HashMap<>();
-                for (int x = u.cx - 170; x < u.cx + 170; x++) for (int z = u.cz - 170; z < u.cz + 170; z++) if (u.open(x, z)) for (int y = u.ground(x, z); y < u.ceil(x, z); y++) m.merge(com.fallencities.build.B.key(at(x, y, z)), 1, Integer::sum);
+                for (int x = u.cx - Undercity.HALF; x < u.cx + Undercity.HALF; x++) for (int z = u.cz - Undercity.HALF; z < u.cz + Undercity.HALF; z++) if (u.open(x, z)) for (int y = u.ground(x, z); y < u.ceil(x, z); y++) m.merge(com.fallencities.build.B.key(at(x, y, z)), 1, Integer::sum);
                 var e = new ArrayList<>(m.entrySet()); e.sort((c, d) -> d.getValue() - c.getValue());
                 StringBuilder b = new StringBuilder(); for (int k = 0; k < Math.min(e.size(), a.length > 2 ? Integer.parseInt(a[2]) : 60); k++) b.append(' ').append(e.get(k).getKey()).append('=').append(e.get(k).getValue());
                 System.out.println("DEV bajo bloques" + b);
@@ -131,7 +131,7 @@ final class Bajo implements BlockGetter {
             if (c.getY() < u.base + 40 && Math.max(Math.abs(c.getX() - u.cx), Math.abs(c.getZ() - u.cz)) < (u.ancient ? 34 : 8)) { end = c; break; }
             for (int k = 0; k < 4; k++) {
                 BlockPos n = c.offset(k == 0 ? 1 : k == 1 ? -1 : 0, 0, k == 2 ? 1 : k == 3 ? -1 : 0);
-                if (Math.max(Math.abs(n.getX() - u.cx), Math.abs(n.getZ() - u.cz)) > 170) continue;
+                if (Math.max(Math.abs(n.getX() - u.cx), Math.abs(n.getZ() - u.cz)) > Undercity.HALF) continue;
                 if (!free(n)) { if (!free(c.above()) || !free(n.above()) || top(n) > 1) continue; n = n.above(); }
                 int d = 0; while (d < 4 && hollow(n.below())) { n = n.below(); d++; }
                 if (d > 3 || !free(n)) continue;

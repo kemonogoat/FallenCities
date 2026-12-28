@@ -52,6 +52,7 @@ abstract class ChunkGeneratorMixin {
     private void fallencities$snow(WorldGenLevel level, ChunkAccess chunk, StructureManager sm, CallbackInfo ci) {
         com.fallencities.gen.ClimateGen.after(chunk);
         com.fallencities.gen.PipeGen.after(level, chunk, (ChunkGenerator) (Object) this); // la franja sin árboles
+        com.fallencities.gen.BackroomsGen.after(level, chunk, (ChunkGenerator) (Object) this); // al final: nada natural se mete dentro
     }
 
     @WrapOperation(method = "applyBiomeDecoration", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;placeWithBiomeCheck(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Z"))

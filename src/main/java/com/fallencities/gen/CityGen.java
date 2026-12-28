@@ -83,6 +83,7 @@ public final class CityGen {
         t = step(4, t);
         for (Rail r : p.railsNear(q.x0 + 8, q.z0 + 8, 24)) RailGen.run(q.w, r, q.c);
         step(5, t);
+        if (q.city != null) SculkGen.run(q.w, p, q.city);
         TokyoGen.run(q.w, p); // lo último: su meseta tapa lo que hubiera
         IVProps.run(q.w, p, q.city, cols); // señales y objetos de Immersive Vehicles
         IVGen.run(q.w, p, q.city, cols); // sus vehículos, sobre lo ya dibujado
