@@ -33,12 +33,13 @@ final class Cielo {
                 if (road == null) { System.out.println("DEV tubo: ninguno (" + count + " vistos)"); return; }
                 int mid = (from + to) / 2;
                 System.out.println("DEV tubo: " + (to - from + 1) + " bloques, de " + (int) road.x[from] + " " + (int) road.z[from] + " a " + (int) road.x[to] + " " + (int) road.z[to] + ", suelo en " + road.h2[mid] / 2 + ", mar " + p.t.sea + ", fondo " + (int) p.t.at(road.x[mid], road.z[mid]) + ", grietas " + road.leaks);
-                long t = System.nanoTime(); Set<Long> done = new HashSet<>();
+                long t = System.nanoTime(); Set<Long> done = new HashSet<>(); World.C.clear();
                 for (int i = Math.max(0, from - 24); i <= Math.min(road.n - 1, to + 24); i += 8) {
                     int cx = (int) road.x[i] >> 4, cz = (int) road.z[i] >> 4;
-                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (done.add(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz))) l.getChunk(cx + dx, cz + dz);
+                    for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (done.add(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz))) World.C.put(com.fallencities.util.Memo.key(cx + dx, cz + dz), l.getChunk(cx + dx, cz + dz));
                 }
-                System.out.println("DEV tubo: " + done.size() + " chunks en " + (System.nanoTime() - t) / 1000000 + " ms");
+                long q = Math.max(1, com.fallencities.gen.CityGen.CHUNKS.sumThenReset());
+                System.out.println("DEV tubo: " + done.size() + " chunks en " + (System.nanoTime() - t) / 1000000 + " ms; lo del mod, " + com.fallencities.gen.CityGen.NANOS.sumThenReset() / 1000000.0 / q + " ms en cada uno de " + q);
             }
             case "foto" -> { // cielo foto salida  du dy dl  du dy dl  [fov]
                 if (road == null) return;
@@ -162,7 +163,7 @@ final class Cielo {
                     if (q.is(net.minecraft.world.level.block.Blocks.SPAWNER)) spawners++;
                     if (!q.is(net.minecraft.world.level.block.Blocks.BARREL)) continue;
                     barrels++;
-                    if (l.getBlockState(e.getBlockPos().below()).isAir()) floating++;
+                    if (l.getBlockState(e.getBlockPos().below()).isAir()) { floating++; if (floating < 7) System.out.println("DEV   barril en el aire " + e.getBlockPos().toShortString() + " " + q + (e.saveWithoutMetadata(l.registryAccess()).contains("LootTable") ? " con botín" : " vacío")); }
                     loot.merge(e.saveWithoutMetadata(l.registryAccess()).getString("LootTable").replace("fallencities:chests/", ""), 1, Integer::sum);
                 }
                 System.out.println("DEV vida: " + barrels + " barriles (" + floating + " sin nada debajo), " + chests + " cofres, " + spawners + " spawners " + loot);
