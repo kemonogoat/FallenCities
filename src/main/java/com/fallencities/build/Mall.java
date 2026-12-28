@@ -312,7 +312,7 @@ public final class Mall {
         String[] text = {"CENTRO COMERCIAL", "SUPERMERCADO", "CENTRO COMERCIAL", "MODA"};
         int w = Glyphs.width(text[k]), h = w / 2 + 3;
         box(k, -h, 13, t, h, 19, t, STEEL);
-        Glyphs.put(v, r, px(k, w / 2, t), G + 14, pz(k, w / 2, t), dir(k, N), text[k], tone, .02);
+        Glyphs.put(v, r, px(k, w / 2, t), G + 14, pz(k, w / 2, t), dir(k, N), text[k], "white_concrete", .02);
         if (k == 1) { box(k, -11, 20, t, 11, 26, t, "black_concrete"); Glyphs.put(v, r, px(k, 7, t), G + 21, pz(k, 7, t), dir(k, N), "CINE", "red_concrete", .02); }
     }
 
