@@ -37,6 +37,8 @@ public final class Untold {
     /** Holgura alrededor de cada recinto: el terraplén y lo que se abre una curva. Él deja otros 16. */
     private static final int PAD = 8;
     private static final int SPAWN = 48;
+    /** Medio lado mínimo: al poner la vía solo mira dónde acaba cada tramo, y uno largo pasaba por encima de lo estrecho. */
+    private static final int LEAST = 40;
 
     private record Job(WorldPlan w, long cell, double far) {}
 
@@ -161,7 +163,8 @@ public final class Untold {
     }
 
     private static Object zone(Zones.Box b) {
-        try { return zone.newInstance(new BlockPos(b.x0() - PAD, b.y0(), b.z0() - PAD), new BlockPos(b.x1() + PAD, b.y1() + PAD, b.z1() + PAD)); }
+        int x = Math.max(LEAST, (b.x1() - b.x0() + 1) / 2 + PAD), z = Math.max(LEAST, (b.z1() - b.z0() + 1) / 2 + PAD);
+        try { return zone.newInstance(new BlockPos(b.x() - x, b.y0(), b.z() - z), new BlockPos(b.x() + x, b.y1() + PAD, b.z() + z)); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
