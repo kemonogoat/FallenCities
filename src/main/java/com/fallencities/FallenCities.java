@@ -30,6 +30,7 @@ public class FallenCities {
         BES.register(bus);
         com.fallencities.compat.RailStructures.register(bus);
         com.fallencities.cable.Cables.register(bus);
+        BackroomsBlocks.register(bus);
         bus.addListener(FCConfig::loaded);
         com.fallencities.compat.Untold.register();
         mod.registerConfig(ModConfig.Type.COMMON, FCConfig.SPEC);

@@ -190,6 +190,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
 | `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
+| `BackroomsGen` | Backrooms: `plan/Backrooms` da el laberinto. Se dibujan después de la naturaleza de su chunk, para que nada las rompa. `BackroomsSilence` calla los sonidos en el cliente |
+| `SculkGen` | Focos de sculk de las ciudades que elige `plan/Infection`. Pasa lo último en la ciudad |
 | `HarborGen`, `CoastPlan` | Ciudad costera (`HARBOR`). `CoastPlan` traza calles, desniveles y parcelas; `build/CoastHomes` hace las casas y `build/CoastParts` la iglesia, la lonja y las piezas sueltas. La carretera llega a la cota `Spot.door`, no a `Spot.g` |
 | `Terminal` (en `gen/`), `RefineryGen` | Terminal petrolera del puerto y la refinería pegada a él (la refinería no se genera sola) |
 | `plan/Isles`, `build/Greek*` | Islas griegas: `Isles` da relieve, calles, puentes y parcelas; `GreekGround` el terreno, `GreekTown` el reparto de piezas y las demás los edificios |

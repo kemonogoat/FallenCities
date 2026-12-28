@@ -107,8 +107,19 @@ public final class Landmarks {
         /** Distancia al recinto; 0 dentro. */
         public double dist(double px, double pz) { return Math.hypot(Math.max(0, Math.max(x0 - px, px - x0 - sizeX() + 1)), Math.max(0, Math.max(z0 - pz, pz - z0 - sizeZ() + 1))); }
 
+        /**
+         * Lo que ocupa, con los dos extremos dentro: {x0, y0, z0, x1, y1, z1}; min es el fondo del mundo. Para que lo rodeen otras estructuras, cuevas y vías.
+         * De las de bajo tierra es solo lo enterrado: la entrada sube hasta la superficie a menos de {@link Under#MOUTH} + 4 del centro (las backrooms no tienen).
+         */
+        public int[] box(int min) {
+            int lo = min, hi = type.place == Struct.Place.UNDER ? type == Struct.UNDERCITY ? min + 104 : g - 8 : 2031;
+            if (type == Struct.BACKROOMS) { Backrooms b = Backrooms.of(this); lo = b.y - Backrooms.SHELL; hi = b.y + Backrooms.HEIGHT + 1 + Backrooms.SHELL; }
+            return new int[]{x0, lo, z0, x0 + sizeX() - 1, hi, z0 + sizeZ() - 1};
+        }
+
         /** Dónde aparece quien viaja: delante de la entrada, o encima del agua en las de mar; en la petrolífera, junto a las escalas del embarcadero. */
-        public BlockPos arrival() { int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.GREEK_ISLES ? world(Isles.of(seed).dockU, Isles.of(seed).dockV) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(mid(), type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
+        public BlockPos arrival() { if (type == Struct.BACKROOMS) return Backrooms.of(this).arrival(); // dentro: no tienen entrada
+            int[] a = type == Struct.OIL_RIG ? world(4, 87) : type == Struct.GREEK_ISLES ? world(Isles.of(seed).dockU, Isles.of(seed).dockV) : type == Struct.SEABASE ? world(BUOY[0], BUOY[1]) : type.place == Struct.Place.UNDER ? world(W / 2, D / 2 - Under.MOUTH - 3) : world(mid(), type.place == Struct.Place.COAST ? D - 3 : type.place == Struct.Place.STRAIT ? 4 : -5); return new BlockPos(a[0], (type == Struct.SEABASE ? sea : door) + (type.place == Struct.Place.SEA ? 2 : 1), a[1]); }
 
         /** Por dónde entra su carretera, en el mundo: el centro del frente, un bloque fuera del recinto. En los puertos, por detrás, que delante está el agua. */
         public int[] gate() { return world(mid(), type.place == Struct.Place.COAST ? D : -1); }
@@ -549,13 +560,19 @@ public final class Landmarks {
         return false;
     }
 
+    /** La confirmada de ese tipo a menos de m, o null. Puede planear carreteras: fuera del hilo del servidor. */
+    public Spot touching(Struct s, int x, int z, int m) {
+        Spot[] r = {null};
+        cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.reach(x, z, m) == null || (p = b.get(k)) == null || p.dist(x, z) > m) return false; r[0] = p; return true; });
+        return r[0];
+    }
+
     /** Las confirmadas a menos de m. Puede planear carreteras: fuera del hilo del servidor. */
     public List<Spot> touching(int x, int z, int m) {
         List<Spot> l = null;
         for (Struct s : TYPES) {
-            Spot[] r = {null};
-            cells(s, x, z, m, (a, b, k) -> { Spot p = a.get(k); if (p == null || p.reach(x, z, m) == null || (p = b.get(k)) == null || p.dist(x, z) > m) return false; r[0] = p; return true; });
-            if (r[0] != null) { if (l == null) l = new ArrayList<>(1); l.add(r[0]); }
+            Spot r = touching(s, x, z, m);
+            if (r != null) { if (l == null) l = new ArrayList<>(1); l.add(r); }
         }
         return l == null ? List.of() : l;
     }

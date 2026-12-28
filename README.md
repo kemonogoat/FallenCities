@@ -27,14 +27,16 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Grietas gigantes** que cruzan algunas ciudades casi de lado a lado: unas dan al vacío y otras a un río de lava.
 - **Ciudades según el clima:** en el desierto, con arena acumulada en calles, casas y azoteas; en la nieve, con montículos, picos de hielo y estacas.
 - **La ciudad desconocida:** edificios grandes y pequeños que flotan, sujetos con cadenas enormes al suelo o a otros edificios.
-- **Ciudades subterráneas** en cavernas que empiezan casi en la roca madre, con edificios en pie, inclinados y caídos. Unas están cubiertas de sculk, a veces con una ciudad antigua en medio, y otras llenas de lava.
+- **Ciudades subterráneas** de hasta 480 bloques de lado, en cavernas que empiezan casi en la roca madre, con edificios en pie, inclinados y caídos. Unas están cubiertas de sculk, casi siempre con una ciudad antigua en medio, y otras llenas de lava.
+- **Backrooms:** un laberinto de salas amarillas enterrado, sin entrada, sin nada en la superficie y sin mobs. Solo se llega picando.
+- **Ciudades infectadas:** el sculk cubre calles y fachadas de algunas ciudades desconocidas.
 - **Otros lugares bajo tierra:** mina de sal con su capilla, cueva de cristales gigantes, cisterna de columnas y una ciudad excavada en la roca.
 - **Refugios secretos** en laderas apartadas.
 - **Mar:** bases submarinas, unas enteras y otras en ruinas, sobre una excavación con lava; plataformas petrolíferas y la Estatua de la Libertad.
 - **Costa e islas:** ciudades costeras largas y llanas, con playa y un puerto de dársena ancha donde un superpetrolero descarga en su refinería; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos entre dos ciudades vecinas, unos enteros y envejecidos y otros rotos.
 - **Recintos grandes en el campo:** parque de diversiones, aeropuertos, bases militares, estación de lanzamiento de cohetes, depuradora, desguace, áreas de servicio, observatorio y coliseo.
 - **Ciudad de cabeza:** un trozo de ciudad que cuelga boca abajo del cielo sobre el hoyo del que se arrancó. Se sube por una torre rota.
-- **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal.
+- **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal, sin luz.
 - **Ciudades invadidas** por raíces enormes, con árboles gigantes que salen de los edificios.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
 - **Accesos y alta tensión:** las estructuras grandes se unen por carretera y por cable con la ciudad o carretera más cercana. Algunas torres han caído.
@@ -167,7 +169,7 @@ Cada tipo tiene su apartado `[estructuras.<clave>]`:
 | `separacion` | según el tipo | Bloques entre una y otra, de media. Solo en las marcadas con * |
 | `probabilidad` | según el tipo | Probabilidad en cada zona con sitio. Solo en las marcadas con * |
 
-Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `dish`*, `duga`*, `windfarm`*, `mountain_mill`*, `refinery`, `truckstop`*, `junkyard`*, `waterworks`*, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
+Claves: `town`, `metropolis`, `metro`, `stadium`, `mall`, `eiffel`, `crater`, `survivor_base`, `nuclear`, `pripyat`, `airport`*, `military`*, `harbor`*, `liberty`*, `oil_rig`*, `launch`*, `seabase`*, `coliseum`*, `observatory`*, `antenna`*, `solar`*, `dish`*, `duga`*, `windfarm`*, `mountain_mill`*, `refinery`, `truckstop`*, `junkyard`*, `waterworks`*, `abyss`*, `greek_isles`*, `golden_gate`*, `theme_park`*, `salt_mine`*, `crystal_cave`*, `cistern`*, `derinkuyu`*, `undercity`*, `backrooms`*, `inverted_city`*, `tokyo3`, `rift`, `unknown_city`, `mineshaft`, `pipeline`, `mine`, `bunker`, `survivor_camp`*, `tower`, `lost_train` y `farm`.
 
 ```toml
 [estructuras.nuclear]
@@ -234,6 +236,8 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:theme_park` | Busca el parque de diversiones más cercano |
 | `/locate fallencities:salt_mine`, `crystal_cave`, `cistern` o `derinkuyu` | Busca la mina de sal, la cueva de cristales, la cisterna o la ciudad excavada más cercanas. Se llega a la entrada |
 | `/locate fallencities:undercity` | Busca la ciudad subterránea más cercana. Se llega a la entrada |
+| `/locate fallencities:backrooms` | Busca las backrooms más cercanas. Se llega dentro: no tienen salida |
+| `/locate fallencities:infected_city` | Busca la ciudad infectada de sculk más cercana |
 | `/locate fallencities:rift` | Busca la ciudad con una grieta gigante más cercana |
 | `/locate fallencities:overgrown` | Busca la ciudad invadida por raíces y árboles gigantes más cercana |
 | `/locate fallencities:inverted_city` | Busca la ciudad de cabeza más cercana |
