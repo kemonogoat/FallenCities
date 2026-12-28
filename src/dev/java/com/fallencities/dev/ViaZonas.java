@@ -63,6 +63,14 @@ final class ViaZonas {
                 } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
             }
             case "cuenta" -> count(l);
+            // red zonas plano salida : desde arriba, las líneas (rojo), las rutas planeadas (naranja) y los recintos
+            case "plano" -> {
+                try { draw(l, a[3]); } catch (java.io.IOException e) { throw new RuntimeException(e); }
+            }
+            // red zonas foto salida [TIPO] : la línea que pasa más cerca de una estructura sin entrar, desde el aire
+            case "foto" -> {
+                try { shot(l, a[3], a.length > 4 ? a[4] : null); } catch (Exception e) { throw new RuntimeException(e); }
+            }
         }
     }
 
@@ -110,6 +118,10 @@ final class ViaZonas {
             for (Zones.Box b : near) System.out.println("DEV   cerca " + b.what() + " " + b.x() + "," + b.z() + " medio lado " + (b.x1() - b.x0()) / 2 + "," + (b.z1() - b.z0()) / 2);
             for (var t : TRACE.values()) if (t.size() > 3) System.out.println("DEV   línea " + t.getFirst().toShortString() + " > " + t.getLast().toShortString() + " en " + t.size() + " tramos");
         }, net.minecraft.Util.backgroundExecutor()).join();
+        var cpu = java.lang.management.ManagementFactory.getThreadMXBean();
+        long ns = 0;
+        for (Thread t : Thread.getAllStackTraces().keySet()) if (t.getName().startsWith("RailwaysUntold")) ns += Math.max(0, cpu.getThreadCpuTime(t.threadId()));
+        System.out.println("DEV procesador de los planificadores de Railways Untold: " + ns / 1_000_000 + " ms");
         System.out.println("DEV " + Untold.state() + "; " + com.fallencities.DevHook.kept());
     }
 
@@ -124,5 +136,55 @@ final class ViaZonas {
             }
         }
         return o;
+    }
+
+    private static List<Zones.Box> boxes(ServerLevel l, int x0, int z0, int x1, int z1) {
+        WorldPlan w = WorldPlan.of(l);
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            List<Zones.Box> o = new ArrayList<>();
+            for (int j = Math.floorDiv(z0, 1024); j <= Math.floorDiv(z1, 1024); j++) for (int i = Math.floorDiv(x0, 1024); i <= Math.floorDiv(x1, 1024); i++) o.addAll(Zones.in(w, i * 1024, j * 1024, 1024));
+            return o;
+        }, net.minecraft.Util.backgroundExecutor()).join();
+    }
+
+    private static void draw(ServerLevel l, String out) throws java.io.IOException {
+        int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+        for (List<BlockPos> t : TRACE.values()) for (BlockPos p : t) { x0 = Math.min(x0, p.getX() - 400); x1 = Math.max(x1, p.getX() + 400); z0 = Math.min(z0, p.getZ() - 400); z1 = Math.max(z1, p.getZ() + 400); }
+        double k = 1400. / Math.max(x1 - x0, z1 - z0);
+        var im = new java.awt.image.BufferedImage((int) ((x1 - x0) * k), (int) ((z1 - z0) * k), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        WorldPlan w = WorldPlan.of(l);
+        for (int j = 0; j < im.getHeight(); j++) for (int i = 0; i < im.getWidth(); i++) im.setRGB(i, j, w.t.near((int) (x0 + i / k), (int) (z0 + j / k)) < w.t.sea ? 0xBBD0E8 : 0xE8EEDD);
+        var g = im.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        for (Zones.Box b : boxes(l, x0, z0, x1, z1)) {
+            int x = (int) ((b.x0() - x0) * k), z = (int) ((b.z0() - z0) * k), sx = Math.max(3, (int) ((b.x1() - b.x0()) * k)), sz = Math.max(3, (int) ((b.z1() - b.z0()) * k));
+            g.setColor(new java.awt.Color(b.y1() < l.getSeaLevel() ? 0xC8C8C8 : 0x8899BB));
+            if (b.round()) g.fillOval(x, z, sx, sz); else g.fillRect(x, z, sx, sz);
+            g.setColor(java.awt.Color.BLACK); g.drawString(b.what(), x + 2, z + sz / 2);
+        }
+        for (int q = 0; q < 2; q++) {
+            g.setColor(new java.awt.Color(q == 0 ? 0xFFAA33 : 0xCC0000)); g.setStroke(new java.awt.BasicStroke(q == 0 ? 1.5f : 3));
+            for (List<BlockPos> t : q == 0 ? ROUTES.values() : TRACE.values()) for (int i = 1; i < t.size(); i++) if (q == 0 || t.get(i).distSqr(t.get(i - 1)) < 1e4) g.drawLine((int) ((t.get(i - 1).getX() - x0) * k), (int) ((t.get(i - 1).getZ() - z0) * k), (int) ((t.get(i).getX() - x0) * k), (int) ((t.get(i).getZ() - z0) * k));
+        }
+        g.dispose();
+        javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
+        System.out.println("DEV plano desde " + x0 + "," + z0 + " hasta " + x1 + "," + z1);
+    }
+
+    private static void shot(ServerLevel l, String out, String kind) throws Exception {
+        double best = 200; BlockPos at = null; Zones.Box of = null;
+        for (List<BlockPos> t : TRACE.values()) for (BlockPos p : t) for (Zones.Box b : boxes(l, p.getX() - 300, p.getZ() - 300, p.getX() + 300, p.getZ() + 300)) {
+            if (b.y1() < l.getSeaLevel() || b.x1() - b.x0() > 260 || kind != null && !kind.equals(b.what())) continue;
+            double d = Math.max(Math.max(b.x0() - p.getX(), p.getX() - b.x1()), Math.max(b.z0() - p.getZ(), p.getZ() - b.z1()));
+            if (d > 0 && d < best) { best = d; at = p; of = b; }
+        }
+        if (at == null) { System.out.println("DEV ninguna línea pasa cerca de una estructura"); return; }
+        System.out.println("DEV foto: línea en " + at.toShortString() + " a " + (int) best + " bloques de " + of.what() + " " + of.x() + "," + of.z());
+        World.C.clear();
+        int mx = (at.getX() + of.x()) / 2, mz = (at.getZ() + of.z()) / 2;
+        World.run(l.getServer(), new String[]{"gen", "" + mx, "" + mz, "13"});
+        double dx = at.getX() - of.x(), dz = at.getZ() - of.z(), n = Math.max(1, Math.hypot(dx, dz)), far = 40, x = at.getX() + dx / n * far, z = at.getZ() + dz / n * far, y = at.getY() + 75;
+        World.shotAt(l, out, x, y, z, Math.toDegrees(Math.atan2(x - mx, mz - z)), Math.toDegrees(Math.atan2(y - at.getY(), Math.hypot(x - mx, z - mz))), 80, WorldPlan.of(l));
+        World.C.clear();
     }
 }
