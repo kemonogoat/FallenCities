@@ -7,6 +7,7 @@ import com.fallencities.build.Mobs;
 import com.fallencities.build.Theme;
 import com.fallencities.plan.Mineshafts;
 import com.fallencities.plan.Mineshafts.Box;
+import com.fallencities.plan.Mineshafts.Entry;
 import com.fallencities.plan.Mineshafts.Gallery;
 import com.fallencities.plan.Mineshafts.Layout;
 import com.fallencities.plan.Mineshafts.Mine;
@@ -61,6 +62,7 @@ public final class MineshaftGen {
             g.build();
             g.entrance(p);
             g.exit();
+            MineTownGen.run(w, m, p.t.sea);
             NANOS.add(System.nanoTime() - t); CHUNKS.increment();
         }
     }
@@ -89,8 +91,8 @@ public final class MineshaftGen {
                 int u = v < 6 ? 2 : 3, f = m.floor(v);
                 box(flat(-u, v, u, v, f + 1, f + (v < 6 ? 5 : 6)), AIR);
             }
-            // boca reventada
-            ball(m.wx(0, 0), m.g + 3, m.wz(0, 0), 5.6, m.g + 1);
+            // boca reventada; en llano se baja por una zanja limpia
+            if (m.entry != Entry.LLANO) ball(m.wx(0, 0), m.g + 3, m.wz(0, 0), m.entry == Entry.CANTERA ? 3.6 : 5.6, m.g + 1);
         }
         for (Step o : l.cave) ball(o.x(), o.y() + 2, o.z(), 2.7, o.y() + 1);
         if (!l.cave.isEmpty()) { Step e = l.cave.get(l.cave.size() - 1); ball(e.x(), e.y() + 2, e.z(), 3.8, e.y() + 1); }
@@ -203,6 +205,7 @@ public final class MineshaftGen {
     }
 
     private boolean blasted(int x, int y, int z) {
+        if (m.entry == Entry.LLANO) return false;
         double d = Math.hypot(x - m.x, z - m.z);
         return d < 10 && y > m.g - 2 && y < m.g + 11 && Rand.at(s ^ 6, x, y, z) < 1 - d / 12;
     }
@@ -216,7 +219,11 @@ public final class MineshaftGen {
         // las menas salen en vetas: trozos de ruido del mismo mineral
         if (Noise.n3(s ^ 0x07E, x / 2.6, y / 2.6, z / 2.6) < .5 || Rand.at(s ^ 7, x, y, z) > rich * 2.3) return false;
         double q = Rand.at(s ^ 8, Math.floorDiv(x, 5), Math.floorDiv(y, 4), Math.floorDiv(z, 5));
-        String kind = y > 16 ? q < .34 ? "coal" : q < .62 ? "iron" : q < .8 ? "copper" : q < .9 ? "zinc" : q < .965 ? "gold" : y > 50 && q > .985 ? "emerald" : "lapis"
+        // en desierto y badlands el oro pasa a ser la veta principal, a costa de las comunes; el diamante no cambia
+        String kind = m.gold ? y > 16 ? q < .26 ? "coal" : q < .48 ? "iron" : q < .58 ? "copper" : q < .64 ? "zinc" : q < .965 ? "gold" : y > 50 && q > .985 ? "emerald" : "lapis"
+                        : y > -20 ? q < .19 ? "iron" : q < .29 ? "coal" : q < .43 ? "redstone" : q < .79 ? "gold" : q < .86 ? "lapis" : q < .93 ? "zinc" : "diamond"
+                        : q < .2 ? "redstone" : q < .6 ? "gold" : q < .7 ? "iron" : q < .76 ? "lapis" : "diamond"
+                : y > 16 ? q < .34 ? "coal" : q < .62 ? "iron" : q < .8 ? "copper" : q < .9 ? "zinc" : q < .965 ? "gold" : y > 50 && q > .985 ? "emerald" : "lapis"
                 : y > -20 ? q < .26 ? "iron" : q < .4 ? "coal" : q < .58 ? "redstone" : q < .72 ? "gold" : q < .82 ? "lapis" : q < .93 ? "zinc" : "diamond"
                 : q < .3 ? "redstone" : q < .48 ? "gold" : q < .66 ? "iron" : q < .76 ? "lapis" : "diamond";
         String id = (deep ? "deepslate_" : "") + kind + "_ore";
@@ -321,12 +328,14 @@ public final class MineshaftGen {
         for (int q = 0; q < 4; q++) {
             // montones de mineral ya picado
             int a = r.i(4, o.half() - 3), b = r.i(9, o.half() - 1);
-            String ore = r.pick("coal_block", "raw_iron_block", "raw_copper_block", "cobblestone", "cobbled_deepslate", "raw_iron_block", "raw_gold_block");
-            if (ore.equals("raw_gold_block") && o.level() == 0) ore = "coal_block";
+            String ore = r.pick("coal_block", "raw_iron_block", "raw_copper_block", "cobblestone", "cobbled_deepslate", "raw_iron_block", "coal_block");
+            // como mucho un bloque de oro en bruto por montón, y casi solo donde abunda
+            boolean nugget = r.chance(m.gold ? .2 : o.level() == 0 ? 0 : .06);
             for (int i = -2; i <= 2; i++) for (int j = -1; j <= 1; j++) {
                 int tall = 2 - Math.abs(i) / 2 - Math.abs(j) + (r.chance(.3) ? 1 : 0);
                 for (int k = 1; k <= tall; k++) quad(o, q, a + i, k, b + j, k == tall && r.chance(.6) ? ore : "cobblestone");
             }
+            if (nugget) quad(o, q, a, 3, b, "raw_gold_block");
             if (r.chance(.8)) quadLoot(o, q, r.i(4, 6), 1, r.i(4, 6), table);
             if (q == 0) { // andamio contra el frente
                 for (int k = 1; k <= 5; k++) for (int i : new int[]{3, 5}) quad(o, q, o.half() - 1, k, i, "scaffolding[distance=0,bottom=false]");
@@ -490,6 +499,12 @@ public final class MineshaftGen {
         for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-1, 1}) for (int y = b + 1; y <= o.top() + 7; y++) put(o.x() + dx, y, o.z() + dz, "stripped_" + wood + "_log");
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) { put(o.x() + dx, o.top() + 8, o.z() + dz, wood + "_planks"); put(o.x() + dx, b + 1, o.z() + dz, Math.abs(dx) + Math.abs(dz) == 2 ? "stripped_" + wood + "_log" : "smooth_stone_slab"); }
         for (int y = b + 6; y <= o.top() + 7; y++) put(o.x(), y, o.z(), "chain");
+        // la jaula del montacargas, parada a medio camino
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            put(o.x() + dx, b + 9, o.z() + dz, wood + "_planks");
+            put(o.x() + dx, b + 12, o.z() + dz, "create:metal_scaffolding|iron_trapdoor[half=top]");
+            if (dx == 0 ^ dz == 0) for (int q = b + 10; q <= b + 11; q++) put(o.x() + dx, q, o.z() + dz, "iron_bars");
+        }
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) put(o.x() + dx, b + 5, o.z() + dz, "create:metal_scaffolding|iron_trapdoor[half=top]");
     }
 
@@ -515,14 +530,16 @@ public final class MineshaftGen {
         if (!near(rampBox())) return;
         Direction in = m.f, out = in.getOpposite();
         int g = m.g, ax = in.getAxis() == Direction.Axis.X ? 1 : 0;
-        // explanada
-        for (int u = -7; u <= 7; u++) for (int v = -10; v <= 0; v++) {
+        boolean cut = m.entry == Entry.LADERA, pit = m.entry == Entry.CANTERA;
+        // explanada: en la pared de una mina a cielo abierto, solo un rellano
+        int front = pit ? -4 : -10;
+        for (int u = -(pit ? 4 : 7); u <= (pit ? 4 : 7); u++) for (int v = front; v <= 0; v++) {
             if (Math.abs(u) > 4 && Rand.at(s ^ 21, u, v) < (Math.abs(u) - 4) * .28 + (v < -7 ? .25 : 0)) continue;
             double q = Rand.at(s ^ 22, u, v);
             column(m.wx(u, v), g, m.wz(u, v), 10, B.s(q < .45 ? "coarse_dirt" : q < .7 ? "cobblestone" : q < .85 ? "andesite" : "stone"));
         }
         // las paredes del corte y el frente de la ladera, con la roca a la vista
-        for (int u = -9; u <= 9; u++) for (int v = -12; v <= 3; v++) {
+        if (cut) for (int u = -9; u <= 9; u++) for (int v = -12; v <= 3; v++) {
             int x = m.wx(u, v), z = m.wz(u, v);
             if (!w.in(x, z)) continue;
             for (int y = g + 1; y <= g + 10; y++) {
@@ -532,7 +549,7 @@ public final class MineshaftGen {
         }
         // cuesta hasta el terreno de delante: cada columna se ajusta a lo que tiene de verdad, porque el plano no lo sabe
         // con exactitud. Se aparta de la boca como mucho uno por bloque, y en la costa no baja al fondo del mar
-        for (int k = 1; k <= 24; k++) for (int u = -2; u <= 2; u++) {
+        if (!pit) for (int k = 1; k <= 24; k++) for (int u = -2; u <= 2; u++) {
             int x = m.wx(u, -10 - k), z = m.wz(u, -10 - k);
             if (!w.in(x, z)) continue;
             int top = Math.min(w.max - 2, g + 40);
@@ -542,7 +559,7 @@ public final class MineshaftGen {
             column(x, y, z, top > y ? Math.min(top - y + 3, 16) : 7, B.s(Rand.at(s ^ 23, u, k) < .6 ? "coarse_dirt" : "cobblestone"));
         }
         // cascotes de la voladura
-        for (int u = -7; u <= 7; u++) for (int v = -9; v <= 0; v++) {
+        if (cut) for (int u = -7; u <= 7; u++) for (int v = -9; v <= 0; v++) {
             double q = Rand.at(s ^ 24, u, v);
             if (Math.abs(u) <= 1 || q > .17 - v * -.008) continue;
             int x = m.wx(u, v), z = m.wz(u, v);
@@ -550,26 +567,32 @@ public final class MineshaftGen {
             if (q < .03) put(x, g + 2, z, "cobblestone_slab");
         }
         // marco de la bocamina, medio arrancado
-        for (int v : new int[]{1, 4}) {
+        for (int v : m.entry == Entry.LLANO ? new int[]{13} : new int[]{1, 4}) {
             for (int u : new int[]{-3, 3}) for (int y = g + 1; y <= g + 5; y++) put(m.wx(u, v), y, m.wz(u, v), "stripped_" + wood + "_log");
             for (int u = -3; u <= (v == 1 ? 2 : 3); u++) put(m.wx(u, v), g + 6, m.wz(u, v), wood + "_log[axis=" + (ax == 1 ? "z" : "x") + "]");
             put(m.wx(0, v), g + 5, m.wz(0, v), "lantern[hanging=true]");
         }
+        // en llano, una valla alrededor de la zanja
+        if (m.entry == Entry.LLANO) for (int v = 2; v <= 14; v++) for (int u : new int[]{-4, 4}) if (Rand.at(s ^ 28, u, v) < .85) {
+            int x = m.wx(u, v), z = m.wz(u, v);
+            if (w.get(x, g, z).blocksMotion() && w.get(x, g + 1, z).isAir()) put(x, g + 1, z, wood + "_fence");
+        }
         // dinamita que no llegó a usarse, aviso y vagonetas
-        for (int[] q : new int[][]{{-5, -3}, {-5, -4}, {-6, -3}}) put(m.wx(q[0], q[1]), g + 1, m.wz(q[0], q[1]), "tnt");
-        put(m.wx(-5, -2), g + 1, m.wz(-5, -2), "barrel[facing=up]");
-        loot(m.wx(5, -2), g + 1, m.wz(5, -2), "mineshaft");
-        put(m.wx(5, -3), g + 1, m.wz(5, -3), "barrel[facing=up]");
-        sign(m.wx(3, -7), g + 1, m.wz(3, -7), out, "MINA", "CERRADA", "PELIGRO");
+        int e = pit ? 3 : 5;
+        for (int[] q : new int[][]{{-e, -3}, {-e, -4}, {-e - 1, -3}}) if (!pit) put(m.wx(q[0], q[1]), g + 1, m.wz(q[0], q[1]), "tnt");
+        put(m.wx(-e, -2), g + 1, m.wz(-e, -2), "barrel[facing=up]");
+        loot(m.wx(e, -2), g + 1, m.wz(e, -2), "mineshaft");
+        put(m.wx(e, -3), g + 1, m.wz(e, -3), "barrel[facing=up]");
+        sign(m.wx(3, pit ? -3 : -7), g + 1, m.wz(3, pit ? -3 : -7), out, "MINA", "CERRADA", "PELIGRO");
         // vías: llanas fuera y en la boca, y en rampa hasta el primer nivel
         String along = ax == 1 ? "east_west" : "north_south";
-        for (int v = -9; v < m.start(); v++) {
+        for (int v = pit ? -4 : -9; v < m.start(); v++) {
             int x = m.wx(0, v), z = m.wz(0, v), f = m.floor(v);
             if (!w.in(x, z) || v != -6 && v != -4 && v != 3 && Rand.at(s ^ 25, x, z) < .03) continue;
             boolean climb = m.floor(v - 1) > f;
             put(x, f + 1, z, "rail[shape=" + (climb ? "ascending_" + out.getName() : along) + "]");
         }
-        cart(m.wx(0, -6), g + 1, m.wz(0, -6), "minecraft:coal_block");
+        cart(m.wx(0, pit ? -2 : -6), g + 1, m.wz(0, pit ? -2 : -6), "minecraft:coal_block");
         cart(m.wx(0, -4), g + 1, m.wz(0, -4), "");
         cart(m.wx(0, 3), g + 1, m.wz(0, 3), "minecraft:raw_iron_block");
         // peldaños de la rampa a los dos lados de la vía
@@ -578,7 +601,7 @@ public final class MineshaftGen {
             if (m.floor(v - 1) <= f) continue;
             for (int u = -2; u <= 2; u++) if (u != 0) put(m.wx(u, v), f + 1, m.wz(u, v), wood + "_stairs[facing=" + out.getName() + "]");
         }
-        for (int v = 8; v < m.start() - 9; v += 5) {
+        for (int v = m.entry == Entry.LLANO ? 15 : 8; v < m.start() - 9; v += 5) {
             int f = m.floor(v);
             for (int u : new int[]{-3, 3}) for (int y = f + 1; y <= f + 5; y++) put(m.wx(u, v), y, m.wz(u, v), "stripped_" + wood + "_log");
             for (int u = -3; u <= 3; u++) put(m.wx(u, v), f + 6, m.wz(u, v), wood + "_log[axis=" + (ax == 1 ? "z" : "x") + "]");

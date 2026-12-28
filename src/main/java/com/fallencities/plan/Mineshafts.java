@@ -2,31 +2,47 @@ package com.fallencities.plan;
 
 import com.fallencities.FCConfig;
 import com.fallencities.Struct;
+import com.fallencities.build.MineTown;
 import com.fallencities.build.Theme;
+import com.fallencities.build.Vox;
 import com.fallencities.util.Memo;
 import com.fallencities.util.Rand;
+import java.lang.ref.SoftReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.biome.Biome;
+import net.neoforged.neoforge.common.Tags;
 
 /**
- * Minas gigantes, en lugar de las de Minecraft: una por celda como mucho, con la boca dinamitada en una ladera y la red
- * metida bajo el monte en tres niveles. Van las últimas: solo preguntan por lo que tiene preferencia y nadie pregunta
- * por ellas, salvo para no plantar estructuras ajenas en la boca.
+ * Minas gigantes, en lugar de las de Minecraft: una por celda como mucho, con la red metida bajo tierra en tres o cuatro
+ * niveles y un pueblo minero abandonado en la entrada. Se entra por un pórtico dinamitado en una ladera, por una trinchera
+ * con castillete en terreno llano o, si la celda tiene una mina a cielo abierto ({@link Quarry}), por una de sus paredes.
+ * Van las últimas: solo preguntan por lo que tiene preferencia y nadie pregunta por ellas, salvo para no plantar
+ * estructuras ajenas en la boca y en el pueblo.
  *
- * El plano usa (u, v): v entra en el monte desde la boca y u va de lado.
+ * El plano usa (u, v): v entra en la mina desde la boca y u va de lado. El pueblo tiene su propio marco, igual pero con el
+ * origen donde empieza su calle, que corre hacia las v negativas.
  */
 public final class Mineshafts {
     /** Distancia de la boca al centro de la red. */
     private static final int MID = 100;
     /** Hasta dónde llega lo dibujado desde ese centro. */
-    public static final int REACH = 190;
+    public static final int REACH = 210;
     private static final int GRID = 32;
+    /** Largo de la calle del pueblo. */
+    public static final int STREET = 68;
 
     public enum Zone { PIT_HEAD, JUNCTION, EXTRACT, STORE, CANTEEN, BARRACKS, MACHINES, COLLAPSE, FLOODED, SHAFT }
+
+    /** Por dónde se entra: ladera de monte, trinchera en llano o pared de una mina a cielo abierto. */
+    public enum Entry { LADERA, LLANO, CANTERA }
 
     /** Hueco: x0..x1, y0..y1, z0..z1, todos incluidos. */
     public record Box(int x0, int y0, int z0, int x1, int y1, int z1) {
@@ -58,28 +74,68 @@ public final class Mineshafts {
 
     public record Cart(int x, int y, int z, String load) {}
 
+    /** Edificio del pueblo ya en su sitio: esquina (x0, z0), suelo en y, medidas en el mundo y hacia dónde mira. */
+    public static final class House {
+        public final String type;
+        public final int x0, z0, y, w, d;
+        public final Direction front;
+        private final int bw, bd;
+        private final Theme theme;
+        private final boolean gold, red;
+        public final long seed;
+        private SoftReference<Vox> vox = new SoftReference<>(null);
+
+        House(String type, int x0, int z0, int y, int w, int d, int bw, int bd, Direction front, Theme theme, boolean gold, boolean red, long seed) {
+            this.type = type; this.x0 = x0; this.z0 = z0; this.y = y; this.w = w; this.d = d; this.bw = bw; this.bd = bd; this.front = front; this.theme = theme; this.gold = gold; this.red = red; this.seed = seed;
+        }
+
+        /** El edificio dibujado y girado; su capa g va a la altura y. */
+        public synchronized Vox vox() {
+            Vox v = vox.get();
+            if (v == null) vox = new SoftReference<>(v = MineTown.make(type, bw, bd, theme, gold, red, seed).facing(front));
+            return v;
+        }
+    }
+
     private final WorldPlan w;
     private final Memo<Mine> spots = new Memo<>(k -> spot(Memo.a(k), Memo.b(k))), all = new Memo<>(k -> { Mine m = this.spots.get(k); return m != null && clear(m) ? m : null; });
 
     Mineshafts(WorldPlan w) { this.w = w; }
 
     public final class Mine {
-        /** Centro de la boca, g = su suelo, f = hacia dentro del monte, deep = suelo del primer nivel. */
+        /** Centro de la boca, g = su suelo, f = hacia dentro, deep = suelo del primer nivel. */
         public final int x, z, g, deep;
         public final Direction f;
         public final long seed;
         public final Theme theme;
+        public final Entry entry;
+        /** Desierto o badlands: el oro abunda. Badlands, además, arenisca roja. */
+        public final boolean gold, red;
+        /** La mina a cielo abierto por la que se entra, o null. */
+        public final Quarry pit;
+        /** Origen del pueblo y hacia dónde "entra" su marco: la calle corre en sentido contrario. */
+        public final int tx, tz;
+        public final Direction tf;
+        public final List<House> town;
         /** Segunda salida, por una gruta. */
         private final int[] exit;
         private Layout layout;
 
-        Mine(int x, int z, int g, int deep, Direction f, int[] exit, long seed, Theme theme) {
-            this.x = x; this.z = z; this.g = g; this.deep = deep; this.f = f; this.exit = exit; this.seed = seed; this.theme = theme;
+        Mine(int x, int z, int g, int deep, Direction f, int[] exit, long seed, Holder<Biome> b, Entry entry, Quarry pit, Town t) {
+            this.x = x; this.z = z; this.g = g; this.deep = deep; this.f = f; this.exit = exit; this.seed = seed;
+            theme = Terrain.theme(b); red = badlands(b); gold = red || desert(b);
+            this.entry = entry; this.pit = pit; tx = t.x; tz = t.z; tf = t.f;
+            town = t.build(theme, gold, red, seed);
         }
 
         public int wx(int u, int v) { return x + f.getClockWise().getStepX() * u + f.getStepX() * v; }
 
         public int wz(int u, int v) { return z + f.getClockWise().getStepZ() * u + f.getStepZ() * v; }
+
+        /** Lo mismo en el marco del pueblo. */
+        public int sx(int u, int v) { return tx + tf.getClockWise().getStepX() * u + tf.getStepX() * v; }
+
+        public int sz(int u, int v) { return tz + tf.getClockWise().getStepZ() * u + tf.getStepZ() * v; }
 
         public int cx() { return wx(0, MID); }
 
@@ -99,11 +155,17 @@ public final class Mineshafts {
             return layout;
         }
 
-        /** Dónde aparece quien viaja hasta aquí. */
-        public BlockPos arrival() { return new BlockPos(wx(0, -10), Math.max(w.t.near(wx(0, -10), wz(0, -10)), g) + 2, wz(0, -10)); }
+        /** Dónde aparece quien viaja hasta aquí: al principio de la calle del pueblo. */
+        public BlockPos arrival() {
+            int x = sx(0, -STREET + 6), z = sz(0, -STREET + 6);
+            return new BlockPos(x, ground(x, z) + 2, z);
+        }
+
+        /** Altura prevista del suelo del pueblo, con lo que la mina a cielo abierto haya allanado. */
+        public int ground(int x, int z) { return pit == null ? (int) Math.round(w.t.at(x, z)) : apron(pit, x, z); }
     }
 
-    /** Todo lo que hay bajo tierra, ya en coordenadas del mundo. Sale solo de la semilla: no mira el terreno. */
+    /** Todo lo que hay bajo tierra, ya en coordenadas del mundo. */
     public static final class Layout {
         public final List<Room> rooms = new ArrayList<>();
         public final List<Gallery> galleries = new ArrayList<>();
@@ -114,31 +176,36 @@ public final class Mineshafts {
         public final List<Cart> carts = new ArrayList<>();
         public int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
 
-        private static final int COLS = 5, ROWS = 4;
+        private static final int COLS = 7, ROWS = 5;
+        /** Cruces de cada nivel: columnas de..a y filas de..a. */
+        private static final int[][] SPAN = {{0, 6, 0, 4}, {1, 5, 0, 4}, {1, 5, 1, 4}, {2, 4, 1, 3}};
 
         Layout(Mine m) {
             Rand r = new Rand(Rand.hash(m.seed, 7, 1));
+            // el cuarto nivel solo cabe si por debajo queda roca hasta el fondo del mundo
+            int levels = m.deep - 48 >= -54 ? 4 : 3;
             // de cada nivel, qué cruces existen y cómo se unen
-            int[][] span = {{0, 4, 0, 3}, {1, 3, 0, 3}, {1, 3, 1, 3}};
-            int[][] links = new int[3][COLS * ROWS]; // bit 0: hacia u+1; bit 1: hacia v+1
-            for (int k = 0; k < 3; k++) tree(links[k], span[k], k == 0 ? idx(2, 0) : idx(span[k][0] + r.i(3), span[k][2] + r.i(span[k][3] - span[k][2] + 1)), r.fork(k), k == 0 ? .35 : .25);
-            // pozos: cada nivel con el siguiente
-            int s1 = idx(1 + r.i(3), 1 + r.i(3)), s2 = idx(1 + r.i(3), 1 + r.i(3)), s3 = idx(1 + r.i(3), 1 + r.i(3));
-            while (s2 == s1) s2 = idx(1 + r.i(3), 1 + r.i(3));
-            while (s3 == s1 || s3 == s2) s3 = idx(1 + r.i(3), 1 + r.i(3));
-            int[] deck = {m.deep, m.deep - 16, m.deep - 32};
-            Zone[][] zones = new Zone[3][COLS * ROWS];
-            zones[0][idx(2, 0)] = Zone.PIT_HEAD;
-            zones[0][s1] = zones[1][s1] = Zone.SHAFT;
-            zones[1][s2] = zones[2][s2] = Zone.SHAFT;
-            zones[0][s3] = zones[1][s3] = Zone.SHAFT;
-            deal(zones[0], span[0], r, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.STORE, Zone.CANTEEN, Zone.BARRACKS, Zone.MACHINES, Zone.COLLAPSE, Zone.COLLAPSE, Zone.STORE);
-            deal(zones[1], span[1], r, Zone.EXTRACT, Zone.EXTRACT, Zone.MACHINES, Zone.COLLAPSE, Zone.STORE);
-            deal(zones[2], span[2], r, Zone.FLOODED, Zone.FLOODED, Zone.EXTRACT, Zone.EXTRACT, Zone.COLLAPSE);
-            for (int k = 0; k < 3; k++) for (int i = span[k][0]; i <= span[k][1]; i++) for (int j = span[k][2]; j <= span[k][3]; j++) {
+            int[][] links = new int[levels][COLS * ROWS]; // bit 0: hacia u+1; bit 1: hacia v+1
+            for (int k = 0; k < levels; k++) tree(links[k], SPAN[k], k == 0 ? idx(3, 0) : idx(SPAN[k][0] + r.i(SPAN[k][1] - SPAN[k][0] + 1), SPAN[k][2] + r.i(SPAN[k][3] - SPAN[k][2] + 1)), r.fork(k), k == 0 ? .3 : .25);
+            // pozos: cada nivel con el siguiente, en los cruces que comparten todos
+            List<Integer> common = new ArrayList<>();
+            for (int i = 2; i <= 4; i++) for (int j = 1; j <= 3; j++) common.add(idx(i, j));
+            int[][] wells = levels == 4 ? new int[][]{{0, 1}, {1, 2}, {0, 1}, {2, 3}} : new int[][]{{0, 1}, {1, 2}, {0, 1}};
+            int[] at = new int[wells.length];
+            for (int k = 0; k < wells.length; k++) at[k] = common.remove(r.i(common.size()));
+            int[] deck = new int[levels];
+            for (int k = 0; k < levels; k++) deck[k] = m.deep - 16 * k;
+            Zone[][] zones = new Zone[levels][COLS * ROWS];
+            zones[0][idx(3, 0)] = Zone.PIT_HEAD;
+            for (int k = 0; k < wells.length; k++) zones[wells[k][0]][at[k]] = zones[wells[k][1]][at[k]] = Zone.SHAFT;
+            deal(zones[0], SPAN[0], r, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.STORE, Zone.CANTEEN, Zone.BARRACKS, Zone.BARRACKS, Zone.MACHINES, Zone.COLLAPSE, Zone.COLLAPSE, Zone.STORE);
+            deal(zones[1], SPAN[1], r, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.MACHINES, Zone.COLLAPSE, Zone.STORE, Zone.CANTEEN);
+            deal(zones[2], SPAN[2], r, Zone.FLOODED, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.COLLAPSE, Zone.STORE);
+            if (levels == 4) deal(zones[3], SPAN[3], r, Zone.EXTRACT, Zone.EXTRACT, Zone.EXTRACT, Zone.COLLAPSE);
+            for (int k = 0; k < levels; k++) for (int i = SPAN[k][0]; i <= SPAN[k][1]; i++) for (int j = SPAN[k][2]; j <= SPAN[k][3]; j++) {
                 int n = idx(i, j), open = 0;
                 if (zones[k][n] == null) zones[k][n] = Zone.JUNCTION;
-                int x = m.wx((i - 2) * GRID, m.start() + j * GRID), z = m.wz((i - 2) * GRID, m.start() + j * GRID), y = deck[k];
+                int x = m.wx((i - 3) * GRID, m.start() + j * GRID), z = m.wz((i - 3) * GRID, m.start() + j * GRID), y = deck[k];
                 for (int[] d : new int[][]{{1, 0, 1, n}, {-1, 0, 1, i > 0 ? n - 1 : -1}, {0, 1, 2, n}, {0, -1, 2, j > 0 ? n - COLS : -1}}) {
                     if (d[3] < 0 || (links[k][d[3]] & d[2]) == 0) continue;
                     open |= bit(m.f.getClockWise().getStepX() * d[0] + m.f.getStepX() * d[1], m.f.getClockWise().getStepZ() * d[0] + m.f.getStepZ() * d[1]);
@@ -151,16 +218,20 @@ public final class Mineshafts {
                     rooms.add(new Room(q, k, x, y, z, half, h, open, r.next()));
                 }
                 // galerías hacia delante y hacia un lado
-                if ((links[k][n] & 1) != 0) galleries.add(new Gallery(x, z, m.wx((i - 1) * GRID, m.start() + j * GRID), m.wz((i - 1) * GRID, m.start() + j * GRID), y, 3, 6, false, r.next()));
-                if ((links[k][n] & 2) != 0) galleries.add(new Gallery(x, z, m.wx((i - 2) * GRID, m.start() + (j + 1) * GRID), m.wz((i - 2) * GRID, m.start() + (j + 1) * GRID), y, 3, 6, false, r.next()));
-                // ramales ciegos hacia fuera de la cuadrícula, donde se sigue picando
-                for (int[] d : new int[][]{{-1, 0, i == span[k][0] ? 1 : 0}, {1, 0, i == span[k][1] ? 1 : 0}, {0, 1, j == span[k][3] ? 1 : 0}}) {
+                if ((links[k][n] & 1) != 0) galleries.add(new Gallery(x, z, m.wx((i - 2) * GRID, m.start() + j * GRID), m.wz((i - 2) * GRID, m.start() + j * GRID), y, 3, 6, false, r.next()));
+                if ((links[k][n] & 2) != 0) galleries.add(new Gallery(x, z, m.wx((i - 3) * GRID, m.start() + (j + 1) * GRID), m.wz((i - 3) * GRID, m.start() + (j + 1) * GRID), y, 3, 6, false, r.next()));
+                // ramales ciegos hacia fuera de la cuadrícula, donde se sigue picando; los de abajo llegan más lejos y a veces
+                // acaban en una cueva de verdad
+                for (int[] d : new int[][]{{-1, 0, i == SPAN[k][0] ? 1 : 0}, {1, 0, i == SPAN[k][1] ? 1 : 0}, {0, 1, j == SPAN[k][3] ? 1 : 0}}) {
                     if (d[2] == 0 || q == Zone.SHAFT || !r.chance(.55)) continue;
-                    int len = r.i(14, 24), sx = m.f.getClockWise().getStepX() * d[0] + m.f.getStepX() * d[1], sz = m.f.getClockWise().getStepZ() * d[0] + m.f.getStepZ() * d[1];
+                    int len = k >= 2 ? r.i(18, 40) : r.i(14, 24), sx = m.f.getClockWise().getStepX() * d[0] + m.f.getStepX() * d[1], sz = m.f.getClockWise().getStepZ() * d[0] + m.f.getStepZ() * d[1];
                     galleries.add(new Gallery(x, z, x + sx * len, z + sz * len, y, 2, 4, true, r.next()));
                 }
             }
-            for (int[] q : new int[][]{{s1, 0, 1}, {s2, 1, 2}, {s3, 0, 1}}) shafts.add(new Shaft(m.wx((q[0] % COLS - 2) * GRID, m.start() + q[0] / COLS * GRID), m.wz((q[0] % COLS - 2) * GRID, m.start() + q[0] / COLS * GRID), deck[q[2]], deck[q[1]]));
+            for (int k = 0; k < wells.length; k++) {
+                int i = at[k] % COLS, j = at[k] / COLS;
+                shafts.add(new Shaft(m.wx((i - 3) * GRID, m.start() + j * GRID), m.wz((i - 3) * GRID, m.start() + j * GRID), deck[wells[k][1]], deck[wells[k][0]]));
+            }
             if (m.exit != null) cave(m);
             rails(m, r.fork(31));
             for (Room o : rooms) grow(o.box(), 4);
@@ -170,6 +241,8 @@ public final class Mineshafts {
             if (!cave.isEmpty()) { Step o = cave.get(cave.size() - 1); grow(new Box(o.x, o.y, o.z, o.x, o.y, o.z), 40); }
             grow(new Box(m.wx(-12, -30), 0, m.wz(-12, -30), m.wx(-12, -30), 0, m.wz(-12, -30)), 2);
             grow(new Box(m.wx(12, m.start()), 0, m.wz(12, m.start()), m.wx(12, m.start()), 0, m.wz(12, m.start())), 2);
+            for (House o : m.town) grow(new Box(o.x0, 0, o.z0, o.x0 + o.w - 1, 0, o.z0 + o.d - 1), 4);
+            for (int v : new int[]{0, -STREET - 26}) grow(new Box(m.sx(0, v), 0, m.sz(0, v), m.sx(0, v), 0, m.sz(0, v)), 6);
         }
 
         private void grow(Box b, int m) { x0 = Math.min(x0, b.x0 - m); z0 = Math.min(z0, b.z0 - m); x1 = Math.max(x1, b.x1 + m); z1 = Math.max(z1, b.z1 + m); }
@@ -211,7 +284,7 @@ public final class Mineshafts {
 
         /** La gruta: del extremo de la primera fila hasta la segunda salida, subiendo poco a poco y culebreando. */
         private void cave(Mine m) {
-            int ax = m.wx(m.exit[0] < 0 ? -2 * GRID : 2 * GRID, m.start()), az = m.wz(m.exit[0] < 0 ? -2 * GRID : 2 * GRID, m.start());
+            int ax = m.wx(m.exit[0] < 0 ? -3 * GRID : 3 * GRID, m.start()), az = m.wz(m.exit[0] < 0 ? -3 * GRID : 3 * GRID, m.start());
             // tres bloques hundida, para que la boca se abra en la ladera
             int bx = m.wx(m.exit[0], m.exit[1]), bz = m.wz(m.exit[0], m.exit[1]), top = m.exit[2] - 3;
             double len = Math.hypot(bx - ax, bz - az), px = -(bz - az) / len, pz = (bx - ax) / len;
@@ -234,7 +307,7 @@ public final class Mineshafts {
                     sides.merge(p, b, (a, c) -> a | c);
                 }
             }
-            for (Shaft s : shafts) for (int x = -Shaft.HALF + 1; x < Shaft.HALF; x++) for (int z = -Shaft.HALF + 1; z < Shaft.HALF; z++) for (int y : new int[]{s.bottom, s.bottom + 16, s.top}) sides.remove(BlockPos.asLong(s.x + x, y + 1, s.z + z));
+            for (Shaft s : shafts) for (int x = -Shaft.HALF + 1; x < Shaft.HALF; x++) for (int z = -Shaft.HALF + 1; z < Shaft.HALF; z++) for (int y = s.bottom; y <= s.top; y += 16) sides.remove(BlockPos.asLong(s.x + x, y + 1, s.z + z));
             // los tramos rectos de los que salen las vagonetas
             List<long[]> straight = new ArrayList<>();
             for (var e : sides.entrySet()) {
@@ -254,6 +327,7 @@ public final class Mineshafts {
                 long[] q = straight.get(r.i(straight.size()));
                 int n = r.chance(.35) ? r.i(2, 4) : 1; // sueltas o en pequeños convoyes
                 String load = r.pick("minecraft:coal_block", "minecraft:raw_iron_block", "minecraft:raw_copper_block", "minecraft:gravel", "minecraft:cobblestone", "minecraft:coarse_dirt", "", "");
+                if (m.gold && r.chance(.12)) load = "minecraft:gold_ore";
                 for (int k = 0; k < n && carts.size() < max; k++) {
                     int x = BlockPos.getX(q[0]) + (q[1] == 1 ? k * 2 : 0), y = BlockPos.getY(q[0]), z = BlockPos.getZ(q[0]) + (q[1] == 1 ? 0 : k * 2);
                     if (!rails.containsKey(BlockPos.asLong(x, y, z)) || !used.add(BlockPos.asLong(x, y, z))) break;
@@ -263,40 +337,121 @@ public final class Mineshafts {
         }
     }
 
+    /* ---------- dónde ---------- */
+
+    private static boolean badlands(Holder<Biome> b) { return b.is(BiomeTags.IS_BADLANDS) || b.is(Tags.Biomes.IS_BADLANDS); }
+
+    private static boolean desert(Holder<Biome> b) { return b.is(Tags.Biomes.IS_DESERT); }
+
     private Mine spot(int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x6A11, gx, gz));
         if (!Struct.MINESHAFT.on() || !r.chance(FCConfig.GALLERY_CHANCE.get())) return null;
+        Mine m = quarry(gx, gz, r.fork(5));
+        return m != null ? m : hill(gx, gz, r);
+    }
+
+    private record Try(int x, int z, int g, int deep, Direction f, double v, Entry entry, Town town) {}
+
+    /** Entrada en una ladera o, donde no hay monte, en trinchera sobre terreno llano. */
+    private Mine hill(int gx, int gz, Rand r) {
         int s = FCConfig.GALLERY_SPACING.get(), edge = Math.min(s / 3, REACH + 10);
         Terrain t = w.t;
-        record Try(int x, int z, int g, int deep, Direction f, double v) {}
-        List<Try> good = new ArrayList<>();
-        for (int c = 0; c < 220 && good.size() < 8; c++) {
+        List<Try> good = new ArrayList<>(), flat = new ArrayList<>();
+        for (int c = 0; c < 260 && good.size() < 10; c++) {
             int x = gx * s + r.i(edge, s - edge), z = gz * s + r.i(edge, s - edge), h = t.near(x, z);
-            if (h < t.sea + 6 || h > 220) continue;
+            if (h < t.sea + 4 || h > 220) continue;
             Direction f = null;
             double rise = 11;
             for (Direction d : Direction.Plane.HORIZONTAL) { double q = t.at(x + d.getStepX() * 40, z + d.getStepZ() * 40) - h; if (q > rise) { rise = q; f = d; } }
-            if (f == null) continue;
+            if (f == null) {
+                // llano: la boca a ras de suelo y la rampa en trinchera
+                if (flat.size() >= 8) continue;
+                f = Direction.from2DDataValue(c & 3);
+                int top = (int) Math.round(t.at(x, z));
+                if (top < t.sea + 6 || Math.abs(t.at(x + f.getStepX() * 14, z + f.getStepZ() * 14) - top) > 3 || Math.abs(t.at(x - f.getStepX() * 12, z - f.getStepZ() * 12) - top) > 4) continue;
+                int low = low(x, z, f, top - 34);
+                int deep = Math.min(top - 18, low - 18);
+                if (top - deep > 46 || deep < -18) continue;
+                Town town = new Town(x, z, f, top, null, Entry.LLANO);
+                if (town.plan()) flat.add(new Try(x, z, top, deep, f, town.score() - (top - deep) * .4, Entry.LLANO, town));
+                continue;
+            }
             // el suelo de la boca queda hundido en la ladera: así el pórtico asoma de un corte en la roca y no suelto
             int top = (int) Math.round(t.at(x, z)), g = top - 6;
-            int fx = f.getStepX(), fz = f.getStepZ(), sx = f.getClockWise().getStepX(), sz = f.getClockWise().getStepZ();
+            int fx = f.getStepX(), fz = f.getStepZ();
             // detrás sigue subiendo y delante baja hasta más o menos la altura del suelo de la boca
             double front = t.at(x - fx * 20, z - fz * 20) - top;
             if (t.at(x + fx * 14, z + fz * 14) - top < 4 || front < -14 || front > -2 || t.at(x - fx * 8, z - fz * 8) - top > 0) continue;
-            // la red queda bajo lo más hondo que tenga encima
-            int low = Integer.MAX_VALUE;
-            for (int v = 16; v <= 192 && low > g - 34; v += 16) for (int u = -96; u <= 96; u += 16) low = Math.min(low, t.near(x + sx * u + fx * v, z + sz * u + fz * v));
+            int low = low(x, z, f, g - 34);
             // 18 bloques: las salas más altas llegan a 14 y encima tiene que quedar roca
             int deep = Math.min(g - 10, low - 18);
             if (g - deep > 46 || deep < -18) continue;
-            good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4));
+            Town town = new Town(x, z, f, g, null, Entry.LADERA);
+            if (town.plan()) good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4 + town.score(), Entry.LADERA, town));
         }
+        // el monte, primero; el llano, cuando no hay ladera que valga
         good.sort((a, b) -> Double.compare(b.v, a.v));
+        flat.sort((a, b) -> Double.compare(b.v, a.v));
+        good.addAll(flat);
         for (Try q : good) {
             int cx = q.x + q.f.getStepX() * MID, cz = q.z + q.f.getStepZ() * MID;
-            if (w.tokyoNear(cx, cz, 170) || w.inCity(cx, cz, 200) || w.railBlocks(cx, cz, 160) || w.plants.near(cx, cz, 220)
-                    || w.landmarks.near(cx, cz, 150) || w.bunkers.spotNear(cx, cz, 130)) continue;
-            return new Mine(q.x, q.z, q.g, q.deep, q.f, exit(q.x, q.z, q.g, q.deep, q.f, r), r.next(), Terrain.theme(t.biome(q.x, q.g, q.z)));
+            if (taken(cx, cz, q.town, 200)) continue;
+            Holder<Biome> b = t.biome(q.x, q.g, q.z);
+            return new Mine(q.x, q.z, q.g, q.deep, q.f, exit(q.x, q.z, q.g, q.deep, q.f, r), r.next(), b, q.entry, null, q.town);
+        }
+        return null;
+    }
+
+    /** La red queda bajo lo más hondo que tenga encima. */
+    private int low(int x, int z, Direction f, int stop) {
+        int fx = f.getStepX(), fz = f.getStepZ(), sx = f.getClockWise().getStepX(), sz = f.getClockWise().getStepZ(), low = Integer.MAX_VALUE;
+        for (int v = 16; v <= 208 && low > stop; v += 16) for (int u = -128; u <= 128; u += 16) low = Math.min(low, w.t.near(x + sx * u + fx * v, z + sz * u + fz * v));
+        return low;
+    }
+
+    /** ¿Hay ya algo de más preferencia donde irían la red o el pueblo? city = lo que se separa la red de las ciudades. */
+    private boolean taken(int cx, int cz, Town town, int city) {
+        if (w.tokyoNear(cx, cz, 190) || w.inCity(cx, cz, city) || w.railBlocks(cx, cz, 180) || w.plants.near(cx, cz, 240)
+                || w.landmarks.near(cx, cz, 170) || w.bunkers.spotNear(cx, cz, 150)) return true;
+        int x = town.cx(), z = town.cz();
+        return w.inCity(x, z, 110) || w.railBlocks(x, z, 70) || w.plants.near(x, z, 90) || w.landmarks.near(x, z, 60) || w.bunkers.spotNear(x, z, 60);
+    }
+
+    /**
+     * Entrada por la pared de una mina a cielo abierto cuyo centro cae en la celda: la boca a unos 20 bloques bajo el
+     * borde, al final de un tramo de la rampa en espiral, y el pueblo arriba, por ese lado del cráter.
+     */
+    private Mine quarry(int gx, int gz, Rand r) {
+        if (!Struct.MINE.on()) return null;
+        int s = FCConfig.GALLERY_SPACING.get();
+        for (Quarry q : w.quarries.near(gx * s + s / 2, gz * s + s / 2, s / 2)) {
+            if (Math.floorDiv(q.x, s) != gx || Math.floorDiv(q.z, s) != gz) continue;
+            // primero el lado contrario a las casetas y la entrada del pueblo
+            next:
+            for (Direction d : new Direction[]{q.gate.getOpposite(), q.gate.getClockWise(), q.gate.getCounterClockWise()}) {
+                int dx = d.getStepX(), dz = d.getStepZ(), at = -1, g = 0;
+                for (int k = q.R - 1; k > 30 && at < 0; k--) {
+                    int px = q.x + dx * k, pz = q.z + dz * k;
+                    double n = q.down(q.rim(px, pz), q.turn(px, pz));
+                    if (n >= 0 && q.floor2(n) / 2 <= q.g - 18) { at = k; g = q.floor2(n) / 2; }
+                }
+                if (at < 0) continue;
+                int x = q.x + dx * at, z = q.z + dz * at;
+                // delante de la boca, rampa llana
+                for (int k = 3; k <= 8; k += 5) { int px = x - dx * k, pz = z - dz * k; if (Math.abs(q.floor2(q.down(q.rim(px, pz), q.turn(px, pz))) / 2 - g) > 1) continue next; }
+                for (var o : q.items()) if (o.x0() < x + 8 && o.x0() + o.v().sx > x - 8 && o.z0() < z + 8 && o.z0() + o.v().sz > z - 8 && o.y0() < g + 12 && o.y0() + o.v().sy > g - 4) continue next;
+                // la red queda bajo el monte de fuera del cráter
+                int low = g + 9, fx = dx, fz = dz, sx = d.getClockWise().getStepX(), sz = d.getClockWise().getStepZ();
+                for (int v = 16; v <= 208; v += 16) for (int u = -128; u <= 128; u += 16) { int px = x + sx * u + fx * v, pz = z + sz * u + fz * v; if (q.rim(px, pz) >= q.R) low = Math.min(low, w.t.near(px, pz)); }
+                int deep = Math.min(g - 16, low - 18);
+                if (g - deep > 46 || deep < -18) continue;
+                // el pueblo empieza en el borde y su calle se aleja del cráter
+                int rim = at;
+                while (rim < q.R + 30 && q.rim(q.x + dx * rim, q.z + dz * rim) < q.R + 4) rim++;
+                Town town = new Town(q.x + dx * rim, q.z + dz * rim, d.getOpposite(), q.g, q, Entry.CANTERA);
+                if (!town.plan() || taken(x + fx * MID, z + fz * MID, town, 90)) continue;
+                return new Mine(x, z, g, deep, d, exit(x, z, g, deep, d, r), r.next(), w.t.biome(x, q.g, z), Entry.CANTERA, q, town);
+            }
         }
         return null;
     }
@@ -307,15 +462,15 @@ public final class Mineshafts {
         int fx = f.getStepX(), fz = f.getStepZ(), sx = f.getClockWise().getStepX(), sz = f.getClockWise().getStepZ(), start = g - deep + 18;
         next:
         for (int c = 0; c < 60; c++) {
-            int side = r.chance(.5) ? -1 : 1, u = side * r.i(78, 150), v = r.i(-20, start + 40);
+            int side = r.chance(.5) ? -1 : 1, u = side * r.i(110, 180), v = r.i(-20, start + 60);
             int h = (int) Math.round(t.at(x + sx * u + fx * v, z + sz * u + fz * v));
-            double len = Math.hypot(u - side * 2 * GRID, v - start);
+            double len = Math.hypot(u - side * 3 * GRID, v - start);
             if (h < t.sea + 4 || h - deep < 6 || (h - deep) * 1.9 > len) continue;
             // más allá el monte no puede subir: la gruta saldría enterrada
-            double du = (u - side * 2 * GRID) / len, dv = (v - start) / len;
+            double du = (u - side * 3 * GRID) / len, dv = (v - start) / len;
             for (int k = 8; k <= 24; k += 8) if (t.at(x + sx * (u + du * k) + fx * (v + dv * k), z + sz * (u + du * k) + fz * (v + dv * k)) > h + 2) continue next;
             for (double k = .2; k < .75; k += .18) {
-                int mu = (int) (side * 2 * GRID + (u - side * 2 * GRID) * k), mv = (int) (start + (v - start) * k);
+                int mu = (int) (side * 3 * GRID + (u - side * 3 * GRID) * k), mv = (int) (start + (v - start) * k);
                 if (t.near(x + sx * mu + fx * mv, z + sz * mu + fz * mv) < deep + (h - deep) * k + 9) continue next;
             }
             return new int[]{u, v, h};
@@ -326,10 +481,128 @@ public final class Mineshafts {
     /** Lo que se sitúa después de planear pueblos y carreteras. */
     private boolean clear(Mine m) {
         int x = m.cx(), z = m.cz();
-        if (!w.quarries.near(x, z, 150).isEmpty() || !w.railsNear(x, z, 150).isEmpty()) return false;
+        for (Quarry q : w.quarries.near(x, z, 170)) if (q != m.pit) return false;
+        if (!w.railsNear(x, z, 170).isEmpty()) return false;
         // un túnel de carretera cruzaría las galerías de arriba
-        for (Road o : w.wayRoads(x, z, 220)) for (int i = 0; i < o.n; i += 6) if (Math.abs(o.x[i] - x) < 135 && Math.abs(o.z[i] - z) < 135) return false;
+        for (Road o : w.wayRoads(x, z, 250)) for (int i = 0; i < o.n; i += 6) if (Math.abs(o.x[i] - x) < 160 && Math.abs(o.z[i] - z) < 160) return false;
+        // y el pueblo, sin casas de campo, torres, trenes perdidos, tendidos ni carreteras por medio
+        int tx = m.sx(0, -STREET / 2), tz = m.sz(0, -STREET / 2);
+        if (w.farms.near(tx, tz, 90) != null || !w.grid.near(tx, tz).isEmpty()) return false;
+        Mast o = w.mastNear(tx, tz);
+        if (o != null && Math.hypot(o.x() - tx, o.z() - tz) < 70) return false;
+        if (w.convoyNear(tx, tz) != null) return false;
+        for (Road q : w.roadsNear(tx, tz, 60)) for (int i = 0; i < q.n; i += 6) if (Math.hypot(q.x[i] - tx, q.z[i] - tz) < 48) return false;
         return true;
+    }
+
+    /* ---------- el pueblo ---------- */
+
+    /** Altura del suelo junto a una mina a cielo abierto, como lo deja QuarryGen.edge. */
+    private int apron(Quarry q, int x, int z) {
+        int t = (int) Math.round(w.t.at(x, z));
+        double d = Math.max(0, q.rim(x, z) - q.yard(x, z));
+        if (q.rim(x, z) > q.R + Quarry.APRON - 6) return t;
+        int up = (int) Math.round(d * .42 + d * d * .012);
+        return d <= 0 ? q.g : Math.max(q.g - up, Math.min(q.g + up, t));
+    }
+
+    /** Lo que se piensa poner: tipo, lado de la calle, v del centro, ancho (a lo largo de la calle) y fondo. */
+    private record Want(String type, int side, int v, int w, int d) {}
+
+    private static final Want[] WANTS = {
+            new Want("saloon", -1, -22, 15, 13), new Want("store", 1, -21, 13, 12), new Want("house", -1, -39, 9, 10), new Want("office", 1, -36, 9, 11),
+            new Want("house", 1, -48, 9, 10), new Want("tower", -1, -51, 7, 7), new Want("house", 1, -61, 9, 10), new Want("stable", -1, -62, 9, 8),
+            new Want("graves", -1, -74, 7, 6)};
+
+    /** El pueblo mientras se busca sitio: qué edificios caben, cada uno a la altura de su trozo de terreno. */
+    private final class Town {
+        final int x, z, base;
+        final Direction f;
+        private final Quarry pit;
+        private final Entry entry;
+        private final List<int[]> at = new ArrayList<>(); // {índice del deseo o -1 para el castillete, x0, z0, ancho, fondo, altura, desnivel}
+        private final List<String> types = new ArrayList<>();
+        private final List<Direction> fronts = new ArrayList<>();
+        private final List<int[]> size = new ArrayList<>();
+
+        Town(int x, int z, Direction f, int base, Quarry pit, Entry entry) { this.x = x; this.z = z; this.f = f; this.base = base; this.pit = pit; this.entry = entry; }
+
+        int cx() { return x - f.getStepX() * STREET / 2; }
+
+        int cz() { return z - f.getStepZ() * STREET / 2; }
+
+        private int ground(int px, int pz) { return pit == null ? (int) Math.round(w.t.at(px, pz)) : apron(pit, px, pz); }
+
+        /** Cuanto más llana la calle y más casas caben, mejor. */
+        double score() {
+            double rough = 0;
+            for (int[] a : at) rough += a[6] + Math.abs(a[5] - base) * .5;
+            return at.size() * 4 - rough / Math.max(1, at.size());
+        }
+
+        /** Coloca los edificios; false si no caben los suficientes para llamarlo pueblo. */
+        boolean plan() {
+            // el castillete: sobre la trinchera en llano, a un lado de la boca en la ladera y en el borde del cráter
+            if (entry == Entry.LLANO) place("portal", -5, 6, 11, 8, f.getOpposite(), base);
+            else if (entry == Entry.LADERA) { if (!fit("headframe", 8, -10, 9, 9, f.getCounterClockWise()) && !fit("headframe", -16, -10, 9, 9, f.getClockWise())) return false; }
+            else if (!fit("headframe", 7, -12, 9, 9, f.getCounterClockWise()) && !fit("headframe", -15, -12, 9, 9, f.getClockWise())) return false;
+            int houses = 0;
+            for (Want q : WANTS) {
+                Direction front = q.side > 0 ? f.getCounterClockWise() : f.getClockWise();
+                boolean got = false;
+                for (int[] o : new int[][]{{0, 0}, {0, -3}, {0, 3}, {3, 0}, {3, -4}, {3, 4}, {7, 0}}) {
+                    int u = q.side > 0 ? 5 + o[0] : -5 - o[0] - q.d + 1;
+                    if (fit(q.type, u, q.v + o[1] - q.w / 2, q.d, q.w, front)) { got = true; break; }
+                }
+                if (got) houses++;
+            }
+            return houses >= 5;
+        }
+
+        /** Rectángulo u0..u0+du-1, v0..v0+dv-1 del marco del pueblo: entra si el terreno es bastante llano y no pisa a otro. */
+        private boolean fit(String type, int u0, int v0, int du, int dv, Direction front) {
+            int[] b = box(u0, v0, du, dv);
+            for (int[] a : at) if (b[0] < a[1] + a[3] + 1 && b[0] + b[2] + 1 > a[1] && b[1] < a[2] + a[4] + 1 && b[1] + b[3] + 1 > a[2]) return false;
+            if (pit != null) {
+                // ni asomado al cráter ni encima de las casetas de la mina a cielo abierto
+                for (int k = 0; k < 4; k++) if (pit.rim(b[0] + (k & 1) * (b[2] - 1), b[1] + (k >> 1) * (b[3] - 1)) < pit.R + 3) return false;
+                for (var o : pit.items()) if (o.x0() < b[0] + b[2] + 2 && o.x0() + o.v().sx > b[0] - 2 && o.z0() < b[1] + b[3] + 2 && o.z0() + o.v().sz > b[1] - 2) return false;
+            }
+            int[] h = new int[25];
+            for (int k = 0; k < 25; k++) h[k] = ground(b[0] + (b[2] - 1) * (k % 5) / 4, b[1] + (b[3] - 1) * (k / 5) / 4);
+            Arrays.sort(h);
+            int y = h[12], range = h[23] - h[1];
+            if (range > 7 || Math.abs(y - base) > 14 || y < w.t.sea || h[0] < w.t.sea - 1) return false;
+            add(type, b, du, dv, front, y, range);
+            return true;
+        }
+
+        private void place(String type, int u0, int v0, int du, int dv, Direction front, int y) { add(type, box(u0, v0, du, dv), du, dv, front, y, 0); }
+
+        /** {x0, z0, ancho en X, fondo en Z}. */
+        private int[] box(int u0, int v0, int du, int dv) {
+            Direction side = f.getClockWise();
+            int ax = x + side.getStepX() * u0 + f.getStepX() * v0, az = z + side.getStepZ() * u0 + f.getStepZ() * v0;
+            int bx = x + side.getStepX() * (u0 + du - 1) + f.getStepX() * (v0 + dv - 1), bz = z + side.getStepZ() * (u0 + du - 1) + f.getStepZ() * (v0 + dv - 1);
+            return new int[]{Math.min(ax, bx), Math.min(az, bz), Math.abs(bx - ax) + 1, Math.abs(bz - az) + 1};
+        }
+
+        private void add(String type, int[] b, int du, int dv, Direction front, int y, int range) {
+            at.add(new int[]{types.size(), b[0], b[1], b[2], b[3], y, range});
+            types.add(type); fronts.add(front);
+            // medidas del edificio sin girar: ancho de fachada y fondo
+            boolean alongZ = front.getAxis() == Direction.Axis.X;
+            size.add(new int[]{alongZ ? b[3] : b[2], alongZ ? b[2] : b[3]});
+        }
+
+        List<House> build(Theme theme, boolean gold, boolean red, long seed) {
+            List<House> l = new ArrayList<>();
+            for (int i = 0; i < at.size(); i++) {
+                int[] a = at.get(i);
+                l.add(new House(types.get(i), a[1], a[2], a[5], a[3], a[4], size.get(i)[0], size.get(i)[1], fronts.get(i), theme, gold, red, Rand.hash(seed, a[1], a[2])));
+            }
+            return List.copyOf(l);
+        }
     }
 
     /** Las que dibujan algo a menos de m de (x, z). */
@@ -345,12 +618,14 @@ public final class Mineshafts {
         return l == null ? List.of() : l;
     }
 
-    /** ¿Está (x, z) en una boca? Ahí no se plantan aldeas ni torres ajenas. */
+    /** ¿Está (x, z) en una boca o en su pueblo? Ahí no se plantan aldeas ni torres ajenas. */
     boolean mouth(int x, int z) {
-        int s = FCConfig.GALLERY_SPACING.get(), q = 40;
+        int s = FCConfig.GALLERY_SPACING.get(), q = 200;
         for (int j = Math.floorDiv(z - q, s); j <= Math.floorDiv(z + q, s); j++) for (int i = Math.floorDiv(x - q, s); i <= Math.floorDiv(x + q, s); i++) {
             Mine o = spots.get(Memo.key(i, j));
-            if (o != null && Math.abs(x - o.x) <= q && Math.abs(z - o.z) <= q && all.get(Memo.key(i, j)) != null) return true;
+            if (o == null) continue;
+            boolean near = Math.abs(x - o.x) <= 40 && Math.abs(z - o.z) <= 40 || Math.abs(x - o.sx(0, -STREET / 2)) <= 52 && Math.abs(z - o.sz(0, -STREET / 2)) <= 52;
+            if (near && all.get(Memo.key(i, j)) != null) return true;
         }
         return false;
     }
