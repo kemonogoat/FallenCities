@@ -571,7 +571,7 @@ public final class City {
         if (!mega) return;
         for (Big.Kind k : Big.KINDS) {
             Rand q = r.fork(k.type().ordinal());
-            if (!k.wanted(seed)) continue;
+            if (!k.wanted(seed) || bigs.stream().anyMatch(b -> b.type == k.type())) continue; // la segunda medida, solo si no cupo la primera
             Region best = null;
             boolean side = false;
             double score = 1e9;
