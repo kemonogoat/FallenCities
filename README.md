@@ -136,6 +136,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
+| `ciudades_invadidas` | 0.16 | 0 – 1 | Parte de las ciudades cubiertas por raíces y árboles gigantes. 0 = ninguna |
 | **`[contenido]`** | | | |
 | `loot` | 1.0 | 0 – 3 | Cantidad de barriles con loot. Por encima de 1 solo hay más en los edificios importados |
 | `spawners` | 1.0 | 0 – 3 | Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia |
@@ -144,6 +145,7 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `trenes` | true | | Monta los trenes que funcionan al acercarse un jugador |
 | `molinos` | true | | Pone a girar los molinos y aerogeneradores enteros al acercarse un jugador |
 | `vagabundos` | 16 | 0 – 40 | Zombies que deambulan cerca de cada jugador en la ciudad, también de día |
+| `fauna_nevada` | 6 | 0 – 40 | Cabras y zorros árticos que puede haber cerca de un jugador en las ciudades nevadas. 0 = ninguno |
 
 En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `alcantarillas` y `laboratorios`), con el formato `"mod:mob*peso"`. Los mobs de mods ausentes se ignoran.
 
@@ -230,6 +232,7 @@ Amplían el `/locate` de Minecraft y piden los mismos permisos (trucos activados
 | `/locate fallencities:salt_mine`, `crystal_cave`, `cistern` o `derinkuyu` | Busca la mina de sal, la cueva de cristales, la cisterna o la ciudad excavada más cercanas. Se llega a la entrada |
 | `/locate fallencities:undercity` | Busca la ciudad subterránea más cercana. Se llega a la entrada |
 | `/locate fallencities:rift` | Busca la ciudad con una grieta gigante más cercana |
+| `/locate fallencities:overgrown` | Busca la ciudad invadida por raíces y árboles gigantes más cercana |
 | `/locate fallencities:unknown_city` | Busca la ciudad desconocida más cercana |
 | `/locate fallencities:survivor_camp` | Busca el campamento de supervivientes más cercano |
 | `/locate fallencities:survivor_base` | Busca la metrópolis más cercana con un edificio ocupado |

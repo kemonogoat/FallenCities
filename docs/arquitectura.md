@@ -155,7 +155,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Crossing` | Cruce de una carretera con una vía: calzada a ras del carril, rampas, barreras y señales. Se mide a lo largo de la carretera, así que sirve en recta, diagonal y curva |
 | `Hold` | Qué edificio de una metrópolis ocupan los supervivientes. `gen/HoldGen` lo fortifica encima |
 | `Crater` | Cráter nuclear de una de cada doce metrópolis. Fórmulas sobre la semilla y el suelo: no guarda nada |
-| `Rift` | Grieta de algunas metrópolis: trazado, ramas, pasos y edificios vencidos. Quien ofrezca o monte algo en una ciudad pregunta antes a `Rift.of` (`at`, `hits`, `cuts`) |
+| `Rift` | Grieta de algunas metrópolis: trazado (dos brazos en X si es de lava), ramas, pasos y edificios vencidos. Quien ofrezca o monte algo en una ciudad pregunta antes a `Rift.of` (`at`, `hits`, `cuts`) |
+| `Overgrowth` | Ciudades invadidas: qué edificios revientan los árboles gigantes y por dónde van las raíces, dejando libres puertas y entradas |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Tokyo` | Sitio de Tokio-3: meseta, ciudad y geofrente. `gen/TokyoGround` hace el terreno y lo de abajo, `gen/TokyoCity` y `build/TokyoCity*` lo de arriba |
 | `Bunkers` | Refugios secretos en laderas |
@@ -183,6 +184,9 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `ClimateGen` | Arena y nieve de las ciudades, tras su superficie. `ClimateMap` difumina el bioma por columna; `ClimateField` calcula el grosor solo con el plano, igual en chunks vecinos y con topes junto a lo que debe quedar libre; `ClimateIce` pone el hielo. La nieve se repone en `after`, al acabar la decoración del juego, que la dejaría en una capa |
 | `RiftGen` | La grieta de `plan/Rift`: hunde los bordes, corta calles, edificios y subsuelo, sella la roca y pone pasos, lava y restos |
+| `OvergrowthGen` | Escribe en cada chunk los árboles y raíces de `plan/Overgrowth` |
+| `AbyssTentacles` | Tentáculos de bedrock de la mitad de los pozos sin fondo |
+| `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
 | `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
 | `HarborGen`, `CoastPlan` | Ciudad costera (`HARBOR`). `CoastPlan` traza calles, desniveles y parcelas; `build/CoastHomes` hace las casas y `build/CoastParts` la iglesia, la lonja y las piezas sueltas. La carretera llega a la cota `Spot.door`, no a `Spot.g` |
