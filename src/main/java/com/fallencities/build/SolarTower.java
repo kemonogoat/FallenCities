@@ -80,8 +80,8 @@ public final class SolarTower {
     private void turbine(int x, int z) {
         v.fill(x, G + 1, z - 1, x + 21, G + 1, z + 1, "smooth_stone");
         for (int i = 1; i < 20; i++) {
-            int q = i < 9 ? 1 + (i > 4 ? 1 : 0) : i < 11 ? 0 : 1; String k = i < 9 ? "light_gray_concrete" : i < 11 ? "create:shaft[axis=x]|iron_bars" : "green_concrete";
-            for (int j = -q; j <= q; j++) for (int h = 0; h <= q * 2; h++) if (q < 2 || Math.abs(j) + Math.abs(h - 2) < 4) v.set(x + i, G + 2 + h, z + j, i % 4 == 0 && q > 0 ? Works.HULL : k);
+            int q = i < 9 ? 1 + (i > 4 ? 1 : 0) : i < 11 ? 0 : 1; String k = i < 9 ? "light_gray_concrete" : i < 11 ? "create:shaft[axis=x]|iron_bars" : Energy.COPPER;
+            for (int j = -q; j <= q; j++) for (int h = 0; h <= q * 2; h++) if (q < 2 || Math.abs(j) + Math.abs(h - 2) < 4) v.set(x + i, G + 2 + h, z + j, i % 4 == 0 && q > 0 ? i > 10 ? Energy.CASING : Works.HULL : k);
         }
         v.set(x + 20, G + 3, z, B.f("create:encased_fan|iron_block", E));
         for (int i = 3; i < 8; i += 3) v.fill(x + i, G + (i > 4 ? 7 : 5), z, x + i, G + FLOOR - 1, z, "waxed_copper_block");

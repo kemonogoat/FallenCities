@@ -189,6 +189,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `AbyssTentacles` | Tentáculos de bedrock de la mitad de los pozos sin fondo |
 | `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
+| `GridGen` | Red de alta tensión: torres, cables, subestaciones de fin de línea y pórticos. `Outskirts` llama a `run` antes de `LandmarkGen` y a `portals` después |
 | `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
 | `BackroomsGen` | Backrooms: `plan/Backrooms` da el laberinto. Se dibujan después de la naturaleza de su chunk, para que nada las rompa. `BackroomsSilence` calla los sonidos en el cliente |
 | `SculkGen` | Focos de sculk de las ciudades que elige `plan/Infection`. Pasa lo último en la ciudad |
@@ -222,6 +223,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
 | `Nuclear`, `Substation`, `Pit`, `Bunker` | Centrales nucleares, subestaciones de ciudad, restos de las minas y refugios |
+| `Energy` | Piezas de Create Nuclear y Power Grid, cada una con su sustituto de Minecraft, y barrido de piezas sueltas |
 | `Chernobyl`, `ChernobylUnits`, `ChernobylSite` | Central de Chernóbil: conjunto, bloques con sus reactores y obras de alrededor |
 | `PripyatBuild` y las demás `Pripyat…` | Edificios, plaza, parque y objetos de Prípiat |
 | `Stadium`, `Mall`, `MallShops`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos. `Mall` dibuja el centro comercial por brazos (`u` a lo ancho, `t` hacia fuera), con cualquier medida par desde 124x108, y `MallShops` hace los locales |
@@ -416,6 +418,10 @@ Su central la pone `Plants` (`giant`), con las piezas de `Chernobyl`. A diferenc
 - **`Bunkers`:** como mucho uno por celda de `refugios_separacion`, excavado en una ladera lejos de ciudades y carreteras. La puerta la mueve un pistón mecánico de Create, con una manivela a cada lado. Las torretas son de Scorched Guns; sin ese mod hay dos dispensadores. El refugio tiene la entrada, dos plantas y cuatro niveles hondos (`Bunker.DEEP`), hasta unos 49 bloques bajo la puerta.
 - **`Farms`:** como mucho una por celda de `casas_separacion`. Cada pieza se coloca a la altura de su trozo de terreno.
 
+### Cuevas
+
+Las dos opciones de `[cuevas]` son independientes. `Solid` rellena el mundo cuando `pocas_cuevas` está activa. `Caves` traza las galerías y los pasos desde las minas; `Cavern`, las cavernas (una por celda de 3584 como mucho). `Buried` dice qué no se puede tocar y publica `Buried.in`, que puede situar estructuras: nunca en el hilo del servidor. `DeepGen.carve` excava en la fase de cuevas: en lugar de las de Minecraft o, sin `pocas_cuevas`, después de ellas. `DeepGen.finish` añade al final escaleras, pasarelas y escalas.
+
 ### Estructuras grandes sueltas
 
 `Landmarks` divide el mundo en celdas de `separacion` bloques, una rejilla por tipo de `Struct`. En tierra, una malla de puntos sorteados cubre la celda; una mirada rápida ordena los candidatos y los mejores se miden a fondo en los dos ejes. Cada sitio lleva hasta tres suplentes (`Spot.alt`): si una carretera pisa el primero, se prueba el siguiente. Las estructuras inferiores se apartan de todos.
@@ -522,6 +528,7 @@ RU admite trenes por datapack (`data/<espacio>/railwaysuntold/trains/*.json`), p
 | `ChunkGeneratorMixin`, inicio de `applyBiomeDecoration` | Llama a `CityGen.run` | La ciudad debe existir antes que la vegetación |
 | `ChunkGeneratorMixin`, cada `PlacedFeature` | Omite lagos y fuentes en lo construido, vegetación en la ciudad, y menas y estalactitas junto al metro y los túneles | Evita árboles en las calles y menas asomando en los andenes |
 | `ChunkGeneratorMixin`, inicio de `tryGenerateStructure` | Impide estructuras ajenas en ciudades y carreteras | Sin aldeas dentro. Las excepciones están en `estructuras_permitidas` |
+| `RandomStateMixin`, `DeepCarverMixin`, `DeepFinishMixin` | Terreno macizo, excavación propia en la fase de cuevas y remate al final | Las opciones de `[cuevas]`. Apagadas no cambian nada |
 | `StructurePlacementMixin`, final de `isStructureChunk` | Niega las estructuras que caerían en una ciudad | Los mods que predicen aldeas no cuentan las que nunca se generan |
 | `load/CreateMixin`, `load/CreateDecoMixin` | Create Deco espera a que Create termine de construirse | Create Deco 2.1.3 no declara ese orden y el arranque fallaba a ratos con `Found unused register callbacks` |
 | `tacz/AutoGunOperatorMixin` | Los NPC de TaCZ NPCs usan el reloj de TaCZ, empuñan cada arma nueva, la enfrían y admiten clases de arma desconocidas | TaCZ NPCs 2.1.0 se escribió para una adaptación no oficial. El oficial mide los disparos con `GunTime` y rechaza los que llegan con la hora del PC |

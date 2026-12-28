@@ -10,13 +10,13 @@ public final class Buildings {
 
     /** Tipos disponibles, para el catálogo y los comandos. */
     public static final List<String> ALL = List.of("office", "skyscraper", "flats", "hotel", "office_hurt", "office_cut", "skeleton", "leaning", "fallen", "toppled", "slumped", "snapped", "garden", "plaza", "statue", "shop", "house", "cabin", "farm", "trailers", "hospital", "school", "police", "fire",
-            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "telecom", "crater", "ruin", "mill", "cinema", "plane", "heli", "bus_station", "courthouse", "greenhouse", "market");
+            "church", "cemetery", "gas", "factory", "power", "warehouse", "containers", "camp", "checkpoint", "park", "parking", "mall", "library", "motel", "water_tower", "radio", "telecom", "crater", "ruin", "mill", "cinema", "plane", "heli", "bus_station", "courthouse", "greenhouse", "market", "substation");
 
     /** Sin techos que sostener, o con su propia estructura. */
-    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "church", "house", "cabin", "greenhouse");
+    private static final java.util.Set<String> OPEN = java.util.Set.of("skeleton", "fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "parking", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "church", "house", "cabin", "greenhouse", "substation");
 
     /** Ya son ruina, o no tienen fachada que romper. */
-    private static final java.util.Set<String> WHOLE = java.util.Set.of("fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "greenhouse");
+    private static final java.util.Set<String> WHOLE = java.util.Set.of("fallen", "toppled", "slumped", "snapped", "cemetery", "containers", "camp", "checkpoint", "park", "water_tower", "radio", "telecom", "crater", "ruin", "plane", "heli", "greenhouse", "substation");
 
     /** height: plantas deseadas. El frente queda al norte (z=0). */
     public static Vox make(String type, int w, int d, int height, long seed, double decay, Theme th) {
@@ -54,6 +54,7 @@ public final class Buildings {
             case "gas" -> Civic.gas(r, w, d, decay);
             case "factory" -> Civic.factory(r, w, d, decay);
             case "power" -> Civic.power(r, w, d, decay);
+            case "substation" -> Substation.building(r, w, d, th);
             case "warehouse" -> Civic.warehouse(r, w, d, decay);
             case "containers" -> Civic.containers(r, w, d);
             case "camp" -> Civic.camp(r, w, d, th);
@@ -81,6 +82,7 @@ public final class Buildings {
         if (!OPEN.contains(type)) Finish.pillars(v, r);
         if (!OPEN.contains(type)) Mobs.fill(v, r, Mobs.Kind.WALKERS);
         Finish.last(v, r, decay, th, !WHOLE.contains(type), .45 + decay * .7, type.equals("telecom") || type.equals("radio") ? 0 : (.55 + decay * .8) * FCConfig.GREEN.get());
+        Energy.sweep(v);
         return v.split();
     }
 
@@ -102,6 +104,7 @@ public final class Buildings {
             case "gas" -> new int[]{22, 22};
             case "factory" -> new int[]{28, 28};
             case "power" -> new int[]{38, 30};
+            case "substation" -> new int[]{16, 16};
             case "warehouse" -> new int[]{22, 24};
             case "containers", "camp", "checkpoint" -> new int[]{22, 22};
             case "mall" -> new int[]{38, 34};

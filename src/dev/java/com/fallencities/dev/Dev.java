@@ -169,7 +169,7 @@ public class Dev {
             case "arregla" -> { Access.only = a.length > 3 ? java.util.Set.of(a[3].split(",")) : null; Access.zip(a[1], a[2]); }
             case "secretos", "minas", "mina", "refugio", "crater" -> Secret.run(s, a);
             case "pozo" -> Shaft.run(s.overworld(), a);
-            case "red" -> Vias.run(s.overworld(), a);
+            case "red" -> { if (a.length > 1 && (a[1].equals("nuclear") || a[1].equals("troncal"))) World.run(s, a); else Vias.run(s.overworld(), a); }
             case "molino" -> Molino.run(s.overworld(), a);
             case "aero" -> Aero.run(s.overworld(), a);
             case "vehiculo" -> Flota.run(s.overworld(), a);

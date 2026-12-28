@@ -365,7 +365,10 @@ public final class Road {
             String ty = q < .15 ? "gas" : q < .25 ? "motel" : q < .38 ? "checkpoint" : q < .5 ? "camp" : q < .58 ? "plane" : q < .64 ? "heli" : q < .74 ? "cabin" : q < .8 ? "farm" : q < .86 ? "radio" : q < .91 ? "crater" : q < .96 ? "trailers" : "cemetery";
             List<Pool.Choice> wild = Pool.get().wild;
             if (!wild.isEmpty() && r.chance(.4)) { Pool.Choice c = r.pick(wild); site(w.t, r, i, c.type(), c.w(), c.d()); }
-            else { int[] m = Buildings.min(ty); site(w.t, r, i, ty, m[0] + r.i(0, 6), m[1] + r.i(0, 6)); }
+            else {
+                if (com.fallencities.util.Rand.at(seed, i, 0x5B) < .08) ty = "substation"; // por hash aparte: el resto del reparto no cambia
+                int[] m = Buildings.min(ty); site(w.t, r, i, ty, m[0] + r.i(0, 6), m[1] + r.i(0, 6));
+            }
         }
         for (int i = 14; i < n - 14; i += r.i(28, 100)) { // separados: nunca coinciden dos a la misma altura
             if (quality[i] == 5) continue;

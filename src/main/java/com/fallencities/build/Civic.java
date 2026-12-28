@@ -425,7 +425,12 @@ final class Civic {
             a.rooms.workshop(x0 + 1, z0 + 2, x0 + 3, z1 - 1, g + 1);
             a.rooms.spawner(x0 + 5, g + 1, z1 - 2, Mobs.Kind.SPECIAL);
         }
-        for (int k = 0; k < 5; k++) { int x = r.i(2 * R + 5, w - 2); v.fill(x, g + 1, 2, x, g + 3, 2, "iron_block"); v.set(x, g + 4, 2, "lightning_rod"); }
+        for (int k = 0; k < 5; k++) { int x = r.i(2 * R + 5, w - 2); v.fill(x, g + 1, 2, x, g + 3, 2, Energy.WINDING); v.set(x, g + 3, 2, Energy.CASING); Energy.insulator(v, x, g + 4, 2); }
+        // parque de salida y alternadores de las máquinas de vapor
+        if (x1 - x0 > 8) {
+            Energy.transformer(v, x1 - 3, g + 1, 2, Direction.Axis.X, 2);
+            for (int z = z0 + 5; z + 5 < z1; z += 7) for (int q = -1; q < 4; q += 4) v.fill(x1 - 8, g + 1, z + q, x1 - 8, g + 2, z + q, Energy.COPPER);
+        }
         if (r.chance(decay)) { Finish.blast(v, r, cx + R - 1, g + th - 3, cz, 9); Finish.blast(v, r, x1 - 2, g + h, z0 + 4, 5); Finish.settle(v, r, .4); Finish.rubble(v, r, cx + R, cz - 5, 5, 4, B.mix("white_concrete*2,light_gray_concrete,gravel")); }
         return v;
     }

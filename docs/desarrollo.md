@@ -164,6 +164,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `hito puente WHOLE\|BROKEN\|DRY [n] [ladera]`, `hito puente pie` | Lista los puentes gigantes a `n` celdas, elige el más cercano de ese estado (con `ladera`, el más cercano que se quedó sin fuerte) y genera su franja; comprueba si se cruza andando. `hito puente vistas` fotografía las cabezas, la unión y las dos ciudades |
 | `ducto PREFIJO x z red\|fin\|est ZONAS` | Tuberías: `red` mide las líneas y dibuja sus planos; `fin` fotografía las uniones con cada planta y los cruces de agua y de vía; `est`, una estación en cada tipo de terreno |
 | `br que\|mapa\|ver\|comprobar`, `br sculk prefijo`, `br choques n` | Backrooms, tras `hito ir BACKROOMS` y `hito gen`; dos focos de la ciudad infectada más cercana; estructuras enterradas que se pisan (debe dar `{}`) |
+| `energia`, `solar salida TIPO ancho fondo semilla yaw pitch`, `lot salida tipo [k] [lejos]` | Cuenta los bloques de energía y sus piezas sueltas (debe dar 0); un campo solar suelto; una parcela de ese tipo |
 | `cielo tubo [n]`, `cielo estanco`, `pie`, `agua`, `cuantos`, `foto` | Tubo de cristal bajo el agua: lo busca, mira si tiene huecos, lo recorre y lo fotografía |
 | `cielo sube`, `cielo ajeno`, `cielo vida` | Tras `hito ir INVERTED_CITY` y `hito gen`: sube a pie a la ciudad de cabeza, busca cosas ajenas en su hoyo y cuenta barriles y generadores |
 | `hito derinkuyu [fotos]` | Tras `hito gen`: compara la ciudad excavada con su plano, busca agua y la recorre a pie desde la plaza |
@@ -176,6 +177,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `destino gen dx dz radio`, `destino ver salida dx alto dz dx alto dz [fov]` | Genera chunks y mira entre dos puntos, en bloques desde el centro de esa ciudad y sobre la calle |
 | `bajo lista n`, `bajo ir NORMAL\|SCULK\|LAVA [ancestral\|sin] [n]`, `bajo que` | Ciudades subterráneas: qué variante sale en cada sitio y elegir una |
 | `bajo obras`, `bajo estanco`, `bajo camino`, `bajo bloques [n]` | Edificios caídos y puentes de la elegida; fluidos abiertos al aire; recorrido a pie de la entrada a la plaza; bloques que hay dentro |
+| `hondo cueva`, `caverna`, `bajada`, `enlace`, `sobre`, `en x z` | Busca una cueva larga, una caverna, su caseta, una mina que baje a ella o algo construido encima. Después: `hondo gen`, `corte`, `planta`, `mapa`, `anda`, `mojado`, `menas`, `foto` |
 | `bajo vista salida x alto z x alto z [fov]`, `bajo mapa salida`, `bajo corte x z` | Imagen, plano y corte. Coordenadas desde el centro y alturas sobre el suelo. `dev.Cueva` la dibuja sin servidor, con las órdenes del archivo de `-Dfc.bajo` |
 | `fondo`, `rampa` | Pozo elegido con `hito ir ABYSS`: que esté vacío hasta el final y sin líquidos. En cuatro pozos sueltos, que se baje a pie |
 | `campamentos x z`, `azotea salida k [jugador]` | Azoteas ocupadas de la metrópolis más cercana; genera y dibuja una |

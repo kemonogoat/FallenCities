@@ -113,6 +113,9 @@ public final class Bunkers {
 
     public Bunker near(int x, int z) { return near(x, z, REACH, all); }
 
+    /** El que llega a menos de m. */
+    public Bunker near(int x, int z, int m) { return near(x, z, REACH + m, all); }
+
     /** ¿Hay que impedir aquí estructuras ajenas? También las que crecen bajo tierra desde lejos. */
     boolean keepsOut(int x, int z) { return near(x, z, REACH + 100, spots) != null; }
 

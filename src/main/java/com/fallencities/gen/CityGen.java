@@ -87,6 +87,7 @@ public final class CityGen {
         TokyoGen.run(q.w, p); // lo último: su meseta tapa lo que hubiera
         IVProps.run(q.w, p, q.city, cols); // señales y objetos de Immersive Vehicles
         IVGen.run(q.w, p, q.city, cols); // sus vehículos, sobre lo ya dibujado
+        if (DeepGen.dry(p, ch)) SKIP.set(SKIP.get() | WATER);
         if (q.city != null && cols.any) FaunaGen.run(q.w, p, q.city, cols); // ya con todo puesto
         int[] now = floor(ch);
         int n = 0;
