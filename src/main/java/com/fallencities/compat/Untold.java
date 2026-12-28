@@ -39,6 +39,12 @@ public final class Untold {
     private static final int SPAWN = 48;
     /** Medio lado mínimo: al poner la vía solo mira dónde acaba cada tramo, y uno largo pasaba por encima de lo estrecho. */
     private static final int LEAST = 40;
+    /**
+     * Medio lado de la zona, siempre cuadrada: al planear él ya convierte cualquier rectángulo en un cuadrado, y así al poner la vía comprueba lo mismo.
+     * Si aun así planea por dentro (con la línea ya pegada al recinto elige el lado más llano, aunque sea el otro), se detiene fuera y acaba dándola
+     * por terminada.
+     */
+    private static int half(Zones.Box b) { return Math.max(LEAST, (Math.max(b.x1() - b.x0(), b.z1() - b.z0()) + 1) / 2 + PAD); }
 
     private record Job(WorldPlan w, long cell, double far) {}
 
@@ -159,12 +165,12 @@ public final class Untold {
      * de aparición: si cae dentro de una ciudad y se la prohibimos, no sale de ahí y el mundo se queda sin vías. De esa se encarga Keep.
      */
     private static boolean matters(Zones.Box b, int sea, BlockPos s) {
-        return b.y1() >= sea && (s.getX() < b.x0() - SPAWN || s.getX() > b.x1() + SPAWN || s.getZ() < b.z0() - SPAWN || s.getZ() > b.z1() + SPAWN);
+        return b.y1() >= sea && Math.max(Math.abs(s.getX() - b.x()), Math.abs(s.getZ() - b.z())) > half(b) + SPAWN;
     }
 
     private static Object zone(Zones.Box b) {
-        int x = Math.max(LEAST, (b.x1() - b.x0() + 1) / 2 + PAD), z = Math.max(LEAST, (b.z1() - b.z0() + 1) / 2 + PAD);
-        try { return zone.newInstance(new BlockPos(b.x() - x, b.y0(), b.z() - z), new BlockPos(b.x() + x, b.y1() + PAD, b.z() + z)); }
+        int h = half(b);
+        try { return zone.newInstance(new BlockPos(b.x() - h, b.y0(), b.z() - h), new BlockPos(b.x() + h, b.y1() + PAD, b.z() + h)); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
