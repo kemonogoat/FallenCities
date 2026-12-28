@@ -32,7 +32,7 @@ public final class Rift {
     private final List<Arm> arms = new ArrayList<>();
 
     /** Una grieta principal: nudos del eje, lo recorrido hasta cada uno y su medio ancho. s0 la distingue de la otra; cross = dónde la cruza, o -1. */
-    private static final class Arm { double[] x, z, s, h; double s0, len, cross = -1; }
+    private static final class Arm { double[] x, z, s, h; double s0, len, cross = -1; List<double[]> spots; }
 
     /** Tramo del eje de a a b, con su medio ancho en cada punta; s = distancia recorrida hasta a, distinta en cada rama. */
     public record Seg(double ax, double az, double bx, double bz, double ha, double hb, double s, boolean main) {}
@@ -99,7 +99,11 @@ public final class Rift {
             branches(r.fork(2 + 10 * k), m);
             spots.add(q);
         }
-        for (int k = 0; k < 2; k++) passes(r.fork(3 + 10 * k), spots.get(k)); // con las dos puestas, para que la orilla se mida sobre ambas
+        for (int k = 0; k < 2; k++) { // con las dos puestas, para que la orilla se mida sobre ambas
+            int from = passes.size();
+            passes(r.fork(3 + 10 * k), spots.get(k));
+            fill(r.fork(4 + 10 * k), arms.get(k), from);
+        }
     }
 
     /** El eje quebrado de (ox,oz) + t·(ux,uz), con t de lo a hi. La de lava n.º k se calma al pasar por t = 0 para que el cruce caiga donde toca. */
@@ -187,6 +191,7 @@ public final class Rift {
                 if (q < 46 && free(x, z, ew ? 1 : 0, ew ? 0 : 1, q)) all.add(new double[]{x, z, ew ? 1 : 0, ew ? 0 : 1, s, 70});
             }
         }
+        m.spots = all;
         for (double part : parts) { // de sobra: alguno puede no llegar a tierra firme
             if (l.size() == max) break;
             double want = end * (part + r.d(-.04, .04)), far = 1e9;
@@ -209,6 +214,31 @@ public final class Rift {
             Way w = ways.remove(r.i(ways.size()));
             passes.add(new Pass(w, x, z, dx > 0 ? Direction.EAST : Direction.SOUTH, a, b, ground(x - dx * a, z - dz * a), ground(x + dx * b, z + dz * b), r.next()));
         }
+    }
+
+    /** Que cada media grieta tenga su paso, si hay un sitio que valga: así se llega a los cuatro cuartos. */
+    private void fill(Rand r, Arm m, int from) {
+        for (int side = -1; side <= 1; side += 2) {
+            boolean has = false;
+            for (int i = from; i < passes.size(); i++) has |= (along(m, passes.get(i).x(), passes.get(i).z()) - m.cross) * side > 0;
+            if (has) continue;
+            double want = m.cross + side * (side < 0 ? m.cross : m.len - m.cross) * .5;
+            List<double[]> l = new ArrayList<>(m.spots);
+            l.sort(java.util.Comparator.comparingDouble(q -> Math.abs(q[4] - want) + (q.length > 5 ? q[5] : 0)));
+            for (double[] q : l) {
+                if ((q[4] - m.cross) * side <= 0) continue;
+                int n = passes.size();
+                passes(r, List.of(q));
+                if (passes.size() > n) break;
+            }
+        }
+    }
+
+    /** Lo recorrido por el eje hasta el nudo más cercano. */
+    private static double along(Arm m, int x, int z) {
+        double far = 1e18, s = 0;
+        for (int i = 0; i < m.x.length; i++) { double d = (m.x[i] - x) * (m.x[i] - x) + (m.z[i] - z) * (m.z[i] - z); if (d < far) { far = d; s = m.s[i]; } }
+        return s;
     }
 
     /** Cota de la calzada que cruza por ahí. */

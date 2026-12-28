@@ -18,6 +18,28 @@ final class Grieta {
 
     static void run(MinecraftServer m, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         long t0 = System.nanoTime();
+        if (a[1].equals("cuartos")) { // grieta cuartos n: en las ciudades con lava a n celdas, cuántos pasos hay en cada mitad de cada brazo
+            int n = Integer.parseInt(a[2]);
+            for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+                Site q = p.siteAt(i, j);
+                if (q == null || !q.mega() || Fate.at(p, i, j) != Fate.RIFT_LAVA) continue;
+                Rift o = Rift.of(p, p.cityAt(q));
+                if (o == null) continue;
+                int[] half = new int[4];
+                double[] mid = new double[2];
+                for (int k = 0; k < 2; k++) { // el cruce: el punto del eje más cercano al otro
+                    double best = 1e9;
+                    for (double[] u : o.axis(k)) for (double[] v : o.axis(1 - k)) { double d = Math.hypot(u[0] - v[0], u[1] - v[1]); if (d < best) { best = d; mid[k] = u[2]; } }
+                }
+                for (Rift.Pass t : o.passes) {
+                    double best = 1e9; int h = 0;
+                    for (int k = 0; k < 2; k++) for (double[] u : o.axis(k)) { double d = Math.hypot(u[0] - t.x(), u[1] - t.z()); if (d < best) { best = d; h = k * 2 + (u[2] > mid[k] ? 1 : 0); } }
+                    half[h]++;
+                }
+                System.out.println("DEV cuartos: " + o.city.name + " R" + o.city.R + " en " + o.city.cx + " " + o.city.cz + ", pasos por media grieta " + Arrays.toString(half));
+            }
+            return;
+        }
         Rift r = Rift.of(p, Destino.c);
         if (r == null) { System.out.println("DEV grieta: la ciudad no tiene"); return; }
         t0 = (System.nanoTime() - t0) / 1000;
