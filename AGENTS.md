@@ -4,10 +4,10 @@ Punto de partida para cualquier persona o agente de IA que vaya a modificar Fall
 
 ## Qué es
 
-Mod de NeoForge para Minecraft 1.21.1 que genera ciudades abandonadas con Create: metrópolis, pueblos, metro, carreteras, centrales, represas, minas y refugios.
+Mod de NeoForge para Minecraft 1.21.1 que genera ciudades abandonadas con Create: metrópolis, pueblos, metro, carreteras, centrales, minas y refugios.
 
 - **Id:** `fallencities`. **Paquete:** `com.fallencities`. **Java:** 21, con Gradle lanzado desde JDK 17.
-- **Obligatorios:** Create, Create Deco y Another Furniture. Todo lo demás es opcional.
+- **Obligatorios:** los de [Requisitos](README.md#requisitos). Todo lo demás es opcional.
 - **Idioma:** código comentado, documentación y commits en español.
 
 ## Qué leer

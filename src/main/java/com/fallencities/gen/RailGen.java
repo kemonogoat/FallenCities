@@ -139,7 +139,7 @@ public final class RailGen {
     private static void separated(W w, Rail r, Cols c) {
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int k = c.i(x, z);
-            if (c.kind[k] != Cols.ROAD || !(c.ref[k] instanceof Road)) continue;
+            if (c.kind[k] != Cols.ROAD && c.kind[k] != Cols.TUBE || !(c.ref[k] instanceof Road)) continue;
             int[] n = r.nearest(x, z);
             if (n == null || n[0] > Rail.HW * 10) continue;
             int y = n[1] - 1, road = Math.floorDiv(c.h2[k], 2), f = r.h.f(x, z);

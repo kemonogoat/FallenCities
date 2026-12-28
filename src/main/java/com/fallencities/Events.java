@@ -74,7 +74,7 @@ public final class Events {
             if (c == null && !plan.known(p.getBlockX(), p.getBlockZ(), 0)) continue; // aún planeándose: no es lo mismo que estar fuera
             double d = c == null ? 9 : c.dist(p.getX(), p.getZ());
             welcome(p, c, d);
-            if (c != null && d < 1.05) roam(l, c, p, d);
+            if (c != null && d < 1.05) { roam(l, c, p, d); Fauna.tick(l, c, p); }
         }
     }
 
@@ -148,6 +148,7 @@ public final class Events {
         root.then(Commands.literal(FallenCities.ID + ":survivor_base").executes(c -> search(c.getSource(), "_place", (p, at) -> { var h = com.fallencities.plan.Hold.nearest(p, at.getX(), at.getZ(), 5); return h == null ? null : new Found(Component.translatable("fallencities.survivor_base"), h.arrival(), (int) h.lot.front.getOpposite().toYRot()); })));
         root.then(Commands.literal(FallenCities.ID + ":crater").executes(c -> search(c.getSource(), "_place", (p, at) -> { var k = com.fallencities.plan.Crater.nearest(p, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.crater"), k.arrival(), k.yaw()); })));
         root.then(Commands.literal(FallenCities.ID + ":rift").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Fate.nearest(p, com.fallencities.plan.Fate::rift, at.getX(), at.getZ(), 14); var q = com.fallencities.plan.Rift.of(p, k); return q == null ? null : new Found(Component.translatable("fallencities.rift"), q.arrival(), q.yaw()); })));
+        root.then(Commands.literal(FallenCities.ID + ":overgrown").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Overgrowth.nearest(p, at.getX(), at.getZ(), 14); var o = com.fallencities.plan.Overgrowth.of(p, k); return o == null ? null : new Found(Component.translatableWithFallback("fallencities.overgrown", "Ciudad invadida por el bosque"), o.arrival(), -90); })));
         root.then(Commands.literal(FallenCities.ID + ":unknown_city").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Fate.nearest(p, com.fallencities.plan.Fate::unknown, at.getX(), at.getZ(), 14); return k == null ? null : new Found(Component.translatable("fallencities.unknown_city"), k.arrival(), -90); })));
         root.then(Commands.literal(FallenCities.ID + ":infected_city").executes(c -> search(c.getSource(), "_place", (p, at) -> { City k = com.fallencities.plan.Infection.nearest(p, at.getX(), at.getZ(), 20); return k == null ? null : new Found(Component.translatableWithFallback("fallencities.infected_city", "Ciudad infectada de sculk"), k.arrival(), -90); })));
         root.then(Commands.literal(FallenCities.ID + ":stadium").executes(c -> search(c.getSource(), "_place", (p, at) -> { var q = com.fallencities.plan.Big.nearest(p, Struct.STADIUM, at.getX(), at.getZ(), 6); return q == null ? null : new Found(Component.translatable("fallencities.stadium"), q.arrival(), q.yaw()); })));

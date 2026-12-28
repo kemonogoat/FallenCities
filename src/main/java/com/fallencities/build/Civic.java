@@ -54,6 +54,7 @@ final class Civic {
     }
 
     static Vox hospital(Rand r, int w, int d, double decay) {
+        if (w >= 46 && d >= 44) return Hospital.make(r, w, d, decay);
         int floors = r.i(4, 6), H = 5;
         Vox v = new Vox(w, 1 + floors * H + 14, d, 1);
         Arch a = new Arch(v, r);
@@ -140,6 +141,7 @@ final class Civic {
     }
 
     static Vox fire(Rand r, int w, int d, double decay) {
+        if (w >= 46 && d >= 38) return FireStation.make(r, w, d, decay);
         Vox v = new Vox(w, 24, d, 1);
         Arch a = new Arch(v, r);
         a.style(new Arch.Pal("createdeco:scarlet_bricks|bricks", "white_concrete", "glass_pane", "smooth_stone", "white_terracotta", "smooth_quartz_slab"), Arch.F_BRICK[0]);

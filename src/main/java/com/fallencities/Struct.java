@@ -40,10 +40,10 @@ public enum Struct {
     MOUNTAIN_MILL("mountain_mill", "Molino gigante metido dentro de una montaña.", 6000, .7, 62, 66, Place.LAND),
     REFINERY("refinery", "Refinería junto a cada puerto, unida por tuberías. Solo cuenta si está activa: separacion y probabilidad no se usan.", 4600, .65, 92, 80, Place.LAND),
     TRUCKSTOP("truckstop", "Áreas de servicio de carretera.", 2600, .6, 36, 28, Place.LAND),
-    JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
+    JUNKYARD("junkyard", "Desguaces de coches.", 2400, .65, 88, 72, Place.LAND),
     WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 100, 85, Place.LAND),
     GREEK_ISLES("greek_isles", "Archipiélago griego: varias islas con un pueblo blanco repartido entre ellas, unidas por puentes y con su puerto.", 6000, .8, 200, 200, Place.SEA),
-    GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados.", 5200, .75, 46, 290, Place.STRAIT),
+    GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados, entre dos ciudades vecinas. Aquí separacion es lo más lejos que pueden estar las dos ciudades, y probabilidad, la de cada pareja con agua en medio.", 5200, .75, 46, 290, Place.STRAIT),
     THEME_PARK("theme_park", "Parques de diversiones abandonados.", 4600, .65, 110, 90, Place.LAND),
     SALT_MINE("salt_mine", "Minas de sal con una catedral tallada bajo tierra.", 4800, .65, 60, 60, Place.UNDER),
     CRYSTAL_CAVE("crystal_cave", "Cuevas de cristales gigantes.", 4400, .65, 50, 50, Place.UNDER),
@@ -54,7 +54,8 @@ public enum Struct {
     TOKYO3("tokyo3", "Tokio-3: una sola por mundo. Ciudad blanca sobre una meseta, con un geofrente debajo."),
     RIFT("rift", "Grietas gigantes que cruzan algunas metrópolis casi enteras, con el vacío o con lava en el fondo."),
     UNKNOWN_CITY("unknown_city", "La ciudad desconocida: una metrópolis con edificios flotando, sujetos con cadenas gigantes."),
-    PIPELINE("pipeline", "Tuberías larguísimas entre refinerías, depuradoras y centrales nucleares.");
+    PIPELINE("pipeline", "Tuberías larguísimas entre refinerías, depuradoras y centrales nucleares."),
+    INVERTED_CITY("inverted_city", "Un trozo de ciudad boca abajo en el cielo, sobre el hoyo del que se arrancó. Muy raro.", 5000, .5, com.fallencities.build.Inverted.M, com.fallencities.build.Inverted.M, Place.LAND);
 
     /** Dónde se busca sitio: llano, orilla (el frente mira al agua), mar abierto, a los dos lados de un brazo de agua o de un valle (el largo va de frente a fondo) o bajo tierra, con solo la entrada fuera. */
     public enum Place { LAND, COAST, SEA, STRAIT, UNDER }
@@ -98,7 +99,7 @@ public enum Struct {
     public boolean road() { return place == Place.LAND && this != SURVIVOR_CAMP && this != ABYSS || this == HARBOR || this == GOLDEN_GATE; }
 
     /** ¿Tiene su propia línea de alta tensión? Sale de {@link com.fallencities.plan.Landmarks.Spot#tap}. */
-    public boolean wired() { return road() && this != GOLDEN_GATE && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD; }
+    public boolean wired() { return road() && this != GOLDEN_GATE && this != COLISEUM && this != TRUCKSTOP && this != JUNKYARD && this != INVERTED_CITY; }
 
     /** Bloques que deja como mínimo hasta el contorno de una ciudad, además de su propio tamaño. */
     public int away() { return this == SURVIVOR_CAMP ? 320 : 90; }
