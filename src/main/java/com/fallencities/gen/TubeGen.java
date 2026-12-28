@@ -39,7 +39,7 @@ final class TubeGen {
         // la envoltura: lo que toca un hueco de al lado y no es hueco propio
         int[] near = {k + 1, k - 1, k + Cols.N, k - Cols.N};
         int lo = 999, hi = -999;
-        for (int q : near) { int t = ceil(c, q, sea); if (t > 0) { lo = Math.min(lo, (c.h2[q] >> 1) + 1); hi = Math.max(hi, t); } }
+        for (int q : near) { int t = ceil(c, q, sea); if (t > 0) { lo = Math.min(lo, (c.h2[q] >> 1) + 1); hi = Math.max(hi, open || t == sea ? t : t + 1); } } // un bloque más en cada escalón del techo: así las piezas se tocan de cara
         if (wall && hi < 0) return; // más allá de la pared
         if (!wall) { lo = Math.min(lo, ceil + 1); hi = Math.max(hi, open ? ceil : ceil + 1); }
         for (int q = Math.max(lo, y + 1); q <= hi; q++) {
