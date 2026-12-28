@@ -56,7 +56,7 @@ Lo que falta por probar y por mejorar, a partir de la 2.9.0. Al cerrar un punto,
 - **La primera visita a una zona tarda el doble o el triple que en la 2.9.0** (unos 15 s frente a 6 en la prueba de la ciudad, con el equipo cargado): los accesos llegan a 4000 bloques y trazarlos consulta mucho terreno (`Road.seek`, `Access$Plan.blocked`).
 - **Solo cerca del 60 % de las metrópolis tiene estación**, y el tren tarda 1-2 min en aparecer la primera vez (precarga unos 300 chunks, con tirones de casi 2 s).
 - **Puertos:** solo se han visto con frente norte y oeste. Las tuberías largas filtran con el sitio provisional del puerto y, si acaba en un suplente alejado, podrían saltarse una línea (sin verificar).
-- **Tuberías:** la primera zona con línea tarda de 4 a 10 s en planearse; no miran las torres de la red eléctrica.
+- **Tuberías:** la primera zona con línea tarda en planearse de 11 a 18 s en terreno normal y unos 5 s con ReTerraForged y Terralith, con el equipo cargado; casi todo es consultar el terreno. No miran las torres de la red eléctrica, y varias líneas pueden compartir la entrada de una planta.
 - **En el desierto y las mesetas, arena y terracota tapan calles enteras de alguna ciudad** (vista en una de prueba con ReTerraForged y Terralith). Ya pasaba antes de la 2.11.0.
 - **Ciudades invadidas:** con raíces hay más bloques mal unidos (168 frente a 109 en la zona de prueba), y se vieron hojas sueltas junto a una torre en ruinas. Sin probar con ReTerraForged y Terralith.
 - **Con las estructuras más separadas, las zonas sin ciudad dejan algunas sin carretera** (9 de 37 en una península de prueba).

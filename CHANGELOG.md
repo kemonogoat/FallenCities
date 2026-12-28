@@ -18,6 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Ahora son obligatorios Create Nuclear, Create: Power Grid (con Architectury API) e Immersive Vehicles con sus paquetes oficial y de automóviles.
 - Los puentes colgantes gigantes solo aparecen entre dos ciudades vecinas y sustituyen a la carretera que las unía. En las dos puntas, la calzada se estrecha poco a poco hasta el ancho de la carretera.
+- Tuberías largas: cruzan el agua en tramos rectos y cortos, pasan por encima de las vías de tren y entran centradas en el tanque de la refinería, la depuradora y la central. Las estaciones de bombeo se asientan en el terreno, con cimientos y escaleras.
 - Las grietas de lava son dos, que se cruzan en X cerca del centro de la ciudad y se pueden cruzar por los cuatro lados.
 - Centro comercial de varias manzanas, en tres medidas según el sitio: cuatro galerías de tres plantas con claraboya, plaza con cúpula y pista de hielo, más de treinta tiendas, supermercado con muelle, grandes almacenes, cine, zona de comidas y aparcamiento.
 - Desguace unas cuatro veces mayor: montañas de chatarra, coches dañados de distintas maneras, dos electroimanes, zona de desarme y depósito de piezas de Create.
