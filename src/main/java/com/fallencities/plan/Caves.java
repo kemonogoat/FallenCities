@@ -247,7 +247,7 @@ public final class Caves {
         return null;
     }
 
-    /** {x, y, z} del suelo de la sala más honda de la mina más cercana, o null. */
+    /** {x, y, z} del suelo de la sala seca más honda de la mina más cercana, o null. */
     private double[] mineRoom(double x, double z, int m) {
         Mineshafts.Mine best = null;
         for (Mineshafts.Mine o : w.mineshafts.near((int) x, (int) z, m)) if (best == null || Math.hypot(o.x - x, o.z - z) < Math.hypot(best.x - x, best.z - z)) best = o;
@@ -256,7 +256,7 @@ public final class Caves {
 
     private static double[] deepest(Mineshafts.Mine m) {
         Mineshafts.Room low = null;
-        for (Mineshafts.Room o : m.layout().rooms) if (low == null || o.y() < low.y()) low = o;
+        for (Mineshafts.Room o : m.layout().rooms) if (o.zone() != Mineshafts.Zone.FLOODED && (low == null || o.y() < low.y())) low = o; // en la inundada no se abre el suelo
         return low == null ? null : new double[]{low.x() + .5, low.y() + 2.5, low.z() + .5};
     }
 

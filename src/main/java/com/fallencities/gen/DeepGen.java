@@ -63,7 +63,7 @@ public final class DeepGen {
                 if (!s.isValid() || !near(s.getBoundingBox())) continue;
                 for (StructurePiece p : s.getPieces()) {
                     BoundingBox b = p.getBoundingBox();
-                    if (near(b)) keep.boxes.add(new Buried.Box(b.minX() - 5, b.minZ() - 5, b.maxX() + 5, b.maxZ() + 5, b.minY() - 5, b.maxY() + 5, 8));
+                    if (near(b)) keep.pieces.add(new Buried.Box(b.minX() - 5, b.minZ() - 5, b.maxX() + 5, b.maxZ() + 5, b.minY() - 5, b.maxY() + 5, 8));
                 }
             }
         }
@@ -86,7 +86,7 @@ public final class DeepGen {
             Cavern cavern = Cavern.at(plan, at.getMinBlockX() + 8, at.getMinBlockZ() + 8, 12);
             if (!nets.isEmpty() || cavern != null) {
                 DeepGen d = new DeepGen(level, chunk, plan, cavern != null);
-                for (Caves.Net n : nets) d.tubes(n, 0);
+                for (Caves.Net n : nets) d.tubes(n, 0, false);
                 if (cavern != null) d.cavern(cavern);
             }
         } catch (Throwable e) {
@@ -97,8 +97,8 @@ public final class DeepGen {
         return few;
     }
 
-    /** Vacía las bolas de una red que tocan el chunk; con only, solo las que lleven esa marca. */
-    private void tubes(Caves.Net net, int only) {
+    /** Vacía las bolas de una red que tocan el chunk; con only, solo las que lleven esa marca. Con drawn, las estructuras ya están puestas y no se tocan. */
+    private void tubes(Caves.Net net, int only, boolean drawn) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), q = new BlockPos.MutableBlockPos();
         for (float[] c : net.at(chunk.getPos().x, chunk.getPos().z)) {
             int flags = (int) c[4];
@@ -114,7 +114,7 @@ public final class DeepGen {
                     // suelo algo plano, para poder andar
                     for (int y = Math.max(-59, (int) Math.floor(c[1] - r * .6)); y <= Math.min(lid, (int) Math.floor(c[1] + r)); y++) {
                         double dy = y + .5 - c[1];
-                        if (h + dy * dy > r * r || y >= w.max - 1 || keep.holds(x, y, z)) continue;
+                        if (h + dy * dy > r * r || y >= w.max - 1 || keep.holds(x, y, z) || drawn && keep.pieces(x, y, z)) continue;
                         BlockState s = chunk.getBlockState(p.set(x, y, z));
                         if (s.isAir() || s.is(Blocks.BEDROCK) || !s.getFluidState().isEmpty() || s.hasBlockEntity() || wet(q, x, y, z)) continue;
                         chunk.setBlockState(p, Blocks.CAVE_AIR.defaultBlockState(), false);
@@ -148,6 +148,7 @@ public final class DeepGen {
         int f = Cavern.floor(s), c = (int) Math.min(Cavern.ceil(s), keep.lid(x, z));
         s = squeeze(f, c, keep.free(x, z));
         for (Buried.Box b : keep.boxes) if (s != Cavern.NONE) s = trim(s, b, x, z);
+        for (Buried.Box b : keep.pieces) if (s != Cavern.NONE) s = trim(s, b, x, z);
         for (Buried.Box b : keep.mines) if (s != Cavern.NONE) s = trim(s, b, x, z);
         return s;
     }
@@ -321,7 +322,7 @@ public final class DeepGen {
             int x = i * grid + 8 + r.i(grid - 16), z = j * grid + 8 + r.i(grid - 16), ox = x - 3, oz = z - 3;
             if (ox + 6 < x0 || ox > x0 + 15 || oz + 6 < z0 || oz > z0 + 15) continue;
             long s = c.natural(x, z);
-            if (s == Cavern.NONE || Cavern.floor(s) <= Cavern.LAVA || Cavern.ceil(s) - Cavern.floor(s) < 9 || keep.holds(x, Cavern.floor(s), z) || keep.holds(x, Cavern.floor(s) + 4, z)) continue;
+            if (s == Cavern.NONE || Cavern.floor(s) <= Cavern.LAVA || Cavern.ceil(s) - Cavern.floor(s) < 9 || keep.holds(x, Cavern.floor(s) + 1, z) || keep.pieces(x, Cavern.floor(s) + 1, z)) continue;
             int y = Cavern.floor(s);
             Vox v = new Vox(7, 6, 7, 1);
             Rooms m = new Rooms(v, r.fork(1));
@@ -365,8 +366,8 @@ public final class DeepGen {
         if (m != null && (m.x() + 16 < x0 || m.x() - 16 > x0 + 15 || m.z() + 17 < z0 || m.z() - 17 > z0 + 15)) m = null;
         if (links.isEmpty() && nets.isEmpty() && m == null) return;
         DeepGen d = new DeepGen(level, chunk, plan, false);
-        for (Caves.Net n : links) d.tubes(n, 0);
-        for (Caves.Net n : nets) d.tubes(n, Caves.AFTER);
+        for (Caves.Net n : links) d.tubes(n, 0, true);
+        for (Caves.Net n : nets) d.tubes(n, Caves.AFTER, true);
         if (m != null) d.stairs(m);
     }
 

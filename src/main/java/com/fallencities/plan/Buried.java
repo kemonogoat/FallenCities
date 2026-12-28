@@ -29,6 +29,8 @@ public final class Buried {
     public final List<Box> boxes = new ArrayList<>();
     /** Salas y galerías de las minas gigantes: solo las esquivan las cavernas; que una galería estrecha corte una mina es lo natural. */
     public final List<Box> mines = new ArrayList<>();
+    /** Piezas de las estructuras del juego y de otros mods. Una galería las cruza sin daño antes de que se dibujen, como las cuevas de Minecraft. */
+    public final List<Box> pieces = new ArrayList<>();
     private final List<Site> cities;
     private final Rift rift;
 
@@ -98,6 +100,11 @@ public final class Buried {
             }
         }
         return l;
+    }
+
+    public boolean pieces(int x, int y, int z) {
+        for (Box b : pieces) if (b.holds(x, y, z)) return true;
+        return false;
     }
 
     public boolean holds(int x, int y, int z) {

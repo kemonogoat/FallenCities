@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /**
  * Pruebas del subsuelo. Con -Dfc.cuevas=pocas,cavernas (o «no») se encienden las opciones de [cuevas] antes de crear el mundo.
- * Órdenes: hondo en x z | cueva [n] | caverna | bajada | gen radio | corte salida largo [sur] [desfase] | planta salida lado y
+ * Órdenes: hondo en x z | cueva [n] | caverna | bajada | gen radio | corte salida largo [sur] [desfase] | planta salida lado y | forma salida lado y
  * | anda (a pie desde la boca o la bajada elegida) | mojado radio | enlace | sobre ciudad/mina/bunker | galeria salida tanto | enterrado radio | mapa salida lado | menas radio | huella radio | tiempo | foto salida dx y dz yaw pitch [fov]
  */
 @EventBusSubscriber(modid = "fallencities")
@@ -108,6 +108,12 @@ final class Hondo {
                     LevelChunk c = l.getChunk(bx >> 4, bz >> 4);
                     im.setRGB(i, j, color(c.getBlockState(at.set(bx, by, bz)), l, at, false));
                 }
+                ImageIO.write(im, "png", new File(a[2]));
+            }
+            case "forma" -> { // el hueco planeado a esa cota, sin recortes por lo enterrado
+                int side = n(a[3]), by = n(a[4]);
+                BufferedImage im = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
+                for (int i = 0; i < side; i++) for (int j = 0; j < side; j++) im.setRGB(i, j, Cavern.contains(p, x - side / 2 + i, by, z - side / 2 + j) ? 0x101010 : 0x808080);
                 ImageIO.write(im, "png", new File(a[2]));
             }
             case "mapa" -> { // cuánto hueco hay bajo cada columna; en rojo, donde se abre a la superficie
