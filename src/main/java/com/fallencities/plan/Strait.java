@@ -155,12 +155,13 @@ public final class Strait {
             if (t.near(x - dx * 64, z - dz * 64) >= sea - 1 || t.near(x + dx * 64, z + dz * 64) >= sea - 1) continue;
             int e0 = t.near(x - dx * D / 2, z - dz * D / 2), e1 = t.near(x + dx * D / 2, z + dz * D / 2);
             if (e0 <= sea || e1 <= sea || Math.abs(e0 - e1) > 26) continue;
-            if (t.near(x - dz * 128, z - dx * 128) >= sea - 1 || t.near(x + dz * 128, z + dx * 128) >= sea - 1) continue; // una charca se rodea
+            boolean left = t.near(x - dz * 128, z - dx * 128) < sea - 1, right = t.near(x + dz * 128, z + dx * 128) < sea - 1;
+            if (!left && !right) continue; // una charca se rodea; una ría o una bahía, que sigue al menos por un lado, se cruza si no hay un estrecho
             double own = far(x, z, p.cx(), p.cz(), q.cx(), q.cz());
             boolean theirs = false;
             for (double[] o : other) if (far(x, z, o[0], o[1], o[2], o[3]) < own + 400) { theirs = true; break; }
             if (theirs) continue;
-            found.add(new double[]{Math.abs(e0 - e1) * .3 + own * .01 + Rand.at(seed, x, z) * 6, x, z});
+            found.add(new double[]{(left && right ? 0 : 40) + Math.abs(e0 - e1) * .3 + own * .01 + Rand.at(seed, x, z) * 6, x, z});
         }
         found.sort(Comparator.comparingDouble(o -> o[0]));
         return found;
