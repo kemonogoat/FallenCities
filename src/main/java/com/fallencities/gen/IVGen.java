@@ -36,11 +36,6 @@ public final class IVGen {
             POLICE = {"policia"}, FIRE = {"bomberos"}, HOSPITAL = {"furgoneta"}, JUNK = {"coche", "coche", "coche", "coche", "furgoneta", "furgoneta", "camion", "quad", "taxi", "policia"}, JUNK_BIG = {"camion", "bus", "helicoptero", "helicoptero", "avioneta", "bomberos", "militar"},
             TRUCKS = {"camion", "camion", "coche", "furgoneta", "bus"}, ARMY = {"tanque", "tanque", "camion", "furgoneta", "quad"}, HARBOR = {"camion", "furgoneta", "coche"}, CAMP = {"quad", "furgoneta"};
 
-    static final boolean DEBUG = Boolean.getBoolean("fc.ivdebug");
-    static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.LongAdder> WHY = new java.util.concurrent.ConcurrentHashMap<>();
-    static void why(String s) { if (DEBUG) WHY.computeIfAbsent(s, k -> new java.util.concurrent.atomic.LongAdder()).increment(); }
-    public static String reasons() { return new java.util.TreeMap<>(WHY).toString(); }
-
     static void run(W w, WorldPlan p, City city, Cols cols) {
         double rate = FCConfig.IV_VEHICLES.get();
         if (rate <= 0 || !(w.chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) || IV.models("coche").isEmpty()) return;
@@ -264,10 +259,9 @@ public final class IVGen {
             k++;
             IV.Model m = IV.pick(r, r.pick(kinds), q -> true);
             if (m == null) continue;
-            why((street ? "calle" : "recinto") + " intento");
             // lo justo hacia dentro para que quepa en el chunk
             double[] b = box(m, 0, 0, yaw);
-            if (b[1] >= 7.9 || b[3] >= 7.9) { why("no cabe en el chunk"); continue; }
+            if (b[1] >= 7.9 || b[3] >= 7.9) continue;
             double cx = Math.max(w.x0 + b[1] + .05, Math.min(w.x0 + 15.95 - b[1], x + .5)), cz = Math.max(w.z0 + b[3] + .05, Math.min(w.z0 + 15.95 - b[3], z + .5));
             if (fits(w, p, m, cx, cz, ref, yaw, city, lane ? cols : null, banned)) return put(w, r, m, cx, cz, ref, yaw, wreck);
         }
@@ -305,10 +299,9 @@ public final class IVGen {
     private static double floor(W w, int x, int z, int y) {
         for (int k = y + 1; k >= y - 2; k--) {
             BlockState b = w.get(x, k, z);
-            if (!b.getFluidState().isEmpty()) { why("suelo liquido"); return Double.NaN; }
+            if (!b.getFluidState().isEmpty()) return Double.NaN;
             if (b.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) continue;
             double t = full(b);
-            if (Double.isNaN(t)) why("suelo " + b.getBlock());
             return k + t;
         }
         return Double.NaN;
@@ -327,13 +320,13 @@ public final class IVGen {
             if (Double.isNaN(f)) return Double.NaN;
             lo = Math.min(lo, f); hi = Math.max(hi, f);
             int k = alongX ? x - w.x0 : z - w.z0;
-            if (Double.isNaN(row[k])) row[k] = f; else if (Math.abs(row[k] - f) > .1) { why("ladeado"); return Double.NaN; }
+            if (Double.isNaN(row[k])) row[k] = f; else if (Math.abs(row[k] - f) > .1) return Double.NaN;
         }
-        if (hi - lo > (slope ? .5 : .1)) { why("desnivel"); return Double.NaN; }
+        if (hi - lo > (slope ? .5 : .1)) return Double.NaN;
         for (int x = Math.max(x0, w.x0); x <= Math.min(x1, w.x0 + 15); x++) for (int z = Math.max(z0, w.z0); z <= Math.min(z1, w.z0 + 15); z++)
             for (int k = (int) Math.ceil(hi - .01); k < hi + height; k++) {
                 BlockState s = w.get(x, k, z);
-                if (!s.getFluidState().isEmpty() || IVProps.ours(s) || !s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) { why("estorba " + s.getBlock() + " a " + (int) (k - hi)); return Double.NaN; }
+                if (!s.getFluidState().isEmpty() || IVProps.ours(s) || !s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) return Double.NaN;
             }
         return hi;
     }
@@ -341,11 +334,11 @@ public final class IVGen {
     /** ¿Cabe entero en el chunk, sobre suelo llano y libre? */
     private static boolean fits(W w, WorldPlan p, IV.Model m, double cx, double cz, int y, float yaw, City city, Cols cols, Banned banned) {
         double[] b = box(m, cx, cz, yaw);
-        if (b[0] < w.x0 || b[1] >= w.x0 + 16 || b[2] < w.z0 || b[3] >= w.z0 + 16) { why("no cabe en el chunk"); return false; }
+        if (b[0] < w.x0 || b[1] >= w.x0 + 16 || b[2] < w.z0 || b[3] >= w.z0 + 16) return false;
         int x0 = (int) Math.floor(b[0]), x1 = (int) Math.floor(b[1]), z0 = (int) Math.floor(b[2]), z1 = (int) Math.floor(b[3]);
-        if (cols != null) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (!paved(cols.kind[cols.i(x, z)])) { why("fuera de calzada"); return false; }
+        if (cols != null) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (!paved(cols.kind[cols.i(x, z)])) return false;
         if (banned != null) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (banned.at(x, z)) return false;
-        if (reserved(w, p, city, x0, z0, x1, z1)) { why("plaza de Create"); return false; }
+        if (reserved(w, p, city, x0, z0, x1, z1)) return false;
         return !Double.isNaN(level(w, b, y, m.height, yaw));
     }
 
@@ -381,7 +374,6 @@ public final class IVGen {
         com.fallencities.IVIdle.mark(tag);
         w.entity(Math.max(w.x0, Math.min(w.x0 + 15.9, x)), h, Math.max(w.z0, Math.min(w.z0 + 15.9, z)), tag);
         PLACED.increment();
-        if (DEBUG) System.out.printf("IVDEBUG puesto %s:%s en %.1f %.2f %.1f chunk %d %d%n", m.pack, m.name, x, h, z, w.x0 >> 4, w.z0 >> 4);
         return true;
     }
 }

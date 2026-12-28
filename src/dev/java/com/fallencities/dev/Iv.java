@@ -166,7 +166,6 @@ final class Iv {
         System.out.println("DEV iv cuenta " + name + ": " + n + " entidades (" + ticking + " en chunks activos, " + empty + " sin montar), " + parts + " piezas; inclinados " + tilted + ", en el aire " + air + ", chocan " + hit + ", encima de otro " + over + ", en marcha " + moving
                 + "; frente a la cuenta anterior (" + BEFORE.size() + "): faltan " + gone + ", nuevos " + fresh + ", desplazados " + moved + "; puestos al generar " + IVGen.PLACED.sum() + " en " + IVGen.NANOS.sum() / 1000000 + " ms");
         System.out.println("DEV iv clases " + kinds);
-        if (!IVGen.reasons().equals("{}")) System.out.println("DEV iv razones " + IVGen.reasons());
         if (list) System.out.print(out);
         else for (String s : out.toString().split("\n")) if (s.matches(".*(INCLINADO|AIRE|CHOCA|ENCIMA|MUEVE|DESPLAZADO).*")) System.out.println(s);
         if (n > 0) { BEFORE.clear(); BEFORE.putAll(now); }
@@ -223,6 +222,6 @@ final class Iv {
             else { what.merge(t.getString("systemName"), 1, Integer::sum); for (String f : new String[]{"NORTH", "EAST", "SOUTH", "WEST"}) if (t.contains(f)) what.merge(t.getCompound(f).getString("systemName"), 1, Integer::sum); }
             if (c.getBlockState(be.getBlockPos().below()).isAir()) { air++; System.out.println("DEV iv bloque en el aire " + id + " " + be.getBlockPos().toShortString()); }
         }
-        System.out.println("DEV iv bloques " + n + " en " + World.C.size() + " chunks, sin datos " + bare + ", en el aire " + air + ": " + what);
+        System.out.println("DEV iv bloques " + n + " en " + World.C.size() + " chunks, sin datos " + bare + ", en el aire " + air + ", " + com.fallencities.gen.IVProps.NANOS.sum() / 1000000 + " ms: " + what);
     }
 }

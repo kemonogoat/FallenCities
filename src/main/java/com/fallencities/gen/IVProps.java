@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class IVProps {
     private IVProps() {}
 
-    /** Bloques puestos; lo leen las pruebas de src/dev. */
-    public static final java.util.concurrent.atomic.LongAdder PLACED = new java.util.concurrent.atomic.LongAdder();
+    /** Bloques puestos y tiempo gastado; los leen las pruebas de src/dev. */
+    public static final java.util.concurrent.atomic.LongAdder PLACED = new java.util.concurrent.atomic.LongAdder(), NANOS = new java.util.concurrent.atomic.LongAdder();
 
     private static final String PACK = "mtsofficialpack";
     private static final String[] CORNER = {"stop", "stop", "stop", "crosswalk", "crosswalk", "yield", "donotenter", "oneway_left", "oneway_right", "noparking", "priority"},
@@ -43,8 +43,10 @@ public final class IVProps {
             decor = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("mts", "decor")).orElse(null);
             if (pole == null || decor == null) return;
         }
+        long t0 = System.nanoTime();
         if (cols.any) streets(w, p, city, cols, rate);
         landmarks(w, p, rate);
+        NANOS.add(System.nanoTime() - t0);
     }
 
     /* ---------- calles y carreteras ---------- */
