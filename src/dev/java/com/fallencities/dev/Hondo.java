@@ -204,6 +204,20 @@ final class Hondo {
                 System.out.println("DEV enterrado: " + q.size() + " en " + r * 2 + " bloques, " + (System.nanoTime() - t) / 1000000 + " ms");
                 for (var o : q) System.out.println("DEV   " + o);
             }
+            case "bloques" -> { // qué hay en una caja: cuenta por tipo, y las piezas de estructuras que la tocan
+                java.util.TreeMap<String, Integer> m = new java.util.TreeMap<>();
+                for (BlockPos b : BlockPos.betweenClosed(n(a[2]), n(a[3]), n(a[4]), n(a[5]), n(a[6]), n(a[7]))) m.merge(l.getBlockState(b).getBlockHolder().getRegisteredName(), 1, Integer::sum);
+                System.out.println("DEV bloques: " + m);
+                for (int i = -8; i <= 8; i++) for (int j = -8; j <= 8; j++) for (var e : l.getChunk((n(a[2]) >> 4) + i, (n(a[4]) >> 4) + j).getAllStarts().entrySet()) for (var o : e.getValue().getPieces())
+                    if (o.getBoundingBox().inflatedBy(4).intersects(new net.minecraft.world.level.levelgen.structure.BoundingBox(n(a[2]), n(a[3]), n(a[4]), n(a[5]), n(a[6]), n(a[7])))) System.out.println("DEV   " + e.getValue().getStructure().getClass().getSimpleName() + " " + o.getBoundingBox());
+            }
+            case "zonas" -> { // lo de aquí que rodean las vías de otros mods
+                int r = n(a[2]);
+                long t = System.nanoTime();
+                var q = com.fallencities.plan.Zones.in(p, x - r, z - r, r * 2);
+                System.out.println("DEV zonas: " + q.size() + " en " + r * 2 + " bloques, " + (System.nanoTime() - t) / 1000000 + " ms");
+                for (var o : q) if (o.what().startsWith("C")) System.out.println("DEV   " + o);
+            }
             case "anda" -> walk(l, p);
             case "mojado" -> { // líquidos que caen o que tienen aire al lado, y grava o arena en el aire
                 int r = n(a[2]);
