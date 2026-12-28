@@ -150,7 +150,7 @@ public final class Landmarks {
     private Spot spot(Struct s, int gx, int gz) {
         if (!dice(s, gx, gz)) return null;
         if (s.place == Struct.Place.LAND) return land.get(s).get(Memo.key(gx, gz));
-        if (s.place == Struct.Place.STRAIT) return strait(s, gx, gz);
+        if (s.place == Struct.Place.STRAIT) { Strait.Link l = w.bridges.get(Memo.key(gx, gz)); return l == null ? null : l.spot(); } // su celda es la pareja de ciudades que une
         if (s.place == Struct.Place.COAST) return shore(s, gx, gz);
         Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
         Terrain t = w.t;
@@ -231,25 +231,6 @@ public final class Landmarks {
             if (w.inCity(a, b, s.hd + 20 + s.away()) || w.railBlocks(a, b, s.hd + 70)) return true;
         }
         return false;
-    }
-
-    /** Los puentes: hasta ocho sitios de la celda, el mejor primero. */
-    private Spot strait(Struct s, int gx, int gz) {
-        Rand r = new Rand(Rand.hash(w.seed ^ 0x1A2D01L + s.ordinal() * 7919L, gx, gz));
-        Spot first = null, last = null;
-        int c = 0;
-        for (double[] q : Strait.find(w.t, s, gx, gz, s.gap(), r.next())) {
-            int x = (int) q[2], z = (int) q[3], g = (int) q[1];
-            boolean near = false;
-            for (int k = -3; k <= 3 && !near; k++) { int a = q[4] % 2 == 0 ? 0 : k * s.hd / 3, b = q[4] % 2 == 0 ? k * s.hd / 3 : 0; near = w.inCity(x + a, z + b, 2 * s.hw + 60) || w.railBlocks(x + a, z + b, 2 * s.hw + 40); }
-            if (near) continue;
-            Spot p = new Spot(s, gx, gz, x, z, g, Direction.from2DDataValue((int) q[4]), r.next(), Terrain.theme(w.t.biome(x, g, z)));
-            p.sea = w.t.sea;
-            if (first == null) first = p; else last.alt = p;
-            last = p;
-            if (++c == 8) break;
-        }
-        return first;
     }
 
     /** Nota con la que un sitio de mar o costa ya es bueno y no se busca más. */
@@ -471,16 +452,17 @@ public final class Landmarks {
 
     /** ¿Lejos de carreteras, centrales y estructuras superiores? Puede planear carreteras. */
     private boolean clear(Spot p) {
+        if (p.type.place == Struct.Place.STRAIT) return true; // se decide con las carreteras: todo lo demás se aparta de él
         if (p.type.place == Struct.Place.UNDER) return below(p);
         int m = Math.max(p.type.hw, p.type.hd), more = p.apron() - 32;
         boolean harbor = p.type == Struct.HARBOR;
-        int n = p.type.place == Struct.Place.STRAIT ? 3 : harbor ? 2 : 0, r = harbor ? p.type.hd + 20 : n > 0 ? 2 * p.type.hw : m; // los puentes y el puerto son tan alargados que se miran por tramos, no con un círculo de su largo
+        int n = harbor ? 2 : 0, r = harbor ? p.type.hd + 20 : m; // el puerto es tan alargado que se mira por tramos, no con un círculo de su largo
         for (int k = -n; k <= n; k++) {
             int[] c = n == 0 ? new int[]{p.x, p.z} : harbor ? p.world(p.W / 2 - p.off + k * (p.type.hw - p.type.hd) / n, p.D / 2) : p.world(p.W / 2, p.D / 2 + k * p.type.hd / n);
             if (w.plants.near(c[0], c[1], r + 70 + more)) return false;
-            // lo que va al mar deja libre el fondeadero de los puertos
-            int fleet = p.type.place == Struct.Place.SEA || p.type.place == Struct.Place.STRAIT ? 220 : 0;
-            for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, c[0], c[1], r + 60 + (o == Struct.HARBOR ? fleet : 0)) != null) return false;
+            // lo que va al mar deja libre el fondeadero de los puertos, y el puerto se aparta de los puentes
+            int fleet = p.type.place == Struct.Place.SEA ? 220 : 0;
+            for (Struct o : TYPES) if ((o.ordinal() < p.type.ordinal() || o == Struct.GOLDEN_GATE) && nearSpot(o, c[0], c[1], r + 60 + (o == Struct.HARBOR ? fleet : harbor && o == Struct.GOLDEN_GATE ? 220 : 0)) != null) return false;
         }
         for (Road o : w.mainRoads(p.x, p.z, m + 40 + more)) {
             for (int i = 0; i < o.n; i += 4) if (p.dist(o.x[i], o.z[i]) < 26 + more) return false;
@@ -495,7 +477,7 @@ public final class Landmarks {
     private boolean below(Spot p) {
         int m = Math.max(p.type.hw, p.type.hd);
         if (w.plants.near(p.x, p.z, m + 40)) return false;
-        for (Struct o : TYPES) if (o.ordinal() < p.type.ordinal() && nearSpot(o, p.x, p.z, m + 30) != null) return false;
+        for (Struct o : TYPES) if ((o.ordinal() < p.type.ordinal() || o == Struct.GOLDEN_GATE) && nearSpot(o, p.x, p.z, m + 30) != null) return false;
         for (Road o : w.mainRoads(p.x, p.z, 60)) {
             for (int i = 0; i < o.n; i += 4) if (Math.hypot(p.x - o.x[i], p.z - o.z[i]) < Under.MOUTH + 14) return false;
             for (Lot l : o.lots) if (Math.hypot(p.x - (l.x0 + l.x1) / 2., p.z - (l.z0 + l.z1) / 2.) < Under.MOUTH + 26) return false;
@@ -512,6 +494,7 @@ public final class Landmarks {
     private void cells(Struct s, int x, int z, int m, Take f) {
         if (s.odds() == 0) return;
         int g = s.gap(), q = Math.max(s.hw, s.hd) + m;
+        if (s.place == Struct.Place.STRAIT) { Strait.pairs(w.spacing, x, z, q, k -> f.take(spots.get(s), all.get(s), k)); return; }
         for (int j = Math.floorDiv(z - q, g); j <= Math.floorDiv(z + q, g); j++) for (int i = Math.floorDiv(x - q, g); i <= Math.floorDiv(x + q, g); i++) if (f.take(spots.get(s), all.get(s), Memo.key(i, j))) return;
     }
 
@@ -533,6 +516,9 @@ public final class Landmarks {
         for (Struct s : TYPES) cells(s, x, z, m, (a, b, k) -> { for (Spot p = a.get(k); p != null; p = p.alt) if (p.dist(x, z) <= m * 1.5) l.add(p); return false; });
         return l;
     }
+
+    /** ¿Hay un puente gigante a menos de m? Para que lo eviten las centrales, que van por delante de las demás estructuras. */
+    boolean gateNear(int x, int z, int m) { return nearSpot(Struct.GOLDEN_GATE, x, z, m) != null; }
 
     /** ¿Hay alguna a menos de m? Barato: solo mira los sitios elegidos. Para que la eviten las estructuras inferiores. */
     public boolean near(int x, int z, int m) { for (Struct s : TYPES) if (nearSpot(s, x, z, m) != null) return true; return false; }
@@ -596,6 +582,7 @@ public final class Landmarks {
         if (s == Struct.REFINERY) return s.on() ? nearest(Struct.HARBOR, x, z, rings) : null; // cada puerto tiene la suya
         if (s.odds() == 0) return null;
         Memo<Spot> a = spots.get(s), b = all.get(s);
+        if (s.place == Struct.Place.STRAIT) return Strait.nearest(w.spacing, x, z, rings, b::get);
         return Bunkers.nearest(x, z, rings, s.gap(), k -> { Spot p = a.get(k); return p == null ? Double.NaN : Math.hypot(x - p.x, z - p.z); }, b::get, p -> Math.hypot(x - p.x, z - p.z));
     }
 }

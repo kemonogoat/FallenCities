@@ -372,14 +372,14 @@ public final class PowerLine {
         }, Rand.hash(r.seed, 0x7E1D, 1));
     }
 
-    /** Tendido de una carretera entre ciudades. */
+    /** Tendido de una carretera entre ciudades; b es null en la que acaba en un puente gigante. */
     static PowerLine of(Road r, WorldPlan w, City a, City b) {
         Terrain t = w.t;
         double[] y = new double[r.n];
         for (int i = 0; i < r.n; i++) y[i] = r.h2[i] / 2.0;
         return along(t, r.x, r.z, y, Rand.at(r.seed, 3, 7) < .5 ? 1 : -1, 2, new Place() {
             @Override public double ground(double x, double z, int i) {
-                double g = t.at(x, z) + a.shift((int) x, (int) z) + b.shift((int) x, (int) z);
+                double g = t.at(x, z) + a.shift((int) x, (int) z) + (b == null ? 0 : b.shift((int) x, (int) z));
                 if (r.mode[i] != City.ROAD) return g;
                 double s = Math.max(0, Math.hypot(x - r.x[i], z - r.z[i]) - Road.HW) * .8;
                 return Math.max(y[i] - s, Math.min(y[i] + s, g)); // talud de la calzada
@@ -387,7 +387,7 @@ public final class PowerLine {
 
             @Override public boolean free(int x, int z, int m, int i) {
                 if (w.tokyo() != null && w.tokyo().near(x, z, 40)) return false;
-                if (a.dist(x, z) < 1.14 || b.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
+                if (a.dist(x, z) < 1.14 || b != null && b.dist(x, z) < 1.14 || t.near(x, z) < t.sea - 1) return false;
                 for (Lot o : r.lots) if (x + m + 1 >= o.x0 && x - m - 1 <= o.x1 && z + m + 1 >= o.z0 && z - m - 1 <= o.z1) return false;
                 return !w.railBlocks(x, z, m) && !t.wetBase(x, z, m); // ni en un río
             }
