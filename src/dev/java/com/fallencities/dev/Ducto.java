@@ -15,12 +15,13 @@ import net.minecraft.server.level.ServerLevel;
  * ducto prefijo [x z] [vistas]: la tubería más cercana, su plano desde arriba, sus puntos de interés, vistas de cada uno y huecos en lo generado.
  * ducto prefijo x z red [zonas]: todas las tuberías de alrededor, sus medidas y un plano de cada una. ducto prefijo x z est [zonas]: vistas de estaciones
  * en llano, ladera y orilla, y cuánto terreno queda por encima de su solera.
+ * ducto prefijo x z fin [zonas]: la entrada en una planta de cada clase, el cruce de agua más largo y una línea de lejos.
  * Sin servidor, con el terreno de vanilla (tools/suelto.sh): ductos semilla prefijo x z zonas, igual que «red».
  */
 final class Ducto {
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         int x = a.length > 3 ? Integer.parseInt(a[2]) : 0, z = a.length > 3 ? Integer.parseInt(a[3]) : 0;
-        if (a.length > 4 && (a[4].equals("red") || a[4].equals("est"))) { net(s, l, p, a[1], x, z, a.length > 5 ? Integer.parseInt(a[5]) : 3, a[4].equals("est")); return; }
+        if (a.length > 4 && (a[4].equals("red") || a[4].equals("est") || a[4].equals("fin"))) { net(s, l, p, a[1], x, z, a.length > 5 ? Integer.parseInt(a[5]) : 3, a[4]); return; }
         boolean views = a[a.length - 1].equals("vistas");
         if (a[a.length - 1].equals("plantas")) { for (String o : p.pipes.report(x, z, 8000)) System.out.println("DEV planta " + o); return; }
         List<Pipeline.Line> found = new ArrayList<>();
@@ -71,7 +72,7 @@ final class Ducto {
         World.C.clear();
     }
 
-    static void net(MinecraftServer s, ServerLevel l, WorldPlan p, String out, int x, int z, int q, boolean stations) throws Exception {
+    static void net(MinecraftServer s, ServerLevel l, WorldPlan p, String out, int x, int z, int q, String mode) throws Exception {
         List<Pipeline.Line> found = new ArrayList<>();
         long t = System.nanoTime();
         for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) for (Pipeline.Line o : p.pipes.near(x + i * 1024, z + j * 1024)) if (!found.contains(o)) found.add(o);
@@ -90,11 +91,12 @@ final class Ducto {
             }
             total += o.n; wet += w; worst = Math.max(worst, best);
             System.out.println("DEV red " + k + ": " + o.x[0] + "," + o.z[0] + " a " + o.x[o.n - 1] + "," + o.z[o.n - 1] + " largo " + o.n + ", agua " + w + " (seguidos " + best + "), codos " + turns + " (en agua " + wetTurns + "), enterrados " + buried + " (hasta " + deep + "), alto " + high + ", estaciones " + o.stations.size());
-            if (!stations) map(p, o, new File(out + "_plano" + k + ".png"));
+            if (mode.equals("red")) map(p, o, new File(out + "_plano" + k + ".png"));
             k++;
         }
         System.out.println("DEV red total: " + total + " bloques, " + wet + " sobre agua, peor tramo " + worst);
-        if (!stations) return;
+        if (mode.equals("fin")) ends(s, l, p, out, found);
+        if (!mode.equals("est")) return;
         // estaciones: según el desnivel del suelo previsto bajo su recinto y si toca el agua
         String[] kind = {"llano", "ladera", "orilla"};
         Map<String, int[]> pick = new LinkedHashMap<>();
@@ -141,6 +143,47 @@ final class Ducto {
             view(l, p, out + "_" + e.getKey() + ".png", px + (ax ? -18 : 20), g + 18, pz + (ax ? 20 : -18), px, g + 1, pz);
             view(l, p, out + "_" + e.getKey() + "_otro.png", px + (ax ? 18 : -20), g + 10, pz + (ax ? -20 : 18), px, g, pz);
             view(l, p, out + "_" + e.getKey() + "_lado.png", px + (ax ? 3 : 24), g + 5, pz + (ax ? 24 : 3), px, g + 1, pz);
+        }
+        World.C.clear();
+    }
+
+    private static void ends(MinecraftServer s, ServerLevel l, WorldPlan p, String out, List<Pipeline.Line> found) throws Exception {
+        Set<String> seen = new HashSet<>();
+        for (Pipeline.Line o : found) for (int e = 0; e < 2; e++) {
+            int in = e == 0 ? o.in0 : o.in1, i = e == 0 ? 0 : o.n - 1, k = e == 0 ? 6 : o.n - 7;
+            String kind = in == 0 ? "refineria" : in == 11 ? "depuradora" : in == 13 ? "gigante" : "central";
+            if (!seen.add(kind)) continue;
+            World.C.clear();
+            World.run(s, new String[]{"gen", "" + o.x[i], "" + o.z[i], "5"});
+            int dx = Integer.signum(o.x[k] - o.x[i]), dz = Integer.signum(o.z[k] - o.z[i]), px = o.x[i], pz = o.z[i], y = o.y(i);
+            System.out.println("DEV fin " + kind + " en " + px + " " + y + " " + pz + " hacia " + dx + "," + dz + ", " + in + " dentro");
+            // planta de los bloques a la altura del eje: a los lados del tubo (de -9 a 9), del tanque (izquierda) hacia fuera
+            for (int lat = -9; lat <= 9; lat++) {
+                StringBuilder b = new StringBuilder();
+                for (int u = in == 0 ? -10 : -6; u <= 8; u++) { var t = l.getBlockState(new BlockPos(px + dx * u - dz * lat, y, pz + dz * u + dx * lat)); String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(t.getBlock()).getPath(); b.append(t.isAir() ? "." : n.contains("copper") ? "c" : n.contains("iron") ? "i" : n.substring(0, 1).toUpperCase(Locale.ROOT)); }
+                System.out.println("DEV corte " + b);
+            }
+            for (int side = -1; side <= 1; side += 2) view(l, p, out + "_" + kind + (side < 0 ? "" : "_otro") + ".png", px + dx * 13 - dz * 13 * side, y + 7, pz + dz * 13 + dx * 13 * side, px - dx * 2, y, pz - dz * 2);
+            view(l, p, out + "_" + kind + "_lejos.png", px + dx * 34 - dz * 26, y + 24, pz + dz * 34 + dx * 26, px, y, pz);
+        }
+        Pipeline.Line wet = null, dry = null;
+        int at = 0, best = 0, mid = 0, far = 0;
+        for (Pipeline.Line o : found) for (int i = 0, run = 0, land = 0; i < o.n; i++) {
+            boolean sea = p.t.at(o.x[i], o.z[i]) < p.t.sea - 1, turn = i > 0 && i < o.n - 1 && o.alongX(i) != o.alongX(i - 1);
+            run = sea ? run + 1 : 0; land = sea || turn ? 0 : land + 1;
+            if (run > best) { best = run; at = i - run / 2; wet = o; }
+            if (land > far) { far = land; mid = i - land / 2; dry = o; }
+        }
+        for (int k = 0; k < 2; k++) {
+            Pipeline.Line o = k == 0 ? wet : dry;
+            if (o == null) continue;
+            int i = k == 0 ? at : mid, px = o.x[i], pz = o.z[i], y = o.y(i);
+            boolean ax = o.alongX(i);
+            World.C.clear();
+            World.run(s, new String[]{"gen", "" + px, "" + pz, "9"});
+            System.out.println("DEV " + (k == 0 ? "cruce de " + best : "recta de " + far) + " en " + px + " " + y + " " + pz);
+            view(l, p, out + (k == 0 ? "_agua.png" : "_lejos.png"), px + (ax ? -70 : 80), y + 45, pz + (ax ? 80 : -70), px, y, pz);
+            view(l, p, out + (k == 0 ? "_agua_bajo.png" : "_lejos_bajo.png"), px + (ax ? -40 : 22), y + 8, pz + (ax ? 22 : -40), px + (ax ? 20 : 0), y, pz + (ax ? 0 : 20));
         }
         World.C.clear();
     }

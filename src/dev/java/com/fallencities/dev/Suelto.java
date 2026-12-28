@@ -73,7 +73,7 @@ final class Suelto {
                 Path to = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("fallencities/structures"), own = Path.of("../incluido/structures/refinery_v3.nbt");
                 Files.createDirectories(to);
                 if (Files.exists(own)) Files.copy(own, to.resolve("refinery_v3.nbt"), StandardCopyOption.REPLACE_EXISTING);
-                Ducto.net(null, null, p, q[2], Integer.parseInt(q[3]), Integer.parseInt(q[4]), Integer.parseInt(q[5]), false); continue; }
+                Ducto.net(null, null, p, q[2], Integer.parseInt(q[3]), Integer.parseInt(q[4]), Integer.parseInt(q[5]), "red"); continue; }
             if (q[0].equals("puerto")) { Puerto.run(q); continue; }
             if (q[0].equals("costa")) { Costa.run(null, null, q); continue; }
             if (q[0].equals("egeo")) { Egeo.run(q); continue; }

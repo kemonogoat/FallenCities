@@ -33,11 +33,13 @@ public final class Pipeline {
     /** Separación de la malla del trazado y lo más que se aparta este del rectángulo que forman los dos extremos. */
     private static final int G = 48, MARGIN = 576;
     /** Largo mínimo en línea recta, tramo recto de salida de cada planta y holgura del eje sobre el suelo. */
-    private static final int MIN = 500, LEAD = 56, UP = 4;
+    private static final int MIN = 500, LEAD = 36, UP = 4;
     /** Lo que sube o baja como mucho por bloque. */
     private static final double SLOPE = .6;
     /** Lo más seguido que va sobre el agua, lo que cuesta un codo (en casillas) y cada cuántos bloques se mira el suelo al trazar. */
     private static final int WET = 256, TURN = 8, LOOK = 16;
+    /** Lo que cuesta un codo sobre el agua: solo compensa para seguir la costa al salir de una planta que da al mar. */
+    private static final int SEATURN = 32;
     /** Recargo, en casillas, por pasar por donde puede haber una mina: situarla es lento, así que solo se hace si no hay rodeo. */
     private static final int MINE = 4;
     /** Con cuántas plantas prueba cada una, de más cerca a más lejos, y entre cuántos sitios elegidos las busca. */
@@ -386,7 +388,12 @@ public final class Pipeline {
 
     /** ¿Hay algo que rodear? */
     private boolean taken(int x, int z) {
-        return town(x, z) || w.stationBlocks(x, z, 32) || w.plants.near(x, z, 34) || !w.landmarks.touching(x, z, 34).isEmpty()
+        return w.stationBlocks(x, z, 32) || occupied(x, z);
+    }
+
+    /** Lo mismo sin las vías del tren, que la tubería puede cruzar de frente. */
+    private boolean occupied(int x, int z) {
+        return town(x, z) || w.plants.near(x, z, 34) || !w.landmarks.touching(x, z, 34).isEmpty()
             || w.bunkers.spotNear(x, z, 34) || w.farms.near(x, z, 56) != null || w.mastSpot(x, z, 70);
     }
 
@@ -426,7 +433,7 @@ public final class Pipeline {
     }
 
     /**
-     * El camino menos malo de una planta a otra, en tramos rectos, con pocos codos, ninguno sobre el agua, y cruces de agua cortos. Null si no lo hay.
+     * El camino menos malo de una planta a otra, en tramos rectos, con pocos codos, casi ninguno sobre el agua, y cruces de agua cortos. Null si no lo hay.
      * Mirar el terreno y lo que hay construido es lo caro: se busca suponiendo libre lo que no se ha mirado, se mira solo lo que pisa el camino encontrado y
      * se repite hasta que uno está visto entero. Las parcelas, solo en ese. Sin boceto solo se rodea lo que se sabe sin planear nada; con él, todo, sin apartarse mucho de él.
      */
@@ -441,6 +448,7 @@ public final class Pipeline {
         Arrays.fill(node, Integer.MIN_VALUE);
         int[][] edge = new int[n * m * 2][]; // hacia +x y hacia +z desde cada casilla
         byte[] bad = new byte[n * m]; // 0 sin mirar, 1 libre salvo parcelas, 2 ocupada, 3 libre, 4 libre salvo parcelas y puede haber una mina
+        byte[] rail = new byte[n * m]; // por dónde se puede cruzar la vía que hay ahí: WorldPlan.trackSide
         if (sketch != null) {
             Arrays.fill(bad, (byte) 2);
             for (int[] c : sketch) {
@@ -467,23 +475,24 @@ public final class Pipeline {
                 int o = s / 4, d = s % 4, i = o % n, j = o / n;
                 if (node[o] == Integer.MIN_VALUE) node[o] = w.t.near(xs[i], zs[j]);
                 boolean afloat = node[o] < w.t.sea - 1;
-                if (o == goal && last != (d + 2) % 4 && !(afloat && last != d)) {
+                int turn = afloat ? SEATURN : TURN;
+                if (o == goal && last != (d + 2) % 4) {
                     double[] h = walk(tail, false, q[4], run[s], wetness);
-                    if (h != null && c[2] + h[1] + (last == d ? 0 : TURN) < best) { best = c[2] + h[1] + (last == d ? 0 : TURN); end = s; }
+                    if (h != null && c[2] + h[1] + (last == d ? 0 : turn) < best) { best = c[2] + h[1] + (last == d ? 0 : turn); end = s; }
                 }
                 for (int k = 0; k < 4; k++) {
-                    if (k == (d + 2) % 4 || afloat && k != d) continue;
+                    if (k == (d + 2) % 4) continue;
                     int a = i + STEP[k][0], b = j + STEP[k][1];
                     if (a < 0 || b < 0 || a >= n || b >= m) continue;
                     int t = b * n + a;
-                    if (bad[t] == 2) continue;
+                    if (bad[t] == 2 || rail[o] == 2 + k % 2 || rail[t] == 2 + k % 2) continue;
                     if (node[t] == Integer.MIN_VALUE) node[t] = w.t.near(xs[a], zs[b]);
                     int[] e = edge[(k < 2 ? o : t) * 2 + k % 2];
                     double[] h = e == null ? walk(new int[]{node[o], node[t]}, false, Math.abs(xs[a] - xs[i]) + Math.abs(zs[b] - zs[j]), run[s], wetness)
                         : walk(e, k > 1, Math.abs(xs[a] - xs[i]) + Math.abs(zs[b] - zs[j]), run[s], wetness);
                     if (h == null) continue;
                     int u = t * 4 + k;
-                    double v = c[2] + h[1] + (k == d ? 0 : TURN) + (bad[t] == 4 ? MINE : 0);
+                    double v = c[2] + h[1] + (k == d ? 0 : turn) + (bad[t] == 4 ? MINE : 0);
                     if (v >= cost[u]) continue;
                     cost[u] = v; prev[u] = s; run[u] = h[0];
                     open.add(new double[]{v + (double) (Math.abs(xs[a] - ex) + Math.abs(zs[b] - ez)) / G, u, v});
@@ -496,7 +505,7 @@ public final class Pipeline {
             for (int s = end; ; s = prev[s]) {
                 int o = s / 4, i = o % n, j = o / n;
                 l.add(new int[]{xs[i], zs[j]});
-                if (bad[o] == 0) { bad[o] = (byte) ((sketch == null ? town(xs[i], zs[j]) || w.plants.near(xs[i], zs[j], 34) || w.mastSpot(xs[i], zs[j], 70) : taken(xs[i], zs[j])) ? 2 : sketch != null && w.quarries.spotNear(xs[i], zs[j], 34) ? 4 : 1); sure = false; }
+                if (bad[o] == 0) { bad[o] = (byte) ((sketch == null ? town(xs[i], zs[j]) || w.plants.near(xs[i], zs[j], 34) || w.mastSpot(xs[i], zs[j], 70) : occupied(xs[i], zs[j]) || (rail[o] = (byte) w.trackSide(xs[i], zs[j], 32)) == 1) ? 2 : sketch != null && w.quarries.spotNear(xs[i], zs[j], 34) ? 4 : 1); sure = false; }
                 if (prev[s] < 0) break;
                 int f = Math.min(o, prev[s] / 4), t = Math.max(o, prev[s] / 4), e = f * 2 + s % 2;
                 if (edge[e] == null) { edge[e] = look(xs[f % n], zs[f / n], xs[t % n], zs[t / n]); sure = false; }

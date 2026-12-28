@@ -502,6 +502,21 @@ public final class WorldPlan {
         return false;
     }
 
+    /** Lo que stationBlocks impide a una tubería: 0 nada, 1 todo, 2 solo cruzar la vía en Z (va a lo largo de X) y 3 solo cruzarla en X. */
+    int trackSide(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing), side = 0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            Site s = siteAt(gx + i, gz + j);
+            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > spacing + m) continue;
+            Terminal h = terminalAt(gx + i, gz + j);
+            if (h == null || !h.blocks(x, z, m)) continue;
+            int v = h.f(x, z) - m < Terminal.START ? 1 : h.dx() != 0 ? 2 : 3;
+            if (v == 1 || side != 0 && side != v) return 1;
+            side = v;
+        }
+        return side;
+    }
+
     /** Para el hilo del servidor: solo estaciones ya calculadas. */
     public Rail railReady(int x, int z, int m) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
