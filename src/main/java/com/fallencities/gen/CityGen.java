@@ -137,6 +137,7 @@ public final class CityGen {
         props();
         rootless();
         if (city != null && city.viaduct != null) viaduct(city.viaduct);
+        if (city != null) OvergrowthGen.run(w, plan, city, c);
         Bays.clear(w, city, plan); // lo último: nada invade el hueco de un vehículo
     }
 

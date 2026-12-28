@@ -30,15 +30,17 @@ public final class FCConfig {
     public static final ModConfigSpec.DoubleValue MEGA;
     public static final ModConfigSpec.IntValue TOWN_MIN, TOWN_MAX;
     public static final ModConfigSpec.DoubleValue GREEN;
+    /** Parte de las ciudades invadidas por raíces y árboles gigantes (plan/Overgrowth). */
+    public static final ModConfigSpec.DoubleValue ROOTS;
     public static final ModConfigSpec.DoubleValue LOOT;
     public static final ModConfigSpec.DoubleValue SPAWNERS;
     public static final ModConfigSpec.BooleanValue TRAINS, VEHICLES, ROTORS, QUIET;
     public static final ModConfigSpec.DoubleValue VEHICLE_RATE;
     public static final ModConfigSpec.IntValue ROAMERS;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
-
     /** Cabras y zorros árticos en las ciudades nevadas. */
     public static final ModConfigSpec.IntValue SNOW_FAUNA;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> WALKERS, SPECIALS, SEWER, LAB, STRUCTURES;
+
     /** Zombies errantes: valor normal, y el que traían las versiones 1.0 a 2.1. */
     private static final int ROAMERS_NOW = 16, ROAMERS_OLD = 7;
     public static final ModConfigSpec.IntValue CABLE_MAX;
@@ -82,6 +84,7 @@ public final class FCConfig {
         B.pop().comment("Aspecto").push("aspecto");
         RUIN = B.comment("Cuánta destrucción (0 = casi intacta, 1 = normal, 2 = arrasada).").defineInRange("destruccion", 1.0, 0, 2);
         GREEN = B.comment("Cuánta vegetación invade la ciudad.").defineInRange("vegetacion", 1.0, 0, 2);
+        ROOTS = B.comment("Parte de las ciudades invadidas por raíces gigantes y árboles enormes que revientan edificios. 0 = ninguna.").defineInRange("ciudades_invadidas", .16, 0, 1);
         B.pop().comment("Contenido").push("contenido");
         LOOT = B.comment("Cantidad de barriles con loot. Por encima de 1 solo hay mas en los edificios importados.").defineInRange("loot", 1.0, 0, 3);
         SPAWNERS = B.comment("Parte de los spawners de zombies que se ponen. Por encima de 1 apenas cambia.").defineInRange("spawners", 1.0, 0, 3);
@@ -91,10 +94,10 @@ public final class FCConfig {
         ROTORS = B.comment("Poner a girar los molinos y aerogeneradores enteros al acercarse un jugador. Si no, se quedan como bloques quietos.").define("molinos", true);
         QUIET = B.comment("No mostrar los avisos ni las barras de Infinite Railways mientras planea sus vías.").define("ocultar_aviso_vias", true);
         ROAMERS = B.comment("Zombies que deambulan cerca de cada jugador dentro de una ciudad, también de día. 0 = ninguno.").defineInRange("vagabundos", ROAMERS_NOW, 0, 40);
+        SNOW_FAUNA = B.comment("Cabras y zorros articos en las ciudades nevadas: cuantos puede haber cerca de un jugador para que sigan llegando. 0 = ninguno, tampoco al generarlas.").defineInRange("fauna_nevada", 6, 0, 40);
         B.pop().comment("Mobs como 'mod:mob*peso'. Los de mods ausentes se ignoran.").push("mobs");
         WALKERS = list("caminantes", "minecraft:zombie*10", "minecraft:zombie_villager*4", "minecraft:husk*2", "spore:inf_human*2", "spore:inf_villager*1");
         SPECIALS = list("especiales", "minecraft:husk*2", "minecraft:zombie*2",
-        SNOW_FAUNA = B.comment("Cabras y zorros articos en las ciudades nevadas: cuantos puede haber cerca de un jugador para que sigan llegando. 0 = ninguno, tampoco al generarlas.").defineInRange("fauna_nevada", 6, 0, 40);
                 "undead_revamp2:theheavy*2", "undead_revamp2:bomber*2", "undead_revamp2:thespitter*3", "undead_revamp2:thesmoker*2", "undead_revamp2:thebidy*3",
                 "undead_revamp2:thehunter*2", "undead_revamp2:theswarmer*2", "undead_revamp2:clogger*1", "undead_revamp2:thelurker*1",
                 "spore:knight*2", "spore:leaper*2", "spore:slasher*2", "spore:spitter*2", "spore:howler*1", "spore:bloater*1");

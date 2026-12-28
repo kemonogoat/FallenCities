@@ -21,7 +21,8 @@ final class Destino {
                         Site s = Math.max(Math.abs(i), Math.abs(j)) == q ? p.siteAt(gx + i, gz + j) : null;
                         if (s != null && Terrain.theme(p.t.biome(s.cx(), p.t.near(s.cx(), s.cz()), s.cz())).name().equals(a[2])) c = p.cityAt(s);
                     }
-                } else c = Fate.nearest(p, k -> k.name().equals(a[2]), x, z, 16);
+                } else if (a[2].equals("RAICES")) c = Overgrowth.nearest(p, x, z, 16);
+                else c = Fate.nearest(p, k -> k.name().equals(a[2]), x, z, 16);
                 World.city = c;
                 System.out.println("DEV destino " + a[2] + (c == null ? " ninguna" : " " + c.name + " en " + c.cx + " " + (int) c.surf(c.cx, c.cz) + " " + c.cz + " R" + c.R + " " + c.theme + " " + Fate.of(p, c)) + " en " + (System.nanoTime() - t) / 1000000 + " ms");
             }
@@ -36,6 +37,22 @@ final class Destino {
                 int n = Integer.parseInt(a[2]); var k = new java.util.EnumMap<Fate, Integer>(Fate.class); var s = new StringBuilder();
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega()) continue; Fate f = Fate.at(p, i, j); k.merge(f, 1, Integer::sum); if (f != Fate.NONE) s.append(String.format(Locale.ROOT, "%nDEV   %s %d %d R%d", f, q.cx(), q.cz(), q.R())); }
                 System.out.println("DEV destino " + k + s);
+            }
+            case "arbol" -> { // destino arbol k prefijo: el árbol gigante n.º k de una ciudad invadida, generado, visto desde arriba, desde fuera y desde su calle
+                Overgrowth o = c == null ? null : Overgrowth.of(p, c);
+                if (o == null) { System.out.println("DEV arbol: la ciudad no está invadida"); return; }
+                var t = o.sites.stream().filter(q -> q.tree).toList();
+                System.out.println("DEV arbol: " + t.size() + " árboles y " + (o.sites.size() - t.size()) + " edificios con raíces de " + c.lots.size() + " parcelas");
+                for (var q : t) System.out.println("DEV   árbol en " + ((q.lot.x0 + q.lot.x1) / 2 - c.cx) + " " + ((q.lot.z0 + q.lot.z1) / 2 - c.cz) + " " + q.lot.type + " de " + q.lot.height + " plantas, " + (q.lot.x1 - q.lot.x0 + 1) + "x" + (q.lot.z1 - q.lot.z0 + 1));
+                Lot b = t.get(Math.min(Integer.parseInt(a[2]), t.size() - 1)).lot;
+                int x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, fx = b.front.getStepX(), fz = b.front.getStepZ(), half = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, high = Math.max(30, b.height * 4 + 12);
+                com.fallencities.gen.OvergrowthGen.NANOS.reset(); com.fallencities.gen.OvergrowthGen.CHUNKS.reset();
+                World.run(m, new String[]{"gen", "" + x, "" + z, "6"});
+                System.out.printf(Locale.ROOT, "DEV arbol: %d chunks con raíces, %.2f ms cada uno%n", com.fallencities.gen.OvergrowthGen.CHUNKS.sum(), com.fallencities.gen.OvergrowthGen.NANOS.sum() / 1e6 / Math.max(1, com.fallencities.gen.OvergrowthGen.CHUNKS.sum()));
+                shoot(l, p, a[3] + "_arriba.png", x - 25, b.level + high + 90, z + 55, x, b.level + 8, z, 75);
+                shoot(l, p, a[3] + "_lado.png", x + fx * (half + 42) - fz * 30, b.level + high * .65, z + fz * (half + 42) + fx * 30, x, b.level + high * .55, z, 80);
+                shoot(l, p, a[3] + "_calle.png", x + fx * (half + 7) - fz * 16, b.level + 3, z + fz * (half + 7) + fx * 16, x - fx * 2, b.level + 10, z - fz * 2, 90);
+                shoot(l, p, a[3] + "_dentro.png", b.x0 + 2.5, b.level + 6, b.z0 + 2.5, x, b.level + 7, z, 90);
             }
             case "flota" -> { // destino flota: lista lo que flota; destino flota tipo salida: el primero de ese tipo (o postura), generado y visto desde la calle, de lado y desde su propio suelo
                 Floating f = c == null ? null : Floating.of(p, c);
@@ -62,7 +79,7 @@ final class Destino {
                 }
                 System.out.println("DEV flota: ninguno es " + a[2]);
             }
-            default -> System.out.println("DEV destino: ir, gen, ver, cuenta, flota");
+            default -> System.out.println("DEV destino: ir, gen, ver, cuenta, arbol, flota");
         }
     }
 

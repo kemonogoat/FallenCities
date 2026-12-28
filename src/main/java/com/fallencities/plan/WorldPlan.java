@@ -106,7 +106,7 @@ public final class WorldPlan {
 
     private static boolean serverThread() { MinecraftServer s = ServerLifecycleHooks.getCurrentServer(); return s != null && s.isSameThread(); }
 
-    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); Rift.clear(); com.fallencities.build.Mobs.clear(); }
+    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); Rift.clear(); Overgrowth.clear(); com.fallencities.build.Mobs.clear(); }
 
     /* ---------- ciudades ---------- */
 
