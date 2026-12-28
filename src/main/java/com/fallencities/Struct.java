@@ -40,7 +40,7 @@ public enum Struct {
     MOUNTAIN_MILL("mountain_mill", "Molino gigante metido dentro de una montaña.", 6000, .7, 62, 66, Place.LAND),
     REFINERY("refinery", "Refinería junto a cada puerto, unida por tuberías. Solo cuenta si está activa: separacion y probabilidad no se usan.", 4600, .65, 92, 80, Place.LAND),
     TRUCKSTOP("truckstop", "Áreas de servicio de carretera.", 2600, .6, 36, 28, Place.LAND),
-    JUNKYARD("junkyard", "Desguaces de coches.", 3000, .6, 42, 34, Place.LAND),
+    JUNKYARD("junkyard", "Desguaces de coches.", 2400, .65, 88, 72, Place.LAND),
     WATERWORKS("waterworks", "Depuradoras de agua.", 3600, .6, 100, 85, Place.LAND),
     GREEK_ISLES("greek_isles", "Archipiélago griego: varias islas con un pueblo blanco repartido entre ellas, unidas por puentes y con su puerto.", 6000, .8, 200, 200, Place.SEA),
     GOLDEN_GATE("golden_gate", "Puentes colgantes rojos gigantes, enteros o derrumbados.", 5200, .75, 46, 290, Place.STRAIT),
