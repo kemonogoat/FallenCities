@@ -156,7 +156,8 @@ public final class Strait {
             int e0 = t.near(x - dx * D / 2, z - dz * D / 2), e1 = t.near(x + dx * D / 2, z + dz * D / 2);
             if (e0 <= sea || e1 <= sea || Math.abs(e0 - e1) > 26) continue;
             boolean left = t.near(x - dz * 128, z - dx * 128) < sea - 1, right = t.near(x + dz * 128, z + dx * 128) < sea - 1;
-            if (!left && !right) continue; // una charca se rodea; una ría o una bahía, que sigue al menos por un lado, se cruza si no hay un estrecho
+            // una charca se rodea; una ría o una bahía, que se abre por un lado, se cruza si no hay un estrecho
+            if (!left && !right || left != right && t.near(x + (right ? dz : -dz) * 224, z + (right ? dx : -dx) * 224) >= sea - 1) continue;
             double own = far(x, z, p.cx(), p.cz(), q.cx(), q.cz());
             boolean theirs = false;
             for (double[] o : other) if (far(x, z, o[0], o[1], o[2], o[3]) < own + 400) { theirs = true; break; }
