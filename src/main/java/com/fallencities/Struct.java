@@ -106,5 +106,6 @@ public enum Struct {
 
     public int gap() { return this == REFINERY ? HARBOR.gap.get() : gap.get(); } // la refinería va en la celda de su puerto
 
-    public double odds() { return on() ? odds.get() : 0; }
+    /** Con las cavernas de cristal, la cueva pequeña no sale: la sustituyen. */
+    public double odds() { return on() && !(this == CRYSTAL_CAVE && FCConfig.caverns()) ? odds.get() : 0; }
 }
