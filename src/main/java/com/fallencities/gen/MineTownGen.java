@@ -100,10 +100,24 @@ final class MineTownGen {
         B.Mix path = B.mix(west ? "coarse_dirt*3,dirt_path*3,packed_mud*2,gravel" : m.theme == Theme.COLD ? "dirt_path*3,gravel*2,coarse_dirt" : "dirt_path*4,coarse_dirt*2,gravel");
         for (int x = w.x0; x < w.x0 + 16; x++) for (int z = w.z0; z < w.z0 + 16; z++) {
             int dx = x - m.tx, dz = z - m.tz, u = dx * side.getStepX() + dz * side.getStepZ(), v = dx * f.getStepX() + dz * f.getStepZ(), k = -v;
-            if (k < (cantera ? 0 : 10) || k > Mineshafts.STREET || Math.abs(u) > 4) continue;
-            if (Math.abs(u) == 4 && Rand.at(s ^ 42, x, z) < .65 || cantera && keep(x, z) || house(x, z)) continue;
-            level(x, z, y[k], true);
-            w.set(x, y[k], z, path.at(s ^ 43, x, 0, z));
+            if (k < (cantera ? 0 : 10) || k > Mineshafts.STREET + 24 || Math.abs(u) > 6 || cantera && keep(x, z) || house(x, z)) continue;
+            if (Math.abs(u) > 4 || Math.abs(u) == 4 && Rand.at(s ^ 42, x, z) < .65) {
+                // la cuneta, sin bordillos: a ras de la calle y, junto a las casas, un escalón como mucho
+                if (k > Mineshafts.STREET) continue;
+                int t = p.top(x, z), off = Math.abs(u) == 4 ? 0 : 1;
+                level(x, z, Math.max(y[k] - off, Math.min(y[k] + off, t)), false);
+                continue;
+            }
+            int h = y[Math.min(k, Mineshafts.STREET)], past = k - Mineshafts.STREET;
+            if (past > 0) {
+                // al acabarse el pueblo, el camino sube o baja de uno en uno hasta dar con el campo
+                if (Math.abs(u) > 2) continue;
+                int top = p.top(x, z);
+                h = Math.max(sea, Math.max(h - past, Math.min(h + past, top)));
+                if (h == top && Rand.at(s ^ 46, x, z) < past / 14.) continue;
+            }
+            level(x, z, h, true);
+            w.set(x, h, z, path.at(s ^ 43, x, 0, z));
             CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.NATURE);
         }
         // las vías siguen un trecho por la calle, hasta el almacén

@@ -625,9 +625,17 @@ public final class MineshaftGen {
     private void exit() {
         if (l.cave.size() < 8) return;
         // el paso de la gruta, continuo aunque cruce otras cuevas
-        for (Step o : l.cave) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+        for (int i = 0; i < l.cave.size(); i++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            Step o = l.cave.get(i);
             int x = o.x() + dx, z = o.z() + dz;
             if (!w.in(x, z)) continue;
+            // cada columna, a la altura del paso que le queda más cerca: si no, los siguientes harían escalones de dos
+            boolean mine = true;
+            for (int k = Math.max(0, i - 4); k <= Math.min(l.cave.size() - 1, i + 4) && mine; k++) {
+                int d = (l.cave.get(k).x() - x) * (l.cave.get(k).x() - x) + (l.cave.get(k).z() - z) * (l.cave.get(k).z() - z) - dx * dx - dz * dz;
+                mine = d > 0 || d == 0 && k >= i;
+            }
+            if (!mine) continue;
             if (!w.get(x, o.y(), z).blocksMotion()) w.set(x, o.y(), z, rock(x, o.y(), z));
             // y sin vigas a la altura de la cabeza donde cruza una galería
             for (int h = 1; h <= 3; h++) {

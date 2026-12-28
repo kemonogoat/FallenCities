@@ -166,6 +166,14 @@ public final class Mineshafts {
             return layout;
         }
 
+        /** Lo que ocupan en la superficie el pueblo, su calle y la boca: {x0, z0, x1, z1}. */
+        public int[] box() {
+            int[] b = {x - 8, z - 8, x + 8, z + 8};
+            for (int[] q : new int[][]{{sx(-4, 0), sz(-4, 0)}, {sx(4, -STREET), sz(4, -STREET)}}) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }
+            for (House h : town) { b[0] = Math.min(b[0], h.x0); b[1] = Math.min(b[1], h.z0); b[2] = Math.max(b[2], h.x0 + h.w - 1); b[3] = Math.max(b[3], h.z0 + h.d - 1); }
+            return b;
+        }
+
         /** Dónde aparece quien viaja hasta aquí: al principio de la calle del pueblo. */
         public BlockPos arrival() {
             int x = sx(0, -STREET + 6), z = sz(0, -STREET + 6);
@@ -299,7 +307,11 @@ public final class Mineshafts {
             int n = (int) len + 6;
             for (int k = 0; k <= n; k++) {
                 double t = k / len, bend = Math.sin(Math.min(1, t) * Math.PI) * Math.sin(t * 7 + (m.seed & 7)) * 5;
-                cave.add(new Step((int) Math.round(ax + (bx - ax) * t + px * bend), (int) Math.round(m.deep + (top - m.deep) * Math.min(1, Math.max(0, (t - .08) / .9))), (int) Math.round(az + (bz - az) * t + pz * bend)));
+                int x = (int) Math.round(ax + (bx - ax) * t + px * bend), y = (int) Math.round(m.deep + (top - m.deep) * Math.min(1, Math.max(0, (t - .08) / .9))), z = (int) Math.round(az + (bz - az) * t + pz * bend);
+                // nunca dos pasos en la misma columna ni más de un bloque de subida entre uno y otro
+                Step o = cave.isEmpty() ? null : cave.get(cave.size() - 1);
+                if (o != null && o.x == x && o.z == z) continue;
+                cave.add(new Step(x, o == null ? y : Math.min(y, o.y + 1), z));
             }
         }
 
@@ -353,9 +365,12 @@ public final class Mineshafts {
 
     private Mine spot(int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x6A11, gx, gz));
-        if (!Struct.MINESHAFT.on() || !r.chance(FCConfig.GALLERY_CHANCE.get())) return null;
+        double chance = FCConfig.GALLERY_CHANCE.get();
+        if (!Struct.MINESHAFT.on() || chance <= 0) return null;
+        // las minas a cielo abierto son pocas: la suya no se sortea
+        boolean luck = r.chance(chance);
         Mine m = quarry(gx, gz, r.fork(5));
-        return m != null ? m : hill(gx, gz, r);
+        return m != null || !luck ? m : hill(gx, gz, r);
     }
 
     private record Try(int x, int z, int g, int deep, Direction f, double v, Entry entry, Town town) {}
@@ -381,7 +396,7 @@ public final class Mineshafts {
                 int deep = Math.min(top - 18, low - 18);
                 if (top - deep > 46 || deep < -18) continue;
                 Town town = new Town(x, z, f, top, null, Entry.LLANO);
-                if (town.plan()) flat.add(new Try(x, z, top, deep, f, town.score() - (top - deep) * .4, Entry.LLANO, town));
+                if (town.plan()) flat.add(new Try(x, z, top, deep, f, town.score() - (top - deep) * .4 + lure(x, top, z), Entry.LLANO, town));
                 continue;
             }
             // el suelo de la boca queda hundido en la ladera: así el pórtico asoma de un corte en la roca y no suelto
@@ -395,12 +410,11 @@ public final class Mineshafts {
             int deep = Math.min(g - 10, low - 18);
             if (g - deep > 46 || deep < -18) continue;
             Town town = new Town(x, z, f, g, null, Entry.LADERA);
-            if (town.plan()) good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4 + town.score(), Entry.LADERA, town));
+            if (town.plan()) good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4 + town.score() + lure(x, g, z), Entry.LADERA, town));
         }
-        // el monte, primero; el llano, cuando no hay ladera que valga
+        // el monte, primero; el llano, cuando no hay ladera que valga. El desierto y las badlands, antes que nada
+        for (Try q : flat) good.add(new Try(q.x, q.z, q.g, q.deep, q.f, q.v - 200, q.entry, q.town));
         good.sort((a, b) -> Double.compare(b.v, a.v));
-        flat.sort((a, b) -> Double.compare(b.v, a.v));
-        good.addAll(flat);
         for (Try q : good) {
             int cx = q.x + q.f.getStepX() * MID, cz = q.z + q.f.getStepZ() * MID;
             if (taken(cx, cz, q.town, 200)) continue;
@@ -410,6 +424,9 @@ public final class Mineshafts {
         why(good.isEmpty() ? 6 : 7);
         return null;
     }
+
+    /** Si la celda pisa desierto o badlands, la mina de oro va ahí. */
+    private double lure(int x, int y, int z) { Holder<Biome> b = w.t.biome(x, y, z); return desert(b) || badlands(b) ? 1000 : 0; }
 
     /** La red queda bajo lo más hondo que tenga encima. */
     private int low(int x, int z, Direction f, int stop) {

@@ -421,9 +421,9 @@ public final class MineTown {
             if (y >= top - 2 && y < top && !corner) v.set(x, y, z, B.AIR);
             else if (edge) v.set(x, y, z, corner ? B.mix(s.log).at(a.seed, x, y, z) : a.wall.at(a.seed, x, y, z));
         }
-        v.fill(m - 1, top, z0, m + 1, top, z0 + 2, s.roof + (s.roof.equals("stone_brick") ? "s" : s.roof.contains("deepslate") ? "" : "_planks"));
+        v.fill(m - 1, top, z0, m + 1, top, z0 + 2, full(s.roof));
         v.set(m, top - 1, z0 + 1, "bell[attachment=ceiling]"); v.set(m, top - 3, z0 + 1, a.floor.first());
-        for (int x = m - 2; x <= m + 2; x++) for (int z = z0 - 1; z <= z0 + 3; z++) { int q = Math.max(Math.abs(x - m), Math.abs(z - z0 - 1)); v.set(x, top + 2 - q, z, q == 0 ? s.roof + "_slab" : q == 2 ? s.roof + "_slab[type=top]" : s.roof + (s.roof.equals("stone_brick") ? "s" : s.roof.contains("deepslate") ? "" : "_planks")); }
+        for (int x = m - 2; x <= m + 2; x++) for (int z = z0 - 1; z <= z0 + 3; z++) { int q = Math.max(Math.abs(x - m), Math.abs(z - z0 - 1)); v.set(x, top + 2 - q, z, q == 0 ? s.roof + "_slab" : q == 2 ? s.roof + "_slab[type=top]" : full(s.roof)); }
         v.fill(m, top + 2, z0 + 1, m, top + 4, z0 + 1, k.wood + "_fence");
         for (int x : new int[]{m - 1, m + 1}) v.set(x, top + 3, z0 + 1, k.wood + "_fence");
         // puerta doble, bancos y altar
@@ -485,7 +485,7 @@ public final class MineTown {
         v.fill(m, 1, m, m, g - 1, m, "water");
         v.fill(m, g, m, m, g + 1, m, "air");
         for (int x : new int[]{m - 1, m + 1}) v.fill(x, g + 2, m, x, g + 3, m, k.wood + "_fence");
-        for (int x = m - 2; x <= m + 2; x++) { v.set(x, g + 4, m, k.roof + "_planks"); v.set(x, g + 4, m - 1, k.roof + "_slab"); v.set(x, g + 4, m + 1, k.roof + "_slab"); }
+        for (int x = m - 2; x <= m + 2; x++) { v.set(x, g + 4, m, full(k.roof)); v.set(x, g + 4, m - 1, k.roof + "_slab"); v.set(x, g + 4, m + 1, k.roof + "_slab"); }
         v.set(m, g + 3, m, "chain");
         return v;
     }
@@ -587,4 +587,7 @@ public final class MineTown {
         }
         return v;
     }
+
+    /** El bloque entero del material de un tejado. */
+    private static String full(String roof) { return roof + (roof.equals("stone_brick") ? "s" : roof.contains("deepslate") ? "" : "_planks"); }
 }
