@@ -605,7 +605,7 @@ public final class Pipeline {
         for (int i = 0; i < n; i += 64) { roads.addAll(w.mainRoads(x[i], z[i], 120)); rails.addAll(w.railsNear(x[i], z[i], 120)); }
         Map<Long, List<double[]>> cells = new HashMap<>(); // puntos de calzadas y vías: {x, z, cota, medio ancho}
         for (Road o : roads) for (int k = 0; k < o.n; k += 2) put(cells, o.x[k], o.z[k], o.h2[k] / 2.0, o.hw + 3);
-        for (Rail o : rails) { Rail.Route q = o.route(); for (int k = 0; k < q.x().length; k += 2) put(cells, q.x()[k], q.z()[k], q.y()[k] + 3, 7); }
+        for (Rail o : rails) { Rail.Route q = o.route(Integer.MAX_VALUE); for (int k = 0; k < q.x().length; k += 2) put(cells, q.x()[k], q.z()[k], q.y()[k] + 3, 7); }
         for (int i = 0; i < n; i++) {
             List<double[]> c = cells.get(Memo.key(x[i] >> 4, z[i] >> 4));
             if (c == null) continue;

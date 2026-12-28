@@ -345,8 +345,11 @@ public final class Rail {
     public record Route(float[] x, float[] z, double[] y) {}
 
     /** Recorrido de la vía principal desde la playa hasta donde acaba, para dibujar el tendido a su lado. */
-    public Route route() {
-        int f0 = Terminal.DEPTH + 8, n = Terminal.START + Math.min(cells, 40) * Terminal.CELL - f0 + 1; // el tendido no sigue toda la vía
+    public Route route() { return route(40); } // el tendido no sigue toda la vía
+
+    /** Lo mismo con tantos tramos como mucho. */
+    Route route(int most) {
+        int f0 = Terminal.DEPTH + 8, n = Terminal.START + Math.min(cells, most) * Terminal.CELL - f0 + 1;
         Route r = new Route(new float[n], new float[n], new double[n]);
         for (int i = 0; i < n; i++) { double[] p = at(f0 + i); r.x[i] = (float) p[0]; r.y[i] = p[1] - 1; r.z[i] = (float) p[2]; }
         return r;

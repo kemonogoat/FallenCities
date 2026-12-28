@@ -185,6 +185,23 @@ final class Ducto {
             view(l, p, out + (k == 0 ? "_agua.png" : "_lejos.png"), px + (ax ? -70 : 80), y + 45, pz + (ax ? 80 : -70), px, y, pz);
             view(l, p, out + (k == 0 ? "_agua_bajo.png" : "_lejos_bajo.png"), px + (ax ? -40 : 22), y + 8, pz + (ax ? 22 : -40), px + (ax ? 20 : 0), y, pz + (ax ? 0 : 20));
         }
+        int crossed = 0;
+        for (Pipeline.Line o : found) for (int i = 8; i < o.n - 8 && crossed < 2; i++) {
+            if (!o.road(i) || o.road(i - 1)) continue;
+            int px = o.x[i + 7], pz = o.z[i + 7], y = o.y(i + 7);
+            if (p.railsNear(px, pz, 8).isEmpty()) continue;
+            boolean ax = o.alongX(i);
+            World.C.clear();
+            World.run(s, new String[]{"gen", "" + px, "" + pz, "6"});
+            BlockPos track = null;
+            for (int u = -8; u <= 8 && track == null; u++) for (int h = -40; h <= 40 && track == null; h++) {
+                BlockPos q = new BlockPos(px + (ax ? u : 0), y + h, pz + (ax ? 0 : u));
+                if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(q).getBlock()).getPath().contains("track")) track = q;
+            }
+            System.out.println("DEV cruce de vía en " + px + " " + y + " " + pz + ", vía en " + track);
+            view(l, p, out + "_via" + crossed + ".png", px + (ax ? -24 : 26), y + 12, pz + (ax ? 26 : -24), px, y - 3, pz);
+            view(l, p, out + "_via" + crossed++ + "_bajo.png", px + (ax ? 6 : 34), y - 2, pz + (ax ? 34 : 6), px, y - 2, pz);
+        }
         World.C.clear();
     }
 
