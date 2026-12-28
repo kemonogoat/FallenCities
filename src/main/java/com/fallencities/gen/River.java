@@ -103,7 +103,7 @@ final class River {
                 for (int h = top[o]; h < s; h++) w.set(x, h, z, "dirt");
                 w.set(x, s, z, skin);
                 top[o] = s;
-            } else if (q != Cols.TUNNEL && q != Cols.BRIDGE && q != Cols.TRESTLE) {
+            } else if (q != Cols.TUNNEL && q != Cols.BRIDGE && q != Cols.TRESTLE && q != Cols.TUBE) {
                 int at = y + 1;
                 if (w.get(x, at, z).getBlock() instanceof net.minecraft.world.level.block.SlabBlock) at++;
                 for (int h = y + 1; h <= s; h++) w.set(x, h, z, m.at(p.seed, x, h, z));
