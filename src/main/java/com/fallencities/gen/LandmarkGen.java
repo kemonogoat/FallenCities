@@ -22,7 +22,7 @@ public final class LandmarkGen {
             boolean under = s.type.place == Struct.Place.UNDER; // arriba solo tocan la entrada
             if (s.type.place == Struct.Place.LAND && !wild) level(w, l, s, p);
             boolean in = s.x0 < w.x0 + 16 && s.x0 + s.sizeX() > w.x0 && s.z0 < w.z0 + 16 && s.z0 + s.sizeZ() > w.z0;
-            if (in) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (under ? CityGen.UNDER | (Math.max(Math.abs(w.x0 + 8 - s.x), Math.abs(w.z0 + 8 - s.z)) < (s.type == Struct.DERINKUYU ? 12 : com.fallencities.plan.Under.MOUTH + 8) ? CityGen.NATURE : 0) : wild ? 0 : CityGen.NATURE));
+            if (in && s.type != Struct.BACKROOMS) CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | (under ? CityGen.UNDER | (Math.max(Math.abs(w.x0 + 8 - s.x), Math.abs(w.z0 + 8 - s.z)) < (s.type == Struct.DERINKUYU ? 12 : com.fallencities.plan.Under.MOUTH + 8) ? CityGen.NATURE : 0) : wild ? 0 : CityGen.NATURE));
             switch (s.type) {
                 case AIRPORT -> AirportGen.run(w, s, l, p);
                 case MILITARY -> MilitaryGen.run(w, s, l, p);

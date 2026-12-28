@@ -272,6 +272,7 @@ final class World {
             case "galerias" -> Galerias.run(s, l, p, a);
             case "geo" -> TokyoGeoDev.run(s, l, p, a);
             case "bajo" -> Bajo.run(l, p, a);
+            case "br" -> Br.run(s, l, p, a);
             case "destino" -> Destino.run(s, l, p, a);
             case "grieta" -> Grieta.run(s, l, p, a);
             case "campamentos", "azotea", "gente", "ocupadas", "fondo", "giros", "rampa", "cruza" -> Alto.run(s, l, p, a);
