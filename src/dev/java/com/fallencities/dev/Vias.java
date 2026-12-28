@@ -229,6 +229,8 @@ final class Vias {
             }
             // red mina … : vía ajena con su muro macizo a través de una mina
             case "mina" -> ViaMina.run(l, a);
+            // red zonas … : si las líneas de Railways Untold rodean las estructuras
+            case "zonas" -> ViaZonas.run(l, a);
             // red galibo : recorre la vía propia y ajena de los chunks cargados y cuenta lo que hay dentro del hueco del tren
             case "galibo" -> gauge(l, a.length > 2 ? a[2] : null);
             // red rincones : dónde caben los barriles de cada modelo de vagón
