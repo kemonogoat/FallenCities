@@ -48,6 +48,7 @@ final class Br {
                 World.shotAt(l, a[2], c[0], c[1], c[2], Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), a.length > 9 ? Double.parseDouble(a[9]) : 80, p);
             }
             case "comprobar" -> { // cerrada, sin nada suyo por encima, sin sitio donde aparezcan mobs y con su luz
+                var where = new StringBuilder();
                 int open = 0, above = 0, dark = 0, spawn = 0, floor = 0;
                 Map<String, Integer> k = new TreeMap<>();
                 var q = new BlockPos.MutableBlockPos();
@@ -57,7 +58,7 @@ final class Br {
                     for (int y = b.y - 2; y <= top + 2; y++) {
                         BlockState s = l.getBlockState(q.set(b.x0 + x, y, b.z0 + z));
                         boolean in = x >= 0 && z >= 0 && x < n && z < n && y >= b.y && y <= top;
-                        if (!in && !s.blocksMotion()) open++;
+                        if (!in && !s.blocksMotion() && ++open <= 5) where.append(' ').append(com.fallencities.build.B.key(s)).append('@').append(x).append(',').append(y - b.y).append(',').append(z);
                         if (in) k.merge(com.fallencities.build.B.key(s), 1, Integer::sum);
                     }
                     if (x >= 0 && z >= 0 && x < n && z < n && b.at(x, z) == Backrooms.FLOOR) {
@@ -66,7 +67,7 @@ final class Br {
                         if (l.getBlockState(q.set(b.x0 + x, b.y, b.z0 + z)).isValidSpawn(l, q, net.minecraft.world.entity.EntityType.ZOMBIE)) spawn++;
                     }
                 }
-                System.out.println("DEV br comprobar: huecos en la roca de alrededor " + open + ", bloques propios por encima " + above + ", suelo " + floor + " (a oscuras " + dark + ", donde podría aparecer un mob " + spawn + "); dentro " + k);
+                System.out.println("DEV br comprobar: huecos en la roca de alrededor " + open + where + ", bloques propios por encima " + above + ", suelo " + floor + " (a oscuras " + dark + ", donde podría aparecer un mob " + spawn + "); dentro " + k);
                 var e = l.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(b.x0, b.y, b.z0, b.x0 + n, top, b.z0 + n));
                 System.out.println("DEV br mobs dentro: " + e.size());
             }
