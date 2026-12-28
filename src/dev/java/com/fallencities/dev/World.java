@@ -15,6 +15,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 /** Órdenes sobre el mundo real: plano, generación con tiempos y vistas. */
 final class World {
     static final Map<Long, LevelChunk> C = new HashMap<>();
+    /** Lo que `gen` pidió al servidor que guardara: { chunk x, chunk z, radio }. */
+    private static final List<int[]> HELD = new ArrayList<>();
     static City city;
     static Rail rail;
 
@@ -156,6 +158,7 @@ final class World {
                 int cx = co(a[1], city == null ? 0 : city.cx) >> 4, cz = co(a[2], city == null ? 0 : city.cz) >> 4, r = Integer.parseInt(a[3]), n = 0;
                 long t = System.nanoTime();
                 l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.START, new net.minecraft.world.level.ChunkPos(cx, cz), r + 1, net.minecraft.util.Unit.INSTANCE);
+                HELD.add(new int[]{cx, cz, r + 1});
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { C.put(com.fallencities.util.Memo.key(cx + x, cz + z), l.getChunk(cx + x, cz + z)); n++; }
                 long d = (System.nanoTime() - t) / 1000000;
                 long q = Math.max(1, com.fallencities.gen.CityGen.CHUNKS.sumThenReset());
@@ -166,7 +169,11 @@ final class World {
                 System.out.println("DEV " + n + " chunks en " + d + " ms = " + d / n + " ms/chunk; memoria " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576 + " MB");
             }
             case "apoyo" -> Apoyo.run(l, p, C.values(), a.length > 1); // apoyo [detalle] : cuenta en lo generado bloques sin apoyo, sobre losas, mal unidos y escalones
-            case "olvida" -> C.clear();
+            case "olvida" -> {
+                C.clear();
+                for (int[] h : HELD) l.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.START, new net.minecraft.world.level.ChunkPos(h[0], h[1]), h[2], net.minecraft.util.Unit.INSTANCE);
+                HELD.clear();
+            }
             case "rend" -> Rend.run(s, l, a); // rend ... : ticks, vuelo y muestreo, ver Rend
             case "clima" -> Clima.run(l, p, city, C.values(), a); // clima [no|si] : apaga o enciende la arena y la nieve; sin nada, bloques sin apoyo, calles y puertas a las que se llega, y tiempo
             case "pisa" -> Pisa.run(l, p, city, a); // pisa salida apoyo MODELO ESTADO [k] | torre MODELO | pilar i : pone una vía ajena sobre una torre nuestra y mira si se retira entera

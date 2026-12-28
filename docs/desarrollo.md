@@ -117,7 +117,7 @@ Casi todas necesitan elegir antes una ciudad. Las coordenadas admiten `c`, `c+10
 | `wmap salida lado` | Relieve, ciudades y carreteras de una zona grande |
 | `gen x z radio` | Genera chunks reales. Da tiempos, memoria y estructuras coladas en la ciudad |
 | `apoyo [detalle]` | Recorre lo generado con `gen` (y con las órdenes que generan) y cuenta, en calles y carreteras, bloques sobre una losa baja, bloques en el aire, muros y rejas mal unidos y escalones de bloque entero. En las parcelas separa edificios propios y de paquetes. Con cualquier argumento da ejemplos con coordenadas. Debe quedar cerca de cero |
-| `olvida` | Suelta los chunks generados: la siguiente vista o cuenta empieza de nuevo |
+| `olvida` | Suelta los chunks de `gen`, también en el servidor: la siguiente vista o cuenta empieza de nuevo. Dar unos ticks (`wait 200`) para que se descarguen |
 | `codo salida k`, `cuesta salida k` | Genera y dibuja la calle en curva número `k`, o la calle número `k` por desnivel |
 | `objeto salida tipo k` | El objeto número `k` de ese tipo (`lamp`, `busstop`, `tree`…) desde el centro, a la altura de los ojos |
 | `columnas [n]` | Tiempo de procesador por chunk de consultar el plano (`WorldPlan.cols`) |
