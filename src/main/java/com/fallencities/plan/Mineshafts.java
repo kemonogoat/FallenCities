@@ -134,7 +134,7 @@ public final class Mineshafts {
 
         Mine(int x, int z, int g, int deep, Direction f, int[] exit, long seed, Holder<Biome> b, Entry entry, Quarry pit, Town t) {
             this.x = x; this.z = z; this.g = g; this.deep = deep; this.f = f; this.exit = exit; this.seed = seed;
-            theme = Terrain.theme(b); red = badlands(b); gold = red || desert(b);
+            theme = Terrain.theme(b); red = badlands(b); gold = arid(b);
             this.entry = entry; this.pit = pit; tx = t.x; tz = t.z; tf = t.f; road = t.road;
             town = t.build(theme, gold, red, seed);
         }
@@ -363,32 +363,48 @@ public final class Mineshafts {
 
     private static boolean desert(Holder<Biome> b) { return b.is(Tags.Biomes.IS_DESERT); }
 
+    private static boolean arid(Holder<Biome> b) { return desert(b) || badlands(b); }
+
     private Mine spot(int gx, int gz) {
         Rand r = new Rand(Rand.hash(w.seed ^ 0x6A11, gx, gz));
         double chance = FCConfig.GALLERY_CHANCE.get();
         if (!Struct.MINESHAFT.on() || chance <= 0) return null;
-        // las minas a cielo abierto son pocas: la suya no se sortea
+        // las minas a cielo abierto son pocas y los desiertos también: las suyas no se sortean
         boolean luck = r.chance(chance);
         Mine m = quarry(gx, gz, r.fork(5));
-        return m != null || !luck ? m : hill(gx, gz, r);
+        if (m == null) m = gold(gx, gz, r.fork(6));
+        return m != null || !luck ? m : hill(gx, gz, r, null, 260, 10, 8);
+    }
+
+    /** La mina de oro de la celda, si pisa desierto o badlands: se busca solo ahí y con más empeño. */
+    private Mine gold(int gx, int gz, Rand r) {
+        int s = FCConfig.GALLERY_SPACING.get(), edge = Math.min(s / 3, REACH + 10), step = 48;
+        List<int[]> dry = new ArrayList<>();
+        for (int i = edge; i <= s - edge; i += step) for (int j = edge; j <= s - edge; j += step) {
+            int x = gx * s + i, z = gz * s + j, h = w.t.near(x, z);
+            if (h >= w.t.sea + 4 && arid(w.t.biome(x, h, z))) dry.add(new int[]{x, z});
+        }
+        return dry.isEmpty() ? null : hill(gx, gz, r, dry, 400, 16, 16);
     }
 
     private record Try(int x, int z, int g, int deep, Direction f, double v, Entry entry, Town town) {}
 
-    /** Entrada en una ladera o, donde no hay monte, en trinchera sobre terreno llano. */
-    private Mine hill(int gx, int gz, Rand r) {
+    /** Entrada en una ladera o, donde no hay monte, en trinchera sobre terreno llano. dry = puntos de los que no alejarse, o null. */
+    private Mine hill(int gx, int gz, Rand r, List<int[]> dry, int tries, int hills, int flats) {
         int s = FCConfig.GALLERY_SPACING.get(), edge = Math.min(s / 3, REACH + 10);
         Terrain t = w.t;
         List<Try> good = new ArrayList<>(), flat = new ArrayList<>();
-        for (int c = 0; c < 260 && good.size() < 10; c++) {
-            int x = gx * s + r.i(edge, s - edge), z = gz * s + r.i(edge, s - edge), h = t.near(x, z);
-            if (h < t.sea + 4 || h > 220) continue;
+        for (int c = 0; c < tries && good.size() < hills; c++) {
+            int x = gx * s + r.i(edge, s - edge), z = gz * s + r.i(edge, s - edge);
+            if (dry != null) { int[] q = r.pick(dry); x = q[0] + r.i(-24, 24); z = q[1] + r.i(-24, 24); }
+            int h = t.near(x, z);
+            if (h < t.sea + 4 || h > 220 || dry != null && !arid(t.biome(x, h, z))) continue;
             Direction f = null;
             double rise = 11;
             for (Direction d : Direction.Plane.HORIZONTAL) { double q = t.at(x + d.getStepX() * 40, z + d.getStepZ() * 40) - h; if (q > rise) { rise = q; f = d; } }
             if (f == null) {
                 // llano: la boca a ras de suelo y la rampa en trinchera
-                if (flat.size() >= 8) continue;
+                if (flat.size() >= flats) continue;
                 f = Direction.from2DDataValue(c & 3);
                 int top = (int) Math.round(t.at(x, z));
                 if (top < t.sea + 6 || Math.abs(t.at(x + f.getStepX() * 14, z + f.getStepZ() * 14) - top) > 3 || Math.abs(t.at(x - f.getStepX() * 12, z - f.getStepZ() * 12) - top) > 4) continue;
@@ -396,7 +412,7 @@ public final class Mineshafts {
                 int deep = Math.min(top - 18, low - 18);
                 if (top - deep > 46 || deep < -18) continue;
                 Town town = new Town(x, z, f, top, null, Entry.LLANO);
-                if (town.plan()) flat.add(new Try(x, z, top, deep, f, town.score() - (top - deep) * .4 + lure(x, top, z), Entry.LLANO, town));
+                if (town.plan()) flat.add(new Try(x, z, top, deep, f, town.score() - (top - deep) * .4, Entry.LLANO, town));
                 continue;
             }
             // el suelo de la boca queda hundido en la ladera: así el pórtico asoma de un corte en la roca y no suelto
@@ -410,9 +426,9 @@ public final class Mineshafts {
             int deep = Math.min(g - 10, low - 18);
             if (g - deep > 46 || deep < -18) continue;
             Town town = new Town(x, z, f, g, null, Entry.LADERA);
-            if (town.plan()) good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4 + town.score() + lure(x, g, z), Entry.LADERA, town));
+            if (town.plan()) good.add(new Try(x, z, g, deep, f, Math.min(rise, 50) + Math.min(50, g - t.sea) * .4 - (g - deep) * .4 + town.score(), Entry.LADERA, town));
         }
-        // el monte, primero; el llano, cuando no hay ladera que valga. El desierto y las badlands, antes que nada
+        // el monte, primero; el llano, cuando no hay ladera que valga.
         for (Try q : flat) good.add(new Try(q.x, q.z, q.g, q.deep, q.f, q.v - 200, q.entry, q.town));
         good.sort((a, b) -> Double.compare(b.v, a.v));
         for (Try q : good) {
@@ -421,12 +437,9 @@ public final class Mineshafts {
             Holder<Biome> b = t.biome(q.x, q.g, q.z);
             return new Mine(q.x, q.z, q.g, q.deep, q.f, exit(q.x, q.z, q.g, q.deep, q.f, r), r.next(), b, q.entry, null, q.town);
         }
-        why(good.isEmpty() ? 6 : 7);
+        if (dry == null) why(good.isEmpty() ? 6 : 7);
         return null;
     }
-
-    /** Si la celda pisa desierto o badlands, la mina de oro va ahí. */
-    private double lure(int x, int y, int z) { Holder<Biome> b = w.t.biome(x, y, z); return desert(b) || badlands(b) ? 1000 : 0; }
 
     /** La red queda bajo lo más hondo que tenga encima. */
     private int low(int x, int z, Direction f, int stop) {
