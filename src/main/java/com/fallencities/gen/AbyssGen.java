@@ -13,7 +13,11 @@ final class AbyssGen {
         double far = Math.hypot(Math.max(0, Math.max(w.x0 - s.x, s.x - w.x0 - 15)), Math.max(0, Math.max(w.z0 - s.z, s.z - w.z0 - 15)));
         if (far > Abyss.S / 2. + 24) return;
         CityGen.SKIP.set(CityGen.SKIP.get() | CityGen.WATER | CityGen.UNDER | BunkerGen.DEEP); // una geoda o un fósil de al lado quedarían colgando
-        if (s.x0 > w.x0 + 15 || s.x0 + s.sizeX() <= w.x0 || s.z0 > w.z0 + 15 || s.z0 + s.sizeZ() <= w.z0) return;
+        if (s.x0 <= w.x0 + 15 && s.x0 + s.sizeX() > w.x0 && s.z0 <= w.z0 + 15 && s.z0 + s.sizeZ() > w.z0) pit(w, s, l);
+        AbyssTentacles.run(w, s); // encima de todo, y algunos salen del recinto
+    }
+
+    private static void pit(W w, Landmarks.Spot s, Outskirts.Land l) {
         Vox v;
         synchronized (s) {
             if (s.cache == null) s.cache = Abyss.make(s.seed, s.g - w.min).facing(s.front);

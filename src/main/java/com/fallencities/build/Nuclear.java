@@ -551,7 +551,7 @@ public final class Nuclear {
         pipe(v, 13, 3, 7, 18, 4, 8, s);
         v.fill(14, 2, 11, 17, 3, 13, Energy.COOLER); v.fill(14, 4, 12, 17, 4, 12, Energy.COPPER); // intercambiador
         new Rooms(v, r).loot(15, 2, 3, "industrial");
-        if (r.chance(.6)) Finish.blast(v, r, 28, 8, 5, 4);
+        if (r.chance(.6)) Finish.blast(v, r, 3, 8, 5, 4); // nunca el segundo tanque: ahí entra la tubería larga (plan.Pipeline)
         return v;
     }
 

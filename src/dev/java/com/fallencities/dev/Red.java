@@ -10,7 +10,7 @@ final class Red {
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
         switch (a[1]) {
             case "troncal" -> troncal(s, l, p, a); // líneas de la zona, su continuidad, mapa y vistas
-            case "nuclear" -> { // presa nuclear [prefijo] [x z]: líneas de la primera central nuclear, o de la gigante más cercana a x z
+            case "nuclear" -> { // red nuclear [prefijo] [x z]: líneas de la primera central nuclear, o de la gigante más cercana a x z
                 if (a.length > 4) { var c = p.plants.nearest(true, Integer.parseInt(a[3]), Integer.parseInt(a[4]), 5); System.out.println("DEV gigante en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.outlet.pos().getX(), c.outlet.pos().getZ()); return; }
                 for (int q = 0; q < 6; q++) for (int i = -q; i <= q; i++) for (int j = -q; j <= q; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != q) continue; var c = p.plants.at(i, j); if (c == null) continue; System.out.println("DEV central en " + c.x() + " " + c.z() + ", salida " + c.outlet); lines(s, l, p, a, c.x(), c.z()); return; }
             }

@@ -33,10 +33,36 @@ public final class Gate {
     static final String PAVE = "smooth_stone*7,stone*2,andesite*2,light_gray_concrete*4,mossy_cobblestone", RAIL = "mangrove_fence";
     private static final B.Mix NEW = B.mix("red_terracotta*5,red_concrete*4,waxed_cut_copper"), OLD = B.mix("red_terracotta*4,orange_terracotta*2,red_concrete"), RUST = B.mix("orange_terracotta*3,terracotta*3,brown_terracotta*2,red_terracotta*2,waxed_exposed_cut_copper"),
             ROAD = B.mix("gray_concrete*16,cyan_terracotta*3,deepslate_tiles"), WORN = B.mix("gray_concrete*3,cyan_terracotta*3,cobbled_deepslate*2,andesite,tuff"), HALF = B.mix("polished_deepslate_slab*5,deepslate_tile_slab*3,cobbled_deepslate_slab*2"),
-            WALK = B.mix(PAVE), CONCRETE = B.mix("light_gray_concrete*6,smooth_stone*3,stone*2,andesite*2,white_terracotta"), STAINED = B.mix("andesite*3,stone*2,mossy_cobblestone*2,light_gray_concrete*2,cobblestone"),
+            SHOULDER = B.mix("gravel*2,coarse_dirt,andesite"), WALK = B.mix(PAVE), CONCRETE = B.mix("light_gray_concrete*6,smooth_stone*3,stone*2,andesite*2,white_terracotta"), STAINED = B.mix("andesite*3,stone*2,mossy_cobblestone*2,light_gray_concrete*2,cobblestone"),
             ROCK = B.mix("stone*6,andesite*3,cobblestone*2,tuff"), SANDROCK = B.mix("sandstone*4,smooth_sandstone*2,red_sandstone,terracotta*2"), PILLAR = B.mix("white_terracotta*3,smooth_sandstone*4,cut_sandstone*2,light_gray_concrete");
     /** Hueco que deja cada torre en el tablero y ancho de la calzada con sus aceras. */
     private static final int TOWER = 9, EDGE = 14;
+    /**
+     * Embudos de las dos puntas. El puente empieza con el ancho de la carretera ({@link com.fallencities.plan.Road#HW}) y se abre poco a poco; a FUNNEL
+     * bloques ya va a lo ancho, antes de los macizos de anclaje.
+     */
+    private static final int FUNNEL = 68, JOIN = 4;
+
+    /** Cuánto se ha abierto el puente en s: 0 en las puntas, 1 a todo su ancho. */
+    private static double open(int s) {
+        double t = Math.max(0, Math.min(1, (Math.min(s, END - s) - JOIN) / (double) FUNNEL));
+        return t * t * (3 - 2 * t);
+    }
+
+    /** Último bloque de calzada a cada lado del eje: de 6, como en la carretera, a 9. */
+    private static int lane(int s) { return 6 + (int) Math.round(3 * open(s)); }
+
+    /** Borde del puente: el arcén en las puntas; con sitio para acera, el canto de esta. */
+    private static int rim(int s) {
+        int r = 7 + (int) Math.round((EDGE - 7) * open(s));
+        return r < lane(s) + 3 ? lane(s) + 1 : r;
+    }
+
+    /** ¿Está b sobre esa raya, que se ensancha con el embudo? Donde da un salto se rellena el codo, para que no quede cortada en diagonal. */
+    private static boolean on(int b, int s, java.util.function.IntUnaryOperator line) {
+        int here = line.applyAsInt(s), before = line.applyAsInt(s < END / 2 ? Math.max(0, s - 1) : Math.min(END, s + 1));
+        return b == here || b >= before && b < here;
+    }
 
     private final Shape q;
     private final long seed;
@@ -84,6 +110,9 @@ public final class Gate {
         double t = (s - P2) / R;
         return new double[]{C + R - (R - a) * Math.cos(t), P2 + (R - a) * Math.sin(t)};
     }
+
+    /** ¿Queda (u, v) más allá de las puntas del puente? Ahí manda la carretera que llega. */
+    public static boolean beyond(int u, int v) { return v < 0 || v > P2 && C + R - u > 0 && P2 + Math.round(R * Math.atan2(v - P2, C + R - u)) > END; }
 
     /** Cota de la calzada, primer bloque libre, o NaN si ahí se cayó. */
     public double road(int s) { return road[Math.max(0, Math.min(END, s))]; }
@@ -158,7 +187,7 @@ public final class Gate {
     private void traffic(Rand r) {
         for (int s = 10; s < P2 - 14; s += r.i(5, whole ? 17 : 13)) {
             int lane = r.i(6), n = r.chance(.12) ? 11 : r.chance(.1) ? 12 : 6, a = lane < 3 ? -9 + lane * 3 : 1 + (lane - 3) * 3;
-            if (Math.abs(s + n / 2 - T1) < 3 || bay(s - 1, s + n, a, a + 2)) continue;
+            if (Math.abs(s + n / 2 - T1) < 3 || bay(s - 1, s + n, a, a + 2) || Math.max(Math.abs(a), Math.abs(a + 2)) > Math.min(lane(s), lane(s + n))) continue;
             double lo = 999, hi = -999, roll = 0;
             for (int k = s; k < s + n; k++) { lo = Math.min(lo, road[k]); hi = Math.max(hi, road[k]); roll = Math.max(roll, Math.abs(this.roll[k])); }
             if (Double.isNaN(lo + hi) || hi - lo > 1 || roll > .06) continue;
@@ -208,7 +237,7 @@ public final class Gate {
     /** Suelo junto a la calzada: desmonte donde el monte la tapa y terraplén donde casi la toca. */
     private boolean grade(int s, int a, double sr, double ar, Pen p) {
         int k = Math.max(0, Math.min(END, s)), t = p.top();
-        double d = Math.max(0, Math.abs(ar) - EDGE), e = Math.max(0, Math.max(-sr, sr - END)), r = Math.hypot(d, e), h = clean(k);
+        double d = Math.max(0, Math.abs(ar) - rim(k)), e = Math.max(0, Math.max(-sr, sr - END)), r = Math.hypot(d, e), h = clean(k);
         if (r > 32) return false;
         if (!Double.isNaN(road[k]) && roll[k] != 0) return false;
         boolean truss = k > A1 && k < A2;
@@ -267,11 +296,16 @@ public final class Gate {
             if (t < q.sea - 3 && ring <= 1.04 && ring > .93) { for (int y = t; y <= q.sea + (Noise.n2(seed ^ 77, a * .2, s * .2) > .68 && !whole ? -2 : 1); y++) p.set(y, STAINED.at(seed, a, y, s)); return true; }
         }
         if (s < 0 || s > END || s >= A1 - 10 && s <= P2 + 6) return false;
-        int d = s < A1 ? s % 20 - 14 : (s - P2) % 20 - 12, b = Math.abs(a);
+        int d = s < A1 ? s % 20 - 14 : (s - P2) % 20 - 12, b = Math.abs(a), w = rim(s);
         double h = road[s];
-        if (d < 0 || d > 2 || b > 12 || h - land[s] <= 4.5) return false;
+        if (Math.min(s, END - s) < 12) { // estribo: la cabeza del puente se asienta entera en el terreno, sin aire debajo
+            if (b > w || Double.isNaN(h) || p.top() >= (int) Math.floor(h) - 2) return false;
+            for (int y = p.top() - 1, m = (int) Math.floor(h) - 2; y <= m; y++) p.set(y, (b == w ? STAINED : CONCRETE).at(seed, a, y, s));
+            return true;
+        }
+        if (d < 0 || d > 2 || b > Math.min(12, w) || h - land[s] <= 4.5) return false;
         int top = (int) Math.floor(h) - 5;
-        for (int y = b >= 6 && b <= 9 ? p.top() - 1 : top - 1; y <= top; y++) p.set(y, CONCRETE.at(seed, a, y, s));
+        for (int y = b >= Math.min(6, w - 3) && b <= 9 ? p.top() - 1 : top - 1; y <= top; y++) p.set(y, CONCRETE.at(seed, a, y, s));
         return true;
     }
 
@@ -309,29 +343,32 @@ public final class Gate {
     /** Tablero: firme, aceras, barandas y celosía con su pasarela. */
     private boolean deck(int s, int a, Pen p) {
         double h = road[s];
-        int b = Math.abs(a);
-        if (b > EDGE + 1 || Double.isNaN(h)) return false;
+        int b = Math.abs(a), c = lane(s), w = rim(s), end = Math.min(s, END - s);
+        if (b > w + 1 || Double.isNaN(h)) return false;
+        // bordillo entre calzada y acera, con su baranda; en las mismas puntas todavía es el arcén de grava de la carretera
+        boolean kerb = b > c && b <= w && on(b, s, o -> lane(o) + 1), edge = b <= w && b > c + 1 && on(b, s, Gate::rim), gravel = kerb && end < JOIN + 2;
         boolean tip = false; // bordes rotos
         if (!whole) for (int k = 1; k <= 5; k++) for (int f = -1; f <= 1; f += 2) { int n = s + f * k; if (n >= 0 && n <= END && Double.isNaN(road[n])) { tip = true; if (Rand.at(seed ^ f, a / 2, 7) * 5 >= k) return false; } }
         int drop = (int) Math.round(a * roll[s]), f = (int) Math.floor(h) + drop, i = s > 0 && !Double.isNaN(road[s - 1]) ? Math.min(6, Math.max(0, (int) Math.abs(Math.floor(h) - Math.floor(road[s - 1])) - 1)) : 0;
         boolean half = h - Math.floor(h) > .4, truss = s > A1 + 7 && s < A2 - 4, sand = dry && Noise.fbm(seed ^ 21, s * .06, a * .09) > .56;
         int top = half ? f : f - 1; // el último bloque de bordillos y cantos
         double moss = Noise.fbm(seed ^ 22, s * .07, a * .13) + b * .012;
-        if (b == EDGE + 1) { vines(s, a, f, p); return true; }
+        if (b == w + 1) { vines(s, a, f, p); return true; }
         for (int k = f; k < f + 5; k++) if (!p.air(k)) p.set(k, B.AIR);
-        for (int k = f - 1 - i; k < f; k++) p.set(k, b <= 9 ? asphalt(s, a, half) : b == 10 || b == EDGE ? red(seed, a, k, s) : WALK.at(seed, a, 0, s));
-        if (half) p.set(f, b <= 9 ? HALF.at(seed, a, 0, s) : b == 10 || b == EDGE ? red(seed, a, f, s) : B.s(moss > .66 ? "mossy_cobblestone_slab" : "smooth_stone_slab"));
-        else if (b <= 9 || b > 10 && b < EDGE) litter(s, a, f, moss, sand, p);
-        p.set(f - 2 - i, b == EDGE || b == 10 || s % 6 == 0 ? red(seed, a, f - 2, s) : B.s("light_gray_concrete"));
+        for (int k = f - 1 - i; k < f; k++) p.set(k, b <= c ? asphalt(s, a, half) : gravel ? SHOULDER.at(seed, a, 0, s) : kerb || edge ? red(seed, a, k, s) : WALK.at(seed, a, 0, s));
+        int paint = half && b <= c ? paint(s, a) : 0; // la pintura sigue en los medios escalones, para que las rayas del embudo no queden cortadas
+        if (half) p.set(f, b <= c ? paint == 0 ? HALF.at(seed, a, 0, s) : B.s(paint == 1 ? "bamboo_mosaic_slab" : "smooth_quartz_slab") : gravel ? B.s("cobblestone_slab") : kerb || edge ? red(seed, a, f, s) : B.s(moss > .66 ? "mossy_cobblestone_slab" : "smooth_stone_slab"));
+        else if (!kerb && !edge) litter(s, a, f, moss, sand, p);
+        p.set(f - 2 - i, b == w || b == c + 1 || s % 6 == 0 ? red(seed, a, f - 2, s) : B.s("light_gray_concrete"));
         boolean porch = Math.abs(s - T1) <= TOWER || Math.abs(s - T2) <= TOWER;
-        if (b == 10 && !porch) {
+        if (kerb && !gravel && !porch) {
             int m = Math.floorMod(s, 24);
             if (m > 2) p.set(top + 1, m % 6 == 0 || m == 3 || m == 23 ? red(seed, a, top + 1, s) : B.s(RAIL));
-            if (m == 13 && (s / 24 & 1) == (a > 0 ? 0 : 1) && road[s] > land[s] - 1) { for (int k = 2; k <= 6; k++) p.set(top + k, RAIL); p.set(top + 7, red(seed, a, top + 7, s)); }
+            if (m == 13 && b == c + 1 && (s / 24 & 1) == (a > 0 ? 0 : 1) && road[s] > land[s] - 1) { for (int k = 2; k <= 6; k++) p.set(top + k, RAIL); p.set(top + 7, red(seed, a, top + 7, s)); }
         }
-        if (b == 9 && Math.floorMod(s, 24) == 13 && (s / 24 & 1) == (a > 0 ? 0 : 1) && !porch) p.set(top + 7, "createdeco:yellow_industrial_iron_lamp[facing=down,lit=false]|redstone_lamp");
-        if (b == EDGE && !porch && !(tip && Rand.at(seed, s, a) < .5)) { p.set(top + 1, s % 8 == 0 ? red(seed, a, top + 1, s) : B.s(RAIL)); if (s % 8 == 0) p.set(top + 2, "red_sandstone_slab"); }
-        if (!truss) { if (b == 4 || b == 12) for (int k = f - 4 - i; k < f - 2; k++) p.set(k, red(seed, a, k, s)); else if (s % 6 == 0) p.set(f - 3, red(seed, a, f - 3, s)); return true; }
+        if (b == c && Math.floorMod(s, 24) == 13 && (s / 24 & 1) == (a > 0 ? 0 : 1) && !porch) p.set(top + 7, "createdeco:yellow_industrial_iron_lamp[facing=down,lit=false]|redstone_lamp");
+        if (edge && !porch && !(tip && Rand.at(seed, s, a) < .5)) { p.set(top + 1, s % 8 == 0 ? red(seed, a, top + 1, s) : B.s(RAIL)); if (s % 8 == 0) p.set(top + 2, "red_sandstone_slab"); }
+        if (!truss) { if (b == 4 || b == Math.min(12, w - 2)) for (int k = f - 4 - i; k < f - 2; k++) p.set(k, red(seed, a, k, s)); else if (s % 6 == 0) p.set(f - 3, red(seed, a, f - 3, s)); return true; }
         truss(s, a, b, f, half, i, tip, p);
         return true;
     }
@@ -355,13 +392,17 @@ public final class Gate {
     }
 
     private BlockState asphalt(int s, int a, boolean half) {
+        int paint = half ? 0 : paint(s, a);
+        if (paint != 0) return B.s(paint == 1 ? "yellow_terracotta" : "white_concrete");
+        return (Noise.fbm(seed ^ 20, s * .09, a * .16) > .58 ? WORN : ROAD).at(seed, a, 0, s);
+    }
+
+    /** Raya en (s, a): 0 ninguna, 1 la amarilla del eje, 2 blanca. La del arcén sigue al embudo; el segundo carril de cada lado solo se pinta donde cabe. */
+    private int paint(int s, int a) {
         int b = Math.abs(a);
-        double n = Noise.fbm(seed ^ 20, s * .09, a * .16);
-        if (!half && n < .6 && Rand.at(seed ^ 9, s, a) > .2) {
-            if (a == 0) return B.s("yellow_terracotta");
-            if ((b == 3 || b == 6) && Math.floorMod(s, 9) < 4) return B.s("white_concrete");
-        }
-        return (n > .58 ? WORN : ROAD).at(seed, a, 0, s);
+        if (Noise.fbm(seed ^ 20, s * .09, a * .16) >= .6 || Rand.at(seed ^ 9, s, a) <= .2) return 0; // gastada
+        if (a == 0) return 1;
+        return on(b, s, Gate::lane) || (b == 3 || b == 6 && lane(s) >= 8) && Math.floorMod(s, 9) < 4 ? 2 : 0;
     }
 
     /** Lo que ha crecido o ha traído el viento. */

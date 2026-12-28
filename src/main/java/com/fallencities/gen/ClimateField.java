@@ -79,7 +79,7 @@ final class ClimateField {
             far[k] = c.kind[k] == Cols.NONE ? 99 : 0;
             top[k] = -9999; cap[k] = 99;
             switch (c.kind[k]) {
-                case Cols.RAIL, Cols.TRESTLE, Cols.TUNNEL -> { state[k] = VOID; cap[k] = 0; }
+                case Cols.RAIL, Cols.TRESTLE, Cols.TUNNEL, Cols.TUBE -> { state[k] = VOID; cap[k] = 0; }
                 case Cols.LANE, Cols.ROAD, Cols.MEDIAN -> cap[k] = 3.4f; // lomas, pero se pasa
                 case Cols.BRIDGE -> cap[k] = 1.3f;
                 case Cols.LOT -> {

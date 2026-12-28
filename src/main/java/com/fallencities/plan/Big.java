@@ -30,7 +30,9 @@ public final class Big {
     }
 
     /** De más difícil a más fácil de colocar. */
-    static final List<Kind> KINDS = List.of(new Kind(Struct.EIFFEL, 100, 100, .1, .7, .23, 41), new Kind(Struct.STADIUM, 104, 138, .2, .95, 1, 0), new Kind(Struct.MALL, 88, 104, .15, .9, .8, 0));
+    static final List<Kind> KINDS = List.of(new Kind(Struct.MALL, 172, 156, .05, .95, .8, 0), new Kind(Struct.EIFFEL, 100, 100, .1, .7, .23, 41), new Kind(Struct.STADIUM, 104, 138, .2, .95, 1, 0),
+            // las otras medidas del centro comercial, solo donde no cupo la grande
+            new Kind(Struct.MALL, 156, 108, .05, .95, .8, 0), new Kind(Struct.MALL, 124, 108, .05, .95, .8, 0));
 
     /** Los dos de Prípiat, que coloca {@link Microrayon} y no se sortean. */
     static final Kind PLAZA = new Kind(Struct.PRIPYAT, 139, 139, 0, 1, 1, 0), PARK = new Kind(Struct.PRIPYAT, 139, 76, 0, 1, 1, 0);
@@ -68,7 +70,7 @@ public final class Big {
         bx0 = x0 + ax; bz0 = z0 + az; bx1 = bx0 + w - 1; bz1 = bz0 + d - 1;
         List<Piece> l = switch (k.type) {
             case STADIUM -> com.fallencities.build.Stadium.pieces();
-            case MALL -> com.fallencities.build.Mall.pieces();
+            case MALL -> com.fallencities.build.Mall.pieces(k.w, k.d);
             case EIFFEL -> com.fallencities.build.Eiffel.pieces(roof - 4 - level);
             case PRIPYAT -> park ? com.fallencities.build.PripyatPark.pieces() : com.fallencities.build.PripyatPlaza.pieces();
             default -> List.of();
@@ -78,6 +80,9 @@ public final class Big {
 
     /** Uno suelto, en llano y con el frente al norte, para verlo sin generar mundo. */
     public static Big loose(Struct type, long seed, double decay, Theme theme) { return loose(kind(type), seed, decay, theme); }
+
+    /** Lo mismo con la medida n de las que tiene ese tipo. */
+    public static Big loose(Struct type, int n, long seed, double decay, Theme theme) { return loose(KINDS.stream().filter(k -> k.type == type).skip(n).findFirst().orElseThrow(), seed, decay, theme); }
 
     /** Lo mismo con la plaza o el parque de Prípiat. */
     public static Big pripyat(boolean park, long seed, double decay, Theme theme) { return loose(park ? PARK : PLAZA, seed, decay, theme); }

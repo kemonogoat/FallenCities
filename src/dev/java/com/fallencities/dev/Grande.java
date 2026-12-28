@@ -52,7 +52,7 @@ final class Grande {
                 double x = d[0] - c[0], y = n(a[4]) - n(a[7]), z = d[1] - c[1];
                 World.shotAt(l, a[2], c[0] + .5, s.level + n(a[4]), c[1] + .5, Math.toDegrees(Math.atan2(-x, z)), Math.toDegrees(Math.atan2(y, Math.hypot(x, z))), a.length > 9 ? n(a[9]) : 75, p);
             }
-            case "suelto" -> loose(Struct.valueOf(a[2]), a.length > 3 ? Long.parseLong(a[3]) : 1, a.length > 4 ? n(a[4]) : .4, a.length > 5 ? Theme.valueOf(a[5]) : Theme.TEMPERATE);
+            case "suelto" -> loose(Struct.valueOf(a[2]), a.length > 3 ? Long.parseLong(a[3]) : 1, a.length > 4 ? n(a[4]) : .4, a.length > 5 ? Theme.valueOf(a[5]) : Theme.TEMPERATE, a.length > 6 ? i(a[6]) : 0);
             case "foto" -> { // grande foto salida u alto v  u alto v [fov] [corte]: del suelto
                 double x = n(a[6]) - n(a[3]), y = n(a[4]) - n(a[7]), z = n(a[8]) - n(a[5]);
                 int cut = a.length > 10 ? i(a[10]) + v.g : 9999;
@@ -67,8 +67,8 @@ final class Grande {
         }
     }
 
-    private static void loose(Struct t, long seed, double decay, Theme th) {
-        Big b = Big.loose(t, seed, decay, th);
+    private static void loose(Struct t, long seed, double decay, Theme th, int size) {
+        Big b = Big.loose(t, size, seed, decay, th);
         int lo = 0, hi = 4, w = b.x1 - b.x0 + 1, d = b.z1 - b.z0 + 1;
         long t0 = System.nanoTime(), cells = 0;
         for (Big.Part p : b.parts) { Vox q = p.vox(); cells += (long) q.sx * q.sy * q.sz; lo = Math.min(lo, p.y - b.level - q.g); hi = Math.max(hi, p.y - b.level - q.g + q.sy); }

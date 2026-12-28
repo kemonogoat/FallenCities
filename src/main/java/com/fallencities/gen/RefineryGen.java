@@ -19,6 +19,11 @@ final class RefineryGen {
     private static final int CUT = 3;
     /** Por dónde entra la tubería del puerto, desde la esquina del modelo: columna, altura y fila de la primera celda de su tubo. */
     static final int PIPE_U = 85, PIPE_Y = 7, PIPE_V = 31;
+    /**
+     * El tanque en que entra la tubería larga: columna de la cara de su pared que mira a poniente y fila de su centro (la de
+     * {@link Landmarks#PLANT_V}), y columna del centro.
+     */
+    static final int INLET_U = 2, INLET_V = Landmarks.PLANT_V - Terminal.RV, INLET_C = 10;
 
     /** (mu, mv) = esquina del modelo en el plano del puerto. Sin el modelo instalado no hay refinería. */
     static void run(W w, Landmarks.Spot s, int mu, int mv) {
@@ -30,13 +35,14 @@ final class RefineryGen {
         litter(w, s, m, mu, mv);
     }
 
-    /** Destrozos: explosiones que han abierto depósitos y tuberías. {u, altura, v, radio}. Ninguna corta la entrada del puerto. */
+    /** Destrozos: explosiones que han abierto depósitos y tuberías. {u, altura, v, radio}. Ninguna corta la entrada del puerto ni abre el tanque de la tubería larga. */
     private static double[][] blasts(Landmarks.Spot s, int mu, int mv) {
         Rand r = new Rand(s.seed ^ 0xB1A57L);
         double[][] o = new double[r.i(4, 7)][];
         for (int i = 0; i < o.length; i++) {
             o[i] = new double[]{mu + r.d(15, 125), r.d(1, 26), mv + r.d(25, 125), r.d(4, 7.5)};
             if (Math.hypot(o[i][0] - mu - PIPE_U, o[i][2] - mv - PIPE_V - 8) < o[i][3] + 12) o[i][3] = 0;
+            if (Math.hypot(o[i][0] - mu - INLET_C, o[i][2] - mv - INLET_V) < o[i][3] + 12) o[i][3] = 0;
         }
         return o;
     }

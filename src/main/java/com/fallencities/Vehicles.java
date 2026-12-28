@@ -530,8 +530,28 @@ public final class Vehicles {
         why = "";
         top = wet.stream().mapToInt(BlockPos::getY).max().orElse(Integer.MIN_VALUE);
         boolean ok = tp.placeInWorld(l, at, at, new StructurePlaceSettings().setKnownShape(true), l.random, 2);
+        if (ok) repair(l, t, at);
         flood(l, s, at, wet);
         return ok;
+    }
+
+    /** Repone lo que saltó mientras se colocaba el resto: alfombras, raíles, cables y palancas que se apoyan en piezas que avisan a sus vecinas. */
+    private static void repair(ServerLevel l, CompoundTag t, BlockPos at) {
+        var pal = t.getList("palette", 10);
+        var z = t.getList("size", 3);
+        boolean any = false;
+        for (var e : t.getList("blocks", 10)) {
+            CompoundTag c = (CompoundTag) e;
+            var q = c.getList("pos", 3);
+            BlockPos p = at.offset(q.getInt(0), q.getInt(1), q.getInt(2));
+            if (!l.getBlockState(p).isAir()) continue;
+            BlockState b = net.minecraft.nbt.NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), pal.getCompound(c.getInt("state")));
+            if (b.isAir()) continue;
+            any |= l.setBlock(p, b, 2 | 16 | 32);
+            BlockEntity be = l.getBlockEntity(p);
+            if (be != null && c.contains("nbt")) be.loadWithComponents(c.getCompound("nbt"), l.registryAccess());
+        }
+        if (any) for (Entity i : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(at).expandTowards(z.getInt(0), z.getInt(1), z.getInt(2)).inflate(1), i -> i.tickCount == 0)) i.discard(); // lo que soltaron al saltar
     }
 
     /** Devuelve el agua a los huecos que la tenían y dan al borde: el interior cerrado de un avión posado en el agua queda seco. */
@@ -578,6 +598,7 @@ public final class Vehicles {
             Object r = null;
             for (String k : starts.keySet().stream().sorted(java.util.Comparator.comparing(k -> !k.equals("offroad:wheel_mount"))).limit(12).toList())
                 if ((r = join.invoke(null, l, starts.get(k), starts.get(k), true, true)) != null) break;
+            for (var i : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box.inflate(2), i -> i.tickCount == 0)) i.discard(); // lo que saltó al moverse
             if (r == null) return null;
             return (BlockPos) r.getClass().getMethod("offset").invoke(r);
         } catch (Throwable e) {
