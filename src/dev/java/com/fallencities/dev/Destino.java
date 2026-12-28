@@ -38,14 +38,17 @@ final class Destino {
                 for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { Site q = p.siteAt(i, j); if (q == null || !q.mega()) continue; Fate f = Fate.at(p, i, j); k.merge(f, 1, Integer::sum); if (f != Fate.NONE) s.append(String.format(Locale.ROOT, "%nDEV   %s %d %d R%d", f, q.cx(), q.cz(), q.R())); }
                 System.out.println("DEV destino " + k + s);
             }
-            case "arbol" -> { // destino arbol k prefijo: el árbol gigante n.º k de una ciudad invadida, generado, visto desde arriba, desde fuera y desde su calle
+            case "raices" -> { com.fallencities.gen.OvergrowthGen.on = a[2].equals("si"); System.out.println("DEV raíces " + a[2]); } // destino raices si|no
+            case "arbol", "raiz" -> { // destino arbol|raiz k prefijo: el árbol gigante (o el edificio con raíces) n.º k de una ciudad invadida, generado, visto desde arriba, desde fuera y desde su calle
                 Overgrowth o = c == null ? null : Overgrowth.of(p, c);
                 if (o == null) { System.out.println("DEV arbol: la ciudad no está invadida"); return; }
-                var t = o.sites.stream().filter(q -> q.tree).toList();
-                System.out.println("DEV arbol: " + t.size() + " árboles y " + (o.sites.size() - t.size()) + " edificios con raíces de " + c.lots.size() + " parcelas");
-                for (var q : t) System.out.println("DEV   árbol en " + ((q.lot.x0 + q.lot.x1) / 2 - c.cx) + " " + ((q.lot.z0 + q.lot.z1) / 2 - c.cz) + " " + q.lot.type + " de " + q.lot.height + " plantas, " + (q.lot.x1 - q.lot.x0 + 1) + "x" + (q.lot.z1 - q.lot.z0 + 1));
+                boolean tree = a[1].equals("arbol");
+                var t = o.sites.stream().filter(q -> q.tree == tree).toList();
+                System.out.println("DEV arbol: " + t.size() + (tree ? " árboles y " : " edificios con raíces y ") + (o.sites.size() - t.size()) + " de lo otro, de " + c.lots.size() + " parcelas");
+                if (tree) for (var q : t) System.out.println("DEV   árbol en " + ((q.lot.x0 + q.lot.x1) / 2 - c.cx) + " " + ((q.lot.z0 + q.lot.z1) / 2 - c.cz) + " " + q.lot.type + " de " + q.lot.height + " plantas, " + (q.lot.x1 - q.lot.x0 + 1) + "x" + (q.lot.z1 - q.lot.z0 + 1));
                 Lot b = t.get(Math.min(Integer.parseInt(a[2]), t.size() - 1)).lot;
-                int x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, fx = b.front.getStepX(), fz = b.front.getStepZ(), half = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, high = Math.max(30, b.height * 4 + 12);
+                int x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, fx = b.front.getStepX(), fz = b.front.getStepZ(), half = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, high = tree ? Math.max(30, b.height * 4 + 12) : b.height * 4 + 4;
+                System.out.println("DEV   elegido " + b.type + " de " + b.height + " plantas en " + (x - c.cx) + " " + (z - c.cz) + ", frente " + b.front);
                 com.fallencities.gen.OvergrowthGen.NANOS.reset(); com.fallencities.gen.OvergrowthGen.CHUNKS.reset();
                 World.run(m, new String[]{"gen", "" + x, "" + z, "6"});
                 System.out.printf(Locale.ROOT, "DEV arbol: %d chunks con raíces, %.2f ms cada uno%n", com.fallencities.gen.OvergrowthGen.CHUNKS.sum(), com.fallencities.gen.OvergrowthGen.NANOS.sum() / 1e6 / Math.max(1, com.fallencities.gen.OvergrowthGen.CHUNKS.sum()));

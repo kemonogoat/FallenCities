@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class OvergrowthGen {
     /** Tiempo y chunks; los leen las pruebas de src/dev. */
     public static final java.util.concurrent.atomic.LongAdder NANOS = new java.util.concurrent.atomic.LongAdder(), CHUNKS = new java.util.concurrent.atomic.LongAdder();
+    /** Las pruebas lo apagan para comparar. */
+    public static volatile boolean on = true;
 
     private final W w;
     private final City city;
@@ -24,14 +26,16 @@ public final class OvergrowthGen {
     private final long seed;
     private final B.Mix bark, leaves;
     private final List<Lot> mouths = new ArrayList<>();
+    /** Huecos de paso delante de las puertas: {x0, y0, z0, x1, y1, z1}. */
+    private final List<int[]> ways = new ArrayList<>();
 
-    private OvergrowthGen(W w, City city, Cols c) {
+    private OvergrowthGen(W w, City city, Cols c, Overgrowth o) {
         this.w = w; this.city = city; this.c = c; seed = city.seed ^ 0x6A1B;
         bark = B.mix(switch (city.theme) {
-            case LUSH -> "jungle_wood*5,mangrove_wood*2";
-            case DRY -> "acacia_wood*3,dark_oak_wood*2";
+            case LUSH -> "jungle_wood*5,mangrove_wood";
+            case DRY -> "dark_oak_wood*3,spruce_wood";
             case COLD -> "spruce_wood*5,dark_oak_wood";
-            default -> "dark_oak_wood*6,oak_wood*2,spruce_wood";
+            default -> "dark_oak_wood*4,spruce_wood";
         });
         leaves = B.mix(switch (city.theme) {
             case LUSH -> "jungle_leaves[persistent=true]*4,mangrove_leaves[persistent=true]*2,azalea_leaves[persistent=true]";
@@ -40,16 +44,25 @@ public final class OvergrowthGen {
             default -> "oak_leaves[persistent=true]*4,dark_oak_leaves[persistent=true]*2,azalea_leaves[persistent=true]";
         });
         for (Lot l : city.lots) if (l.type.equals("metro") && l.x1 >= w.x0 && l.x0 < w.x0 + 16 && l.z1 >= w.z0 && l.z0 < w.z0 + 16) mouths.add(l);
+        for (Lot l : city.lots) {
+            if (l.empty() || l.x1 + 4 < w.x0 || l.x0 - 4 > w.x0 + 15 || l.z1 + 4 < w.z0 || l.z0 - 4 > w.z0 + 15) continue;
+            for (int[] d : o.doors(l)) {
+                int ex = d[0] + d[3] * d[5], ez = d[2] + d[4] * d[5], sx = d[4] != 0 ? 1 : 0, sz = 1 - sx;
+                ways.add(new int[]{Math.min(d[0], ex) - sx, d[1], Math.min(d[2], ez) - sz, Math.max(d[0], ex) + sx, d[1] + 2, Math.max(d[2], ez) + sz});
+            }
+        }
     }
 
     static void run(W w, WorldPlan p, City city, Cols c) {
+        if (!on) return;
         Overgrowth o = Overgrowth.of(p, city);
         if (o == null) return;
         long t = System.nanoTime();
         List<Overgrowth.Growth> l = new ArrayList<>();
         for (Overgrowth.Plot s : o.near(w.x0, w.z0)) l.add(s.growth());
+        for (Overgrowth.Mother m : o.mothers(w.x0, w.z0)) l.add(m.growth());
         if (!l.isEmpty()) {
-            OvergrowthGen g = new OvergrowthGen(w, city, c);
+            OvergrowthGen g = new OvergrowthGen(w, city, c, o);
             // primero los troncos, que se abren paso; las hojas al final, en lo que quede libre
             for (Overgrowth.Growth q : l) for (Overgrowth.Cap a : q.trunk()) g.cap(a, true);
             for (Overgrowth.Growth q : l) for (Overgrowth.Cap a : q.wood()) g.cap(a, false);
@@ -58,10 +71,11 @@ public final class OvergrowthGen {
         NANOS.add(System.nanoTime() - t); CHUNKS.increment();
     }
 
-    /** Ni las vías ni las bocas de metro se tapan. */
+    /** Ni las vías, ni las bocas de metro, ni las puertas se tapan. */
     private boolean keep(int x, int y, int z) {
         int k = c.i(x, z), kind = c.kind[k];
         if ((kind == Cols.RAIL || kind == Cols.TRESTLE || kind == Cols.TUNNEL || kind == Cols.BRIDGE) && y < c.h2[k] / 2 + 9) return true;
+        for (int[] q : ways) if (x >= q[0] && x <= q[3] && y >= q[1] && y <= q[4] && z >= q[2] && z <= q[5]) return true;
         for (Lot l : mouths) if (l.has(x, z) && y < l.level + 7) return true;
         return false;
     }
