@@ -25,6 +25,7 @@ final class World {
         ServerLevel l = s.overworld();
         WorldPlan p = WorldPlan.of(l);
         switch (a[0]) {
+            case "hondo" -> Hondo.run(s, a); // pruebas del subsuelo, ver Hondo
             case "ducto" -> Ducto.run(s, l, p, a); // ducto prefijo [x z] [vistas] : la tubería más cercana
             case "conexion" -> Conexion.run(s, l, p, a);
             case "alba" -> Alba.run(s, l, p, a);
