@@ -276,6 +276,16 @@ public final class Quarry {
         /** Minas cuyo borde está a m bloques o menos. Casi siempre se resuelve comparando distancias. */
         public List<Quarry> near(int x, int z, int m) { return near(x, z, m, 0, true); }
 
+        /** ¿Puede haber una a menos de m? Sin situarla: basta con que su pueblo la tenga cerca. */
+        boolean spotNear(int x, int z, int m) {
+            int a = w.spacing, q = far(FCConfig.TOWN_MAX.get(), 2) + m;
+            for (int j = Math.floorDiv(z - q, a); j <= Math.floorDiv(z + q, a); j++) for (int i = Math.floorDiv(x - q, a); i <= Math.floorDiv(x + q, a); i++) {
+                Site s = w.siteAt(i, j);
+                if (s != null && !s.mega() && lucky(s) && Math.hypot(x - s.cx(), z - s.cz()) <= far(s.R(), wanted(s)) + m) return true;
+            }
+            return false;
+        }
+
         /** Lo mismo desde el hilo del servidor: no planea nada. Si falta algo por saber, lo encarga y devuelve null. */
         public List<Quarry> known(int x, int z, int m) { return near(x, z, m, 0, false); }
 

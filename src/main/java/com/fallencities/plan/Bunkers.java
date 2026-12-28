@@ -108,6 +108,9 @@ public final class Bunkers {
         return true;
     }
 
+    /** El de esa celda, o null. Puede planear: fuera del hilo del servidor. */
+    Bunker at(int gx, int gz) { return all.get(Memo.key(gx, gz)); }
+
     public Bunker near(int x, int z) { return near(x, z, REACH, all); }
 
     /** El que llega a menos de m. */

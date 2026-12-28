@@ -19,6 +19,9 @@ abstract class StructurePlacementMixin {
         if (!cir.getReturnValueZ() || (Object) this instanceof RailPlacement) return;
         WorldPlan p = WorldPlan.of(s);
         if (p == null) return;
+        // las minas de Minecraft no se generan (ChunkGeneratorMixin): que /locate y los mapas tampoco las anuncien
+        if (com.fallencities.Struct.MINESHAFT.on()) for (var set : s.possibleStructureSets()) if (set.value().placement() == (Object) this
+                && set.value().structures().stream().allMatch(e -> e.structure().unwrapKey().map(k -> k.location().getNamespace().equals("minecraft") && k.location().getPath().startsWith("mineshaft")).orElse(false))) { cir.setReturnValue(false); return; }
         if (p.mineKnown((x << 4) + 8, (z << 4) + 8)) { cir.setReturnValue(false); return; }
         if (!p.inCityKnown((x << 4) + 8, (z << 4) + 8, 96)) return; // el mismo margen que WorldPlan.reserved
         List<? extends String> ok = FCConfig.STRUCTURES.get();

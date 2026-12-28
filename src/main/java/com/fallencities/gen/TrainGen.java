@@ -95,7 +95,7 @@ final class TrainGen {
         boolean ax = v.sx > v.sz;
         int len = Math.max(v.sx, v.sz), mid = Math.min(v.sx, v.sz) / 2, y = y0 + low + 2;
         Rand r = new Rand(seed);
-        List<int[]> l = nooks(v, true, r.fork(3), (x, h, z) -> lost(v.get(x, h, z), seed, x0 + x, h, z0 + z, ruin));
+        List<int[]> l = nooks(v, true, r.fork(3), (x, h, z) -> v.empty(x, h, z) || lost(v.get(x, h, z), seed, x0 + x, h, z0 + z, ruin));
         int k = 0;
         if (r.chance(.5 * FCConfig.SPAWNERS.get()) && k < l.size() && !(sure && l.size() == 1)) {
             int[] q = l.get(k++);

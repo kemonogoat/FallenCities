@@ -85,6 +85,7 @@ public final class CityGen {
         step(5, t);
         TokyoGen.run(q.w, p); // lo último: su meseta tapa lo que hubiera
         if (DeepGen.dry(p, ch)) SKIP.set(SKIP.get() | WATER);
+        if (q.city != null && cols.any) FaunaGen.run(q.w, p, q.city, cols); // ya con todo puesto
         int[] now = floor(ch);
         int n = 0;
         for (int k = 0; k < 256; k++) if (now[k] != was[k]) n++;
@@ -118,7 +119,7 @@ public final class CityGen {
             while (y > w.min + 1 && !W.ground(w.get(x0 + x, y, z0 + z))) y--;
             top[z * 16 + x] = y;
             byte k = c.kind[i(x0 + x, z0 + z)];
-            if (k != Cols.NONE) { own++; if (k != Cols.ROAD && k != Cols.TUNNEL && k != Cols.BRIDGE && k != Cols.RAIL && k != Cols.TRESTLE) near++; }
+            if (k != Cols.NONE) { own++; if (k != Cols.ROAD && k != Cols.TUNNEL && k != Cols.BRIDGE && k != Cols.RAIL && k != Cols.TRESTLE && k != Cols.TUBE) near++; }
         }
         theme = themeAt(x0 + 8, top[136], z0 + 8);
         int dune = 0;
@@ -137,6 +138,7 @@ public final class CityGen {
         props();
         rootless();
         if (city != null && city.viaduct != null) viaduct(city.viaduct);
+        if (city != null) OvergrowthGen.run(w, plan, city, c);
         Bays.clear(w, city, plan); // lo último: nada invade el hueco de un vehículo
     }
 
@@ -147,7 +149,7 @@ public final class CityGen {
         int[] src = new int[N * N];
         for (int k = 0; k < N * N; k++) {
             byte q = c.kind[k];
-            boolean on = q != Cols.NONE && q != Cols.BRIDGE && q != Cols.TUNNEL && q != Cols.TRESTLE;
+            boolean on = q != Cols.NONE && q != Cols.BRIDGE && q != Cols.TUNNEL && q != Cols.TRESTLE && q != Cols.TUBE;
             dist[k] = on ? 0 : 999; src[k] = c.h2[k] >> 1;
             no[k] = 999; lt[k] = -999;
             if (q == Cols.TUNNEL) { // la ladera arropa la boca, sin caja de piedra al aire; solo un poco por encima del monte que ya hay
@@ -168,7 +170,7 @@ public final class CityGen {
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) {
             int k = i(x, z);
             if (!river.dry(x, z)) continue;
-            if (city != null && (c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL || c.kind[k] == Cols.BRIDGE || c.kind[k] == Cols.TRESTLE)) shift(x, z); // también sobre los túneles: si no, queda un lomo
+            if (city != null && (c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL || c.kind[k] == Cols.BRIDGE || c.kind[k] == Cols.TRESTLE || c.kind[k] == Cols.TUBE)) shift(x, z); // también sobre los túneles: si no, queda un lomo
             if (c.kind[k] == Cols.TUNNEL) { // el monte de encima baja con el mismo talud que la carretera de la boca
                 int o = (z - z0) * 16 + x - x0, m = Math.max((int) (src[k] + rise(dist[k])), c.h2[k] / 2 + 10);
                 if (top[o] > m) { BlockState skin = soil(w.get(x, top[o], z)); clear(x, z, m + 1, top[o]); w.set(x, m, z, skin); w.set(x, m - 1, z, "dirt"); top[o] = m; }
@@ -290,6 +292,7 @@ public final class CityGen {
             case Cols.LANE, Cols.MEDIAN -> { level(x, z, y); lane(x, z, y, half, kind == Cols.MEDIAN, off, hw, c.along[k], wear, fine, aux < 0); }
             case Cols.ROAD -> { level(x, z, y); road(x, z, y, half, off, aux, c.along[k], wear, fine); }
             case Cols.BRIDGE -> bridge(x, z, y, half, off, hw, aux, c.along[k], wear, fine);
+            case Cols.TUBE -> TubeGen.column(w, c, plan.t.sea, x, z, top[(z - z0) * 16 + x - x0]);
             case Cols.RAIL -> {
                 if (river.under(x, z, y)) { RailGen.trestle(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], top[(z - z0) * 16 + x - x0]); return; }
                 BlockState nat = w.get(x, top[(z - z0) * 16 + x - x0], z); level(x, z, y); RailGen.bed(w, (Rail) c.ref[k], x, y, z, half, aux, c.along[k], soil(nat)); }
@@ -493,7 +496,7 @@ public final class CityGen {
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) {
             int k = i(x, z), y = Math.floorDiv(c.h2[k], 2) + 1;
             byte q = c.kind[k];
-            if (q == Cols.NONE || q == Cols.TUNNEL || q == Cols.BRIDGE || q == Cols.RAIL || q == Cols.TRESTLE) continue;
+            if (q == Cols.NONE || q == Cols.TUNNEL || q == Cols.BRIDGE || q == Cols.RAIL || q == Cols.TRESTLE || q == Cols.TUBE) continue;
             for (int h = y; h < y + 2; h++) {
                 net.minecraft.world.level.block.Block p = w.get(x, h, z).getBlock();
                 if (!(p instanceof net.minecraft.world.level.block.TallGrassBlock || p instanceof net.minecraft.world.level.block.FlowerBlock || p instanceof net.minecraft.world.level.block.DoublePlantBlock)) continue;

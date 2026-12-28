@@ -49,7 +49,11 @@ public final class Buried {
         for (Quarry q : w.quarries.near(x, z, 48)) boxes.add(Box.deep(q.x, q.z, q.reach() + 8, 16));
         Tokyo t = w.tokyo();
         if (t != null && t.near(x, z, 60)) boxes.add(Box.deep(t.x, t.z, Tokyo.R + Tokyo.SKIRT + 12, 24));
-        if (caverns) for (Mineshafts.Mine m : w.mineshafts.near(x, z, 32)) mine(m.layout(), x, z);
+        if (caverns) for (Mineshafts.Mine m : w.mineshafts.near(x, z, 32)) {
+            mine(m.layout(), x, z);
+            // la rampa de la boca a la red baja hasta bajo el nivel del mar
+            for (int v = 0; v <= m.start(); v += 8) mine(new Mineshafts.Box(m.wx(0, v) - 6, m.floor(v + 8), m.wz(0, v) - 6, m.wx(0, v) + 6, m.floor(v) + 8, m.wz(0, v) + 6), x, z);
+        }
         cities = w.sitesNear(x, z, 60);
         rift = Rift.of(w, w.cityNear(x, z, 40));
     }

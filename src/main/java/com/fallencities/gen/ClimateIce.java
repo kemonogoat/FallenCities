@@ -35,7 +35,7 @@ final class ClimateIce {
         for (var s : w.chunk.getSections()) water |= !s.hasOnlyAir() && s.maybeHas(b -> b.is(Blocks.WATER));
         for (int z = w.z0; z < w.z0 + 16; z++) for (int x = w.x0; x < w.x0 + 16; x++) {
             int k = c.i(x, z);
-            if (f.weight[k] < .35 || c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL) continue;
+            if (f.weight[k] < .35 || c.kind[k] == Cols.NONE || c.kind[k] == Cols.TUNNEL || c.kind[k] == Cols.TUBE) continue;
             if (water) freeze(x, z, k);
             if (f.state[k] == ClimateField.OUT) { shell(x, z, k); eaves(x, z, k); }
             hang(x, z, k);

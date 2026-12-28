@@ -15,7 +15,7 @@ WorldPlan   divide el mundo en celdas de `separacion` bloques
         ├─ City    plano completo: calles, manzanas, parcelas, metro, mobiliario
         ├─ Road    carretera hacia la ciudad vecina del este o del sur
         ├─ Cable   teleférico hasta una montaña cercana
-        └─ Plants, Dams, Quarry, Bunkers, Mast, Convoy, Farms, Grid
+        └─ Plants, Quarry, Bunkers, Mast, Convoy, Farms, Grid
                    lo que hay fuera de las ciudades
         │
         ▼
@@ -57,16 +57,15 @@ De mayor a menor prioridad:
 0. `Tokyo` (la ciudad de la meseta, una por mundo): solo mira el terreno y los demás planos se apartan con `tokyoNear`. `TokyoGen` se ejecuta el último en cada chunk
 1. Ciudades, carreteras y vías
 2. `Plants` (centrales nucleares)
-3. `Dams` (represas)
-4. `Landmarks` (aeropuertos, bases, puertos, isla, plataformas, campamentos y pozos, en el orden de `Struct`)
-5. `Access` (carreteras de acceso a las estructuras grandes)
-6. `Quarry` (minas)
-7. `Bunkers` (refugios)
-8. `Mast` (torres) y `Convoy` (trenes abandonados)
-9. `Farms` (casas de campo)
-10. `Grid` (líneas de alta tensión)
-11. `Mineshafts` (minas gigantes): va la última. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
-12. `Pipeline` (tuberías entre plantas, dibujadas por `PipeGen`): consulta a las anteriores y ninguna la consulta a ella, salvo `reserved()` para las estructuras ajenas.
+3. `Landmarks` (aeropuertos, bases, puertos, isla, plataformas, campamentos y pozos, en el orden de `Struct`)
+4. `Access` (carreteras de acceso a las estructuras grandes)
+5. `Quarry` (minas)
+6. `Bunkers` (refugios)
+7. `Mast` (torres) y `Convoy` (trenes abandonados)
+8. `Farms` (casas de campo)
+9. `Grid` (líneas de alta tensión)
+10. `Mineshafts` (minas gigantes): va la última. Prueba en cada celda, en este orden: la pared de una mina a cielo abierto, desierto o badlands y, con `galerias_probabilidad`, ladera o llano. El pueblo se planea con la mina (`Mine.town`, `Mine.box()`), lo dibuja `build/MineTown` y lo escribe `gen/MineTownGen`. Solo pregunta a las de arriba; las demás solo la tienen en cuenta en `reserved`, para no plantar estructuras ajenas en la boca.
+11. `Pipeline` (tuberías entre plantas, dibujadas por `PipeGen`): consulta a las anteriores y ninguna la consulta a ella, salvo `reserved()` para las estructuras ajenas.
 
 Cada una solo pregunta a las que tiene por encima. `Memo` bloquea mientras calcula: si dos estructuras se preguntan entre sí desde hilos distintos, se esperan para siempre y el servidor se cuelga.
 
@@ -82,7 +81,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | Método | Incluye | Quién lo usa |
 | --- | --- | --- |
 | `highways` | Carreteras entre ciudades | Refugios y líneas de alta tensión |
-| `mainRoads` | Lo anterior y las calles de las estaciones | Centrales, represas y minas |
+| `mainRoads` | Lo anterior y las calles de las estaciones | Centrales y minas |
 | `wayRoads` | Carreteras grandes y accesos | Minas, refugios y `Grid` |
 | `roadsNear` | Lo anterior y los caminos de las minas | Las estructuras de menor prioridad y la construcción de chunks |
 
@@ -134,7 +133,7 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Site` | Celda, centro, radio, metrópolis o pueblo, y semilla propia |
 | `City` | Superficie, calles, manzanas, parcelas, metro, viaducto y mobiliario |
 | `Ways` | Rotondas y diagonales: qué va en cada columna, por encima de la cuadrícula. La altura la pone la calle o el patio de debajo |
-| `Big` | Recinto de varias manzanas en una metrópolis: estadio, centro comercial o torre. `City.grand` le reserva el sitio antes de repartir parcelas |
+| `Big` | Recinto de varias manzanas en una metrópolis: estadio, centro comercial o torre. `City.grand` le reserva el sitio antes de repartir parcelas. `Big.KINDS` admite varias medidas de un mismo tipo: se prueban en orden y solo se coloca una |
 | `Pool` | Qué se puede construir en cada distrito y con qué peso |
 | `Lot` | Una parcela con su tipo, altura y semilla. Monta el edificio cuando se le pide |
 | `Prop` | Objeto suelto: coche, farola, barricada… |
@@ -150,14 +149,14 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Mast` | Torre de comunicación en un sitio remoto |
 | `Convoy` | Tren abandonado en el campo: sitio, vagones y postura de cada uno |
 | `Plants` | Centrales nucleares: sitio, edificios, zonas contaminadas y punto de salida de la subestación (`Outlet`) |
-| `Dams` | Represas: tramo de río, forma y foso de la central |
 | `Landmarks` | Estructuras grandes sueltas: busca llano, orilla o mar abierto según `Struct.place`. `Spot` da el sitio y convierte coordenadas |
 | `Access` | Carretera de acceso de cada estructura grande hasta la carretera o ciudad más cercana, en dos vueltas para que nadie se espere entre sí |
 | `Outsiders` | Decide si una aldea u otra estructura ajena de superficie cabe entera fuera de lo planeado |
 | `Crossing` | Cruce de una carretera con una vía: calzada a ras del carril, rampas, barreras y señales. Se mide a lo largo de la carretera, así que sirve en recta, diagonal y curva |
 | `Hold` | Qué edificio de una metrópolis ocupan los supervivientes. `gen/HoldGen` lo fortifica encima |
 | `Crater` | Cráter nuclear de una de cada doce metrópolis. Fórmulas sobre la semilla y el suelo: no guarda nada |
-| `Rift` | Grieta de algunas metrópolis: trazado, ramas, pasos y edificios vencidos. Quien ofrezca o monte algo en una ciudad pregunta antes a `Rift.of` (`at`, `hits`, `cuts`) |
+| `Rift` | Grieta de algunas metrópolis: trazado (dos brazos en X si es de lava), ramas, pasos y edificios vencidos. Quien ofrezca o monte algo en una ciudad pregunta antes a `Rift.of` (`at`, `hits`, `cuts`) |
+| `Overgrowth` | Ciudades invadidas: qué edificios revientan los árboles gigantes y por dónde van las raíces, dejando libres puertas y entradas |
 | `Quarry` | Minas a cielo abierto junto a los pueblos, con su camino |
 | `Tokyo` | Sitio de Tokio-3: meseta, ciudad y geofrente. `gen/TokyoGround` hace el terreno y lo de abajo, `gen/TokyoCity` y `build/TokyoCity*` lo de arriba |
 | `Bunkers` | Refugios secretos en laderas |
@@ -185,12 +184,16 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `CraterGen` | Destruye, al final de la ciudad, lo que ya se ha escrito en el chunk. Quien ofrezca o monte algo en una ciudad pregunta antes a `Crater.of` |
 | `ClimateGen` | Arena y nieve de las ciudades, tras su superficie. `ClimateMap` difumina el bioma por columna; `ClimateField` calcula el grosor solo con el plano, igual en chunks vecinos y con topes junto a lo que debe quedar libre; `ClimateIce` pone el hielo. La nieve se repone en `after`, al acabar la decoración del juego, que la dejaría en una capa |
 | `RiftGen` | La grieta de `plan/Rift`: hunde los bordes, corta calles, edificios y subsuelo, sella la roca y pone pasos, lava y restos |
+| `OvergrowthGen` | Escribe en cada chunk los árboles y raíces de `plan/Overgrowth` |
+| `TubeGen` | Tubo de cristal de las travesías de agua honda que `Road.sink()` decide hundir |
+| `AbyssTentacles` | Tentáculos de bedrock de la mitad de los pozos sin fondo |
+| `FaunaGen` | Cabras y zorros árticos al generar una ciudad nevada; `Fauna` trae más después, con tope |
 | `FloatGen` | La ciudad desconocida: hoyos de los edificios arrancados y lo que flota. `plan/Floating` elige edificios, alturas y cadenas la primera vez, y para eso construye muchos: tarda unos segundos, nunca en el hilo del servidor. `build/Adrift` hace el terrón y `build/Chains` las cadenas |
 | `UndercityGen` | Ciudad subterránea: vacía la caverna, sella su roca y dibuja encima. `plan/Undercity` da suelo, techo, calles y parcelas |
 | `HarborGen`, `CoastPlan` | Ciudad costera (`HARBOR`). `CoastPlan` traza calles, desniveles y parcelas; `build/CoastHomes` hace las casas y `build/CoastParts` la iglesia, la lonja y las piezas sueltas. La carretera llega a la cota `Spot.door`, no a `Spot.g` |
 | `Terminal` (en `gen/`), `RefineryGen` | Terminal petrolera del puerto y la refinería pegada a él (la refinería no se genera sola) |
 | `plan/Isles`, `build/Greek*` | Islas griegas: `Isles` da relieve, calles, puentes y parcelas; `GreekGround` el terreno, `GreekTown` el reparto de piezas y las demás los edificios |
-| `DamGen`, `QuarryGen`, `BunkerGen`, `FarmGen` | Represas y líneas de alta tensión, minas, refugios y casas de campo |
+| `QuarryGen`, `BunkerGen`, `FarmGen` | Minas, refugios y casas de campo |
 | `LandmarkGen` | Nivela el recinto de cada `Landmarks.Spot` y llama a su dibujo: `AirportGen`, `MilitaryGen`, `OilRigGen`, `HarborGen`, `LibertyGen`, `CampGen`, `AbyssGen`, `LaunchGen`, `SeaBaseGen`, `ColosseumGen`, `ObservatoryGen`, `AntennaGen`, `SolarGen`, `DishGen`, `DugaGen`, `WindfarmGen`, `TruckstopGen`, `JunkyardGen` y `WaterworksGen`. `MillGen` va aparte: no allana la montaña |
 | `Grounds` | Suelo de un recinto en el campo, columna a columna: valla, calzadas, caminos y maleza |
 | `Pieces` | Volúmenes de una estructura grande, hechos cuando los pide un chunk y guardados en `SoftReference` |
@@ -216,10 +219,11 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Toppled` | Edificios volcados, desplomados o partidos |
 | `Depot` | Nave de la estación de tren |
 | `Homestead` | Piezas de las casas de campo |
-| `Nuclear`, `Dam`, `Pit`, `Bunker` | Centrales nucleares, represas, restos de las minas y refugios |
+| `Nuclear`, `Substation`, `Pit`, `Bunker` | Centrales nucleares, subestaciones de ciudad, restos de las minas y refugios |
 | `Chernobyl`, `ChernobylUnits`, `ChernobylSite` | Central de Chernóbil: conjunto, bloques con sus reactores y obras de alrededor |
 | `PripyatBuild` y las demás `Pripyat…` | Edificios, plaza, parque y objetos de Prípiat |
-| `Stadium`, `Mall`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos |
+| `Stadium`, `Mall`, `MallShops`, `Eiffel`, `Catacombs`, `Glyphs` | Recintos grandes de ciudad, y las letras de sus rótulos. `Mall` dibuja el centro comercial por brazos (`u` a lo ancho, `t` hacia fuera), con cualquier medida par desde 124x108, y `MallShops` hace los locales |
+| `FireStation`, `Hospital` | Parque de bomberos y hospital |
 | `Airport`, `Plane`, `Yard` | Aeropuerto, aviones y piezas comunes de los recintos grandes |
 | `Military`, `OilRig`, `Camp` | Bases militares, plataformas petrolíferas y campamentos |
 | `LaunchHeavy`, `LaunchTower`, `LaunchHall`, `LaunchControl` | Las dos plataformas de lanzamiento, el edificio de ensamblaje y el centro de control |
@@ -235,7 +239,8 @@ Las carreteras se piden con tres métodos de `WorldPlan`, según quién pregunte
 | `Dish`, `Duga` | Antena gigante orientable y radar Duga con su guarnición |
 | `Turbine` | Aerogenerador de tres palas |
 | `Descent` | Caseta y escalera cuadrada hasta una sala honda; la usan la cisterna y la cueva de cristales |
-| `Gate`, `GateTower`, `GateFort` | Puente colgante gigante: tablero, cables y anclajes; torres; fuerte de ladrillo. El sitio lo busca `plan/Strait` |
+| `Gate`, `GateTower`, `GateFort` | Puente colgante gigante: tablero, cables y anclajes; torres; fuerte de ladrillo. `plan/Strait.link` lo planea con las carreteras, uno como mucho por pareja de ciudades vecinas; las demás estructuras se apartan de él (`gateNear`, `nearSpot`). La variante seca ya no sale sola |
+| `Inverted` | Ciudad de cabeza: losa, edificios colgando y torre rota; `gen/InvertedGen` la escribe y excava su hoyo |
 | `Cistern`, `Crystals` | Cisterna de columnas y cueva de cristales gigantes |
 | `SaltMine`, `SaltKit`, `SaltStatues` | Mina de sal, sus piezas y sus estatuas. `SaltKit.shell` forra de roca los huecos para que no entren cuevas ni agua |
 | `Derinkuyu` | Planea cada nivel (salas, túneles en árbol con lazos y escaleras al siguiente) y luego talla un bloque macizo |
@@ -324,7 +329,7 @@ La orden `apoyo` de `src/dev` cuenta los fallos ([desarrollo.md](desarrollo.md#c
 6. `details` y `props`: árboles y objetos sueltos.
 7. `viaduct`: autopista elevada.
 8. `under`: alcantarillas y metro.
-9. `Outskirts`: todo lo de fuera de la ciudad (tendidos, centrales, torres, trenes abandonados, minas, refugios, represas y casas de campo).
+9. `Outskirts`: todo lo de fuera de la ciudad (tendidos, centrales, torres, trenes abandonados, minas, refugios y casas de campo).
 10. `CableGen`: pilares y andenes del teleférico.
 11. `RailGen`: vía de superficie de las estaciones.
 
@@ -395,13 +400,7 @@ El recinto mide 176 × 176 con el frente hacia la ciudad (`Nuclear.parts`). Cada
 
 Su central la pone `Plants` (`giant`), con las piezas de `Chernobyl`. A diferencia de las normales, prueba muchos sitios y va admitiendo más relieve y más agua hasta encontrar uno. Una carretera la une a la ciudad.
 
-### Represas y red eléctrica
-
-El agua de Minecraft está a la misma altura a los dos lados de un río, y un embalse más alto inundaría el cauce sin fin. Por eso el embalse queda a la altura del río y, aguas abajo, un dique deja en seco el foso donde está la central.
-
-`Dams`, `Dam` y `DamGen` usan coordenadas propias: `u` a lo largo de la coronación, `v` aguas abajo y (0, 0) en el centro del cauce.
-
-Solo se admite un cauce por debajo del nivel del mar, encajado, con agua seguida 512 bloques a cada lado. `Dams.at` reserva el sitio; `Dams.built` exige además que `Access` enlace los dos extremos, y no se puede llamar al planear carreteras. Con ReTerraForged los valles altos están secos y no valen.
+### Red eléctrica
 
 `Grid` une cada ciudad con la siguiente hacia el este y el sur con una línea troncal, que se construye por trozos de 768 bloques (`PowerLine.piece`; los apoyos de las juntas los ven igual los dos trozos) y tiene una subestación en cada punta. Cada central y cada estructura con corriente va a la ciudad más cercana o, si queda lejos, a una troncal; si por el camino hay un tendido que llega a una ciudad, se une a él. Ninguna pasa por Tokio-3. Los cables de campo a través van tensos para salvar carreteras y lomas; si el terreno roza los del pórtico, van a un brazo más alto y, si aun así no caben, cuelgan cortados. En mar abierto, sin fondo para una torre, la troncal intenta rodear el agua y si no puede se corta.
 
@@ -462,18 +461,18 @@ El plano usa esa altura estimada. Al construir, `CityGen` mide la real del chunk
 
 Las estaciones de superficie van con vía propia del mod. Las metrópolis se emparejan por casillas de 2x2: `Terminal.link` calcula las dos mitades, que se juntan en un punto común, y `Rail` iguala allí la altura. Solo la punta `Rail.head()` tiene tren. `Trains.rails` precarga la línea por tandas y la apunta en Create cada 300 piezas. Sin pareja no hay estación.
 
-Las vías de [Infinite Railways](https://modrinth.com/mod/create-infinite-railways) y [Railways Untold](https://modrinth.com/project/R7r9n6Wu) no se unen con ella; el mod solo procura que no atraviesen ciudades y estructuras. Son opcionales: no depende de ellos ni usa sus clases.
+Las vías de [Railways Untold](https://modrinth.com/project/R7r9n6Wu) no se unen con ella; el mod solo hace que rodeen ciudades y estructuras. Es opcional: el mod no depende de él.
 
-### Cómo eligen esos mods sus paradas
+### Cómo elige Railways Untold sus paradas
 
-Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Untold 1.2.2 y 1.2.4.2 (RU, id `railwaysuntold`), mirando sus datos y su comportamiento. Su código es cerrado y no se copia nada de él.
+Averiguado con Railways Untold 1.2.2 y 1.2.4.2 (RU, id `railwaysuntold`), mirando sus datos y su comportamiento. Su código es cerrado y no se copia nada de él.
 
-- **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`. IR usa la misma lista.
-- **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Preguntan `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simulan la estructura sin generarla y toman su caja como «el pueblo».
-- **Ponen su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que les conviene. No hay forma de decirles que usen una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación del mod saldría también en las aldeas.
-- **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo miran conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la verían.
-- **Aldeas fantasma.** Predicen las aldeas con las cuentas de Minecraft, así que contarían también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
-- **Versiones.** IR 0.3.1 exige RU 1.2.2: con la 1.2.4.2 el servidor no arranca (fallo entre ellos, también sin Fallen Cities). RU 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
+- **Paradas.** RU lee `structure_target_tags` de los datapacks `data/<espacio>/railwaysuntold/biome_settings/*.json` y une las listas de todos; de fábrica solo está `#minecraft:village`.
+- **Solo cuentan los conjuntos de estructuras con `RandomSpreadStructurePlacement`** o una clase derivada. Pregunta `spacing()`, `getPotentialStructureChunk` e `isStructureChunk`, simula la estructura sin generarla y toma su caja como «el pueblo».
+- **Pone su propia estación** junto a esa caja, en una rejilla de 64 bloques y en el lado que le conviene. No hay forma de decirle que use una estación ya construida, ni de reservar un modelo para un lugar: los datapacks de estaciones se sortean por bioma, y una estación del mod saldría también en las aldeas.
+- **Rodeos.** Las cajas de las demás estructuras de superficie cuestan más, pero no están prohibidas: 2000 por casilla de 64 bloques, y 4000 las de los pueblos. Solo mira conjuntos separados 8 chunks o más, y solo hasta 96 bloques del inicio, así que una única caja del tamaño de una ciudad no la vería.
+- **Aldeas fantasma.** Predice las aldeas con las cuentas de Minecraft, así que contaría también las que Fallen Cities impide dentro de sus ciudades, y sus vías irían a buscarlas.
+- **Versiones.** El rodeo de estructuras solo está probado con la 1.2.2. La 1.2.4 estrena el modo `PLAN`, que en mundos nuevos usa sus propios pueblos y no mira las estructuras; para que venga a la ciudad hay que poner `networkMode = "LEGACY"` en `config/railways-untold/config.toml` antes de crear el mundo.
 
 ### La estación y su vía
 
@@ -484,13 +483,14 @@ Averiguado con Infinite Railways 0.3.1 (IR, id `infiniterailways`) y Railways Un
 
 ### Cómo llegan las vías de fuera
 
-1. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
+1. `compat/Untold` le da a RU, con su `TrackAvoidanceApi` y por reflexión, una zona prohibida por estructura. Salen de `plan/Zones` y se calculan en un hilo propio, en casillas de 1024 bloques, alrededor de los jugadores y del punto de aparición. Una estructura con sitio en `Landmarks` entra sola; las demás necesitan una línea en `Zones.in`. Una sola caja por estructura: RU junta las que están a menos de 16 bloques. A menos de unos 56 bloques del punto de aparición no se avisa, para no dejar el mundo sin vías.
+2. `fallencities:city` cubre cada ciudad con cajas vacías de 128 bloques, una cada 8 chunks, para que las rutas la rodeen.
    `fallencities:pit` hace lo mismo con las minas y las demás estructuras grandes (`WorldPlan.bigKnown`).
-2. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predicen (ni `/locate`).
+3. `StructurePlacementMixin` niega las aldeas y demás estructuras que caerían dentro de una ciudad, así que tampoco las predice (ni `/locate`).
 
-Sus vías se ponen siempre después de generarse el chunk. Rodear solo les sale más barato: no lo tienen prohibido. Por eso `Keep` copia cada chunk recién generado dentro de una ciudad, una mina u otra estructura (`WorldPlan.enclosed`) y lo repasa durante 5 minutos. Si aparece vía ajena, la quita con el tren que hubiera encima, si va vacío, y devuelve a su estado los chunks a 2 o menos, uno por tick, repasándolos durante un minuto: un terraplén en el agua es muy ancho y llega por tandas. Donde un jugador pone o quita bloques se tira la copia, y si usa vías, también las de alrededor.
+Sus vías se ponen siempre después de generarse el chunk. Como red de seguridad, `Keep` copia cada chunk recién generado dentro de una ciudad, una mina u otra estructura (`WorldPlan.enclosed`) y lo repasa durante 5 minutos. Si aparece vía ajena, la quita con el tren que hubiera encima, si va vacío, y devuelve a su estado los chunks a 2 o menos, uno por tick, repasándolos durante un minuto: un terraplén en el agua es muy ancho y llega por tandas. Donde un jugador pone o quita bloques se tira la copia, y si usa vías, también las de alrededor.
 
-IR busca destinos a unos 40.000 bloques a la redonda antes de trazar la primera ruta. `WorldPlan.far` reconoce sus hilos (`railway…`) y, lejos de todos los jugadores, contesta solo con lo ya situado: a más de 4000 bloques en minas y recintos, y a más de 8000 en ciudades y estaciones. Calcularlo todo lo tenía varios minutos sin poner una vía.
+Un mod de vías puede buscar destinos a decenas de miles de bloques. `WorldPlan.far` reconoce sus hilos (`railway…`) y, lejos de todos los jugadores, contesta solo con lo ya situado: a más de 4000 bloques en minas y recintos, y a más de 8000 en ciudades y estaciones. Calcularlo todo lo tenía varios minutos sin poner una vía.
 
 El conjunto de estructuras de 1 solo se carga si está `railwaysuntold` (`neoforge:conditions`).
 
@@ -624,7 +624,7 @@ Se suman al `/locate` de Minecraft, con el mismo permiso (nivel 2):
 - `/locate fallencities:towns`: el pueblo más cercano.
 - `/locate fallencities:metropolis`: la metrópolis más cercana.
 - `/locate fallencities:towers`: la torre de comunicación más cercana, fuera de las ciudades.
-- `/locate fallencities:farms`, `:mines`, `:dams`, `:nuclear` y `:bunkers`: la casa de campo, mina, represa, central nuclear o refugio más cercano.
+- `/locate fallencities:farms`, `:mines`, `:nuclear` y `:bunkers`: la casa de campo, mina, central nuclear o refugio más cercano.
 
 La respuesta dice a cuántos bloques está. Al pulsar las coordenadas verdes se prepara el `/tp` en el chat, sin ejecutarlo. La búsqueda va en segundo plano para no parar el servidor.
 

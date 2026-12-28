@@ -135,7 +135,7 @@ public final class Homes {
     }
 
     private static String roofBlock(String r) {
-        return switch (r) { case "brick" -> "bricks"; case "deepslate_tile" -> "deepslate_tiles"; case "deepslate_brick" -> "deepslate_bricks"; case "polished_blackstone_brick" -> "polished_blackstone_bricks"; case "cobbled_deepslate" -> r; default -> r + "_planks"; };
+        return switch (r) { case "brick" -> "bricks"; case "stone_brick" -> "stone_bricks"; case "deepslate_tile" -> "deepslate_tiles"; case "deepslate_brick" -> "deepslate_bricks"; case "polished_blackstone_brick" -> "polished_blackstone_bricks"; case "cobbled_deepslate" -> r; default -> r + "_planks"; };
     }
 
     private static void put(Vox v, boolean alongX, int u, int y, int t, net.minecraft.world.level.block.state.BlockState s) { v.set(alongX ? u : t, y, alongX ? t : u, s); }

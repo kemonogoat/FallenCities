@@ -24,6 +24,8 @@ public final class WorldPlan {
     private final Memo<Site> sites = new Memo<>(this::site);
     private final Memo<City> cities = new Memo<>(this::city);
     private final Memo<Road> roads = new Memo<>(this::road);
+    /** Puentes gigantes, con la misma clave que las carreteras a las que sustituyen. */
+    final Memo<Strait.Link> bridges = new Memo<>(k -> Strait.link(this, k));
     private final Memo<Terminal[]> lines = new Memo<>(this::lines);
     private final Memo<Terminal> terminals = new Memo<>(k -> this.lines.get(Memo.key(Memo.a(k) >> 1, Memo.b(k) >> 1))[(Memo.a(k) & 1) + 2 * (Memo.b(k) & 1)]);
     private final Memo<Rail> rails = new Memo<>(k -> { Terminal h = this.terminals.get(k); return h == null ? null : new Rail(this, h, this.cities.get(k)); });
@@ -106,7 +108,7 @@ public final class WorldPlan {
 
     private static boolean serverThread() { MinecraftServer s = ServerLifecycleHooks.getCurrentServer(); return s != null && s.isSameThread(); }
 
-    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); Rift.clear(); com.fallencities.build.Mobs.clear(); }
+    public static void clear() { cur = null; other = null; Pool.clear(); Lot.clear(); Rift.clear(); Overgrowth.clear(); com.fallencities.build.Mobs.clear(); }
 
     /* ---------- ciudades ---------- */
 
@@ -247,7 +249,7 @@ public final class WorldPlan {
 
     /** ¿Toca una mina el cuadrado de medio lado half centrado ahí? En el hilo del servidor contesta con lo ya planeado y encarga lo demás. */
     public boolean pitKnown(int x, int z, int half) {
-        List<Quarry> l = far(x, z, 4000) ? quarries.placed(x, z, half) : serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
+        List<Quarry> l = serverThread() ? quarries.known(x, z, half) : quarries.near(x, z, half);
         if (l != null) for (Quarry q : l) if (Math.hypot(Math.max(0, Math.abs(x - q.x) - half), Math.max(0, Math.abs(z - q.z) - half)) <= q.reach() + 16) return true;
         return false;
     }
@@ -255,25 +257,8 @@ public final class WorldPlan {
     /** ¿Hay una estructura grande con recinto (aeropuerto, base, central...) a menos de m? En el hilo del servidor contesta con lo ya situado y encarga lo demás. */
     public boolean bigKnown(int x, int z, int m) {
         if (tokyoNear(x, z, m)) return true;
-        if (serverThread() || far(x, z, 4000)) return landmarks.known(x, z, m) | plants.known(x, z, m);
+        if (serverThread()) return landmarks.known(x, z, m) | plants.known(x, z, m);
         return landmarks.near(x, z, m) || plants.near(x, z, m);
-    }
-
-    /** Hasta dónde se le sitúan las estaciones: son los destinos de sus líneas. */
-    private static final int STATIONS = 8000;
-    /** Dónde está cada jugador (x, z), para los hilos de otros mods. */
-    public static volatile int[] players = {};
-
-    /**
-     * ¿Es el trazado de otro mod preguntando por un sitio a más de m de todos los jugadores? Mira a decenas de miles de bloques, y situar allí minas, carreteras
-     * y recintos lo tenía minutos sin poner una vía. Lejos se le contesta solo con lo ya situado. La generación del mundo va por otros hilos y no cambia.
-     */
-    private static boolean far(int x, int z, int m) {
-        if (!Thread.currentThread().getName().startsWith("railway")) return false;
-        int[] p = players;
-        if (p.length == 0) return Math.max(Math.abs(x), Math.abs(z)) > m;
-        for (int i = 0; i < p.length; i += 2) if (Math.max(Math.abs(x - p[i]), Math.abs(z - p[i + 1])) <= m) return false;
-        return true;
     }
 
     /** ¿Está el punto dentro de una ciudad, una mina u otra estructura grande, lejos de nuestras propias vías de salida? Para un chunk recién generado: ya se sabe todo. */
@@ -305,14 +290,13 @@ public final class WorldPlan {
     }
 
     /** ¿Reserva ese punto una mina? En el hilo del servidor, solo con las que ya estén situadas. */
-    public boolean mineKnown(int x, int z) { return serverThread() || far(x, z, 4000) ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
+    public boolean mineKnown(int x, int z) { return serverThread() ? !quarries.placed(x, z, 162).isEmpty() : quarries.keepsOut(x, z); }
 
     /** Como inCity, pero en el hilo del servidor no calcula nada: contesta con lo que ya se sepa y encarga lo demás. */
     public boolean inCityKnown(int x, int z, int m) {
-        boolean away = far(x, z, STATIONS);
-        if (!away && !serverThread()) return inCity(x, z, m);
+        if (!serverThread()) return inCity(x, z, m);
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
-        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { if (!away) later(Memo.key(gx, gz), false); return false; }
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (!sites.ready(Memo.key(gx + i, gz + j))) { later(Memo.key(gx, gz), false); return false; }
         return inCity(x, z, m);
     }
 
@@ -350,6 +334,8 @@ public final class WorldPlan {
         int gz = Memo.b(k), a = Memo.a(k), dir = Math.floorMod(a, 3), gx = Math.floorDiv(a, 3);
         Site s = siteAt(gx, gz), o = target(gx, gz, dir);
         if (s == null || o == null) return null;
+        Strait.Link gate = bridges.get(k);
+        if (gate != null) return gate.front(); // en vez de la carretera directa: una de cada ciudad a su punta del puente
         long t0 = System.nanoTime();
         Road r = Road.build(this, cityAt(s), cityAt(o), Rand.hash(seed ^ 0x0AD, a, gz), dir);
         FallenCities.LOG.info("[FallenCities] carretera {} - {}: {} en {} ms", cityAt(s).name, cityAt(o).name, r == null ? "sin paso" : r.n + " bloques", (System.nanoTime() - t0) / 1_000_000);
@@ -378,7 +364,10 @@ public final class WorldPlan {
         return l;
     }
 
-    private Site target(int gx, int gz, int dir) {
+    /** Las dos carreteras de un puente gigante. */
+    public Strait.Link bridge(Landmarks.Spot s) { return bridges.get(Memo.key(s.gx, s.gz)); }
+
+    Site target(int gx, int gz, int dir) {
         for (int q = 1; q <= 2; q++) { Site o = siteAt(gx + (dir == 0 ? q : 0), gz + (dir == 1 ? q : 0)); if (o != null) return o; }
         return null;
     }
@@ -416,9 +405,10 @@ public final class WorldPlan {
             Site o = target(gx + i, gz + j, d);
             if (o == null) continue;
             int q = Road.MARGIN + m;
-            if (x < Math.min(s.cx(), o.cx()) - q || x > Math.max(s.cx(), o.cx()) + q || z < Math.min(s.cz(), o.cz()) - q || z > Math.max(s.cz(), o.cz()) + q) continue;
-            Road r = roads.get(Memo.key((gx + i) * 3 + d, gz + j));
-            if (r != null) { if (l == null) l = new ArrayList<>(3); l.add(r); }
+            int past = Math.max(Math.max(Math.min(s.cx(), o.cx()) - x, x - Math.max(s.cx(), o.cx())), Math.max(Math.min(s.cz(), o.cz()) - z, z - Math.max(s.cz(), o.cz()))) - q;
+            long k = Memo.key((gx + i) * 3 + d, gz + j);
+            if (past > Strait.OFF || past > 0 && bridges.get(k) == null) continue; // las que van a un puente pueden apartarse más
+            for (Road r = roads.get(k); r != null; r = r.twin) { if (l == null) l = new ArrayList<>(3); l.add(r); }
         }
         return l == null ? List.of() : l;
     }
@@ -502,6 +492,21 @@ public final class WorldPlan {
         return false;
     }
 
+    /** Lo que stationBlocks impide a una tubería: 0 nada, 1 todo, 2 solo cruzar la vía en Z (va a lo largo de X) y 3 solo cruzarla en X. */
+    int trackSide(int x, int z, int m) {
+        int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing), side = 0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            Site s = siteAt(gx + i, gz + j);
+            if (s == null || !s.mega() || Math.max(Math.abs(x - s.cx()), Math.abs(z - s.cz())) > spacing + m) continue;
+            Terminal h = terminalAt(gx + i, gz + j);
+            if (h == null || !h.blocks(x, z, m)) continue;
+            int v = h.f(x, z) - m < Terminal.START ? 1 : h.dx() != 0 ? 2 : 3;
+            if (v == 1 || side != 0 && side != v) return 1;
+            side = v;
+        }
+        return side;
+    }
+
     /** Para el hilo del servidor: solo estaciones ya calculadas. */
     public Rail railReady(int x, int z, int m) {
         int gx = Math.floorDiv(x, spacing), gz = Math.floorDiv(z, spacing);
@@ -547,6 +552,16 @@ public final class WorldPlan {
             if (m != null && Math.abs(x - m.x()) <= q && Math.abs(z - m.z()) <= q) { m = masts.get(Memo.key(i, j)); if (m != null) return m; }
         }
         return null;
+    }
+
+    /** ¿Hay a menos de d un sitio elegido para una torre, aunque al final no se construya? No planea nada. */
+    boolean mastSpot(int x, int z, int d) {
+        int s = FCConfig.MAST_SPACING.get();
+        for (int j = Math.floorDiv(z - d, s); j <= Math.floorDiv(z + d, s); j++) for (int i = Math.floorDiv(x - d, s); i <= Math.floorDiv(x + d, s); i++) {
+            Mast m = spots.get(Memo.key(i, j));
+            if (m != null && Math.hypot(x - m.x(), z - m.z()) < d) return true;
+        }
+        return false;
     }
 
     /** La torre más cercana. Puede planear carreteras para saber si alguna le pasa por encima: fuera del hilo del servidor. */

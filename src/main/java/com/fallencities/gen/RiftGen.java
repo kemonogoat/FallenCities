@@ -455,17 +455,19 @@ public final class RiftGen {
     private double wall(Rift.Col q, int x, int y, int z) { return q.e + c.narrow(q, c.depth(q), Math.round(city.surf(x, z)) - y) + c.shelf(q, (int) Math.floor((y + c.strata(x, z)) / 6), x, z); }
 
     /** Tuberías y vigas partidas, y las caídas de lava. */
-    private void broken() {
+    private void broken() { for (int k = 0; k < c.arms(); k++) broken(k); }
+
+    private void broken(int arm) {
         Rift.Col q = new Rift.Col();
-        List<double[]> axis = c.axis();
         List<Rift.Seg> l = null;
+        List<double[]> axis = c.axis(arm);
         for (int n = 1; n + 1 < axis.size(); n++) {
             double[] a = axis.get(n), b = axis.get(n + 1);
             if (Math.abs(a[0] - w.x0 - 8) > 48 || Math.abs(a[1] - w.z0 - 8) > 48) continue;
             if (l == null) l = c.near(w.x0 + 8, w.z0 + 8, 80);
             double d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / d, nz = (b[0] - a[0]) / d;
             for (int side = -1; side <= 1; side += 2) {
-                Rand r = new Rand(Rand.hash(seed ^ 32, n, side));
+                Rand r = new Rand(Rand.hash(seed ^ 32, arm * 100000 + n, side));
                 boolean fall = c.lava && r.chance(.3);
                 if (!fall && !r.chance(.5)) continue;
                 int g = (int) Math.round(city.surf(a[0], a[1])), y = g - (fall ? r.i(9, 24) : r.i(5, 12)), x = 0, z = 0, t = 1;

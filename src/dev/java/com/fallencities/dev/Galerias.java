@@ -21,21 +21,79 @@ import net.minecraft.world.phys.AABB;
 /** Órdenes para las minas gigantes (plan/Mineshafts). */
 final class Galerias {
     private static Mineshafts.Mine m;
+    /** Desde dónde cuentan «cuenta» y «busca», en celdas. */
+    private static int ox, oz;
 
     static void run(MinecraftServer s, ServerLevel l, WorldPlan p, String[] a) throws Exception {
-        if (m == null && !a[1].equals("ir") && !a[1].equals("cuenta")) { System.out.println("DEV galerias: antes hay que usar galerias ir"); return; }
+        if (m == null && !a[1].equals("ir") && !a[1].equals("cuenta") && !a[1].equals("busca") && !a[1].equals("centro") && !a[1].startsWith("bioma")) { System.out.println("DEV galerias: antes hay que usar galerias ir"); return; }
         switch (a[1]) {
+            case "centro" -> { int sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); ox = Math.floorDiv(Integer.parseInt(a[2]), sp); oz = Math.floorDiv(Integer.parseInt(a[3]), sp); }
+            case "biomas" -> { // galerias biomas n : reparto de biomas secos por celda, según el plano, y qué mina sale
+                int n = Integer.parseInt(a[2]), sp = com.fallencities.FCConfig.GALLERY_SPACING.get(), dry = 0;
+                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+                    int des = 0, bad = 0;
+                    for (int u = 0; u < 12; u++) for (int v = 0; v < 12; v++) {
+                        int x = (ox + i) * sp + sp * u / 12, z = (oz + j) * sp + sp * v / 12; var b = p.t.biome(x, p.t.near(x, z), z);
+                        if (b.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT)) des++;
+                        if (b.is(net.minecraft.tags.BiomeTags.IS_BADLANDS)) bad++;
+                    }
+                    if (des + bad == 0) continue;
+                    dry++;
+                    var o = p.mineshafts.nearest((ox + i) * sp + sp / 2, (oz + j) * sp + sp / 2, 0);
+                    System.out.println("DEV celda " + (ox + i) + "," + (oz + j) + " desierto " + des * 100 / 144 + "% badlands " + bad * 100 / 144 + "%: " + (o == null ? "sin mina" : kind(o) + " en " + o.x + " " + o.z) + " " + Mineshafts.WHY);
+                }
+                System.out.println("DEV galerias: " + dry + " celdas con desierto o badlands de " + (2 * n + 1) * (2 * n + 1));
+            }
+            case "bioma" -> { // galerias bioma id... : pone el centro en el más cercano de esos biomas
+                int sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); var ids = Arrays.asList(a).subList(2, a.length);
+                var q = l.findClosestBiome3d(b -> b.unwrapKey().map(k -> ids.contains(k.location().getPath())).orElse(false), new BlockPos(0, 80, 0), 20000, 64, 64);
+                if (q == null) { System.out.println("DEV galerias: no hay " + ids); return; }
+                ox = Math.floorDiv(q.getFirst().getX(), sp); oz = Math.floorDiv(q.getFirst().getZ(), sp);
+                System.out.println("DEV galerias: " + ids + " en " + q.getFirst().toShortString());
+            }
             case "cuenta" -> { // galerias cuenta n : minas en n celdas a la redonda y lo que se tarda en situarlas
-                int n = Integer.parseInt(a[2]), sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); long t = System.nanoTime();
+                int n = Integer.parseInt(a[2]), sp = com.fallencities.FCConfig.GALLERY_SPACING.get(); long t = System.nanoTime(), cpu = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
                 Set<Mineshafts.Mine> q = new LinkedHashSet<>();
-                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.mineshafts.nearest(i * sp + sp / 2, j * sp + sp / 2, 0); if (o != null) q.add(o); }
-                System.out.println("DEV galerias: " + q.size() + " minas en " + 4 * n * n + " celdas de " + sp + ", " + (System.nanoTime() - t) / 1000000 + " ms");
-                for (var o : q) System.out.println("DEV   " + o.x + " " + o.g + " " + o.z + " hacia " + o.f + " baja " + o.drop() + (o.layout().cave.isEmpty() ? " sin gruta" : ""));
+                for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) { var o = p.mineshafts.nearest((ox + i) * sp + sp / 2, (oz + j) * sp + sp / 2, 0); if (o != null) q.add(o); }
+                System.out.println("DEV galerias: " + q.size() + " minas en " + 4 * n * n + " celdas de " + sp + ", " + (System.nanoTime() - t) / 1000000 + " ms (" + (java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - cpu) / 1000000 + " de procesador), descartes " + Mineshafts.WHY);
+                Map<String, Integer> kinds = new TreeMap<>(); for (var o : q) kinds.merge(kind(o), 1, Integer::sum);
+                System.out.println("DEV galerias tipos " + kinds);
+                for (var o : q) System.out.println("DEV   " + o.x + " " + o.g + " " + o.z + " hacia " + o.f + " baja " + o.drop() + " " + kind(o) + ", casas " + o.town.size() + (o.layout().cave.isEmpty() ? " sin gruta" : ""));
+            }
+            case "busca" -> { // galerias busca n clave... : la primera mina de n celdas a la redonda cuyo tipo tenga todas las claves
+                int n = Integer.parseInt(a[2]), sp = com.fallencities.FCConfig.GALLERY_SPACING.get();
+                m = null;
+                for (int ring = 0; ring <= n && m == null; ring++) for (int i = -ring; i <= ring && m == null; i++) for (int j = -ring; j <= ring && m == null; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                    var o = p.mineshafts.nearest((ox + i) * sp + sp / 2, (oz + j) * sp + sp / 2, 0);
+                    if (o != null && Arrays.stream(a, 3, a.length).allMatch(k -> Arrays.asList(kind(o).split(" ")).contains(k))) m = o;
+                }
+                if (m == null) { System.out.println("DEV galerias: ninguna " + String.join(" ", a)); return; }
+                describe();
+            }
+            case "pgen" -> { // genera solo la boca y el pueblo
+                int cx = m.sx(0, -Mineshafts.STREET / 2), cz = m.sz(0, -Mineshafts.STREET / 2);
+                World.C.clear(); MineshaftGen.NANOS.reset(); MineshaftGen.CHUNKS.reset();
+                World.run(s, new String[]{"gen", "" + cx, "" + cz, a.length > 2 ? a[2] : "6"});
+                System.out.printf(Locale.ROOT, "DEV galerias: %d chunks con mina, %.2f ms cada uno%n", MineshaftGen.CHUNKS.sum(), MineshaftGen.NANOS.sum() / 1e6 / Math.max(1, MineshaftGen.CHUNKS.sum()));
+            }
+            case "pueblo" -> { // galerias pueblo salida u v alto  u v alto [fov] : en el marco del pueblo (v negativa = calle), alto sobre la calle a esa v
+                double[] c = town(a, 3), d = town(a, 6);
+                shot(l, p, a[2], c[0], c[1], c[2], d[0], d[1], d[2], a.length > 9 ? Double.parseDouble(a[9]) : 70);
+            }
+            case "casa" -> { // galerias casa salida tipo : el interior de esa casa, desde el rincón junto a la puerta
+                for (var h : m.town) if (h.type.equals(a[3])) {
+                    int f = h.front.getStepX(), g = h.front.getStepZ(); double cx = h.x0 + h.w / 2., cz = h.z0 + h.d / 2., deep = (f != 0 ? h.w : h.d) / 2., side = (f != 0 ? h.d : h.w) / 2.;
+                    double in = deep - 4.4, out = deep - 3, u = side - 2.4;
+                    shot(l, p, a[2], cx + f * in - g * u, h.y + 3.2, cz + g * in + f * u, cx - f * out + g * u, h.y + 1.2, cz - g * out - f * u, 95);
+                    break;
+                }
             }
             case "ir" -> { // galerias ir [x z]
                 long t = System.nanoTime();
                 m = p.mineshafts.nearest(a.length > 3 ? Integer.parseInt(a[2]) : 0, a.length > 3 ? Integer.parseInt(a[3]) : 0, 6);
                 if (m == null) { System.out.println("DEV galerias: ninguna"); return; }
+                describe();
                 var y = m.layout();
                 Map<Mineshafts.Zone, Integer> z = new TreeMap<>(); for (var o : y.rooms) z.merge(o.zone(), 1, Integer::sum);
                 System.out.println("DEV galerias boca " + m.x + " " + m.g + " " + m.z + " hacia " + m.f + ", nivel " + m.deep + ", llegada " + m.arrival().toShortString() + ", situada en " + (System.nanoTime() - t) / 1000000 + " ms");
@@ -50,7 +108,7 @@ final class Galerias {
             case "menas" -> { // menas a la vista, barriles, spawners, vías y líquidos sueltos
                 var y = m.layout(); Map<String, Integer> ore = new TreeMap<>(); int all = 0, open = 0, barrels = 0, spawn = 0, rails = 0, chests = 0; Map<String, Integer> full = new TreeMap<>();
                 var d = new BlockPos.MutableBlockPos();
-                for (int x = y.x0; x <= y.x1; x++) for (int z = y.z0; z <= y.z1; z++) for (int h = m.deep - 36; h <= m.g + 12; h++) {
+                for (int x = y.x0; x <= y.x1; x++) for (int z = y.z0; z <= y.z1; z++) for (int h = m.deep - 36; h <= m.g + 40; h++) {
                     BlockState b = get(x, h, z); if (b == null || b.isAir()) continue;
                     if (b.is(Blocks.SPAWNER)) spawn++; else if (b.is(Blocks.RAIL)) rails++;
                     else if (b.is(Blocks.CHEST)) { chests++; System.out.println("DEV   cofre " + x + " " + h + " " + z + " sobre " + get(x, h - 1, z)); }
@@ -128,8 +186,22 @@ final class Galerias {
                 double side = Math.max(y.x1 - y.x0, y.z1 - y.z0);
                 Shot.render(g, mn, mx, new double[]{(y.x0 + y.x1) / 2.0, cut + side * 1.2, (y.z0 + y.z1) / 2.0 - .5}, 0, 89.9, 46, 1000, 1000, new File(a[2]));
             }
-            default -> System.out.println("DEV galerias: cuenta, ir, gen, menas, vagonetas, anda, sala, galeria, pozo, ver, gruta, perfil, planta");
+            default -> System.out.println("DEV galerias: cuenta, ir, busca, gen, pgen, menas, vagonetas, anda, sala, galeria, pozo, ver, pueblo, gruta, perfil, planta");
         }
+    }
+
+    private static String kind(Mineshafts.Mine o) { return o.entry + " " + o.theme + (o.red ? " BADLANDS ORO" : o.gold ? " DESIERTO ORO" : ""); }
+
+    private static void describe() {
+        StringBuilder b = new StringBuilder();
+        for (var h : m.town) b.append(' ').append(h.type).append('@').append(h.x0).append(',').append(h.y).append(',').append(h.z0);
+        System.out.println("DEV galerias " + kind(m) + " boca " + m.x + " " + m.g + " " + m.z + " hacia " + m.f + ", pueblo en " + m.tx + " " + m.tz + " hacia " + m.tf + ", ocupa " + Arrays.toString(m.box()) + ":" + b);
+    }
+
+    private static double[] town(String[] a, int k) {
+        int u = Integer.parseInt(a[k]), v = Integer.parseInt(a[k + 1]), x = m.sx(u, v), z = m.sz(u, v);
+        int base = m.road[Math.max(0, Math.min(Mineshafts.STREET, -v))];
+        return new double[]{x + .5, base + Double.parseDouble(a[k + 2]), z + .5};
     }
 
     private static double[] at(String[] a, int k) {

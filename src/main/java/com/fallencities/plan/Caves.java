@@ -110,6 +110,17 @@ public final class Caves {
         return l;
     }
 
+    /** Las que tienen la boca en ese cuadrado. */
+    public static List<Net> in(WorldPlan w, int x0, int z0, int size) {
+        List<Net> l = new ArrayList<>();
+        if (!FCConfig.fewCaves()) return l;
+        for (int j = Math.floorDiv(z0, CELL); j <= Math.floorDiv(z0 + size - 1, CELL); j++) for (int i = Math.floorDiv(x0, CELL); i <= Math.floorDiv(x0 + size - 1, CELL); i++) {
+            Net n = of(w).cells.get(Memo.key(i, j));
+            if (n != null && n.x >= x0 && n.x < x0 + size && n.z >= z0 && n.z < z0 + size) l.add(n);
+        }
+        return l;
+    }
+
     /** El paso de esa mina a su caverna, o null. */
     public static Net link(WorldPlan w, Mineshafts.Mine m) { return FCConfig.caverns() ? of(w).links.get(Memo.key(m.x, m.z)) : null; }
 
@@ -140,7 +151,7 @@ public final class Caves {
             // si el terreno cae más deprisa que la galería, esta volvería a salir
             for (int d = 24; d <= 72; d += 12) if (w.t.near((int) (x + Math.cos(yaw) * d), (int) (z + Math.sin(yaw) * d)) < w.t.near(x, z) - d * .45 + 8) bad = true;
             for (Landmarks.Spot s : w.landmarks.sites(x, z, 48)) if (s.dist(x, z) < 32) bad = true;
-            if (bad) continue;
+            if (bad || w.bunkers.near(x, z) != null || !w.quarries.near(x, z, 24).isEmpty() || w.mineshafts.mouth(x, z)) continue;
             return net(r.fork(1), x, w.t.exact(x, z) + 1, z, yaw);
         }
         return null;

@@ -223,7 +223,7 @@ public final class Cavern {
             if (w.inCity(px, pz, 80) || w.tokyoNear(px, pz, 80) || w.railBlocks(px, pz, 40) || w.plants.near(px, pz, 80)) continue;
             boolean busy = false;
             for (Landmarks.Spot o : w.landmarks.sites(px, pz, 64)) if (o.type != Struct.CRYSTAL_CAVE && o.dist(px, pz) < 48) busy = true;
-            if (busy || w.bunkers.near(px, pz) != null || !w.quarries.near(px, pz, 40).isEmpty() || !w.mineshafts.near(px, pz, -40).isEmpty()) continue;
+            if (busy || w.bunkers.near(px, pz) != null || !w.quarries.near(px, pz, 40).isEmpty() || !w.mineshafts.near(px, pz, -40).isEmpty() || w.mineshafts.mouth(px, pz)) continue;
             int g = Math.round(sum / 9f), h = Math.floorDiv(g + 50, 8) * 8; // el pie de la escalera queda entre -50 y -43, por encima de la lava
             mouth = new Mouth(px, pz, g, h, r.next());
         }

@@ -120,6 +120,9 @@ public final class Farms {
         return true;
     }
 
+    /** La de esa celda, o null. Puede planear las carreteras: fuera del hilo del servidor. */
+    Farm at(int gx, int gz) { return farms.get(Memo.key(gx, gz)); }
+
     /** Finca cuyo dibujo puede llegar a este punto; casi siempre se resuelve comparando distancias. */
     public Farm near(int x, int z, int q) {
         int s = FCConfig.FARM_SPACING.get();
