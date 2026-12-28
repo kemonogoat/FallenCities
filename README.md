@@ -36,6 +36,7 @@ Generador de ciudades abandonadas para Minecraft 1.21.1 (NeoForge). Crea metróp
 - **Costa e islas:** ciudades costeras largas y llanas, con playa y un puerto de dársena ancha donde un superpetrolero descarga en su refinería; islas griegas de casas blancas y cúpulas azules, con montañas y unidas por puentes; y puentes colgantes rojos entre dos ciudades vecinas, unos enteros y envejecidos y otros rotos.
 - **Recintos grandes en el campo:** parque de diversiones, aeropuertos, bases militares, estación de lanzamiento de cohetes, depuradora, desguace, áreas de servicio, observatorio y coliseo.
 - **Ciudad de cabeza:** un trozo de ciudad que cuelga boca abajo del cielo sobre el hoyo del que se arrancó. Se sube por una torre rota.
+- **Cuevas a elegir** al crear el mundo: subsuelo macizo con muy pocas cuevas, largas y estrechas, y cavernas de cristal gigantescas con lagos de lava ([`[cuevas]`](#configuración)).
 - **Carreteras submarinas:** algunas cruzan el agua honda por dentro de un tubo de cristal, sin luz.
 - **Ciudades invadidas** por raíces enormes, con árboles gigantes que salen de los edificios.
 - **Antenas y energía:** antena gigante a la que se sube, radar ruso Duga, campos de antenas y de paneles solares, parque eólico con aspas de Create que giran y un molino gigante dentro de una montaña.
@@ -139,6 +140,9 @@ Desde la 1.x, en `fallencities-common.toml` cambian de nombre la separación y l
 | `galerias_vagonetas` | 40 | 0 – 120 | Vagonetas en cada mina, como mucho |
 | `tuberias_probabilidad` | 0.7 | 0 – 1 | Probabilidad de que una refinería, depuradora o central nuclear saque una tubería hacia otra |
 | `tuberias_largo` | 5000 | 600 – 12000 | Distancia máxima, en bloques, entre las dos plantas |
+| **`[cuevas]`** | | | Elegir antes de crear el mundo |
+| `pocas_cuevas` | false | | Quita las cuevas de Minecraft y deja unas pocas, largas y estrechas. Las menas siguen |
+| `cavernas_de_cristal` | false | | Cavernas gigantescas de cristal en lo hondo, en lugar de las cuevas de cristales |
 | **`[aspecto]`** | | | |
 | `destruccion` | 1.0 | 0 – 2 | 0 = casi intacta, 2 = arrasada |
 | `vegetacion` | 1.0 | 0 – 2 | Cuánta vegetación invade la ciudad |
@@ -157,7 +161,7 @@ En `[mobs]` se elige qué aparece en cada sitio (`caminantes`, `especiales`, `al
 
 Si el terreno es difícil, una metrópolis puede salir más pequeña que el mínimo o quedarse en pueblo. Si todo es montaña o mar, no hay ciudad.
 
-Los cambios solo afectan a chunks nuevos. La sección `[ciudades]` conviene fijarla antes de crear el mundo: cambiarla después mueve las ciudades y corta las que estén a medio generar.
+Los cambios solo afectan a chunks nuevos. Las secciones `[ciudades]` y `[cuevas]` conviene fijarlas antes de crear el mundo: cambiarlas después mueve las ciudades y corta lo que esté a medio generar.
 
 ### Estructuras
 
